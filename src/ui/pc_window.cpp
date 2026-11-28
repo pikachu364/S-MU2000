@@ -274,7 +274,8 @@ void pc_window::destroy()
 {
 	if (m_use_dx12 && m_dx12) {
 		imshell::dx11_stop(*m_dx12);  // waits for this window's queued GPU work
-		m_dx12.reset();
+		delete m_dx12;
+		m_dx12 = nullptr;
 		m_imgui = nullptr;
 		m_use_dx12 = false;
 	} else if (m_imgui) {
