@@ -217,7 +217,7 @@ inline void dx12_srv_free(ImGui_ImplDX12_InitInfo *info, D3D12_CPU_DESCRIPTOR_HA
 		if (i < 128) st->d12_srv_used[i] = false;
 	}
 }
-inline bool dx12_start(dx11_state &st, HWND hwnd)
+inline bool dx12_start(dx11_state &st, HWND hwnd, bool make_panel_fonts = true)
 {
 	// Keep this before every goto target: C++ forbids jumping over initialization.
 	ImGui_ImplDX12_InitInfo info{};
@@ -257,7 +257,7 @@ inline bool dx12_start(dx11_state &st, HWND hwnd)
 	st.d12_fence_event = CreateEventW(nullptr, FALSE, FALSE, nullptr);
 	if (!st.d12_fence_event || !dx12_make_targets(st)) goto fail;
 	for (const wchar_t *name : { L"dxgi.dll", L"d3d12.dll" }) { HMODULE pinned = nullptr; GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_PIN, name, &pinned); }
-	st.imgui = new_context(); st.fonts = panel_fonts(); ImGui_ImplWin32_Init(hwnd);
+	st.imgui = new_context(); if (make_panel_fonts) st.fonts = panel_fonts(); ImGui_ImplWin32_Init(hwnd);
 	info.Device = st.d12_dev; info.CommandQueue = st.d12_queue;
 	info.NumFramesInFlight = 2; info.RTVFormat = DXGI_FORMAT_R8G8B8A8_UNORM;
 	info.UserData = &st; info.SrvDescriptorHeap = st.d12_srv_heap;
@@ -311,6 +311,56 @@ inline void dx12_paint(dx11_state &st, int w, int h, const std::function<void(Im
 	st.d12_list->ResourceBarrier(1,&b); if (FAILED(st.d12_list->Close())) return;
 	ID3D12CommandList *lists[] = {st.d12_list}; st.d12_queue->ExecuteCommandLists(1,lists); st.d12_swap->Present(0,0);
 	const UINT64 v = ++st.d12_next_fence; if (SUCCEEDED(st.d12_queue->Signal(st.d12_fence,v))) st.d12_fence_values[i] = v;
+}
+
+// Paint a normal ImGui widget frame into the same DX12 swap chain. Unlike
+// dx12_paint(), this calls a widget callback rather than painting the background
+// draw list; the PC editors use this while keeping their own context and fonts.
+inline void dx12_paint_ui(dx11_state &st, int w, int h,
+                          const std::function<void()> &paint,
+                          const float clear[4] = nullptr)
+{
+	if (!st.use_dx12 || !st.imgui)
+		return;
+	if (st.resize_w > 0 && st.resize_h > 0) {
+		dx12_wait_idle(st);
+		dx12_release_targets(st);
+		if (FAILED(st.d12_swap->ResizeBuffers(0, UINT(st.resize_w), UINT(st.resize_h), DXGI_FORMAT_UNKNOWN, 0)))
+			return;
+		if (!dx12_make_targets(st))
+			return;
+		st.resize_w = st.resize_h = 0;
+	}
+	const UINT i = st.d12_swap->GetCurrentBackBufferIndex();
+	if (!st.d12_targets[i]) return;
+	if (st.d12_fence->GetCompletedValue() < st.d12_fence_values[i]) {
+		if (FAILED(st.d12_fence->SetEventOnCompletion(st.d12_fence_values[i], st.d12_fence_event)))
+			return;
+		WaitForSingleObject(st.d12_fence_event, INFINITE);
+	}
+	ID3D12CommandAllocator *a = st.d12_alloc[i];
+	if (FAILED(a->Reset()) || FAILED(st.d12_list->Reset(a, nullptr))) return;
+	D3D12_RESOURCE_BARRIER b{}; b.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
+	b.Transition.pResource = st.d12_targets[i]; b.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
+	b.Transition.StateBefore = D3D12_RESOURCE_STATE_PRESENT; b.Transition.StateAfter = D3D12_RESOURCE_STATE_RENDER_TARGET;
+	st.d12_list->ResourceBarrier(1, &b);
+	D3D12_CPU_DESCRIPTOR_HANDLE rtv = st.d12_rtv_heap->GetCPUDescriptorHandleForHeapStart(); rtv.ptr += SIZE_T(i) * st.d12_rtv_step;
+	st.d12_list->OMSetRenderTargets(1, &rtv, FALSE, nullptr);
+	const float fallback_clear[4] = {0,0,0,1};
+	st.d12_list->ClearRenderTargetView(rtv, clear ? clear : fallback_clear, 0, nullptr);
+	D3D12_VIEWPORT vp{0,0,float(w),float(h),0,1}; D3D12_RECT rc{0,0,w,h};
+	st.d12_list->RSSetViewports(1,&vp); st.d12_list->RSSetScissorRects(1,&rc);
+	ID3D12DescriptorHeap *heaps[] = {st.d12_srv_heap}; st.d12_list->SetDescriptorHeaps(1,heaps);
+	ImGui_ImplDX12_NewFrame(); ImGui_ImplWin32_NewFrame();
+	ensure_cjk_ui_fonts(ImGui::GetIO().Fonts);
+	ImGui::NewFrame(); paint(); ImGui::Render();
+	ImGui_ImplDX12_RenderDrawData(ImGui::GetDrawData(), st.d12_list);
+	b.Transition.StateBefore = D3D12_RESOURCE_STATE_RENDER_TARGET; b.Transition.StateAfter = D3D12_RESOURCE_STATE_PRESENT;
+	st.d12_list->ResourceBarrier(1,&b); if (FAILED(st.d12_list->Close())) return;
+	ID3D12CommandList *lists[] = {st.d12_list}; st.d12_queue->ExecuteCommandLists(1,lists);
+	if (FAILED(st.d12_swap->Present(0,0))) return;
+	const UINT64 v = ++st.d12_next_fence;
+	if (SUCCEEDED(st.d12_queue->Signal(st.d12_fence,v))) st.d12_fence_values[i] = v;
 }
 
 // A windowed device for hwnd, or a WARP device when hwnd is null (shot).
