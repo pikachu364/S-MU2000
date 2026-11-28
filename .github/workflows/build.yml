@@ -28,6 +28,8 @@ jobs:
       - run: make -j$(sysctl -n hw.ncpu) all
       - run: make auv3 AUV3_ROMS=none clap
       - run: make -j2 ios-standalone IOS_SDK_NAME=iphonesimulator IOS_ROMS=
+      # The device SDK exposes Metal 4 declarations; compile this path separately.
+      - run: make -j2 ios-standalone IOS_SDK_NAME=iphoneos IOS_ROMS=
       - run: make check-audio-output
       - run: make check-audio-input
       - run: make check-fx
