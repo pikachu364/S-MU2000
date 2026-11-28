@@ -593,8 +593,18 @@ inline bool metal_renderer_init(ImGuiContext *ctx, id<MTLDevice> device,
 					// Init() creates backend state only; allocate its GPU objects now so
 					// allocation failures can still select the legacy Metal backend.
 					if (ImGui_ImplMetal4_CreateDeviceObjects(device)) {
-						state.active = true;
-						return true;
+						// The view uses BGRA8Unorm single-sample render targets. Compile
+						// the pipeline now as well, before committing to Metal 4.
+						MTLTextureDescriptor *descriptor =
+							[MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatBGRA8Unorm
+																												 width:1 height:1 mipmapped:NO];
+						descriptor.usage = MTLTextureUsageRenderTarget;
+						descriptor.storageMode = MTLStorageModePrivate;
+						id<MTLTexture> target = [device newTextureWithDescriptor:descriptor];
+						if (target && ImGui_ImplMetal4_CreateRenderPipelineState(target)) {
+							state.active = true;
+							return true;
+						}
 					}
 					ImGui_ImplMetal4_Shutdown();
 				}
