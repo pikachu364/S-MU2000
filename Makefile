@@ -1606,14 +1606,9 @@ IOS_AUV3_OBJS := $(IOS_AUV3_OBJS:%.mm=$(IOS_BUILD)/%.o)
 #
 # iOS 26 adds Metal 4 support, and Dear ImGui's official Apple Metal 4
 # example includes an iOS target. Compile the backend for physical devices;
-# runtime selection must still check OS availability and MTLGPUFamilyMetal4.
-# The iOS Simulator SDK has a known regression hiding MTL4 declarations, so
-# keep Simulator builds on the established Metal backend.
+# iOS stays on the established Metal backend for both device and Simulator.
 IOS_IMGUI_OBJS := $(IMGUI_CORE:%.cpp=$(IOS_BUILD)/%.o) \
                   $(IOS_BUILD)/$(IMGUI_DIR)/backends/imgui_impl_metal.o
-ifeq ($(IOS_SDK_NAME),iphoneos)
-IOS_IMGUI_OBJS += $(IOS_BUILD)/$(IMGUI_DIR)/backends/imgui_impl_metal4.o
-endif
 
 $(IOS_BUILD)/$(IMGUI_DIR)/backends/imgui_impl_metal.o: $(IMGUI_DIR)/backends/imgui_impl_metal.mm
 	@mkdir -p $(dir $@)
