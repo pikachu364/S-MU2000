@@ -40,6 +40,8 @@ struct ID3D11RenderTargetView;
 #endif
 struct ImGuiContext;
 
+namespace ui { namespace imshell { struct dx11_state; } }
+
 namespace ui {
 
 class pc_window
@@ -87,6 +89,8 @@ private:
 	IDXGISwapChain         *m_swap = nullptr;
 	ID3D11RenderTargetView *m_rtv = nullptr;
 	ImGuiContext           *m_imgui = nullptr;
+	std::unique_ptr<imshell::dx11_state> m_dx12;
+	bool m_use_dx12 = false;
 	UINT m_resize_w = 0, m_resize_h = 0;     // WM_SIZE で受けて、次に描く前に直す
 	bool m_was_visible = false;              // 前のコマで見えていたか（隠れた瞬間を知る）
 	// ファイルの窓の頼み（xgui::file_ask）と書き出す中身。開くのは描画の外（WM_APP_FILE_DIALOG）。
