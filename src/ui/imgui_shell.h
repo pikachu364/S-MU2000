@@ -51,6 +51,9 @@
 #import <QuartzCore/CAMetalLayer.h>
 #endif
 #include "backends/imgui_impl_metal.h"
+#ifdef __OBJC__
+#include "backends/imgui_impl_metal4.h"
+#endif
 #else
 #include <fontconfig/fontconfig.h>
 #endif
@@ -490,11 +493,56 @@ inline void metal_sync(CAMetalLayer *layer, NSView *view)
 
 #endif // TARGET_OS_IPHONE
 
-// One frame at the view's size: the caller's paint into the background
-// list, then submit + present. Quietly skips when no drawable is ready.
+// Per-window Metal 4 state. Each ImGui context owns its queue, allocator ring,
+// event and frame counter; this prevents independent windows from reusing GPU
+// command memory while another window is still executing.
+struct metal4_state {
+	static constexpr int frames_in_flight = 2;
+	id<MTL4CommandQueue> queue = nil;
+	id<MTL4CommandAllocator> allocators[frames_in_flight] = { nil, nil };
+	id<MTLSharedEvent> frame_event = nil;
+	uint64_t frame_number = 0;
+	bool active = false;
+};
+
+// Select Metal 4 only on macOS 26+ and GPUs advertising Metal 4. Keep the
+// legacy Metal queue alive as the fallback if any Metal 4 resource fails.
+inline bool metal_renderer_init(ImGuiContext *ctx, id<MTLDevice> device,
+                                metal4_state &state)
+{
+	if (!ctx || !device)
+		return false;
+#if !TARGET_OS_IPHONE
+	if (@available(macOS 26.0, *)) {
+		if ([device supportsFamily:MTLGPUFamilyMetal4]) {
+			state.queue = [device newMTL4CommandQueue];
+			state.allocators[0] = [device newCommandAllocator];
+			state.allocators[1] = [device newCommandAllocator];
+			state.frame_event = [device newSharedEvent];
+			if (state.queue && state.allocators[0] && state.allocators[1] && state.frame_event) {
+				ImGui::SetCurrentContext(ctx);
+				if (ImGui_ImplMetal4_Init(device, state.queue, metal4_state::frames_in_flight)) {
+					state.active = true;
+					return true;
+				}
+			}
+			state.queue = nil;
+			state.allocators[0] = nil;
+			state.allocators[1] = nil;
+			state.frame_event = nil;
+		}
+	}
+#endif
+	return false;
+}
+
+// One frame at the view's size. Metal 4 uses a per-window allocator ring and a
+// shared event so an allocator is reset only after its previous GPU work ends.
 inline void metal_paint(ImGuiContext *ctx, CAMetalLayer *layer,
-                        id<MTLCommandQueue> queue, float w, float h, float scale,
-                        const std::function<void(ImDrawList *)> &paint)
+                        id<MTLCommandQueue> queue, metal4_state *metal4,
+                        float w, float h, float scale,
+                        const std::function<void(ImDrawList *)> &paint,
+                        MTLClearColor clear = MTLClearColorMake(0, 0, 0, 1))
 {
 	if (!ctx || !layer)
 		return;
@@ -505,10 +553,55 @@ inline void metal_paint(ImGuiContext *ctx, CAMetalLayer *layer,
 	id<CAMetalDrawable> drawable = [layer nextDrawable];
 	if (!drawable)
 		return;
+
+	if (metal4 && metal4->active) {
+		const uint64_t frame = metal4->frame_number;
+		const int slot = int(frame % metal4_state::frames_in_flight);
+		if (frame >= metal4_state::frames_in_flight &&
+		    ![metal4->frame_event waitUntilSignaledValue:frame - metal4_state::frames_in_flight + 1
+		                                       timeoutMS:10])
+			return;
+
+		[metal4->allocators[slot] reset];
+		id<MTL4CommandBuffer> buf = [metal4->queue.device newCommandBuffer];
+		if (!buf)
+			return;
+		[buf beginCommandBufferWithAllocator:metal4->allocators[slot]];
+
+		MTL4RenderPassDescriptor *pass = [[MTL4RenderPassDescriptor alloc] init];
+		pass.colorAttachments[0].texture = drawable.texture;
+		pass.colorAttachments[0].loadAction = MTLLoadActionClear;
+		pass.colorAttachments[0].clearColor = clear;
+		pass.colorAttachments[0].storeAction = MTLStoreActionStore;
+
+		ImGui_ImplMetal4_NewFrame(pass, slot);
+		ensure_cjk_ui_fonts(ImGui::GetIO().Fonts);
+		ImGui::NewFrame();
+		paint(ImGui::GetBackgroundDrawList());
+		ImGui::Render();
+
+		id<MTL4RenderCommandEncoder> enc = [buf renderCommandEncoderWithDescriptor:pass];
+		if (!enc) {
+			[buf endCommandBuffer];
+			return;
+		}
+		ImGui_ImplMetal4_RenderDrawData(ImGui::GetDrawData(), buf, enc);
+		[enc endEncoding];
+		[buf endCommandBuffer];
+
+		[metal4->queue waitForDrawable:drawable];
+		[metal4->queue commit:&buf count:1];
+		[metal4->queue signalEvent:metal4->frame_event value:frame + 1];
+		[metal4->queue signalDrawable:drawable];
+		[drawable present];
+		metal4->frame_number = frame + 1;
+		return;
+	}
+
 	MTLRenderPassDescriptor *pass = [MTLRenderPassDescriptor renderPassDescriptor];
 	pass.colorAttachments[0].texture = drawable.texture;
 	pass.colorAttachments[0].loadAction = MTLLoadActionClear;
-	pass.colorAttachments[0].clearColor = MTLClearColorMake(0, 0, 0, 1);
+	pass.colorAttachments[0].clearColor = clear;
 	pass.colorAttachments[0].storeAction = MTLStoreActionStore;
 	ImGui_ImplMetal_NewFrame(pass);
 	ensure_cjk_ui_fonts(ImGui::GetIO().Fonts);
@@ -523,13 +616,24 @@ inline void metal_paint(ImGuiContext *ctx, CAMetalLayer *layer,
 	[buf commit];
 }
 
-inline void metal_stop(ImGuiContext *&ctx)
+inline void metal_stop(ImGuiContext *&ctx, metal4_state *metal4 = nullptr)
 {
 	if (!ctx)
 		return;
 	ImGui::SetCurrentContext(ctx);
-	im::drop_user_textures();      // the panel's textures, see dx11_stop
-	ImGui_ImplMetal_Shutdown();
+	im::drop_user_textures();
+	if (metal4 && metal4->active) {
+		if (metal4->frame_number)
+			[metal4->frame_event waitUntilSignaledValue:metal4->frame_number timeoutMS:1000];
+		ImGui_ImplMetal4_Shutdown();
+		metal4->active = false;
+		metal4->queue = nil;
+		metal4->allocators[0] = nil;
+		metal4->allocators[1] = nil;
+		metal4->frame_event = nil;
+	} else {
+		ImGui_ImplMetal_Shutdown();
+	}
 	ImGui::DestroyContext(ctx);
 	ctx = nullptr;
 }
