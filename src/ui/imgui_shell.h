@@ -691,6 +691,19 @@ struct metal4_state {
 };
 #endif
 
+#if !TARGET_OS_IPHONE
+// If a shared-event wait fails during teardown, keep the GPU-owned objects
+// alive until process exit rather than freeing allocators that may still be in use.
+inline void metal4_retain_abandoned_resources(metal4_state &state)
+{
+	static NSMutableArray *retained_resources = [NSMutableArray array];
+	if (state.queue) [retained_resources addObject:state.queue];
+	if (state.allocators[0]) [retained_resources addObject:state.allocators[0]];
+	if (state.allocators[1]) [retained_resources addObject:state.allocators[1]];
+	if (state.frame_event) [retained_resources addObject:state.frame_event];
+}
+#endif
+
 // Select Metal 4 only on macOS 26+ and GPUs advertising Metal 4. Keep the
 // legacy Metal queue alive as the fallback if any Metal 4 resource fails.
 inline bool metal_renderer_init(ImGuiContext *ctx, id<MTLDevice> device,
@@ -836,8 +849,19 @@ inline void metal_stop(ImGuiContext *&ctx, metal4_state *metal4 = nullptr)
 		if (@available(macOS 26.0, *)) {
 			// Textures and backend buffers may still be referenced by the GPU.
 			// Do not tear them down unless the last submitted frame has completed.
-			if (metal4->frame_number)
-				while (![metal4->frame_event waitUntilSignaledValue:metal4->frame_number timeoutMS:1000]) {}
+			if (metal4->frame_number &&
+			    ![metal4->frame_event waitUntilSignaledValue:metal4->frame_number timeoutMS:5000]) {
+				// A timeout is not proof that the GPU is idle. Retain every Metal 4
+				// object and intentionally abandon this context until process exit.
+				metal4_retain_abandoned_resources(*metal4);
+				metal4->active = false;
+				metal4->queue = nil;
+				metal4->allocators[0] = nil;
+				metal4->allocators[1] = nil;
+				metal4->frame_event = nil;
+				ctx = nullptr;
+				return;
+			}
 			im::drop_user_textures();
 			ImGui_ImplMetal4_Shutdown();
 		}
