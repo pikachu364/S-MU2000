@@ -641,12 +641,14 @@ inline void metal_stop(ImGuiContext *&ctx, metal4_state *metal4 = nullptr)
 	if (!ctx)
 		return;
 	ImGui::SetCurrentContext(ctx);
-	im::drop_user_textures();
 #if !TARGET_OS_IPHONE
 	if (metal4 && metal4->active) {
 		if (@available(macOS 26.0, *)) {
+			// Textures and backend buffers may still be referenced by the GPU.
+			// Do not tear them down unless the last submitted frame has completed.
 			if (metal4->frame_number)
-				[metal4->frame_event waitUntilSignaledValue:metal4->frame_number timeoutMS:1000];
+				while (![metal4->frame_event waitUntilSignaledValue:metal4->frame_number timeoutMS:1000]) {}
+			im::drop_user_textures();
 			ImGui_ImplMetal4_Shutdown();
 		}
 		metal4->active = false;
@@ -655,10 +657,12 @@ inline void metal_stop(ImGuiContext *&ctx, metal4_state *metal4 = nullptr)
 		metal4->allocators[1] = nil;
 		metal4->frame_event = nil;
 	} else {
+		im::drop_user_textures();
 		ImGui_ImplMetal_Shutdown();
 	}
 #else
 	(void)metal4;
+	im::drop_user_textures();
 	ImGui_ImplMetal_Shutdown();
 #endif
 	ImGui::DestroyContext(ctx);
