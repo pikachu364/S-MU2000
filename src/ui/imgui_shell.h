@@ -424,10 +424,11 @@ inline void dx12_paint_ui(dx11_state &st, int w, int h,
                           const std::function<void()> &paint,
                           const float clear[4] = nullptr)
 {
-	if (!st.use_dx12 || !st.imgui)
+	if (!st.use_dx12 || !st.imgui || st.d12_failed)
 		return;
 	if (st.resize_w > 0 && st.resize_h > 0) {
-		dx12_wait_idle(st);
+		if (!dx12_wait_idle(st)) { st.d12_failed = true; return; }
+		if (st.d12_failed) return;
 		dx12_release_targets(st);
 		if (FAILED(st.d12_swap->ResizeBuffers(0, UINT(st.resize_w), UINT(st.resize_h), DXGI_FORMAT_UNKNOWN, 0)))
 			return;
