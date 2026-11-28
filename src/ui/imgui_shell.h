@@ -144,6 +144,7 @@ struct dx11_state {
 	ID3D12Fence *d12_fence = nullptr;
 	HANDLE d12_fence_event = nullptr;
 	UINT64 d12_fence_values[2] = {}, d12_next_fence = 0;
+	UINT d12_frame_index = 0;   // matches the renderer backend's own two-slot ring
 	UINT d12_rtv_step = 0, d12_srv_step = 0;
 	bool d12_srv_used[128] = {};
 	ImGuiContext *imgui = nullptr;
@@ -191,6 +192,7 @@ inline void dx12_cleanup(dx11_state &st)
 	if (st.d12_fence_event) { CloseHandle(st.d12_fence_event); st.d12_fence_event = nullptr; }
 	if (st.d12_dev) { st.d12_dev->Release(); st.d12_dev = nullptr; }
 	st.d12_next_fence = st.d12_fence_values[0] = st.d12_fence_values[1] = 0;
+	st.d12_frame_index = 0;
 	st.d12_rtv_step = st.d12_srv_step = 0;
 	ZeroMemory(st.d12_srv_used, sizeof(st.d12_srv_used));
 	st.use_dx12 = false;
@@ -288,11 +290,13 @@ inline void dx12_paint(dx11_state &st, int w, int h, const std::function<void(Im
 	}
 	const UINT i = st.d12_swap->GetCurrentBackBufferIndex();
 	if (!st.d12_targets[i]) return;
-	if (st.d12_fence->GetCompletedValue() < st.d12_fence_values[i]) {
-		st.d12_fence->SetEventOnCompletion(st.d12_fence_values[i], st.d12_fence_event);
+	const UINT slot = st.d12_frame_index % 2;
+	if (st.d12_fence->GetCompletedValue() < st.d12_fence_values[slot]) {
+		if (FAILED(st.d12_fence->SetEventOnCompletion(st.d12_fence_values[slot], st.d12_fence_event)))
+			return;
 		WaitForSingleObject(st.d12_fence_event, INFINITE);
 	}
-	ID3D12CommandAllocator *a = st.d12_alloc[i];
+	ID3D12CommandAllocator *a = st.d12_alloc[slot];
 	if (FAILED(a->Reset()) || FAILED(st.d12_list->Reset(a, nullptr))) return;
 	D3D12_RESOURCE_BARRIER b{}; b.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
 	b.Transition.pResource = st.d12_targets[i]; b.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
@@ -307,10 +311,11 @@ inline void dx12_paint(dx11_state &st, int w, int h, const std::function<void(Im
 	ImGui_ImplDX12_NewFrame(); ImGui_ImplWin32_NewFrame(); ensure_cjk_ui_fonts(ImGui::GetIO().Fonts);
 	ImGui::NewFrame(); paint(ImGui::GetBackgroundDrawList()); ImGui::Render();
 	ImGui_ImplDX12_RenderDrawData(ImGui::GetDrawData(), st.d12_list);
+	++st.d12_frame_index;  // advance with the backend, even if command-list close later fails
 	b.Transition.StateBefore = D3D12_RESOURCE_STATE_RENDER_TARGET; b.Transition.StateAfter = D3D12_RESOURCE_STATE_PRESENT;
 	st.d12_list->ResourceBarrier(1,&b); if (FAILED(st.d12_list->Close())) return;
 	ID3D12CommandList *lists[] = {st.d12_list}; st.d12_queue->ExecuteCommandLists(1,lists); st.d12_swap->Present(0,0);
-	const UINT64 v = ++st.d12_next_fence; if (SUCCEEDED(st.d12_queue->Signal(st.d12_fence,v))) st.d12_fence_values[i] = v;
+	const UINT64 v = ++st.d12_next_fence; if (SUCCEEDED(st.d12_queue->Signal(st.d12_fence,v))) st.d12_fence_values[slot] = v;
 }
 
 // Paint a normal ImGui widget frame into the same DX12 swap chain. Unlike
@@ -333,12 +338,13 @@ inline void dx12_paint_ui(dx11_state &st, int w, int h,
 	}
 	const UINT i = st.d12_swap->GetCurrentBackBufferIndex();
 	if (!st.d12_targets[i]) return;
-	if (st.d12_fence->GetCompletedValue() < st.d12_fence_values[i]) {
-		if (FAILED(st.d12_fence->SetEventOnCompletion(st.d12_fence_values[i], st.d12_fence_event)))
+	const UINT slot = st.d12_frame_index % 2;
+	if (st.d12_fence->GetCompletedValue() < st.d12_fence_values[slot]) {
+		if (FAILED(st.d12_fence->SetEventOnCompletion(st.d12_fence_values[slot], st.d12_fence_event)))
 			return;
 		WaitForSingleObject(st.d12_fence_event, INFINITE);
 	}
-	ID3D12CommandAllocator *a = st.d12_alloc[i];
+	ID3D12CommandAllocator *a = st.d12_alloc[slot];
 	if (FAILED(a->Reset()) || FAILED(st.d12_list->Reset(a, nullptr))) return;
 	D3D12_RESOURCE_BARRIER b{}; b.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
 	b.Transition.pResource = st.d12_targets[i]; b.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
@@ -355,12 +361,13 @@ inline void dx12_paint_ui(dx11_state &st, int w, int h,
 	ensure_cjk_ui_fonts(ImGui::GetIO().Fonts);
 	ImGui::NewFrame(); paint(); ImGui::Render();
 	ImGui_ImplDX12_RenderDrawData(ImGui::GetDrawData(), st.d12_list);
+	++st.d12_frame_index;  // advance with the backend, even if command-list close later fails
 	b.Transition.StateBefore = D3D12_RESOURCE_STATE_RENDER_TARGET; b.Transition.StateAfter = D3D12_RESOURCE_STATE_PRESENT;
 	st.d12_list->ResourceBarrier(1,&b); if (FAILED(st.d12_list->Close())) return;
 	ID3D12CommandList *lists[] = {st.d12_list}; st.d12_queue->ExecuteCommandLists(1,lists);
 	st.d12_swap->Present(0,0);
 	const UINT64 v = ++st.d12_next_fence;
-	if (SUCCEEDED(st.d12_queue->Signal(st.d12_fence,v))) st.d12_fence_values[i] = v;
+	if (SUCCEEDED(st.d12_queue->Signal(st.d12_fence,v))) st.d12_fence_values[slot] = v;
 }
 
 // A windowed device for hwnd, or a WARP device when hwnd is null (shot).
