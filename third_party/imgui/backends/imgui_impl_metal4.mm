@@ -150,8 +150,9 @@ void ImGui_ImplMetal4_NewFrame(MTL4RenderPassDescriptor* renderPassDescriptor, i
     bd->SharedMetalContext.framebufferDescriptor = [[Metal4FramebufferDescriptor alloc] initWithRenderPassDescriptor:renderPassDescriptor];
 #endif
     bd->SharedMetalContext.currentFrameSlot = (NSUInteger)frameInFlightIndex;
-    if (bd->SharedMetalContext.depthStencilState == nil)
-        ImGui_ImplMetal4_CreateDeviceObjects(bd->SharedMetalContext.device);
+    if (bd->SharedMetalContext.depthStencilState == nil &&
+        !ImGui_ImplMetal4_CreateDeviceObjects(bd->SharedMetalContext.device))
+        return;
 
     // The application has finished GPU work for this slot before reusing it.
     @synchronized(bd->SharedMetalContext.bufferCacheLock)
@@ -424,43 +425,57 @@ void ImGui_ImplMetal4_UpdateTexture(ImTextureData* tex)
 bool ImGui_ImplMetal4_CreateDeviceObjects(id<MTLDevice> device)
 {
     ImGui_ImplMetal4_Data* bd = ImGui_ImplMetal4_GetBackendData();
+    if (bd == nullptr || bd->SharedMetalContext == nil || device == nil)
+        return false;
 
+    Metal4Context* ctx = bd->SharedMetalContext;
     NSError* error = nil;
-    if (bd->SharedMetalContext.residencySet == nil)
+    if (ctx.residencySet == nil)
     {
         MTLResidencySetDescriptor* residencySetDescriptor = [[MTLResidencySetDescriptor alloc] init];
         residencySetDescriptor.initialCapacity = 1000;
-        bd->SharedMetalContext.residencySet = [device newResidencySetWithDescriptor:residencySetDescriptor error:&error];
-        IM_ASSERT(bd->SharedMetalContext.residencySet != nil && error == nil);
-        [bd->SharedMetalContext.commandQueue addResidencySet:bd->SharedMetalContext.residencySet];
+        ctx.residencySet = [device newResidencySetWithDescriptor:residencySetDescriptor error:&error];
+        if (ctx.residencySet == nil || error != nil)
+            return false;
+        [ctx.commandQueue addResidencySet:ctx.residencySet];
     }
 
     MTLDepthStencilDescriptor* depthStencilDescriptor = [[MTLDepthStencilDescriptor alloc] init];
     depthStencilDescriptor.depthWriteEnabled = NO;
     depthStencilDescriptor.depthCompareFunction = MTLCompareFunctionAlways;
-    bd->SharedMetalContext.depthStencilState = [device newDepthStencilStateWithDescriptor:depthStencilDescriptor];
+    ctx.depthStencilState = [device newDepthStencilStateWithDescriptor:depthStencilDescriptor];
     MTLSamplerDescriptor* samplerDescriptor = [[MTLSamplerDescriptor alloc] init];
     samplerDescriptor.supportArgumentBuffers = YES;
     samplerDescriptor.minFilter = MTLSamplerMinMagFilterLinear;
     samplerDescriptor.magFilter = MTLSamplerMinMagFilterLinear;
     samplerDescriptor.mipFilter = MTLSamplerMipFilterLinear;
-    bd->SharedMetalContext.samplerStateLinear = [device newSamplerStateWithDescriptor:samplerDescriptor];
+    ctx.samplerStateLinear = [device newSamplerStateWithDescriptor:samplerDescriptor];
     samplerDescriptor.minFilter = MTLSamplerMinMagFilterNearest;
     samplerDescriptor.magFilter = MTLSamplerMinMagFilterNearest;
     samplerDescriptor.mipFilter = MTLSamplerMipFilterNearest;
-    bd->SharedMetalContext.samplerStateNearest = [device newSamplerStateWithDescriptor:samplerDescriptor];
+    ctx.samplerStateNearest = [device newSamplerStateWithDescriptor:samplerDescriptor];
+    if (ctx.depthStencilState == nil || ctx.samplerStateLinear == nil || ctx.samplerStateNearest == nil)
+        return false;
 
     NSMutableArray<id<MTLBuffer>>* constantBuffers = [NSMutableArray array];
-    ImGui_Metal4_ConstantData** constantBufferContentsArray = (ImGui_Metal4_ConstantData**)malloc(sizeof(ImGui_Metal4_ConstantData*) * bd->SharedMetalContext.framesInFlight);
-    for (NSUInteger i = 0; i < bd->SharedMetalContext.framesInFlight; i++)
+    ImGui_Metal4_ConstantData** constantBufferContentsArray =
+        (ImGui_Metal4_ConstantData**)calloc(ctx.framesInFlight, sizeof(ImGui_Metal4_ConstantData*));
+    if (constantBufferContentsArray == nullptr)
+        return false;
+    for (NSUInteger i = 0; i < ctx.framesInFlight; i++)
     {
         id<MTLBuffer> constantBuffer = [device newBufferWithLength:sizeof(ImGui_Metal4_ConstantData) options:MTLResourceStorageModeShared];
+        if (constantBuffer == nil || constantBuffer.contents == nullptr)
+        {
+            free(constantBufferContentsArray);
+            return false;
+        }
         [constantBuffers addObject:constantBuffer];
         constantBufferContentsArray[i] = (ImGui_Metal4_ConstantData*)constantBuffer.contents;
-        [bd->SharedMetalContext.residencySet addAllocation:constantBuffer];
+        [ctx.residencySet addAllocation:constantBuffer];
     }
-    bd->SharedMetalContext.constantBuffers = constantBuffers;
-    bd->SharedMetalContext.constantBufferContentsArray = constantBufferContentsArray;
+    ctx.constantBuffers = constantBuffers;
+    ctx.constantBufferContentsArray = constantBufferContentsArray;
 
     MTL4ArgumentTableDescriptor* argumentTableDescriptor = [[MTL4ArgumentTableDescriptor alloc] init];
     argumentTableDescriptor.maxBufferBindCount = 8;
@@ -468,8 +483,9 @@ bool ImGui_ImplMetal4_CreateDeviceObjects(id<MTLDevice> device)
     argumentTableDescriptor.maxSamplerStateBindCount = 8;
     argumentTableDescriptor.supportAttributeStrides = YES; // required: vertex buffer is bound via setAddress:stride:atIndex: for stage_in fetch
 
-    bd->SharedMetalContext.argumentTable = [device newArgumentTableWithDescriptor:argumentTableDescriptor error:&error];
-    IM_ASSERT(bd->SharedMetalContext.argumentTable != nil && error == nil);
+    ctx.argumentTable = [device newArgumentTableWithDescriptor:argumentTableDescriptor error:&error];
+    if (ctx.argumentTable == nil || error != nil)
+        return false;
 
     return true;
 }
