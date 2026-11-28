@@ -1604,16 +1604,13 @@ IOS_AUV3_OBJS := $(IOS_AUV3_OBJS:%.mm=$(IOS_BUILD)/%.o)
 # ImGui core plus the Metal backend, which is iOS's own GPU API and is already vendored.
 # The PC-editor window (pc_window_mac.mm) is AppKit and is left out.
 #
-# Xcode's iOS Simulator SDK currently fails to expose the MTL4 Objective-C
-# protocols (MTL4ArgumentTable, MTL4RenderCommandEncoder, etc.), even though
-# the same declarations are available when targeting a physical iOS device.
-# Keep the simulator on the established Metal backend; compile Metal 4 only
-# for iphoneos. This does not disable Metal 4 on supported iOS 26+ hardware.
+# Dear ImGui's official imgui_impl_metal4 backend documents its support
+# requirement as Apple Silicon + macOS 26+. It is not an iOS renderer backend.
+# Keep both physical-device and Simulator builds on the established Metal path.
+# The Simulator SDK also has incomplete MTL4 declarations, so do not compile
+# the Metal 4 backend for either iOS SDK.
 IOS_IMGUI_OBJS := $(IMGUI_CORE:%.cpp=$(IOS_BUILD)/%.o) \
                   $(IOS_BUILD)/$(IMGUI_DIR)/backends/imgui_impl_metal.o
-ifeq ($(IOS_SDK_NAME),iphoneos)
-IOS_IMGUI_OBJS += $(IOS_BUILD)/$(IMGUI_DIR)/backends/imgui_impl_metal4.o
-endif
 
 $(IOS_BUILD)/$(IMGUI_DIR)/backends/imgui_impl_metal.o: $(IMGUI_DIR)/backends/imgui_impl_metal.mm
 	@mkdir -p $(dir $@)
