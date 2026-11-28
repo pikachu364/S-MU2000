@@ -228,8 +228,14 @@ void ImGui_ImplMetal4_RenderDrawData(ImDrawData* draw_data, id<MTL4CommandBuffer
     // (This almost always points to ImGui::GetPlatformIO().Textures[] but is part of ImDrawData to allow overriding or disabling texture updates).
     if (draw_data->Textures != nullptr)
         for (ImTextureData* tex : *draw_data->Textures)
+        {
             if (tex->Status != ImTextureStatus_OK)
                 ImGui_ImplMetal4_UpdateTexture(tex);
+            // Do not draw with a missing or partially updated texture. The next
+            // frame can retry the request without binding a stale resource.
+            if (tex->Status == ImTextureStatus_WantCreate || tex->Status == ImTextureStatus_WantUpdates)
+                return;
+        }
 
     // Try to retrieve a render pipeline state that is compatible with the framebuffer config for this frame
     // The hit rate for this cache should be very near 100%.
@@ -413,6 +419,8 @@ void ImGui_ImplMetal4_UpdateTexture(ImTextureData* tex)
         // Update selected blocks. We only ever write to textures regions which have never been used before!
         // This backend choose to use tex->Updates[] but you can use tex->UpdateRect to upload a single region.
         Metal4Texture* backend_tex = (__bridge Metal4Texture*)(tex->BackendUserData);
+        if (backend_tex == nil || backend_tex.metalTexture == nil)
+            return;
         for (ImTextureRect& r : tex->Updates)
         {
             [backend_tex.metalTexture replaceRegion:MTLRegionMake2D((NSUInteger)r.x, (NSUInteger)r.y, (NSUInteger)r.w, (NSUInteger)r.h)
