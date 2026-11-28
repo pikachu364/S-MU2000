@@ -144,6 +144,7 @@ struct dx11_state {
 	ID3D12Fence *d12_fence = nullptr;
 	HANDLE d12_fence_event = nullptr;
 	UINT64 d12_fence_values[2] = {}, d12_next_fence = 0;
+	bool d12_has_submitted_work = false, d12_failed = false;
 	UINT d12_frame_index = 0;   // matches the renderer backend's own two-slot ring
 	UINT d12_rtv_step = 0, d12_srv_step = 0;
 	bool d12_srv_used[128] = {};
@@ -170,36 +171,95 @@ inline bool dx12_make_targets(dx11_state &st)
 	}
 	return true;
 }
-inline void dx12_wait_idle(dx11_state &st)
+inline bool dx12_device_removed(dx11_state &st)
 {
-	if (!st.d12_queue || !st.d12_fence) return;
-	const UINT64 v = ++st.d12_next_fence;
-	while (FAILED(st.d12_queue->Signal(st.d12_fence, v))) {
-		// A removed device no longer has GPU work using these resources.
-		if (st.d12_fence->GetCompletedValue() == (~UINT64(0)) ||
-		    (st.d12_dev && FAILED(st.d12_dev->GetDeviceRemovedReason())))
-			return;
-		Sleep(1);
+	return (st.d12_fence && st.d12_fence->GetCompletedValue() == (~UINT64(0))) ||
+	       (st.d12_dev && FAILED(st.d12_dev->GetDeviceRemovedReason()));
+}
+
+// Wait for a known queue fence value without hanging the UI thread forever.
+// A timeout is not success: callers must stop reusing GPU-owned resources.
+inline bool dx12_wait_fence(dx11_state &st, UINT64 value)
+{
+	if (!st.d12_fence)
+		return false;
+	UINT64 completed = st.d12_fence->GetCompletedValue();
+	if (completed == (~UINT64(0))) {
+		st.d12_failed = true;
+		return false;
 	}
+	if (completed >= value)
+		return true;
+
 	if (st.d12_fence_event &&
-	    SUCCEEDED(st.d12_fence->SetEventOnCompletion(v, st.d12_fence_event))) {
-		if (WaitForSingleObject(st.d12_fence_event, INFINITE) == WAIT_OBJECT_0)
-			return;
+	    SUCCEEDED(st.d12_fence->SetEventOnCompletion(value, st.d12_fence_event))) {
+		const DWORD result = WaitForSingleObject(st.d12_fence_event, 5000);
+		if (result == WAIT_OBJECT_0) {
+			completed = st.d12_fence->GetCompletedValue();
+			if (completed == (~UINT64(0))) {
+				st.d12_failed = true;
+				return false;
+			}
+			return completed >= value;
+		}
+		if (result != WAIT_FAILED)
+			return false;
 	}
-	// Event registration/wait can fail independently. Poll the fence rather
-	// than releasing resources while the queue may still be using them.
+
+	// Event creation/registration/wait can fail independently. Poll for a
+	// bounded interval; never infer completion from a failed wait operation.
+	const ULONGLONG started = GetTickCount64();
 	for (;;) {
-		const UINT64 completed = st.d12_fence->GetCompletedValue();
-		if (completed >= v || completed == (~UINT64(0)))
-			return;
-		if (st.d12_dev && FAILED(st.d12_dev->GetDeviceRemovedReason()))
-			return;
+		completed = st.d12_fence->GetCompletedValue();
+		if (completed == (~UINT64(0))) {
+			st.d12_failed = true;
+			return false;
+		}
+		if (completed >= value)
+			return true;
+		if (dx12_device_removed(st)) {
+			st.d12_failed = true;
+			return false;
+		}
+		if (GetTickCount64() - started >= 5000)
+			return false;
 		Sleep(1);
 	}
 }
-inline void dx12_cleanup(dx11_state &st)
+
+inline bool dx12_wait_idle(dx11_state &st)
 {
-	dx12_wait_idle(st);
+	if (!st.d12_has_submitted_work)
+		return true;
+	if (!st.d12_queue || !st.d12_fence)
+		return false;
+	if (dx12_device_removed(st)) {
+		st.d12_failed = true;
+		return true; // Device removal ends execution; teardown is now safe.
+	}
+
+	const UINT64 v = ++st.d12_next_fence;
+	if (FAILED(st.d12_queue->Signal(st.d12_fence, v))) {
+		if (dx12_device_removed(st)) {
+			st.d12_failed = true;
+			return true;
+		}
+		return false;
+	}
+	if (!dx12_wait_fence(st, v)) {
+		if (dx12_device_removed(st)) {
+			st.d12_failed = true;
+			return true;
+		}
+		return false;
+	}
+	st.d12_has_submitted_work = false;
+	return true;
+}
+inline bool dx12_cleanup(dx11_state &st, bool wait_for_gpu = true)
+{
+	if (wait_for_gpu && !dx12_wait_idle(st))
+		return false; // Keep every GPU-owned object alive if completion is unknown.
 	dx12_release_targets(st);
 	for (auto &p : st.d12_alloc) if (p) { p->Release(); p = nullptr; }
 	if (st.d12_list) { st.d12_list->Release(); st.d12_list = nullptr; }
@@ -213,8 +273,10 @@ inline void dx12_cleanup(dx11_state &st)
 	st.d12_next_fence = st.d12_fence_values[0] = st.d12_fence_values[1] = 0;
 	st.d12_frame_index = 0;
 	st.d12_rtv_step = st.d12_srv_step = 0;
+	st.d12_has_submitted_work = st.d12_failed = false;
 	ZeroMemory(st.d12_srv_used, sizeof(st.d12_srv_used));
 	st.use_dx12 = false;
+	return true;
 }
 inline void dx12_srv_alloc(ImGui_ImplDX12_InitInfo *info, D3D12_CPU_DESCRIPTOR_HANDLE *cpu, D3D12_GPU_DESCRIPTOR_HANDLE *gpu)
 {
@@ -294,12 +356,14 @@ fail:
 		if (ImGui::GetIO().BackendRendererUserData) ImGui_ImplDX12_Shutdown();
 		ImGui::DestroyContext(st.imgui); st.imgui = nullptr;
 	}
-	dx12_cleanup(st); return false;
+	dx12_cleanup(st, false); return false;
 }
 inline void dx12_paint(dx11_state &st, int w, int h, const std::function<void(ImDrawList *)> &paint)
 {
+	if (st.d12_failed) return;
 	if (st.resize_w > 0 && st.resize_h > 0) {
-		dx12_wait_idle(st);
+		if (!dx12_wait_idle(st)) { st.d12_failed = true; return; }
+		if (st.d12_failed) return;
 		dx12_release_targets(st);
 		if (FAILED(st.d12_swap->ResizeBuffers(0, UINT(st.resize_w), UINT(st.resize_h), DXGI_FORMAT_UNKNOWN, 0)))
 			return; // Keep the pending size and retry; never render through released targets.
@@ -310,13 +374,9 @@ inline void dx12_paint(dx11_state &st, int w, int h, const std::function<void(Im
 	const UINT i = st.d12_swap->GetCurrentBackBufferIndex();
 	if (!st.d12_targets[i]) return;
 	const UINT slot = st.d12_frame_index % 2;
-	const UINT64 completed = st.d12_fence->GetCompletedValue();
-	if (completed == (~UINT64(0))) return; // Device removed.
-	if (completed < st.d12_fence_values[slot]) {
-		if (FAILED(st.d12_fence->SetEventOnCompletion(st.d12_fence_values[slot], st.d12_fence_event)))
-			return;
-		if (WaitForSingleObject(st.d12_fence_event, INFINITE) != WAIT_OBJECT_0)
-			return;
+	if (!dx12_wait_fence(st, st.d12_fence_values[slot])) {
+		st.d12_failed = true;
+		return;
 	}
 	ID3D12CommandAllocator *a = st.d12_alloc[slot];
 	if (FAILED(a->Reset()) || FAILED(st.d12_list->Reset(a, nullptr))) return;
@@ -336,16 +396,25 @@ inline void dx12_paint(dx11_state &st, int w, int h, const std::function<void(Im
 	++st.d12_frame_index;  // advance with the backend, even if command-list close later fails
 	b.Transition.StateBefore = D3D12_RESOURCE_STATE_RENDER_TARGET; b.Transition.StateAfter = D3D12_RESOURCE_STATE_PRESENT;
 	st.d12_list->ResourceBarrier(1,&b); if (FAILED(st.d12_list->Close())) return;
-	ID3D12CommandList *lists[] = {st.d12_list}; st.d12_queue->ExecuteCommandLists(1,lists); st.d12_swap->Present(0,0);
+	ID3D12CommandList *lists[] = {st.d12_list};
+	st.d12_queue->ExecuteCommandLists(1, lists);
+	st.d12_has_submitted_work = true;
+	const HRESULT present_hr = st.d12_swap->Present(0, 0);
 	const UINT64 v = ++st.d12_next_fence;
-	if (SUCCEEDED(st.d12_queue->Signal(st.d12_fence, v)))
+	if (SUCCEEDED(st.d12_queue->Signal(st.d12_fence, v))) {
 		st.d12_fence_values[slot] = v;
-	else {
-		// The command list was submitted. Establish a later completion point
-		// before this allocator slot can ever be reused.
-		dx12_wait_idle(st);
-		st.d12_fence_values[slot] = st.d12_fence->GetCompletedValue();
+	} else {
+		// The command list was submitted. Only reuse the slot if a later fence
+		// proves that all queued work has completed.
+		if (!dx12_wait_idle(st)) {
+			st.d12_failed = true;
+			return;
+		}
+		if (st.d12_failed) return;
+		st.d12_fence_values[slot] = st.d12_next_fence;
 	}
+	if (FAILED(present_hr))
+		st.d12_failed = true;
 }
 
 // Paint a normal ImGui widget frame into the same DX12 swap chain. Unlike
@@ -369,13 +438,9 @@ inline void dx12_paint_ui(dx11_state &st, int w, int h,
 	const UINT i = st.d12_swap->GetCurrentBackBufferIndex();
 	if (!st.d12_targets[i]) return;
 	const UINT slot = st.d12_frame_index % 2;
-	const UINT64 completed = st.d12_fence->GetCompletedValue();
-	if (completed == (~UINT64(0))) return; // Device removed.
-	if (completed < st.d12_fence_values[slot]) {
-		if (FAILED(st.d12_fence->SetEventOnCompletion(st.d12_fence_values[slot], st.d12_fence_event)))
-			return;
-		if (WaitForSingleObject(st.d12_fence_event, INFINITE) != WAIT_OBJECT_0)
-			return;
+	if (!dx12_wait_fence(st, st.d12_fence_values[slot])) {
+		st.d12_failed = true;
+		return;
 	}
 	ID3D12CommandAllocator *a = st.d12_alloc[slot];
 	if (FAILED(a->Reset()) || FAILED(st.d12_list->Reset(a, nullptr))) return;
@@ -397,16 +462,25 @@ inline void dx12_paint_ui(dx11_state &st, int w, int h,
 	++st.d12_frame_index;  // advance with the backend, even if command-list close later fails
 	b.Transition.StateBefore = D3D12_RESOURCE_STATE_RENDER_TARGET; b.Transition.StateAfter = D3D12_RESOURCE_STATE_PRESENT;
 	st.d12_list->ResourceBarrier(1,&b); if (FAILED(st.d12_list->Close())) return;
-	ID3D12CommandList *lists[] = {st.d12_list}; st.d12_queue->ExecuteCommandLists(1,lists);
-	st.d12_swap->Present(0,0);
+	ID3D12CommandList *lists[] = {st.d12_list};
+	st.d12_queue->ExecuteCommandLists(1, lists);
+	st.d12_has_submitted_work = true;
+	const HRESULT present_hr = st.d12_swap->Present(0, 0);
 	const UINT64 v = ++st.d12_next_fence;
-	if (SUCCEEDED(st.d12_queue->Signal(st.d12_fence, v)))
+	if (SUCCEEDED(st.d12_queue->Signal(st.d12_fence, v))) {
 		st.d12_fence_values[slot] = v;
-	else {
-		// Keep the backend's frame ring and the app's allocator ring safe.
-		dx12_wait_idle(st);
-		st.d12_fence_values[slot] = st.d12_fence->GetCompletedValue();
+	} else {
+		// The command list was submitted. Only reuse the slot if a later fence
+		// proves that all queued work has completed.
+		if (!dx12_wait_idle(st)) {
+			st.d12_failed = true;
+			return;
+		}
+		if (st.d12_failed) return;
+		st.d12_fence_values[slot] = st.d12_next_fence;
 	}
+	if (FAILED(present_hr))
+		st.d12_failed = true;
 }
 
 // A windowed device for hwnd, or a WARP device when hwnd is null (shot).
@@ -460,14 +534,18 @@ inline bool dx11_start(dx11_state &st, HWND hwnd)
 inline void dx11_stop(dx11_state &st)
 {
 	if (st.use_dx12) {
+		// If the GPU cannot prove completion, leave its objects and ImGui
+		// context intact rather than freeing memory still potentially in use.
+		if (!dx12_wait_idle(st)) {
+			st.d12_failed = true;
+			return;
+		}
 		if (st.imgui) {
 			ImGui::SetCurrentContext(st.imgui);
-			// The renderer and user textures may still be referenced by queued GPU work.
-			dx12_wait_idle(st);
 			im::drop_user_textures();
 			ImGui_ImplDX12_Shutdown(); ImGui_ImplWin32_Shutdown(); ImGui::DestroyContext(st.imgui); st.imgui = nullptr;
 		}
-		dx12_cleanup(st); st.fonts = im::fonts{}; return;
+		dx12_cleanup(st, false); st.fonts = im::fonts{}; return;
 	}
 	if (st.imgui) {
 		ImGui::SetCurrentContext(st.imgui);
