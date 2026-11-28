@@ -126,8 +126,6 @@ void file_dialog(HWND owner, xgui::file_ask ask, const std::vector<u8> &bytes)
 } // namespace
 
 
-pc_window::pc_window(std::unique_ptr<imgui_view> view) : m_view(std::move(view)) {}
-
 pc_window::~pc_window()
 {
 	destroy();
@@ -222,13 +220,14 @@ bool pc_window::create_device(std::string &err)
 	// Prefer the shared DX12 renderer. It creates this window's ImGui context;
 	// if any part of DX12 setup fails, dx12_start cleans up and we keep the
 	// established D3D11 path below.
-	m_dx12 = std::make_unique<imshell::dx11_state>();
+	m_dx12 = new imshell::dx11_state();
 	if (imshell::dx12_start(*m_dx12, m_hwnd, false)) {
 		m_use_dx12 = true;
 		m_imgui = m_dx12->imgui;
 		return true;
 	}
-	m_dx12.reset();
+	delete m_dx12;
+	m_dx12 = nullptr;
 
 	DXGI_SWAP_CHAIN_DESC sd{};
 	sd.BufferCount       = 2;
