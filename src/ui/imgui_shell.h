@@ -5,7 +5,8 @@
 // plug-in windows (vst3/view_win.cpp / vst3/view_mac.mm) and the headless
 // shot (ui/shot.h). Contexts and GPU targets stay per window (they cannot
 // be shared); only the code is. The PC editor windows (ui/pc_window*)
-// keep their own older setup and are untouched.
+// keep their independent contexts and windows, but use the same Metal renderer
+// selection and frame-submission helpers on macOS.
 //
 // The SDL family lives in imgui_shell_sdl.h next to this file: macOS
 // plug-ins must not gain an SDL dependency through this header.
@@ -22,6 +23,7 @@
 #include "imgui.h"
 
 #include <functional>
+#include <cstdint>
 
 #if defined(_WIN32)
 #ifndef NOMINMAX
