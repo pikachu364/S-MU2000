@@ -49,11 +49,12 @@
 // C++, which is all plain C++ ever needs from here; the metal_* helpers that use
 // the real types live inside #ifdef __OBJC__ themselves.
 #ifdef __OBJC__
+#import <TargetConditionals.h>
 #import <Metal/Metal.h>
 #import <QuartzCore/CAMetalLayer.h>
 #endif
 #include "backends/imgui_impl_metal.h"
-#ifdef __OBJC__
+#if defined(__OBJC__) && !TARGET_OS_IPHONE
 #include "backends/imgui_impl_metal4.h"
 #endif
 #else
@@ -498,6 +499,10 @@ inline void metal_sync(CAMetalLayer *layer, NSView *view)
 // Per-window Metal 4 state. Each ImGui context owns its queue, allocator ring,
 // event and frame counter; this prevents independent windows from reusing GPU
 // command memory while another window is still executing.
+#if TARGET_OS_IPHONE
+// iOS deliberately stays on the established Metal backend.
+struct metal4_state {};
+#else
 struct metal4_state {
 	static constexpr int frames_in_flight = 2;
 	id<MTL4CommandQueue> queue = nil;
@@ -506,6 +511,7 @@ struct metal4_state {
 	uint64_t frame_number = 0;
 	bool active = false;
 };
+#endif
 
 // Select Metal 4 only on macOS 26+ and GPUs advertising Metal 4. Keep the
 // legacy Metal queue alive as the fallback if any Metal 4 resource fails.
@@ -556,6 +562,7 @@ inline void metal_paint(ImGuiContext *ctx, CAMetalLayer *layer,
 	if (!drawable)
 		return;
 
+#if !TARGET_OS_IPHONE
 	if (metal4 && metal4->active) {
 		const uint64_t frame = metal4->frame_number;
 		const int slot = int(frame % metal4_state::frames_in_flight);
@@ -599,6 +606,9 @@ inline void metal_paint(ImGuiContext *ctx, CAMetalLayer *layer,
 		metal4->frame_number = frame + 1;
 		return;
 	}
+#else
+	(void)metal4;
+#endif
 
 	MTLRenderPassDescriptor *pass = [MTLRenderPassDescriptor renderPassDescriptor];
 	pass.colorAttachments[0].texture = drawable.texture;
@@ -624,6 +634,7 @@ inline void metal_stop(ImGuiContext *&ctx, metal4_state *metal4 = nullptr)
 		return;
 	ImGui::SetCurrentContext(ctx);
 	im::drop_user_textures();
+#if !TARGET_OS_IPHONE
 	if (metal4 && metal4->active) {
 		if (metal4->frame_number)
 			[metal4->frame_event waitUntilSignaledValue:metal4->frame_number timeoutMS:1000];
@@ -636,6 +647,10 @@ inline void metal_stop(ImGuiContext *&ctx, metal4_state *metal4 = nullptr)
 	} else {
 		ImGui_ImplMetal_Shutdown();
 	}
+#else
+	(void)metal4;
+	ImGui_ImplMetal_Shutdown();
+#endif
 	ImGui::DestroyContext(ctx);
 	ctx = nullptr;
 }
