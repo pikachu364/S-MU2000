@@ -47,7 +47,7 @@ namespace ui {
 class pc_window
 {
 public:
-	explicit pc_window(std::unique_ptr<imgui_view> view) : m_view(std::move(view)) {}
+	explicit pc_window(std::unique_ptr<imgui_view> view);
 	~pc_window();
 
 	// Show it. Creates the window and the device on the first call.
