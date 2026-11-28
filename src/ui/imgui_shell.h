@@ -337,7 +337,15 @@ inline void dx12_paint(dx11_state &st, int w, int h, const std::function<void(Im
 	b.Transition.StateBefore = D3D12_RESOURCE_STATE_RENDER_TARGET; b.Transition.StateAfter = D3D12_RESOURCE_STATE_PRESENT;
 	st.d12_list->ResourceBarrier(1,&b); if (FAILED(st.d12_list->Close())) return;
 	ID3D12CommandList *lists[] = {st.d12_list}; st.d12_queue->ExecuteCommandLists(1,lists); st.d12_swap->Present(0,0);
-	const UINT64 v = ++st.d12_next_fence; if (SUCCEEDED(st.d12_queue->Signal(st.d12_fence,v))) st.d12_fence_values[slot] = v;
+	const UINT64 v = ++st.d12_next_fence;
+	if (SUCCEEDED(st.d12_queue->Signal(st.d12_fence, v)))
+		st.d12_fence_values[slot] = v;
+	else {
+		// The command list was submitted. Establish a later completion point
+		// before this allocator slot can ever be reused.
+		dx12_wait_idle(st);
+		st.d12_fence_values[slot] = st.d12_fence->GetCompletedValue();
+	}
 }
 
 // Paint a normal ImGui widget frame into the same DX12 swap chain. Unlike
@@ -392,7 +400,13 @@ inline void dx12_paint_ui(dx11_state &st, int w, int h,
 	ID3D12CommandList *lists[] = {st.d12_list}; st.d12_queue->ExecuteCommandLists(1,lists);
 	st.d12_swap->Present(0,0);
 	const UINT64 v = ++st.d12_next_fence;
-	if (SUCCEEDED(st.d12_queue->Signal(st.d12_fence,v))) st.d12_fence_values[slot] = v;
+	if (SUCCEEDED(st.d12_queue->Signal(st.d12_fence, v)))
+		st.d12_fence_values[slot] = v;
+	else {
+		// Keep the backend's frame ring and the app's allocator ring safe.
+		dx12_wait_idle(st);
+		st.d12_fence_values[slot] = st.d12_fence->GetCompletedValue();
+	}
 }
 
 // A windowed device for hwnd, or a WARP device when hwnd is null (shot).
