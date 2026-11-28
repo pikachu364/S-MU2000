@@ -151,8 +151,10 @@ inline bool dx12_make_targets(dx11_state &st)
 {
 	D3D12_CPU_DESCRIPTOR_HANDLE h = st.d12_rtv_heap->GetCPUDescriptorHandleForHeapStart();
 	for (UINT i = 0; i < 2; ++i) {
-		if (FAILED(st.d12_swap->GetBuffer(i, IID_PPV_ARGS(&st.d12_targets[i]))))
+		if (FAILED(st.d12_swap->GetBuffer(i, IID_PPV_ARGS(&st.d12_targets[i])))) {
+			dx12_release_targets(st);
 			return false;
+		}
 		st.d12_dev->CreateRenderTargetView(st.d12_targets[i], nullptr, h);
 		h.ptr += st.d12_rtv_step;
 	}
@@ -208,6 +210,8 @@ inline void dx12_srv_free(ImGui_ImplDX12_InitInfo *info, D3D12_CPU_DESCRIPTOR_HA
 }
 inline bool dx12_start(dx11_state &st, HWND hwnd)
 {
+	// Keep this before every goto target: C++ forbids jumping over initialization.
+	ImGui_ImplDX12_InitInfo info{};
 	if (!hwnd) return false;
 	HRESULT hr = D3D12CreateDevice(nullptr, D3D_FEATURE_LEVEL_11_0, IID_PPV_ARGS(&st.d12_dev));
 	if (FAILED(hr)) goto fail;
@@ -245,7 +249,7 @@ inline bool dx12_start(dx11_state &st, HWND hwnd)
 	if (!st.d12_fence_event || !dx12_make_targets(st)) goto fail;
 	for (const wchar_t *name : { L"dxgi.dll", L"d3d12.dll" }) { HMODULE pinned = nullptr; GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_PIN, name, &pinned); }
 	st.imgui = new_context(); st.fonts = panel_fonts(); ImGui_ImplWin32_Init(hwnd);
-	ImGui_ImplDX12_InitInfo info{}; info.Device = st.d12_dev; info.CommandQueue = st.d12_queue;
+	info.Device = st.d12_dev; info.CommandQueue = st.d12_queue;
 	info.NumFramesInFlight = 2; info.RTVFormat = DXGI_FORMAT_R8G8B8A8_UNORM;
 	info.UserData = &st; info.SrvDescriptorHeap = st.d12_srv_heap;
 	info.SrvDescriptorAllocFn = dx12_srv_alloc; info.SrvDescriptorFreeFn = dx12_srv_free;
@@ -265,11 +269,16 @@ fail:
 inline void dx12_paint(dx11_state &st, int w, int h, const std::function<void(ImDrawList *)> &paint)
 {
 	if (st.resize_w > 0 && st.resize_h > 0) {
-		dx12_wait_idle(st); dx12_release_targets(st);
-		if (SUCCEEDED(st.d12_swap->ResizeBuffers(0, UINT(st.resize_w), UINT(st.resize_h), DXGI_FORMAT_UNKNOWN, 0))) dx12_make_targets(st);
+		dx12_wait_idle(st);
+		dx12_release_targets(st);
+		if (FAILED(st.d12_swap->ResizeBuffers(0, UINT(st.resize_w), UINT(st.resize_h), DXGI_FORMAT_UNKNOWN, 0)))
+			return; // Keep the pending size and retry; never render through released targets.
+		if (!dx12_make_targets(st))
+			return;
 		st.resize_w = st.resize_h = 0;
 	}
 	const UINT i = st.d12_swap->GetCurrentBackBufferIndex();
+	if (!st.d12_targets[i]) return;
 	if (st.d12_fence->GetCompletedValue() < st.d12_fence_values[i]) {
 		st.d12_fence->SetEventOnCompletion(st.d12_fence_values[i], st.d12_fence_event);
 		WaitForSingleObject(st.d12_fence_event, INFINITE);
@@ -347,7 +356,10 @@ inline void dx11_stop(dx11_state &st)
 {
 	if (st.use_dx12) {
 		if (st.imgui) {
-			ImGui::SetCurrentContext(st.imgui); im::drop_user_textures();
+			ImGui::SetCurrentContext(st.imgui);
+			// The renderer and user textures may still be referenced by queued GPU work.
+			dx12_wait_idle(st);
+			im::drop_user_textures();
 			ImGui_ImplDX12_Shutdown(); ImGui_ImplWin32_Shutdown(); ImGui::DestroyContext(st.imgui); st.imgui = nullptr;
 		}
 		dx12_cleanup(st); st.fonts = im::fonts{}; return;
