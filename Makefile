@@ -1601,12 +1601,9 @@ IOS_AUV3_SRCS := src/auv3/audio_unit.mm src/auv3/factory_ios.mm \
 IOS_AUV3_OBJS := $(IOS_AUV3_SRCS:%.cpp=$(IOS_BUILD)/%.o)
 IOS_AUV3_OBJS := $(IOS_AUV3_OBJS:%.mm=$(IOS_BUILD)/%.o)
 
-# ImGui core plus the Metal backend, which is iOS's own GPU API and is already vendored.
+# ImGui core plus the established Metal backend for every iOS target.
+# Keep iOS on this path; Metal 4 is reserved for macOS 26 and later.
 # The PC-editor window (pc_window_mac.mm) is AppKit and is left out.
-#
-# iOS 26 adds Metal 4 support, and Dear ImGui's official Apple Metal 4
-# example includes an iOS target. Compile the backend for physical devices;
-# iOS stays on the established Metal backend for both device and Simulator.
 IOS_IMGUI_OBJS := $(IMGUI_CORE:%.cpp=$(IOS_BUILD)/%.o) \
                   $(IOS_BUILD)/$(IMGUI_DIR)/backends/imgui_impl_metal.o
 
