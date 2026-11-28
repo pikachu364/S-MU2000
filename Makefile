@@ -456,7 +456,8 @@ ifeq ($(PLATFORM),windows)
 IMGUI_FLAGS += -DIMGUI_IMPL_WIN32_DISABLE_GAMEPAD
 IMGUI_SRCS := $(IMGUI_CORE) \
               $(IMGUI_DIR)/backends/imgui_impl_win32.cpp \
-              $(IMGUI_DIR)/backends/imgui_impl_dx11.cpp
+              $(IMGUI_DIR)/backends/imgui_impl_dx11.cpp \
+              $(IMGUI_DIR)/backends/imgui_impl_dx12.cpp
 PC_SRCS    := src/ui/pc_editor.cpp src/ui/pc_window.cpp src/ui/xg_ui.cpp src/ui/overview.cpp src/ui/fx_editor.cpp src/ui/fx_help.cpp src/ui/part_shapes.cpp src/ui/master_editor.cpp src/ui/sampling_editor.cpp src/ui/sampling_romwave.cpp src/ui/sampling_presets.cpp src/ui/sampling_library.cpp src/ui/fx_icons.cpp
 PC_OBJS    := $(IMGUI_SRCS:%.cpp=$(BUILD)/imgui/%.o) $(PC_SRCS:%.cpp=$(BUILD)/imgui/%.o)
 
@@ -483,7 +484,7 @@ $(BUILD)/src/ui/%.o: src/ui/%.cpp
 
 $(BUILD)/gui$(EXE): $(OBJS) $(BUILD)/src/mu2000.o $(BUILD)/src/smf.o $(UI_OBJS) $(PC_OBJS) $(BUILD)/src/gui.o $(BUILD)/src/ui/app_win.o $(BUILD)/src/ui/window_win.o $(PORTAUDIO_LIB)
 	@mkdir -p $(dir $@)
-	$(CXX) $(CXXFLAGS) -o $@ $^ $(LDFLAGS) -lwinmm -lole32 -lgdi32 -luser32 -lavrt -lcomdlg32 -lshell32 	       -ld3d11 -ldxgi -ld3dcompiler -ldwmapi -limm32 $(PORTAUDIO_LIBS)
+	$(CXX) $(CXXFLAGS) -o $@ $^ $(LDFLAGS) -lwinmm -lole32 -lgdi32 -luser32 -lavrt -lcomdlg32 -lshell32 	       -ld3d11 -ld3d12 -ldxgi -ld3dcompiler -ldwmapi -limm32 $(PORTAUDIO_LIBS)
 
 # midisend は MIDI ファイルを実時間で MIDI 出力へ流す（live の試験用）
 $(BUILD)/midisend$(EXE): $(BUILD)/src/smf.o $(BUILD)/src/midisend.o $(BUILD)/src/compat/compat.o
@@ -896,7 +897,8 @@ MAC_GUI_SRCS := src/ui/panel.cpp src/ui/editor.cpp src/ui/effects.cpp \
 # the window is AppKit + Metal (pc_window_mac.mm). imgui_impl_osx is not used
 # here, because the input would arrive in another window's context
 MAC_IMGUI_SRCS := $(IMGUI_CORE) \
-                  $(IMGUI_DIR)/backends/imgui_impl_metal.mm
+                  $(IMGUI_DIR)/backends/imgui_impl_metal.mm \
+                  $(IMGUI_DIR)/backends/imgui_impl_metal4.mm
 MAC_PC_SRCS    := src/ui/pc_editor.cpp src/ui/pc_window_mac.mm src/ui/xg_ui.cpp \
                   src/ui/file_ask_mac.mm \
                   src/ui/overview.cpp src/ui/fx_editor.cpp src/ui/fx_help.cpp src/ui/part_shapes.cpp \
@@ -1602,7 +1604,8 @@ IOS_AUV3_OBJS := $(IOS_AUV3_OBJS:%.mm=$(IOS_BUILD)/%.o)
 # ImGui core plus the Metal backend, which is iOS's own GPU API and is already vendored.
 # The PC-editor window (pc_window_mac.mm) is AppKit and is left out.
 IOS_IMGUI_OBJS := $(IMGUI_CORE:%.cpp=$(IOS_BUILD)/%.o) \
-                  $(IOS_BUILD)/$(IMGUI_DIR)/backends/imgui_impl_metal.o
+                  $(IOS_BUILD)/$(IMGUI_DIR)/backends/imgui_impl_metal.o \
+                  $(IOS_BUILD)/$(IMGUI_DIR)/backends/imgui_impl_metal4.o
 
 $(IOS_BUILD)/$(IMGUI_DIR)/backends/imgui_impl_metal.o: $(IMGUI_DIR)/backends/imgui_impl_metal.mm
 	@mkdir -p $(dir $@)
