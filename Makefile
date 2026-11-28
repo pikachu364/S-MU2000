@@ -896,7 +896,8 @@ MAC_GUI_SRCS := src/ui/panel.cpp src/ui/editor.cpp src/ui/effects.cpp \
 # the window is AppKit + Metal (pc_window_mac.mm). imgui_impl_osx is not used
 # here, because the input would arrive in another window's context
 MAC_IMGUI_SRCS := $(IMGUI_CORE) \
-                  $(IMGUI_DIR)/backends/imgui_impl_metal.mm
+                  $(IMGUI_DIR)/backends/imgui_impl_metal.mm \
+                  $(IMGUI_DIR)/backends/imgui_impl_metal4.mm
 MAC_PC_SRCS    := src/ui/pc_editor.cpp src/ui/pc_window_mac.mm src/ui/xg_ui.cpp \
                   src/ui/file_ask_mac.mm \
                   src/ui/overview.cpp src/ui/fx_editor.cpp src/ui/fx_help.cpp src/ui/part_shapes.cpp \
