@@ -126,6 +126,8 @@ void file_dialog(HWND owner, xgui::file_ask ask, const std::vector<u8> &bytes)
 } // namespace
 
 
+pc_window::pc_window(std::unique_ptr<imgui_view> view) : m_view(std::move(view)) {}
+
 pc_window::~pc_window()
 {
 	destroy();
