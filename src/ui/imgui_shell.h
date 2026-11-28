@@ -176,7 +176,7 @@ inline void dx12_wait_idle(dx11_state &st)
 	const UINT64 v = ++st.d12_next_fence;
 	while (FAILED(st.d12_queue->Signal(st.d12_fence, v))) {
 		// A removed device no longer has GPU work using these resources.
-		if (st.d12_fence->GetCompletedValue() == UINT64_MAX ||
+		if (st.d12_fence->GetCompletedValue() == (~UINT64(0)) ||
 		    (st.d12_dev && FAILED(st.d12_dev->GetDeviceRemovedReason())))
 			return;
 		Sleep(1);
@@ -190,7 +190,7 @@ inline void dx12_wait_idle(dx11_state &st)
 	// than releasing resources while the queue may still be using them.
 	for (;;) {
 		const UINT64 completed = st.d12_fence->GetCompletedValue();
-		if (completed >= v || completed == UINT64_MAX)
+		if (completed >= v || completed == (~UINT64(0)))
 			return;
 		if (st.d12_dev && FAILED(st.d12_dev->GetDeviceRemovedReason()))
 			return;
@@ -311,7 +311,7 @@ inline void dx12_paint(dx11_state &st, int w, int h, const std::function<void(Im
 	if (!st.d12_targets[i]) return;
 	const UINT slot = st.d12_frame_index % 2;
 	const UINT64 completed = st.d12_fence->GetCompletedValue();
-	if (completed == UINT64_MAX) return; // Device removed.
+	if (completed == (~UINT64(0))) return; // Device removed.
 	if (completed < st.d12_fence_values[slot]) {
 		if (FAILED(st.d12_fence->SetEventOnCompletion(st.d12_fence_values[slot], st.d12_fence_event)))
 			return;
@@ -370,7 +370,7 @@ inline void dx12_paint_ui(dx11_state &st, int w, int h,
 	if (!st.d12_targets[i]) return;
 	const UINT slot = st.d12_frame_index % 2;
 	const UINT64 completed = st.d12_fence->GetCompletedValue();
-	if (completed == UINT64_MAX) return; // Device removed.
+	if (completed == (~UINT64(0))) return; // Device removed.
 	if (completed < st.d12_fence_values[slot]) {
 		if (FAILED(st.d12_fence->SetEventOnCompletion(st.d12_fence_values[slot], st.d12_fence_event)))
 			return;
