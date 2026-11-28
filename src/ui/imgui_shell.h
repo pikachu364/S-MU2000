@@ -172,11 +172,30 @@ inline bool dx12_make_targets(dx11_state &st)
 }
 inline void dx12_wait_idle(dx11_state &st)
 {
-	if (!st.d12_queue || !st.d12_fence || !st.d12_fence_event) return;
+	if (!st.d12_queue || !st.d12_fence) return;
 	const UINT64 v = ++st.d12_next_fence;
-	if (SUCCEEDED(st.d12_queue->Signal(st.d12_fence, v)) &&
-	    SUCCEEDED(st.d12_fence->SetEventOnCompletion(v, st.d12_fence_event)))
-		WaitForSingleObject(st.d12_fence_event, INFINITE);
+	while (FAILED(st.d12_queue->Signal(st.d12_fence, v))) {
+		// A removed device no longer has GPU work using these resources.
+		if (st.d12_fence->GetCompletedValue() == UINT64_MAX ||
+		    (st.d12_dev && FAILED(st.d12_dev->GetDeviceRemovedReason())))
+			return;
+		Sleep(1);
+	}
+	if (st.d12_fence_event &&
+	    SUCCEEDED(st.d12_fence->SetEventOnCompletion(v, st.d12_fence_event))) {
+		if (WaitForSingleObject(st.d12_fence_event, INFINITE) == WAIT_OBJECT_0)
+			return;
+	}
+	// Event registration/wait can fail independently. Poll the fence rather
+	// than releasing resources while the queue may still be using them.
+	for (;;) {
+		const UINT64 completed = st.d12_fence->GetCompletedValue();
+		if (completed >= v || completed == UINT64_MAX)
+			return;
+		if (st.d12_dev && FAILED(st.d12_dev->GetDeviceRemovedReason()))
+			return;
+		Sleep(1);
+	}
 }
 inline void dx12_cleanup(dx11_state &st)
 {
@@ -291,10 +310,13 @@ inline void dx12_paint(dx11_state &st, int w, int h, const std::function<void(Im
 	const UINT i = st.d12_swap->GetCurrentBackBufferIndex();
 	if (!st.d12_targets[i]) return;
 	const UINT slot = st.d12_frame_index % 2;
-	if (st.d12_fence->GetCompletedValue() < st.d12_fence_values[slot]) {
+	const UINT64 completed = st.d12_fence->GetCompletedValue();
+	if (completed == UINT64_MAX) return; // Device removed.
+	if (completed < st.d12_fence_values[slot]) {
 		if (FAILED(st.d12_fence->SetEventOnCompletion(st.d12_fence_values[slot], st.d12_fence_event)))
 			return;
-		WaitForSingleObject(st.d12_fence_event, INFINITE);
+		if (WaitForSingleObject(st.d12_fence_event, INFINITE) != WAIT_OBJECT_0)
+			return;
 	}
 	ID3D12CommandAllocator *a = st.d12_alloc[slot];
 	if (FAILED(a->Reset()) || FAILED(st.d12_list->Reset(a, nullptr))) return;
@@ -339,10 +361,13 @@ inline void dx12_paint_ui(dx11_state &st, int w, int h,
 	const UINT i = st.d12_swap->GetCurrentBackBufferIndex();
 	if (!st.d12_targets[i]) return;
 	const UINT slot = st.d12_frame_index % 2;
-	if (st.d12_fence->GetCompletedValue() < st.d12_fence_values[slot]) {
+	const UINT64 completed = st.d12_fence->GetCompletedValue();
+	if (completed == UINT64_MAX) return; // Device removed.
+	if (completed < st.d12_fence_values[slot]) {
 		if (FAILED(st.d12_fence->SetEventOnCompletion(st.d12_fence_values[slot], st.d12_fence_event)))
 			return;
-		WaitForSingleObject(st.d12_fence_event, INFINITE);
+		if (WaitForSingleObject(st.d12_fence_event, INFINITE) != WAIT_OBJECT_0)
+			return;
 	}
 	ID3D12CommandAllocator *a = st.d12_alloc[slot];
 	if (FAILED(a->Reset()) || FAILED(st.d12_list->Reset(a, nullptr))) return;
