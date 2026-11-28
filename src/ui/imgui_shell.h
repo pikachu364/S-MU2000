@@ -540,6 +540,8 @@ inline bool metal_renderer_init(ImGuiContext *ctx, id<MTLDevice> device,
 			state.frame_event = nil;
 		}
 	}
+#else
+	(void)state;
 #endif
 	return false;
 }
@@ -564,6 +566,7 @@ inline void metal_paint(ImGuiContext *ctx, CAMetalLayer *layer,
 
 #if !TARGET_OS_IPHONE
 	if (metal4 && metal4->active) {
+		if (@available(macOS 26.0, *)) {
 		const uint64_t frame = metal4->frame_number;
 		const int slot = int(frame % metal4_state::frames_in_flight);
 		if (frame >= metal4_state::frames_in_flight &&
@@ -605,6 +608,8 @@ inline void metal_paint(ImGuiContext *ctx, CAMetalLayer *layer,
 		[drawable present];
 		metal4->frame_number = frame + 1;
 		return;
+		}
+		return;
 	}
 #else
 	(void)metal4;
@@ -636,9 +641,11 @@ inline void metal_stop(ImGuiContext *&ctx, metal4_state *metal4 = nullptr)
 	im::drop_user_textures();
 #if !TARGET_OS_IPHONE
 	if (metal4 && metal4->active) {
-		if (metal4->frame_number)
-			[metal4->frame_event waitUntilSignaledValue:metal4->frame_number timeoutMS:1000];
-		ImGui_ImplMetal4_Shutdown();
+		if (@available(macOS 26.0, *)) {
+			if (metal4->frame_number)
+				[metal4->frame_event waitUntilSignaledValue:metal4->frame_number timeoutMS:1000];
+			ImGui_ImplMetal4_Shutdown();
+		}
 		metal4->active = false;
 		metal4->queue = nil;
 		metal4->allocators[0] = nil;
