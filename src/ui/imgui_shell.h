@@ -50,6 +50,9 @@
 // the real types live inside #ifdef __OBJC__ themselves.
 #ifdef __OBJC__
 #import <TargetConditionals.h>
+#if !TARGET_OS_IPHONE
+#import <AppKit/AppKit.h>
+#endif
 #import <Metal/Metal.h>
 #import <QuartzCore/CAMetalLayer.h>
 #endif
