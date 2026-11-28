@@ -358,7 +358,7 @@ inline void dx12_paint_ui(dx11_state &st, int w, int h,
 	b.Transition.StateBefore = D3D12_RESOURCE_STATE_RENDER_TARGET; b.Transition.StateAfter = D3D12_RESOURCE_STATE_PRESENT;
 	st.d12_list->ResourceBarrier(1,&b); if (FAILED(st.d12_list->Close())) return;
 	ID3D12CommandList *lists[] = {st.d12_list}; st.d12_queue->ExecuteCommandLists(1,lists);
-	if (FAILED(st.d12_swap->Present(0,0))) return;
+	st.d12_swap->Present(0,0);
 	const UINT64 v = ++st.d12_next_fence;
 	if (SUCCEEDED(st.d12_queue->Signal(st.d12_fence,v))) st.d12_fence_values[i] = v;
 }
