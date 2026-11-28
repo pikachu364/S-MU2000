@@ -208,8 +208,10 @@ bool pc_window::create(HINSTANCE inst, std::string &err)
 	// picks by weight and renders a lighter face than upstream's editors.
 	add_cjk_editor_font(io.Fonts);
 
-	ImGui_ImplWin32_Init(m_hwnd);
-	ImGui_ImplDX11_Init(m_dev, m_ctx);
+	if (!m_use_dx12) {
+		ImGui_ImplWin32_Init(m_hwnd);
+		ImGui_ImplDX11_Init(m_dev, m_ctx);
+	}
 	return true;
 }
 
