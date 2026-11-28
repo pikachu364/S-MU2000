@@ -590,8 +590,13 @@ inline bool metal_renderer_init(ImGuiContext *ctx, id<MTLDevice> device,
 			if (state.queue && state.allocators[0] && state.allocators[1] && state.frame_event) {
 				ImGui::SetCurrentContext(ctx);
 				if (ImGui_ImplMetal4_Init(device, state.queue, metal4_state::frames_in_flight)) {
-					state.active = true;
-					return true;
+					// Init() creates backend state only; allocate its GPU objects now so
+					// allocation failures can still select the legacy Metal backend.
+					if (ImGui_ImplMetal4_CreateDeviceObjects(device)) {
+						state.active = true;
+						return true;
+					}
+					ImGui_ImplMetal4_Shutdown();
 				}
 			}
 			state.queue = nil;
