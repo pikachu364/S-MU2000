@@ -238,6 +238,8 @@ void ImGui_ImplMetal4_RenderDrawData(ImDrawData* draw_data, id<MTL4CommandBuffer
     {
         // No luck; make a new render pipeline state
         renderPipelineState = [ctx renderPipelineStateForFramebufferDescriptor:ctx.framebufferDescriptor device:commandBuffer.device];
+        if (renderPipelineState == nil)
+            return;
 
         // Cache render pipeline state for later reuse
         ctx.renderPipelineStateCache[ctx.framebufferDescriptor] = renderPipelineState;
@@ -257,6 +259,8 @@ void ImGui_ImplMetal4_RenderDrawData(ImDrawData* draw_data, id<MTL4CommandBuffer
     }
     Metal4Buffer* vertexBuffer = [ctx dequeueReusableBufferOfLength:vertexBufferLength device:commandBuffer.device];
     Metal4Buffer* indexBuffer = [ctx dequeueReusableBufferOfLength:indexBufferLength device:commandBuffer.device];
+    if (vertexBuffer == nil || vertexBuffer.buffer == nil || indexBuffer == nil || indexBuffer.buffer == nil)
+        return;
 
     bd->RenderCommandEncoder = commandEncoder;
     ImGui_ImplMetal4_SetupRenderState(draw_data, commandBuffer, commandEncoder, renderPipelineState, vertexBuffer, 0);
@@ -393,6 +397,8 @@ void ImGui_ImplMetal4_UpdateTexture(ImTextureData* tex)
         textureDescriptor.storageMode = MTLStorageModeShared;
 
         id <MTLTexture> texture = [bd->SharedMetalContext.device newTextureWithDescriptor:textureDescriptor];
+        if (texture == nil)
+            return; // Keep WantCreate so a later frame can retry.
         [bd->SharedMetalContext.residencySet addAllocation:texture];
         [texture replaceRegion:MTLRegionMake2D(0, 0, (NSUInteger)tex->Width, (NSUInteger)tex->Height) mipmapLevel:0 withBytes:tex->Pixels bytesPerRow:(NSUInteger)tex->Width * 4];
         Metal4Texture* backend_tex = [[Metal4Texture alloc] initWithTexture:texture];
@@ -487,6 +493,30 @@ bool ImGui_ImplMetal4_CreateDeviceObjects(id<MTLDevice> device)
     if (ctx.argumentTable == nil || error != nil)
         return false;
 
+    return true;
+}
+
+// Compile and cache the pipeline for the view's actual color-target format during
+// renderer selection. This makes shader/pipeline failures eligible for legacy fallback.
+bool ImGui_ImplMetal4_CreateRenderPipelineState(id<MTLTexture> renderTarget)
+{
+    ImGui_ImplMetal4_Data* bd = ImGui_ImplMetal4_GetBackendData();
+    if (bd == nullptr || bd->SharedMetalContext == nil || renderTarget == nil)
+        return false;
+
+    Metal4Context* ctx = bd->SharedMetalContext;
+    MTL4RenderPassDescriptor* renderPassDescriptor = [[MTL4RenderPassDescriptor alloc] init];
+    renderPassDescriptor.colorAttachments[0].texture = renderTarget;
+    Metal4FramebufferDescriptor* descriptor =
+        [[Metal4FramebufferDescriptor alloc] initWithRenderPassDescriptor:renderPassDescriptor];
+    ctx.framebufferDescriptor = descriptor;
+
+    id<MTLRenderPipelineState> pipeline =
+        [ctx renderPipelineStateForFramebufferDescriptor:descriptor device:ctx.device];
+    if (pipeline == nil)
+        return false;
+
+    ctx.renderPipelineStateCache[descriptor] = pipeline;
     return true;
 }
 
@@ -706,7 +736,11 @@ void ImGui_ImplMetal4_Shutdown()
     }
 
     // No luck; make a new buffer
+    if (length == 0)
+        length = 4;
     id<MTLBuffer> backing = [device newBufferWithLength:length options:MTLResourceStorageModeShared];
+    if (backing == nil)
+        return nil;
     [self.residencySet addAllocation:backing];
     return [[Metal4Buffer alloc] initWithBuffer:backing];
 }
