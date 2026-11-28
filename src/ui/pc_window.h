@@ -1,7 +1,7 @@
 // license:BSD-3-Clause
 //
-// The window hosting an ImGui view (imgui_view) for gui: Win32 + Direct3D 11
-// on Windows (pc_window.cpp), AppKit + Metal on macOS (pc_window_mac.mm).
+// The window hosting an ImGui view (imgui_view) for gui: Win32 + Direct3D 12
+// (preferred) / 11 (fallback) on Windows (pc_window.cpp), AppKit + Metal on macOS.
 // The contents (ui::pc_editor / ui::overview / ui::fx_editor) are the very
 // same files on both; only the window differs.
 //
