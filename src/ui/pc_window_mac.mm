@@ -24,6 +24,7 @@
 // decides the pace.
 
 #include "ui/pc_window.h"
+#include "ui/imgui_shell.h"
 #include "ui/tex.h"
 
 #include "ui/lang.h"
@@ -87,6 +88,7 @@ struct host {
 	CAMetalLayer          *layer = nil;
 	id<MTLDevice>          dev   = nil;
 	id<MTLCommandQueue>    queue = nil;
+	ui::imshell::metal4_state renderer;
 	// Kept here because NSWindow holds its delegate **weakly**: without a
 	// strong reference this dies at the end of create() and closing the window
 	// later is a message to freed memory
@@ -626,21 +628,27 @@ bool pc_window::create(std::string &err)
 	// what the panel writes, and reads it once.
 	add_cjk_ui_font(io.Fonts);
 
-	ImGui_ImplMetal_Init(h->dev);
+	if (!ui::imshell::metal_renderer_init(m_imgui, h->dev, h->renderer))
+		ImGui_ImplMetal_Init(h->dev);
 	h->view->_ctx = m_imgui;
 	return true;
 }
 
 void pc_window::destroy()
 {
+	host *h = (host *)m_ns;
 	if (m_imgui) {
-		ImGui::SetCurrentContext(m_imgui);
-		ui::im::drop_user_textures();  // this window's own pictures (ui/tex.h; issue #224)
-		ImGui_ImplMetal_Shutdown();
-		ImGui::DestroyContext(m_imgui);
-		m_imgui = nullptr;
+		if (h)
+			ui::imshell::metal_stop(m_imgui, &h->renderer);
+		else {
+			ImGui::SetCurrentContext(m_imgui);
+			ui::im::drop_user_textures();
+			ImGui_ImplMetal_Shutdown();
+			ImGui::DestroyContext(m_imgui);
+			m_imgui = nullptr;
+		}
 	}
-	if (host *h = (host *)m_ns) {
+	if (h) {
 		[h->win orderOut:nil];
 		[h->win setDelegate:nil];
 		delete h;
@@ -659,39 +667,15 @@ void pc_window::frame(xg::model &m, const xg_snapshot &ram, bridge &br)
 	m_was_visible = shown;
 	if (!shown)
 		return;
-	ImGui::SetCurrentContext(m_imgui);
-	ImGuiIO &io = ImGui::GetIO();
-
 	const NSRect b = [h->view bounds];
 	const CGFloat scale = [h->win backingScaleFactor];
-	io.DisplaySize = ImVec2(float(b.size.width), float(b.size.height));
-	io.DisplayFramebufferScale = ImVec2(float(scale), float(scale));
-
-	// The drawable decides the render pass, and the pass is wanted before
-	// NewFrame (the same order the Metal example uses)
-	id<CAMetalDrawable> drawable = [h->layer nextDrawable];
-	if (!drawable)
-		return;
-	MTLRenderPassDescriptor *pass = [MTLRenderPassDescriptor renderPassDescriptor];
-	pass.colorAttachments[0].texture = drawable.texture;
-	pass.colorAttachments[0].loadAction = MTLLoadActionClear;
-	pass.colorAttachments[0].clearColor = MTLClearColorMake(0.10, 0.10, 0.11, 1.0);
-	pass.colorAttachments[0].storeAction = MTLStoreActionStore;
-
-	ImGui_ImplMetal_NewFrame(pass);
-	ensure_cjk_ui_fonts(ImGui::GetIO().Fonts);
-	ImGui::NewFrame();
-	m_view->draw(m, ram, br);
-	xgui::drag_flush(br);          // マウスで動かしている値の、間引いた送信
-	ImGui::Render();
-
-	id<MTLCommandBuffer> buf = [h->queue commandBuffer];
-	id<MTLRenderCommandEncoder> enc = [buf renderCommandEncoderWithDescriptor:pass];
-	ImGui_ImplMetal_RenderDrawData(ImGui::GetDrawData(), buf, enc);
-	[enc endEncoding];
-	[buf presentDrawable:drawable];
-	[buf commit];
-	// no wait: gui's timer (30 frames a second) decides the pace
+	ui::imshell::metal_paint(m_imgui, h->layer, h->queue, &h->renderer,
+	                         float(b.size.width), float(b.size.height), float(scale),
+	                         [&](ImDrawList *) {
+	                             m_view->draw(m, ram, br);
+	                             xgui::drag_flush(br); // マウスで動かしている値の、間引いた送信
+	                         },
+	                         MTLClearColorMake(0.10, 0.10, 0.11, 1.0));
 
 	// A file request is answered outside the frame, never inside it: a panel must
 	// not open while ImGui is between NewFrame and Render. Windows posts a window
