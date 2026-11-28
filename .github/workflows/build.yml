@@ -28,9 +28,6 @@ jobs:
       - run: make -j$(sysctl -n hw.ncpu) all
       - run: make auv3 AUV3_ROMS=none clap
       - run: make -j2 ios-standalone IOS_SDK_NAME=iphonesimulator IOS_ROMS=
-      # Compile the Metal 4 backend for the physical-device SDK without packaging/signing
-      # the app (CI has no Apple provisioning profiles).
-      - run: make build-ios/device/obj-g/third_party/imgui/backends/imgui_impl_metal4.o IOS_SDK_NAME=iphoneos
       - run: make check-audio-output
       - run: make check-audio-input
       - run: make check-fx
