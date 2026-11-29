@@ -28,7 +28,7 @@
 #ifdef __OBJC__
 
 @class MTL4RenderPassDescriptor;
-@protocol MTLDevice, MTL4CommandBuffer, MTL4RenderCommandEncoder, MTL4CommandQueue;
+@protocol MTLDevice, MTLTexture, MTL4CommandBuffer, MTL4RenderCommandEncoder, MTL4CommandQueue;
 
 // framesInFlight must match the number of frames your application keeps in flight (e.g. the size of your own
 // command buffer/allocator ring). The backend uses it to size its own per-frame-in-flight resources (constant
@@ -47,6 +47,8 @@ IMGUI_IMPL_API void ImGui_ImplMetal4_RenderDrawData(ImDrawData* drawData,
 // Called by Init/NewFrame/Shutdown
 IMGUI_IMPL_API bool ImGui_ImplMetal4_CreateDeviceObjects(id<MTLDevice> device);
 IMGUI_IMPL_API void ImGui_ImplMetal4_DestroyDeviceObjects();
+// Pre-create the render pipeline for the view's color target before selecting Metal 4.
+IMGUI_IMPL_API bool ImGui_ImplMetal4_CreateRenderPipelineState(id<MTLTexture> renderTarget);
 
 // (Advanced) Use e.g. if you need to precisely control the timing of texture updates (e.g. for staged rendering), by setting ImDrawData::Textures = nullptr to handle this manually.
 IMGUI_IMPL_API void ImGui_ImplMetal4_UpdateTexture(ImTextureData* tex);
