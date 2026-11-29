@@ -70,9 +70,18 @@ def read_wave(path: Path) -> tuple[tuple[int, int, int, int, int], bytes]:
             raise ValueError(f"{path}: missing data chunk")
 
         format_tag, channels, sample_rate, _byte_rate, block_align, bits = fmt
-        if channels < 1 or bits not in (8, 16, 24, 32):
+        if format_tag not in (1, 3):
             raise ValueError(
-                f"{path}: unsupported channel count ({channels}) or bit depth ({bits})"
+                f"{path}: unsupported WAV format tag ({format_tag}); expected PCM (1) or IEEE float (3)"
+            )
+        if channels < 1 or sample_rate < 1 or bits not in (8, 16, 24, 32):
+            raise ValueError(
+                f"{path}: unsupported channel count ({channels}), sample rate ({sample_rate}), "
+                f"or bit depth ({bits})"
+            )
+        if format_tag == 3 and bits != 32:
+            raise ValueError(
+                f"{path}: IEEE float comparison currently requires 32-bit samples, got {bits}"
             )
         bytes_per_sample = (bits + 7) // 8
         if block_align != channels * bytes_per_sample:
