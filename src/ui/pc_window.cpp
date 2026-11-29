@@ -6,7 +6,6 @@
 #include "ui/lang.h"
 #include "ui/font_file.h"
 #include "ui/dxgi_stay.h"
-#include "ui/imgui_shell.h"
 #include "ui/tex.h"
 
 #include "imgui.h"
@@ -186,12 +185,9 @@ bool pc_window::create(HINSTANCE inst, std::string &err)
 		return false;
 	}
 
-	// DX12 startup creates its own context. The D3D11 fallback creates the
-	// editor context here; both paths then receive the same editor style/fonts.
-	if (!m_imgui) {
-		IMGUI_CHECKVERSION();
-		m_imgui = ImGui::CreateContext();
-	}
+	IMGUI_CHECKVERSION();
+	// 窓ごとに文脈を持つ（ImGui の口は今の文脈に付く）
+	m_imgui = ImGui::CreateContext();
 	ImGui::SetCurrentContext(m_imgui);
 	ImGuiIO &io = ImGui::GetIO();
 	io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
@@ -208,27 +204,13 @@ bool pc_window::create(HINSTANCE inst, std::string &err)
 	// picks by weight and renders a lighter face than upstream's editors.
 	add_cjk_editor_font(io.Fonts);
 
-	if (!m_use_dx12) {
-		ImGui_ImplWin32_Init(m_hwnd);
-		ImGui_ImplDX11_Init(m_dev, m_ctx);
-	}
+	ImGui_ImplWin32_Init(m_hwnd);
+	ImGui_ImplDX11_Init(m_dev, m_ctx);
 	return true;
 }
 
 bool pc_window::create_device(std::string &err)
 {
-	// Prefer the shared DX12 renderer. It creates this window's ImGui context;
-	// if any part of DX12 setup fails, dx12_start cleans up and we keep the
-	// established D3D11 path below.
-	m_dx12 = new imshell::dx11_state();
-	if (imshell::dx12_start(*m_dx12, m_hwnd, false)) {
-		m_use_dx12 = true;
-		m_imgui = m_dx12->imgui;
-		return true;
-	}
-	delete m_dx12;
-	m_dx12 = nullptr;
-
 	DXGI_SWAP_CHAIN_DESC sd{};
 	sd.BufferCount       = 2;
 	sd.BufferDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
@@ -272,13 +254,7 @@ void pc_window::drop_target()
 
 void pc_window::destroy()
 {
-	if (m_use_dx12 && m_dx12) {
-		imshell::dx11_stop(*m_dx12);  // waits for this window's queued GPU work
-		delete m_dx12;
-		m_dx12 = nullptr;
-		m_imgui = nullptr;
-		m_use_dx12 = false;
-	} else if (m_imgui) {
+	if (m_imgui) {
 		ImGui::SetCurrentContext(m_imgui);
 		im::drop_user_textures();      // this window's own pictures (ui/tex.h; issue #224)
 		ImGui_ImplDX11_Shutdown();
@@ -308,40 +284,27 @@ void pc_window::frame(xg::model &m, const xg_snapshot &ram, bridge &br)
 	if (!shown)
 		return;
 	ImGui::SetCurrentContext(m_imgui);
-	if (m_use_dx12 && m_dx12) {
-		m_dx12->resize_w = m_resize_w;
-		m_dx12->resize_h = m_resize_h;
+	if (m_resize_w) {
+		drop_target();
+		m_swap->ResizeBuffers(0, m_resize_w, m_resize_h, DXGI_FORMAT_UNKNOWN, 0);
 		m_resize_w = m_resize_h = 0;
-		RECT cr{};
-		GetClientRect(m_hwnd, &cr);
-		const float clear[4] = { 0.10f, 0.10f, 0.11f, 1.0f };
-		imshell::dx12_paint_ui(*m_dx12, cr.right, cr.bottom, [&] {
-			m_view->draw(m, ram, br);
-			xgui::drag_flush(br);      // マウスで動かしている値の、間引いた送信
-		}, clear);
-	} else {
-		if (m_resize_w) {
-			drop_target();
-			m_swap->ResizeBuffers(0, m_resize_w, m_resize_h, DXGI_FORMAT_UNKNOWN, 0);
-			m_resize_w = m_resize_h = 0;
-			make_target();
-		}
-
-		ImGui_ImplDX11_NewFrame();
-		ImGui_ImplWin32_NewFrame();
-		ensure_cjk_ui_fonts(ImGui::GetIO().Fonts);
-		ImGui::NewFrame();
-		m_view->draw(m, ram, br);
-		xgui::drag_flush(br);          // マウスで動かしている値の、間引いた送信
-		ImGui::Render();
-
-		const float clear[4] = { 0.10f, 0.10f, 0.11f, 1.0f };
-		m_ctx->OMSetRenderTargets(1, &m_rtv, nullptr);
-		m_ctx->ClearRenderTargetView(m_rtv, clear);
-		ImGui_ImplDX11_RenderDrawData(ImGui::GetDrawData());
-		// 待たない。gui のタイマー（30 コマ／秒）が間隔を決める
-		m_swap->Present(0, 0);
+		make_target();
 	}
+
+	ImGui_ImplDX11_NewFrame();
+	ImGui_ImplWin32_NewFrame();
+	ensure_cjk_ui_fonts(ImGui::GetIO().Fonts);
+	ImGui::NewFrame();
+	m_view->draw(m, ram, br);
+	xgui::drag_flush(br);          // マウスで動かしている値の、間引いた送信
+	ImGui::Render();
+
+	const float clear[4] = { 0.10f, 0.10f, 0.11f, 1.0f };
+	m_ctx->OMSetRenderTargets(1, &m_rtv, nullptr);
+	m_ctx->ClearRenderTargetView(m_rtv, clear);
+	ImGui_ImplDX11_RenderDrawData(ImGui::GetDrawData());
+	// 待たない。gui のタイマー（30 コマ／秒）が間隔を決める
+	m_swap->Present(0, 0);
 
 	// ファイルの窓は、ここでは開かずに自分の窓へ頼む（描画の外で開く。pc_window.h の m_file_ask）
 	std::vector<u8> bytes;

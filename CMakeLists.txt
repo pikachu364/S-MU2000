@@ -267,8 +267,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
   # the app/window wrappers on the side, plugins embed pc_window.cpp itself)
   set(IMGUI_WIN_BACKENDS
     third_party/imgui/backends/imgui_impl_win32.cpp
-    third_party/imgui/backends/imgui_impl_dx11.cpp
-    third_party/imgui/backends/imgui_impl_dx12.cpp)
+    third_party/imgui/backends/imgui_impl_dx11.cpp)
   set(PC_WIN_SRCS
     src/ui/pc_editor.cpp src/ui/pc_window.cpp src/ui/xg_ui.cpp src/ui/overview.cpp
     src/ui/fx_editor.cpp src/ui/fx_help.cpp src/ui/part_shapes.cpp src/ui/master_editor.cpp
@@ -285,7 +284,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
     src/ui/effects.cpp src/xg/model.cpp)
 
   set(PLUGIN_WIN_LIBS winmm ole32 gdi32 user32 avrt comdlg32 shell32
-    d3d11 d3d12 dxgi d3dcompiler dwmapi imm32)
+    d3d11 dxgi d3dcompiler dwmapi imm32)
 
   # VST3: S-MU2000.vst3/Contents/<arch>-win/S-MU2000.vst3 (like x86_64-linux)
   add_library(smu2000-vst3 MODULE

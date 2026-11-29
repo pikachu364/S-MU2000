@@ -142,7 +142,7 @@
 	ui::im::fonts fonts = self->_fonts;
 	// Same call the mac twin makes: the plug_view repaints into the background
 	// list through ui::imshell::metal_paint, which is shared as it stands.
-	ui::imshell::metal_paint(self->_ctx, self->_layer, _queue, nullptr,
+	ui::imshell::metal_paint(self->_ctx, self->_layer, _queue,
 	                         (float)b.size.width, (float)b.size.height, (float)scale,
 	                         ^(ImDrawList *dl) {
 		                         owner->repaint(dl, fonts,

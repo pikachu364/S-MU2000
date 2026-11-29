@@ -198,7 +198,7 @@
 	ui::gui_app *app_ = self->app;
 	ui::im::fonts fonts_ = self->fonts;
 	ImGuiContext *ctx_ = self->ctx;
-	ui::imshell::metal_paint(ctx_, self->_layer, _queue, nullptr,
+	ui::imshell::metal_paint(ctx_, self->_layer, _queue,
 	                     (float)b.size.width, (float)b.size.height, (float)scale,
 	                     ^(ImDrawList *dl) {
 		                     app_->paint_main(dl, fonts_, (int)b.size.width);

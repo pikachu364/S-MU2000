@@ -97,7 +97,6 @@ namespace smu2000 { namespace vst3 { class mac_window; } }
 	id<MTLDevice> _mtl_dev;
 	id<MTLCommandQueue> _mtl_queue;
 	ImGuiContext *_imgui;
-	ui::imshell::metal4_state _metal4;
 	ui::im::fonts _fonts;
 	int _clicks;
 	int _moves;
@@ -172,15 +171,14 @@ namespace smu2000 { namespace vst3 { class mac_window; } }
 
 	_imgui = ui::imshell::new_context();
 	_fonts = ui::imshell::panel_fonts();
-	if (!ui::imshell::metal_renderer_init(_imgui, _mtl_dev, _metal4))
-		ImGui_ImplMetal_Init(_mtl_dev);
+	ImGui_ImplMetal_Init(_mtl_dev);
 	_owner->fonts_ready();
 	return YES;
 }
 
 - (void)stopImgui
 {
-	ui::imshell::metal_stop(_imgui, &_metal4);
+	ui::imshell::metal_stop(_imgui);
 	_fonts = ui::im::fonts{};
 	_mtl_layer = nil;
 	_mtl_queue = nil;
@@ -200,7 +198,7 @@ namespace smu2000 { namespace vst3 { class mac_window; } }
 	const CGFloat scale = [self.window backingScaleFactor];
 	plug_view *owner = _owner;
 	ui::im::fonts fonts = _fonts;
-	ui::imshell::metal_paint(_imgui, _mtl_layer, _mtl_queue, &_metal4,
+	ui::imshell::metal_paint(_imgui, _mtl_layer, _mtl_queue,
 	                         float(b.size.width), float(b.size.height), float(scale),
 	                         ^(ImDrawList *dl) {
 	                             owner->repaint(dl, fonts,
