@@ -24,6 +24,7 @@
 
 #include <functional>
 #include <cstdint>
+#include <cstdio>
 
 #if defined(_WIN32)
 #ifndef NOMINMAX
@@ -302,18 +303,25 @@ inline void dx12_srv_free(ImGui_ImplDX12_InitInfo *info, D3D12_CPU_DESCRIPTOR_HA
 }
 inline bool dx12_start(dx11_state &st, HWND hwnd, bool make_panel_fonts = true)
 {
-	// Keep this before every goto target: C++ forbids jumping over initialization.
+	// Keep these before every goto target: C++ forbids jumping over initialization.
 	ImGui_ImplDX12_InitInfo info{};
+	const char *failure_stage = "D3D12CreateDevice";
+	HRESULT hr = E_FAIL;
+	DWORD win32_error = ERROR_SUCCESS;
 	if (!hwnd) return false;
-	HRESULT hr = D3D12CreateDevice(nullptr, D3D_FEATURE_LEVEL_11_0, IID_PPV_ARGS(&st.d12_dev));
+	hr = D3D12CreateDevice(nullptr, D3D_FEATURE_LEVEL_11_0, IID_PPV_ARGS(&st.d12_dev));
 	if (FAILED(hr)) goto fail;
 	{
 		D3D12_COMMAND_QUEUE_DESC q{}; q.Type = D3D12_COMMAND_LIST_TYPE_DIRECT;
-		if (FAILED(st.d12_dev->CreateCommandQueue(&q, IID_PPV_ARGS(&st.d12_queue)))) goto fail;
+		failure_stage = "ID3D12Device::CreateCommandQueue";
+		hr = st.d12_dev->CreateCommandQueue(&q, IID_PPV_ARGS(&st.d12_queue));
+		if (FAILED(hr)) goto fail;
 	}
 	{
 		IDXGIFactory4 *factory = nullptr;
-		if (FAILED(CreateDXGIFactory1(IID_PPV_ARGS(&factory)))) goto fail;
+		failure_stage = "CreateDXGIFactory1";
+		hr = CreateDXGIFactory1(IID_PPV_ARGS(&factory));
+		if (FAILED(hr)) goto fail;
 		DXGI_SWAP_CHAIN_DESC1 d{}; d.BufferCount = 2; d.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
 		d.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT; d.SwapEffect = DXGI_SWAP_EFFECT_FLIP_DISCARD;
 		d.SampleDesc.Count = 1;
@@ -327,30 +335,60 @@ inline bool dx12_start(dx11_state &st, HWND hwnd, bool make_panel_fonts = true)
 	}
 	{
 		D3D12_DESCRIPTOR_HEAP_DESC d{}; d.Type = D3D12_DESCRIPTOR_HEAP_TYPE_RTV; d.NumDescriptors = 2;
-		if (FAILED(st.d12_dev->CreateDescriptorHeap(&d, IID_PPV_ARGS(&st.d12_rtv_heap)))) goto fail;
+		failure_stage = "CreateDescriptorHeap(RTV)";
+		hr = st.d12_dev->CreateDescriptorHeap(&d, IID_PPV_ARGS(&st.d12_rtv_heap));
+		if (FAILED(hr)) goto fail;
 		d.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV; d.NumDescriptors = 128; d.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE;
-		if (FAILED(st.d12_dev->CreateDescriptorHeap(&d, IID_PPV_ARGS(&st.d12_srv_heap)))) goto fail;
+		failure_stage = "CreateDescriptorHeap(SRV)";
+		hr = st.d12_dev->CreateDescriptorHeap(&d, IID_PPV_ARGS(&st.d12_srv_heap));
+		if (FAILED(hr)) goto fail;
 		st.d12_rtv_step = st.d12_dev->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
 		st.d12_srv_step = st.d12_dev->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
 	}
-	for (auto &a : st.d12_alloc)
-		if (FAILED(st.d12_dev->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT, IID_PPV_ARGS(&a)))) goto fail;
-	if (FAILED(st.d12_dev->CreateCommandList(0, D3D12_COMMAND_LIST_TYPE_DIRECT, st.d12_alloc[0], nullptr, IID_PPV_ARGS(&st.d12_list))) || FAILED(st.d12_list->Close())) goto fail;
-	if (FAILED(st.d12_dev->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&st.d12_fence)))) goto fail;
+	failure_stage = "CreateCommandAllocator";
+	for (auto &a : st.d12_alloc) {
+		hr = st.d12_dev->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT, IID_PPV_ARGS(&a));
+		if (FAILED(hr)) goto fail;
+	}
+	failure_stage = "CreateCommandList";
+	hr = st.d12_dev->CreateCommandList(0, D3D12_COMMAND_LIST_TYPE_DIRECT, st.d12_alloc[0], nullptr, IID_PPV_ARGS(&st.d12_list));
+	if (FAILED(hr)) goto fail;
+	hr = st.d12_list->Close();
+	if (FAILED(hr)) goto fail;
+	failure_stage = "CreateFence";
+	hr = st.d12_dev->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&st.d12_fence));
+	if (FAILED(hr)) goto fail;
+	failure_stage = "CreateEventW(fence)";
 	st.d12_fence_event = CreateEventW(nullptr, FALSE, FALSE, nullptr);
-	if (!st.d12_fence_event || !dx12_make_targets(st)) goto fail;
+	if (!st.d12_fence_event) { win32_error = GetLastError(); goto fail; }
+	failure_stage = "GetBuffer/CreateRenderTargetView";
+	hr = E_FAIL;
+	if (!dx12_make_targets(st)) goto fail;
 	for (const wchar_t *name : { L"dxgi.dll", L"d3d12.dll" }) { HMODULE pinned = nullptr; GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_PIN, name, &pinned); }
-	st.imgui = new_context(); if (make_panel_fonts) st.fonts = panel_fonts(); ImGui_ImplWin32_Init(hwnd);
+	st.imgui = new_context(); if (make_panel_fonts) st.fonts = panel_fonts();
+	failure_stage = "ImGui_ImplWin32_Init";
+	if (!ImGui_ImplWin32_Init(hwnd)) goto fail;
 	info.Device = st.d12_dev; info.CommandQueue = st.d12_queue;
 	info.NumFramesInFlight = 2; info.RTVFormat = DXGI_FORMAT_R8G8B8A8_UNORM;
 	info.UserData = &st; info.SrvDescriptorHeap = st.d12_srv_heap;
 	info.SrvDescriptorAllocFn = dx12_srv_alloc; info.SrvDescriptorFreeFn = dx12_srv_free;
+	failure_stage = "ImGui_ImplDX12_Init";
 	if (!ImGui_ImplDX12_Init(&info)) {
 		ImGui_ImplWin32_Shutdown(); ImGui::DestroyContext(st.imgui); st.imgui = nullptr; st.fonts = im::fonts{};
+		hr = E_FAIL;
 		goto fail;
 	}
-	st.use_dx12 = true; return true;
+	st.use_dx12 = true;
+	OutputDebugStringA("[S-MU2000] Renderer: Direct3D 12 initialized successfully.\n");
+	return true;
 fail:
+	{
+		char message[320]{};
+		std::snprintf(message, sizeof(message),
+		              "[S-MU2000] Direct3D 12 initialization failed at %s (HRESULT=0x%08lX, Win32Error=%lu); trying Direct3D 11.\n",
+		              failure_stage, static_cast<unsigned long>(hr), static_cast<unsigned long>(win32_error));
+		OutputDebugStringA(message);
+	}
 	if (st.imgui) {
 		ImGui::SetCurrentContext(st.imgui);
 		if (ImGui::GetIO().BackendRendererUserData) ImGui_ImplDX12_Shutdown();
@@ -524,6 +562,7 @@ inline bool dx11_start(dx11_state &st, HWND hwnd)
 	}
 
 	ui::dxgi_stay(st.swap, hwnd);
+	OutputDebugStringA("[S-MU2000] Renderer: Direct3D 11 initialized (DX12 fallback or headless path).\n");
 	st.imgui = new_context();
 	st.fonts = panel_fonts();
 	if (hwnd)
