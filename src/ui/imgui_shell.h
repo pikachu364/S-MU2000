@@ -326,6 +326,7 @@ inline bool dx12_start(dx11_state &st, HWND hwnd, bool make_panel_fonts = true)
 		d.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT; d.SwapEffect = DXGI_SWAP_EFFECT_FLIP_DISCARD;
 		d.SampleDesc.Count = 1;
 		IDXGISwapChain1 *s1 = nullptr;
+		failure_stage = "CreateSwapChainForHwnd/IDXGISwapChain1::QueryInterface";
 		hr = factory->CreateSwapChainForHwnd(st.d12_queue, hwnd, &d, nullptr, nullptr, &s1);
 		if (SUCCEEDED(hr)) hr = s1->QueryInterface(IID_PPV_ARGS(&st.d12_swap));
 		if (s1) s1->Release();
@@ -366,8 +367,7 @@ inline bool dx12_start(dx11_state &st, HWND hwnd, bool make_panel_fonts = true)
 	if (!dx12_make_targets(st)) goto fail;
 	for (const wchar_t *name : { L"dxgi.dll", L"d3d12.dll" }) { HMODULE pinned = nullptr; GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_PIN, name, &pinned); }
 	st.imgui = new_context(); if (make_panel_fonts) st.fonts = panel_fonts();
-	failure_stage = "ImGui_ImplWin32_Init";
-	if (!ImGui_ImplWin32_Init(hwnd)) goto fail;
+	ImGui_ImplWin32_Init(hwnd);
 	info.Device = st.d12_dev; info.CommandQueue = st.d12_queue;
 	info.NumFramesInFlight = 2; info.RTVFormat = DXGI_FORMAT_R8G8B8A8_UNORM;
 	info.UserData = &st; info.SrvDescriptorHeap = st.d12_srv_heap;
