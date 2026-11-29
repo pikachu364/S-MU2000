@@ -150,8 +150,9 @@ void ImGui_ImplMetal4_NewFrame(MTL4RenderPassDescriptor* renderPassDescriptor, i
     bd->SharedMetalContext.framebufferDescriptor = [[Metal4FramebufferDescriptor alloc] initWithRenderPassDescriptor:renderPassDescriptor];
 #endif
     bd->SharedMetalContext.currentFrameSlot = (NSUInteger)frameInFlightIndex;
-    if (bd->SharedMetalContext.depthStencilState == nil)
-        ImGui_ImplMetal4_CreateDeviceObjects(bd->SharedMetalContext.device);
+    if (bd->SharedMetalContext.depthStencilState == nil &&
+        !ImGui_ImplMetal4_CreateDeviceObjects(bd->SharedMetalContext.device))
+        return;
 
     // The application has finished GPU work for this slot before reusing it.
     @synchronized(bd->SharedMetalContext.bufferCacheLock)
@@ -227,8 +228,14 @@ void ImGui_ImplMetal4_RenderDrawData(ImDrawData* draw_data, id<MTL4CommandBuffer
     // (This almost always points to ImGui::GetPlatformIO().Textures[] but is part of ImDrawData to allow overriding or disabling texture updates).
     if (draw_data->Textures != nullptr)
         for (ImTextureData* tex : *draw_data->Textures)
+        {
             if (tex->Status != ImTextureStatus_OK)
                 ImGui_ImplMetal4_UpdateTexture(tex);
+            // Do not draw with a missing or partially updated texture. The next
+            // frame can retry the request without binding a stale resource.
+            if (tex->Status == ImTextureStatus_WantCreate || tex->Status == ImTextureStatus_WantUpdates)
+                return;
+        }
 
     // Try to retrieve a render pipeline state that is compatible with the framebuffer config for this frame
     // The hit rate for this cache should be very near 100%.
@@ -237,6 +244,8 @@ void ImGui_ImplMetal4_RenderDrawData(ImDrawData* draw_data, id<MTL4CommandBuffer
     {
         // No luck; make a new render pipeline state
         renderPipelineState = [ctx renderPipelineStateForFramebufferDescriptor:ctx.framebufferDescriptor device:commandBuffer.device];
+        if (renderPipelineState == nil)
+            return;
 
         // Cache render pipeline state for later reuse
         ctx.renderPipelineStateCache[ctx.framebufferDescriptor] = renderPipelineState;
@@ -256,6 +265,8 @@ void ImGui_ImplMetal4_RenderDrawData(ImDrawData* draw_data, id<MTL4CommandBuffer
     }
     Metal4Buffer* vertexBuffer = [ctx dequeueReusableBufferOfLength:vertexBufferLength device:commandBuffer.device];
     Metal4Buffer* indexBuffer = [ctx dequeueReusableBufferOfLength:indexBufferLength device:commandBuffer.device];
+    if (vertexBuffer == nil || vertexBuffer.buffer == nil || indexBuffer == nil || indexBuffer.buffer == nil)
+        return;
 
     bd->RenderCommandEncoder = commandEncoder;
     ImGui_ImplMetal4_SetupRenderState(draw_data, commandBuffer, commandEncoder, renderPipelineState, vertexBuffer, 0);
@@ -392,6 +403,8 @@ void ImGui_ImplMetal4_UpdateTexture(ImTextureData* tex)
         textureDescriptor.storageMode = MTLStorageModeShared;
 
         id <MTLTexture> texture = [bd->SharedMetalContext.device newTextureWithDescriptor:textureDescriptor];
+        if (texture == nil)
+            return; // Keep WantCreate so a later frame can retry.
         [bd->SharedMetalContext.residencySet addAllocation:texture];
         [texture replaceRegion:MTLRegionMake2D(0, 0, (NSUInteger)tex->Width, (NSUInteger)tex->Height) mipmapLevel:0 withBytes:tex->Pixels bytesPerRow:(NSUInteger)tex->Width * 4];
         Metal4Texture* backend_tex = [[Metal4Texture alloc] initWithTexture:texture];
@@ -406,6 +419,8 @@ void ImGui_ImplMetal4_UpdateTexture(ImTextureData* tex)
         // Update selected blocks. We only ever write to textures regions which have never been used before!
         // This backend choose to use tex->Updates[] but you can use tex->UpdateRect to upload a single region.
         Metal4Texture* backend_tex = (__bridge Metal4Texture*)(tex->BackendUserData);
+        if (backend_tex == nil || backend_tex.metalTexture == nil)
+            return;
         for (ImTextureRect& r : tex->Updates)
         {
             [backend_tex.metalTexture replaceRegion:MTLRegionMake2D((NSUInteger)r.x, (NSUInteger)r.y, (NSUInteger)r.w, (NSUInteger)r.h)
@@ -424,43 +439,57 @@ void ImGui_ImplMetal4_UpdateTexture(ImTextureData* tex)
 bool ImGui_ImplMetal4_CreateDeviceObjects(id<MTLDevice> device)
 {
     ImGui_ImplMetal4_Data* bd = ImGui_ImplMetal4_GetBackendData();
+    if (bd == nullptr || bd->SharedMetalContext == nil || device == nil)
+        return false;
 
+    Metal4Context* ctx = bd->SharedMetalContext;
     NSError* error = nil;
-    if (bd->SharedMetalContext.residencySet == nil)
+    if (ctx.residencySet == nil)
     {
         MTLResidencySetDescriptor* residencySetDescriptor = [[MTLResidencySetDescriptor alloc] init];
         residencySetDescriptor.initialCapacity = 1000;
-        bd->SharedMetalContext.residencySet = [device newResidencySetWithDescriptor:residencySetDescriptor error:&error];
-        IM_ASSERT(bd->SharedMetalContext.residencySet != nil && error == nil);
-        [bd->SharedMetalContext.commandQueue addResidencySet:bd->SharedMetalContext.residencySet];
+        ctx.residencySet = [device newResidencySetWithDescriptor:residencySetDescriptor error:&error];
+        if (ctx.residencySet == nil || error != nil)
+            return false;
+        [ctx.commandQueue addResidencySet:ctx.residencySet];
     }
 
     MTLDepthStencilDescriptor* depthStencilDescriptor = [[MTLDepthStencilDescriptor alloc] init];
     depthStencilDescriptor.depthWriteEnabled = NO;
     depthStencilDescriptor.depthCompareFunction = MTLCompareFunctionAlways;
-    bd->SharedMetalContext.depthStencilState = [device newDepthStencilStateWithDescriptor:depthStencilDescriptor];
+    ctx.depthStencilState = [device newDepthStencilStateWithDescriptor:depthStencilDescriptor];
     MTLSamplerDescriptor* samplerDescriptor = [[MTLSamplerDescriptor alloc] init];
     samplerDescriptor.supportArgumentBuffers = YES;
     samplerDescriptor.minFilter = MTLSamplerMinMagFilterLinear;
     samplerDescriptor.magFilter = MTLSamplerMinMagFilterLinear;
     samplerDescriptor.mipFilter = MTLSamplerMipFilterLinear;
-    bd->SharedMetalContext.samplerStateLinear = [device newSamplerStateWithDescriptor:samplerDescriptor];
+    ctx.samplerStateLinear = [device newSamplerStateWithDescriptor:samplerDescriptor];
     samplerDescriptor.minFilter = MTLSamplerMinMagFilterNearest;
     samplerDescriptor.magFilter = MTLSamplerMinMagFilterNearest;
     samplerDescriptor.mipFilter = MTLSamplerMipFilterNearest;
-    bd->SharedMetalContext.samplerStateNearest = [device newSamplerStateWithDescriptor:samplerDescriptor];
+    ctx.samplerStateNearest = [device newSamplerStateWithDescriptor:samplerDescriptor];
+    if (ctx.depthStencilState == nil || ctx.samplerStateLinear == nil || ctx.samplerStateNearest == nil)
+        return false;
 
     NSMutableArray<id<MTLBuffer>>* constantBuffers = [NSMutableArray array];
-    ImGui_Metal4_ConstantData** constantBufferContentsArray = (ImGui_Metal4_ConstantData**)malloc(sizeof(ImGui_Metal4_ConstantData*) * bd->SharedMetalContext.framesInFlight);
-    for (NSUInteger i = 0; i < bd->SharedMetalContext.framesInFlight; i++)
+    ImGui_Metal4_ConstantData** constantBufferContentsArray =
+        (ImGui_Metal4_ConstantData**)calloc(ctx.framesInFlight, sizeof(ImGui_Metal4_ConstantData*));
+    if (constantBufferContentsArray == nullptr)
+        return false;
+    for (NSUInteger i = 0; i < ctx.framesInFlight; i++)
     {
         id<MTLBuffer> constantBuffer = [device newBufferWithLength:sizeof(ImGui_Metal4_ConstantData) options:MTLResourceStorageModeShared];
+        if (constantBuffer == nil || constantBuffer.contents == nullptr)
+        {
+            free(constantBufferContentsArray);
+            return false;
+        }
         [constantBuffers addObject:constantBuffer];
         constantBufferContentsArray[i] = (ImGui_Metal4_ConstantData*)constantBuffer.contents;
-        [bd->SharedMetalContext.residencySet addAllocation:constantBuffer];
+        [ctx.residencySet addAllocation:constantBuffer];
     }
-    bd->SharedMetalContext.constantBuffers = constantBuffers;
-    bd->SharedMetalContext.constantBufferContentsArray = constantBufferContentsArray;
+    ctx.constantBuffers = constantBuffers;
+    ctx.constantBufferContentsArray = constantBufferContentsArray;
 
     MTL4ArgumentTableDescriptor* argumentTableDescriptor = [[MTL4ArgumentTableDescriptor alloc] init];
     argumentTableDescriptor.maxBufferBindCount = 8;
@@ -468,9 +497,34 @@ bool ImGui_ImplMetal4_CreateDeviceObjects(id<MTLDevice> device)
     argumentTableDescriptor.maxSamplerStateBindCount = 8;
     argumentTableDescriptor.supportAttributeStrides = YES; // required: vertex buffer is bound via setAddress:stride:atIndex: for stage_in fetch
 
-    bd->SharedMetalContext.argumentTable = [device newArgumentTableWithDescriptor:argumentTableDescriptor error:&error];
-    IM_ASSERT(bd->SharedMetalContext.argumentTable != nil && error == nil);
+    ctx.argumentTable = [device newArgumentTableWithDescriptor:argumentTableDescriptor error:&error];
+    if (ctx.argumentTable == nil || error != nil)
+        return false;
 
+    return true;
+}
+
+// Compile and cache the pipeline for the view's actual color-target format during
+// renderer selection. This makes shader/pipeline failures eligible for legacy fallback.
+bool ImGui_ImplMetal4_CreateRenderPipelineState(id<MTLTexture> renderTarget)
+{
+    ImGui_ImplMetal4_Data* bd = ImGui_ImplMetal4_GetBackendData();
+    if (bd == nullptr || bd->SharedMetalContext == nil || renderTarget == nil)
+        return false;
+
+    Metal4Context* ctx = bd->SharedMetalContext;
+    MTL4RenderPassDescriptor* renderPassDescriptor = [[MTL4RenderPassDescriptor alloc] init];
+    renderPassDescriptor.colorAttachments[0].texture = renderTarget;
+    Metal4FramebufferDescriptor* descriptor =
+        [[Metal4FramebufferDescriptor alloc] initWithRenderPassDescriptor:renderPassDescriptor];
+    ctx.framebufferDescriptor = descriptor;
+
+    id<MTLRenderPipelineState> pipeline =
+        [ctx renderPipelineStateForFramebufferDescriptor:descriptor device:ctx.device];
+    if (pipeline == nil)
+        return false;
+
+    ctx.renderPipelineStateCache[descriptor] = pipeline;
     return true;
 }
 
@@ -690,7 +744,11 @@ void ImGui_ImplMetal4_Shutdown()
     }
 
     // No luck; make a new buffer
+    if (length == 0)
+        length = 4;
     id<MTLBuffer> backing = [device newBufferWithLength:length options:MTLResourceStorageModeShared];
+    if (backing == nil)
+        return nil;
     [self.residencySet addAllocation:backing];
     return [[Metal4Buffer alloc] initWithBuffer:backing];
 }
