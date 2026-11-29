@@ -396,7 +396,20 @@ inline bool dx12_start(dx11_state &st, HWND hwnd, bool make_panel_fonts = true)
 		goto fail;
 	}
 	st.use_dx12 = true;
-	OutputDebugStringA("[S-MU2000] Renderer: Direct3D 12 initialized successfully.\n");
+	{
+		wchar_t window_title[256]{};
+		char window_name[768] = "Unknown";
+		if (GetWindowTextW(hwnd, window_title, int(sizeof(window_title) / sizeof(window_title[0])))) {
+			if (!WideCharToMultiByte(CP_UTF8, 0, window_title, -1, window_name,
+			                        int(sizeof(window_name)), nullptr, nullptr))
+				std::snprintf(window_name, sizeof(window_name), "Unknown");
+		}
+		char message[1024]{};
+		std::snprintf(message, sizeof(message),
+		              "[S-MU2000] Renderer: Direct3D 12 initialized successfully. Window=\"%s\" HWND=%p\n",
+		              window_name, static_cast<void *>(hwnd));
+		OutputDebugStringA(message);
+	}
 	return true;
 fail:
 	{
