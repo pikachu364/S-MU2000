@@ -11,7 +11,12 @@ name: build
 permissions:
   contents: read
 
-on: [push, pull_request]
+on:
+  push:
+    branches:
+      - main
+      - feature/rcp2-parser-skeleton
+  pull_request:
 
 # 同じブランチで新しいコミットが来たら、古い実行を止めて結果の混在を防ぐ。
 concurrency:
@@ -22,11 +27,15 @@ jobs:
   macos:
     # Linux のビルド・基本テスト成功後に実行（各 OS はその後並列）。
     needs: linux
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-26, macos-26-intel]
     # macOS needs nothing beyond Xcode: SDL is Linux-only, CoreAudio and
     # friends ship with the OS. auv3/clap are not in `all`, so they build
     # explicitly (AUV3_ROMS=none: no ROMs in the bundle; running anything
     # still needs them, like everywhere else).
-    runs-on: macos-15
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v7
       - run: make -j$(sysctl -n hw.ncpu) all

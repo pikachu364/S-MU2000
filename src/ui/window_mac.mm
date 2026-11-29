@@ -47,6 +47,7 @@ static const unsigned short kKeyCodeF5 = 0x60;
 	id<MTLDevice> _mtl_dev;
 	id<MTLCommandQueue> _mtl_queue;
 	ImGuiContext *_imgui;
+	ui::imshell::metal4_state _metal4;
 	ui::im::fonts _fonts;
 }
 - (instancetype)initWithFrame:(NSRect)frame app:(ui::app *)app;
@@ -77,6 +78,7 @@ static const unsigned short kKeyCodeF5 = 0x60;
 - (void)dealloc
 {
 	[_timer invalidate];
+	ui::imshell::metal_stop(_imgui, &_metal4);
 }
 
 - (BOOL)isFlipped { return YES; }
@@ -152,7 +154,8 @@ static const unsigned short kKeyCodeF5 = 0x60;
 
 	_imgui = ui::imshell::new_context();
 	_fonts = ui::imshell::panel_fonts();
-	ImGui_ImplMetal_Init(_mtl_dev);
+	if (!ui::imshell::metal_renderer_init(_imgui, _mtl_dev, _metal4))
+		ImGui_ImplMetal_Init(_mtl_dev);
 	if (_app)
 		_app->panel.fonts_ready();
 	return YES;
@@ -171,7 +174,7 @@ static const unsigned short kKeyCodeF5 = 0x60;
 	const CGFloat scale = [self.window backingScaleFactor];
 	ui::im::fonts fonts = _fonts;
 	ui::app *app = _app;
-	ui::imshell::metal_paint(_imgui, _mtl_layer, _mtl_queue,
+	ui::imshell::metal_paint(_imgui, _mtl_layer, _mtl_queue, &_metal4,
 	                         float(b.size.width), float(b.size.height), float(scale),
 	                         ^(ImDrawList *dl) {
 	                             app->paint_main(dl, fonts, (int)b.size.width);
@@ -584,18 +587,11 @@ std::string open_midi_file_panel()
 	[panel setMessage:[NSString stringWithUTF8String:UI_TEXT(dlg_midi_open, "MIDI file to play")]];
 	UTType *mid  = [UTType typeWithFilenameExtension:@"mid"];
 	UTType *midi = [UTType typeWithFilenameExtension:@"midi"];
-	UTType *rcp  = [UTType typeWithFilenameExtension:@"rcp"];
-	UTType *r36  = [UTType typeWithFilenameExtension:@"r36"];
-	UTType *g36  = [UTType typeWithFilenameExtension:@"g36"];
 	NSMutableArray *types = [NSMutableArray array];
 	if (mid)  [types addObject:mid];
 	if (midi) [types addObject:midi];
-	if (rcp)  [types addObject:rcp];
-	if (r36)  [types addObject:r36];
-	if (g36)  [types addObject:g36];
 	if ([types count])
 		[panel setAllowedContentTypes:types];
-	[panel setAllowsOtherFileTypes:YES];
 
 	if ([panel runModal] != NSModalResponseOK)
 		return {};
