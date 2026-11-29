@@ -146,6 +146,7 @@ struct dx11_state {
 	HANDLE d12_fence_event = nullptr;
 	UINT64 d12_fence_values[2] = {}, d12_next_fence = 0;
 	bool d12_has_submitted_work = false, d12_failed = false;
+	bool d12_first_frame_logged = false;
 	UINT d12_frame_index = 0;   // matches the renderer backend's own two-slot ring
 	UINT d12_rtv_step = 0, d12_srv_step = 0;
 	bool d12_srv_used[128] = {};
@@ -275,6 +276,7 @@ inline bool dx12_cleanup(dx11_state &st, bool wait_for_gpu = true)
 	st.d12_frame_index = 0;
 	st.d12_rtv_step = st.d12_srv_step = 0;
 	st.d12_has_submitted_work = st.d12_failed = false;
+	st.d12_first_frame_logged = false;
 	ZeroMemory(st.d12_srv_used, sizeof(st.d12_srv_used));
 	st.use_dx12 = false;
 	return true;
@@ -437,6 +439,10 @@ inline void dx12_paint(dx11_state &st, int w, int h, const std::function<void(Im
 	ID3D12CommandList *lists[] = {st.d12_list};
 	st.d12_queue->ExecuteCommandLists(1, lists);
 	st.d12_has_submitted_work = true;
+	if (!st.d12_first_frame_logged) {
+		OutputDebugStringA("[S-MU2000] Direct3D 12: first ImGui frame submitted to the GPU.\n");
+		st.d12_first_frame_logged = true;
+	}
 	const HRESULT present_hr = st.d12_swap->Present(0, 0);
 	const UINT64 v = ++st.d12_next_fence;
 	if (SUCCEEDED(st.d12_queue->Signal(st.d12_fence, v))) {
