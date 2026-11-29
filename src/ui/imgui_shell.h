@@ -147,6 +147,7 @@ struct dx11_state {
 	UINT64 d12_fence_values[2] = {}, d12_next_fence = 0;
 	bool d12_has_submitted_work = false, d12_failed = false;
 	bool d12_first_frame_logged = false;
+	bool d12_runtime_error_logged = false;
 	UINT d12_frame_index = 0;   // matches the renderer backend's own two-slot ring
 	UINT d12_rtv_step = 0, d12_srv_step = 0;
 	bool d12_srv_used[128] = {};
@@ -177,6 +178,19 @@ inline bool dx12_device_removed(dx11_state &st)
 {
 	return (st.d12_fence && st.d12_fence->GetCompletedValue() == (~UINT64(0))) ||
 	       (st.d12_dev && FAILED(st.d12_dev->GetDeviceRemovedReason()));
+}
+inline void dx12_log_runtime_error(dx11_state &st, const char *operation, HRESULT hr)
+{
+	if (st.d12_runtime_error_logged)
+		return;
+	st.d12_runtime_error_logged = true;
+	const HRESULT removed_reason = st.d12_dev ? st.d12_dev->GetDeviceRemovedReason() : S_OK;
+	char message[320]{};
+	std::snprintf(message, sizeof(message),
+	              "[S-MU2000] Direct3D 12 runtime failure: %s (HRESULT=0x%08lX, DeviceRemovedReason=0x%08lX).\n",
+	              operation, static_cast<unsigned long>(hr),
+	              static_cast<unsigned long>(removed_reason));
+	OutputDebugStringA(message);
 }
 
 // Wait for a known queue fence value without hanging the UI thread forever.
@@ -277,6 +291,7 @@ inline bool dx12_cleanup(dx11_state &st, bool wait_for_gpu = true)
 	st.d12_rtv_step = st.d12_srv_step = 0;
 	st.d12_has_submitted_work = st.d12_failed = false;
 	st.d12_first_frame_logged = false;
+	st.d12_runtime_error_logged = false;
 	ZeroMemory(st.d12_srv_used, sizeof(st.d12_srv_used));
 	st.use_dx12 = false;
 	return true;
@@ -405,8 +420,11 @@ inline void dx12_paint(dx11_state &st, int w, int h, const std::function<void(Im
 		if (!dx12_wait_idle(st)) { st.d12_failed = true; return; }
 		if (st.d12_failed) return;
 		dx12_release_targets(st);
-		if (FAILED(st.d12_swap->ResizeBuffers(0, UINT(st.resize_w), UINT(st.resize_h), DXGI_FORMAT_UNKNOWN, 0)))
+		const HRESULT resize_hr = st.d12_swap->ResizeBuffers(0, UINT(st.resize_w), UINT(st.resize_h), DXGI_FORMAT_UNKNOWN, 0);
+		if (FAILED(resize_hr)) {
+			dx12_log_runtime_error(st, "IDXGISwapChain3::ResizeBuffers", resize_hr);
 			return; // Keep the pending size and retry; never render through released targets.
+		}
 		if (!dx12_make_targets(st))
 			return;
 		st.resize_w = st.resize_h = 0;
@@ -415,11 +433,15 @@ inline void dx12_paint(dx11_state &st, int w, int h, const std::function<void(Im
 	if (!st.d12_targets[i]) return;
 	const UINT slot = st.d12_frame_index % 2;
 	if (!dx12_wait_fence(st, st.d12_fence_values[slot])) {
+		dx12_log_runtime_error(st, "ID3D12Fence frame-slot wait (timeout/device removal)", E_FAIL);
 		st.d12_failed = true;
 		return;
 	}
 	ID3D12CommandAllocator *a = st.d12_alloc[slot];
-	if (FAILED(a->Reset()) || FAILED(st.d12_list->Reset(a, nullptr))) return;
+	HRESULT hr = a->Reset();
+	if (FAILED(hr)) { dx12_log_runtime_error(st, "ID3D12CommandAllocator::Reset", hr); return; }
+	hr = st.d12_list->Reset(a, nullptr);
+	if (FAILED(hr)) { dx12_log_runtime_error(st, "ID3D12GraphicsCommandList::Reset", hr); return; }
 	D3D12_RESOURCE_BARRIER b{}; b.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
 	b.Transition.pResource = st.d12_targets[i]; b.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
 	b.Transition.StateBefore = D3D12_RESOURCE_STATE_PRESENT; b.Transition.StateAfter = D3D12_RESOURCE_STATE_RENDER_TARGET;
@@ -435,7 +457,9 @@ inline void dx12_paint(dx11_state &st, int w, int h, const std::function<void(Im
 	ImGui_ImplDX12_RenderDrawData(ImGui::GetDrawData(), st.d12_list);
 	++st.d12_frame_index;  // advance with the backend, even if command-list close later fails
 	b.Transition.StateBefore = D3D12_RESOURCE_STATE_RENDER_TARGET; b.Transition.StateAfter = D3D12_RESOURCE_STATE_PRESENT;
-	st.d12_list->ResourceBarrier(1,&b); if (FAILED(st.d12_list->Close())) return;
+	st.d12_list->ResourceBarrier(1,&b);
+	hr = st.d12_list->Close();
+	if (FAILED(hr)) { dx12_log_runtime_error(st, "ID3D12GraphicsCommandList::Close", hr); return; }
 	ID3D12CommandList *lists[] = {st.d12_list};
 	st.d12_queue->ExecuteCommandLists(1, lists);
 	st.d12_has_submitted_work = true;
@@ -444,10 +468,14 @@ inline void dx12_paint(dx11_state &st, int w, int h, const std::function<void(Im
 		st.d12_first_frame_logged = true;
 	}
 	const HRESULT present_hr = st.d12_swap->Present(0, 0);
+	if (FAILED(present_hr)) dx12_log_runtime_error(st, "IDXGISwapChain3::Present", present_hr);
+	if (FAILED(present_hr)) dx12_log_runtime_error(st, "IDXGISwapChain3::Present", present_hr);
 	const UINT64 v = ++st.d12_next_fence;
-	if (SUCCEEDED(st.d12_queue->Signal(st.d12_fence, v))) {
+	hr = st.d12_queue->Signal(st.d12_fence, v);
+	if (SUCCEEDED(hr)) {
 		st.d12_fence_values[slot] = v;
 	} else {
+		dx12_log_runtime_error(st, "ID3D12CommandQueue::Signal", hr);
 		// The command list was submitted. Only reuse the slot if a later fence
 		// proves that all queued work has completed.
 		if (!dx12_wait_idle(st)) {
@@ -474,8 +502,11 @@ inline void dx12_paint_ui(dx11_state &st, int w, int h,
 		if (!dx12_wait_idle(st)) { st.d12_failed = true; return; }
 		if (st.d12_failed) return;
 		dx12_release_targets(st);
-		if (FAILED(st.d12_swap->ResizeBuffers(0, UINT(st.resize_w), UINT(st.resize_h), DXGI_FORMAT_UNKNOWN, 0)))
+		const HRESULT resize_hr = st.d12_swap->ResizeBuffers(0, UINT(st.resize_w), UINT(st.resize_h), DXGI_FORMAT_UNKNOWN, 0);
+		if (FAILED(resize_hr)) {
+			dx12_log_runtime_error(st, "IDXGISwapChain3::ResizeBuffers", resize_hr);
 			return;
+		}
 		if (!dx12_make_targets(st))
 			return;
 		st.resize_w = st.resize_h = 0;
@@ -488,7 +519,10 @@ inline void dx12_paint_ui(dx11_state &st, int w, int h,
 		return;
 	}
 	ID3D12CommandAllocator *a = st.d12_alloc[slot];
-	if (FAILED(a->Reset()) || FAILED(st.d12_list->Reset(a, nullptr))) return;
+	HRESULT hr = a->Reset();
+	if (FAILED(hr)) { dx12_log_runtime_error(st, "ID3D12CommandAllocator::Reset", hr); return; }
+	hr = st.d12_list->Reset(a, nullptr);
+	if (FAILED(hr)) { dx12_log_runtime_error(st, "ID3D12GraphicsCommandList::Reset", hr); return; }
 	D3D12_RESOURCE_BARRIER b{}; b.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
 	b.Transition.pResource = st.d12_targets[i]; b.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
 	b.Transition.StateBefore = D3D12_RESOURCE_STATE_PRESENT; b.Transition.StateAfter = D3D12_RESOURCE_STATE_RENDER_TARGET;
@@ -506,15 +540,19 @@ inline void dx12_paint_ui(dx11_state &st, int w, int h,
 	ImGui_ImplDX12_RenderDrawData(ImGui::GetDrawData(), st.d12_list);
 	++st.d12_frame_index;  // advance with the backend, even if command-list close later fails
 	b.Transition.StateBefore = D3D12_RESOURCE_STATE_RENDER_TARGET; b.Transition.StateAfter = D3D12_RESOURCE_STATE_PRESENT;
-	st.d12_list->ResourceBarrier(1,&b); if (FAILED(st.d12_list->Close())) return;
+	st.d12_list->ResourceBarrier(1,&b);
+	hr = st.d12_list->Close();
+	if (FAILED(hr)) { dx12_log_runtime_error(st, "ID3D12GraphicsCommandList::Close", hr); return; }
 	ID3D12CommandList *lists[] = {st.d12_list};
 	st.d12_queue->ExecuteCommandLists(1, lists);
 	st.d12_has_submitted_work = true;
 	const HRESULT present_hr = st.d12_swap->Present(0, 0);
 	const UINT64 v = ++st.d12_next_fence;
-	if (SUCCEEDED(st.d12_queue->Signal(st.d12_fence, v))) {
+	hr = st.d12_queue->Signal(st.d12_fence, v);
+	if (SUCCEEDED(hr)) {
 		st.d12_fence_values[slot] = v;
 	} else {
+		dx12_log_runtime_error(st, "ID3D12CommandQueue::Signal", hr);
 		// The command list was submitted. Only reuse the slot if a later fence
 		// proves that all queued work has completed.
 		if (!dx12_wait_idle(st)) {
