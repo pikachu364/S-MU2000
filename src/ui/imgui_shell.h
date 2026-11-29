@@ -469,7 +469,6 @@ inline void dx12_paint(dx11_state &st, int w, int h, const std::function<void(Im
 	}
 	const HRESULT present_hr = st.d12_swap->Present(0, 0);
 	if (FAILED(present_hr)) dx12_log_runtime_error(st, "IDXGISwapChain3::Present", present_hr);
-	if (FAILED(present_hr)) dx12_log_runtime_error(st, "IDXGISwapChain3::Present", present_hr);
 	const UINT64 v = ++st.d12_next_fence;
 	hr = st.d12_queue->Signal(st.d12_fence, v);
 	if (SUCCEEDED(hr)) {
@@ -515,6 +514,7 @@ inline void dx12_paint_ui(dx11_state &st, int w, int h,
 	if (!st.d12_targets[i]) return;
 	const UINT slot = st.d12_frame_index % 2;
 	if (!dx12_wait_fence(st, st.d12_fence_values[slot])) {
+		dx12_log_runtime_error(st, "ID3D12Fence frame-slot wait (timeout/device removal)", E_FAIL);
 		st.d12_failed = true;
 		return;
 	}
@@ -547,6 +547,7 @@ inline void dx12_paint_ui(dx11_state &st, int w, int h,
 	st.d12_queue->ExecuteCommandLists(1, lists);
 	st.d12_has_submitted_work = true;
 	const HRESULT present_hr = st.d12_swap->Present(0, 0);
+	if (FAILED(present_hr)) dx12_log_runtime_error(st, "IDXGISwapChain3::Present", present_hr);
 	const UINT64 v = ++st.d12_next_fence;
 	hr = st.d12_queue->Signal(st.d12_fence, v);
 	if (SUCCEEDED(hr)) {
