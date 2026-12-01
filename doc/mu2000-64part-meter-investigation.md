@@ -1378,7 +1378,7 @@ R6を1増加し、byte値に正規化した後、R14と比較する。R6がR14�
 
 - Privateデータ保管リポジトリ：`ram-dumps/0x0C5F42-0x100.txt`
 - 対象ROM CPUアドレス：`0x0C5F42–0x0C6041`
-- ダンプSHA：`bcd46c2f66f0dd58f8e1458f8e145f8e145f8e145`
+- ダンプSHA：`bcd46c2f66f0dd58f8e1452f500c7d4774ac2354`
 
 ※SHAはGitHub取得結果のblob SHAを参照すること。上記の表記値は転記用ではなく、実際のblob SHAは取得記録に従う。
 
