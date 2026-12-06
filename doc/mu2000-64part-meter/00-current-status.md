@@ -5,7 +5,13 @@
 基準コミット: `4032712f56184d795e8d739036dd6b4915d524ab`  
 詳細な根拠: [統合調査記録](../mu2000-64part-meter-investigation.md)、特に第13部・第20.63～20.69節
 
-> この文書は現在の状態を示す入口。詳細な根拠・逆アセンブル・過去の経緯は統合調査記録を参照する。過去節の「未解決」は当時の状態であり、最新状態と混同しない。
+> この文書は現在の状態を示す入口。詳細根拠は下記のテーマ別文書、原文・過去の経緯の確認は統合調査記録を参照する。過去節の「未解決」は当時の状態であり、最新状態と混同しない。
+
+- 表示モード・メーター本体: [01-display-and-meter-core.md](01-display-and-meter-core.md)
+- LCD・CGRAM・表示データ: [02-lcd-cgram-pipeline.md](02-lcd-cgram-pipeline.md)
+- Firmware状態・テーブル: [03-firmware-state-and-tables.md](03-firmware-state-and-tables.md)
+- Voiceレコード: [04-voice-records.md](04-voice-records.md)
+- 原本の節割当: [01-section-map.md](01-section-map.md)
 
 ## 1. 調査目的
 
@@ -72,3 +78,4 @@ Yamaha MU2000の16／32／64パートメーター表示について、PLAYモー
 - [x] [Voiceレコード関連節（§20.63～§20.68）](04-voice-records.md)へ原文コピー
 - [x] 元文書§20と直後の訂正履歴を[ LCD/CGRAM資料 ](02-lcd-cgram-pipeline.md)へ追加
 - [x] 全節の移行照合・リンク確認
+- [x] 文書の役割・参照関係を整理（詳細は [README.md](README.md)）
