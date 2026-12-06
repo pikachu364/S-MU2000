@@ -8,6 +8,10 @@
 
 ---
 
+関連文書: [現在の状態・次の調査](00-current-status.md) ／ [Firmware状態・テーブル](03-firmware-state-and-tables.md) ／ [表示モード・メーター本体](01-display-and-meter-core.md) ／ [節マップ](01-section-map.md)。
+
+Voiceレコードの詳細根拠は本書、共有Firmware処理との比較は03を参照する。64パートメーターとの直接接続は未確認である。
+
 ## 20.63 Voiceレコード領域と8byte読み書き処理の解析
 
 2026-12-05、次のダンプを解析し、0x01054E00を基点とする350byte間隔のレコード領域について、初期化処理と8byte読み書き処理を確認した。
