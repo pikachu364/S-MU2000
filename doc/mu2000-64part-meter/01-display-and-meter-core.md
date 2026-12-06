@@ -14,6 +14,10 @@
 
 ---
 
+関連文書: [現在の状態・次の調査](00-current-status.md) ／ [LCD・CGRAM経路](02-lcd-cgram-pipeline.md) ／ [Firmware状態・テーブル](03-firmware-state-and-tables.md) ／ [節マップ](01-section-map.md)。
+
+この文書は表示モードとメーター処理の根拠を収録する。LCD転送・CGRAM内部の詳細は02、周辺Firmwareの状態管理は03を参照する。
+
 # MU2000 16／32／64パート・レベルメーター調査
 
 - 対象リポジトリ：pikachu364/S-MU2000
