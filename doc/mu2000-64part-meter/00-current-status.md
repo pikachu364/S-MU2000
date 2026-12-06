@@ -1,6 +1,6 @@
 # MU2000 64-part Meter Investigation — Current Status
 
-最終照合日: 2026-12-06  
+最終照合日: 2026-12-07  
 基準ブランチ: `feature/mu2000-64part-meter`  
 基準コミット: `4032712f56184d795e8d739036dd6b4915d524ab`  
 詳細な根拠: [統合調査記録](../mu2000-64part-meter-investigation.md) §20.63～§21.8、および[表示仕様・メーター本体](01-display-and-meter-core.md) §20.51～§21.8
