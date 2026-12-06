@@ -9,6 +9,7 @@ MU2000の16／32／64パートメーター表示について、実機仕様・RA
 - [表示仕様・メーター本体・Firmware表示経路](01-display-and-meter-core.md)
 - [LCD転送・CGRAMパイプライン解析](02-lcd-cgram-pipeline.md)
 - [Firmware状態管理・テーブル解析](03-firmware-state-and-tables.md)
+- [Voiceレコード関連調査](04-voice-records.md)
 - [元の統合調査記録](../mu2000-64part-meter-investigation.md)
 
 ## Source of truth
@@ -33,5 +34,6 @@ MU2000の16／32／64パートメーター表示について、実機仕様・RA
 - [x] §1～§14、§20.47～§20.50をテーマ別文書へ複製
 - [x] LCD/CGRAM関連節（§15～§19、§20.15～§20.42）を分割
 - [x] 周辺Firmware状態・テーブル関連節（§20.43～§20.46、§20.51～§20.62）を分割
-- [ ] Voiceレコード関連節を分割
-- [ ] 全節の移行照合とリンク整備
+- [x] Voiceレコード関連節（§20.63～§20.68）を分割
+- [x] 元文書§20と訂正履歴をLCD/CGRAM資料へ追加
+- [x] 全節の移行照合とリンク整備
