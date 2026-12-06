@@ -7,6 +7,10 @@
 
 ---
 
+関連文書: [現在の状態・次の調査](00-current-status.md) ／ [表示モード・メーター本体](01-display-and-meter-core.md) ／ [Firmware状態・テーブル](03-firmware-state-and-tables.md) ／ [節マップ](01-section-map.md)。
+
+この文書はLCD転送・表示データ生成の根拠を収録する。16／32／64パートの表示モードやメーター側の分岐は01を参照する。
+
 ## 20系の前提解析
 
 ## 20. 0x0C5C78と0x0C6032の合成処理の比較（追加解析）
