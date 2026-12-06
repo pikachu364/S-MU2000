@@ -69,5 +69,6 @@ Yamaha MU2000の16／32／64パートメーター表示について、PLAYモー
 - [x] [LCD転送・CGRAMパイプライン解析](02-lcd-cgram-pipeline.md)へ原文コピー
 - [x] 周辺Firmware状態・テーブル関連節（§20.43～§20.46、§20.51～§20.62）を分割
 - [x] [Firmware状態管理・テーブル解析](03-firmware-state-and-tables.md)へ原文コピー
-- [ ] Voiceレコード関連節を分割
-- [ ] 全節の移行照合とリンク整備
+- [x] [Voiceレコード関連節（§20.63～§20.68）](04-voice-records.md)へ原文コピー
+- [x] 元文書§20と直後の訂正履歴を[ LCD/CGRAM資料 ](02-lcd-cgram-pipeline.md)へ追加
+- [x] 全節の移行照合・リンク確認
