@@ -1,0 +1,73 @@
+# 技術索引 — アドレス・関数・データ構造
+
+この文書は、調査対象を見つけるための索引である。命令列の説明や長い証拠本文は重複させず、該当するテーマ別資料へ案内する。
+
+## 1. 状態RAM・モード
+
+| アドレス | 現在確認できる用途 | 状態・注意 | 詳細 |
+|---|---|---|---|
+| `0x0042158D` | PLAY表示モード値 | 0=16、1=32、2=64を確認 | [01 §20.51](01-display-and-meter-core.md) |
+| `0x0042158F` | 32パート表示処理が参照する値 | 0始まり／1始まり未確定。writer追跡中 | [01 §20.50、§21.20～§21.21](01-display-and-meter-core.md) |
+| `0x0042159F` | `0x0042158F` の保存値候補 | 保存・復元経路を確認。用途の全体像は未確定 | [01 §21.20](01-display-and-meter-core.md) |
+| `0x00421C40–0x00421C47` | 状態領域候補 | スナップショット値と更新経路の一部を確認。各byteの意味は未確定 | [01 §20.53～§20.54](01-display-and-meter-core.md) |
+| `0x00421F08` | 関連状態byte候補 | スナップショットと参照経路の一部を確認。意味は未確定 | [01 §20.53～§20.54](01-display-and-meter-core.md) |
+| `0x004226BC`／`0x004226BE` | 状態・差分計算に使われる値 | 値の確認と参照を確認。製品上の意味は未確定 | [01 §20.56、§20.47.11](01-display-and-meter-core.md) |
+| `0x0043DE50–0x0043DE52` | `0x0042158F`／モード値の生成入力 | writer候補・初期化候補を確認。各byteの意味は未確定 | [01 §21.21](01-display-and-meter-core.md) |
+| `0x0043E23A` | 条件付きwriterが参照する状態 | 条件の一部。製品上の意味は未確定 | [01 §21.21](01-display-and-meter-core.md) |
+
+## 2. Firmwareの64件レコード・候補レコード
+
+| アドレス／構造 | 確認できたこと | 未確定事項 | 詳細 |
+|---|---|---|---|
+| `0x00428D64` | 64件、stride `0x0134` のレコード配列 | fieldの意味、MIDIパートindex対応、メーター値との直接接続 | [01 §20.57～§20.58](01-display-and-meter-core.md) |
+| `0x0042104E` | 3件候補レコード、stride `0x10` | 識別情報と値の製品上の意味 | [01 §20.47.9、§21.10～§21.12](01-display-and-meter-core.md) |
+| `0x0041F788` | 候補レコードと照合される識別情報、stride `0x0841` | テーブルwriterと識別IDの意味 | [01 §20.47.9、§21.10～§21.13](01-display-and-meter-core.md) |
+
+## 3. Firmware処理関数
+
+| 関数 | 確認できた処理 | 未確定事項・注意 | 詳細 |
+|---|---|---|---|
+| `0x000D16A0` | 32件走査、`0x0042158F` に応じた0／32 offset | 表示ラベル・物理セル・index基準 | [01 §20.47.5](01-display-and-meter-core.md) |
+| `0x000D1F04` | 64件走査、40byte表示領域の相対位置計算 | 相対位置とLCD物理セル・パート番号の対応 | [01 §21.16～§21.18](01-display-and-meter-core.md) |
+| `0x000C0B96` | 候補レコードword +0x0Cへのwriter | 入力の上位呼び出し元・値の意味 | [01 §21.11～§21.13](01-display-and-meter-core.md) |
+| `0x000C0C18` | 3候補レコードの値を比較し最大値を保持 | 値が音量値かどうか | [01 §20.47.9](01-display-and-meter-core.md) |
+| `0x001294E8` | index変換、64境界検査、レコード参照、clampと係数演算 | 戻り値の製品上の意味 | [01 §20.47.11](01-display-and-meter-core.md) |
+| `0x000D3ED4` | `0x0043DE50`／`0x0043DE52` を使い `0x0042158F` を生成 | 入力byteのwriter・操作条件・番号体系 | [01 §21.21](01-display-and-meter-core.md) |
+| `0x000CA0D8`／`0x000CA0DE` | `0x0043DE50`／`0x0043DE51` のwriter候補 | 呼び出し元・R4/R5/R14の生成元 | [01 §21.21](01-display-and-meter-core.md) |
+| `0x000FA104` | `0x0043DE52` のwriter候補 | 呼び出し元・値の意味 | [01 §21.21](01-display-and-meter-core.md) |
+| `0x000D0C40` 系 | 条件付きwriter経路 | dispatch元、状態条件、操作との対応 | [01 §21.21](01-display-and-meter-core.md) |
+| `0x000D2A96`／`0x000D2B12` | index64／65補助値の計算 | 出力値・表示項目の意味 | [01 §21.19](01-display-and-meter-core.md) |
+
+## 4. Native Engine・LCD
+
+| 項目 | 現状 | 詳細 |
+|---|---|---|
+| `fill_meter(m_meter_lv, 16)` | Native Engine集計が16件に制限 | [01 §21.2](01-display-and-meter-core.md) |
+| `m_fw_notes[64]` | Firmware発音数配列は64要素 | [01 §21.3](01-display-and-meter-core.md) |
+| `m_fw_meter[16]`／`m_fw_meter_at[16]` | Firmware音量・更新時刻配列は16要素 | [01 §21.3](01-display-and-meter-core.md) |
+| `m_meter_lv[16]`／`m_meter_smooth[16]` | Native音量・平滑化配列は16要素 | [01 §21.2、§21.4](01-display-and-meter-core.md) |
+| `m_meter_cell[16]` | LCDセル描画状態・所有権。音量配列ではない | [01 §21.4](01-display-and-meter-core.md) |
+| 40byte表示バッファ | indexとLCD DDRAMアドレスの対応を確認 | [01 §21.8](01-display-and-meter-core.md)、[02 LCD/CGRAM](02-lcd-cgram-pipeline.md) |
+
+## 5. Voice・周辺Firmware
+
+| 対象 | 確認できたこと | 注意 | 詳細 |
+|---|---|---|---|
+| `0x01054E00` | Voiceレコード基点、stride `0x15E`、初期化256件 | メーターとの直接接続は未確認 | [04 §20.63～§20.68](04-voice-records.md) |
+| `0x0013585C` | 8byte読み出し／既定データコピー | メーター接続は未確認 | [01 §20.52、§20.55](01-display-and-meter-core.md) |
+| `0x0010FFCC` | 状態更新・複数呼び出し元 | メーター接続は未確認 | [04 §20.68](04-voice-records.md)、[03 Firmware](03-firmware-state-and-tables.md) |
+
+## 6. private-dataダンプの参照
+
+ROM/RAMの実体はprivate-dataリポジトリに置く。調査時は対象アドレスを含む分割ファイルを選び、関数が分割境界をまたぐ場合だけ隣接範囲を追加する。
+
+- [private-data: ram-dumps](https://github.com/pikachu364/S-MU2000-private-data/tree/docs/ram-dump-index/ram-dumps)
+- 全体逆アセンブル原本: `ram-dumps/0x00000000-0x160000.txt`
+- 16KB固定アドレス分割: private-data側の `ram-dumps/chunks-0x4000/`。利用前に対象ブランチとmanifestを確認する。
+- RAMスナップショット: `boot-check.bin`、`play1-check.bin`、`play2-check.bin`、`play3-check.bin`。取得条件と操作差分は別途確認する。
+
+## 7. 参照時の注意
+
+- アドレスの短縮表記（例: `0x42158F`）と完全表記（例: `0x0042158F`）を混在させても同一アドレスとして扱うが、文書では原則8桁表記に統一する。
+- 関数の入口・呼び出し先・writer/readerの候補を、確認済みの全経路と混同しない。
+- 各表の「確認できたこと」は命令列で観察した内容であり、製品上の意味を確定したとは限らない。
