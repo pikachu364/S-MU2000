@@ -410,3 +410,17 @@ MIDI／event handler (0x00132A34系)
 
 - **現時点の結論:** PLG割り当てパートの本体表示値は、PLGのMELI音声波形をCPUが直接ピーク測定したものと確認されたわけではない。むしろ、PartAssignに紐づくMIDI／event値をslot recordへ保存し、時間減衰・voice依存scaleを通して表示配列へ渡す経路が強く示された。
 - **次の作業:** `0x00132A14`／`0x00132A34` の上位callerと関数引数を特定し、R6がnote velocityであることを確定する。あわせてdescriptor `0x0043FB00`／`0x0043FB28` の生成元と `+0x132` flagの意味を追う。
+
+
+## 3.7 event入力R6の意味の絞り込み
+
+`0x00132A14` から `0x00132A34` へ進む処理を追加確認した。
+
+- `0x00132A14` はdescriptor pointerをR4で受け、R0をdescriptor `+36` へ保存し、RAM `0x004226BD` を0にして `0x00132A34` へ分岐する。
+- `0x00132AA8` でR14=R4（descriptor pointer）、R13=R6、R12=R5を保存する。
+- `0x00132AB6` はR13（元のR6）が0なら `0x00132B4E` へ抜け、slot +12 writerへ到達しない。非ゼロ値の場合のみ後続のnote/event処理へ進む。
+- 同関数はR12（元のR5）とdescriptor `+15`／`+16` の範囲を比較し、対象範囲外を除外する。R5はnote number、R6はvelocityの組み合わせと整合する。
+- `0x00132B42` でR4へdescriptor `+0xEC`（PartAssign対象part）を読み、R5へR13（元のR6）を設定し、`0x000C0B96` へtail-jumpする。
+- 近接する `0x00132B68` はMIDI CC番号64／66／84／120／123／124／125を個別分岐している。従って `0x00132A34` 側はnote系イベント処理である可能性が高い。
+- **強い推定:** R5=note number、R6=note velocity。velocity=0相当を除外し、非ゼロR6を2倍してPLG slot +12へ書き込むため、slot +12はPLG割り当てパートのnote velocity由来peak-hold値である可能性が高い。
+- **未確定:** `0x00132A14`／`0x00132A34` の上位callerがR5/R6へ渡す値の厳密な定義。上位callerとdescriptor生成元を特定するまでは「note velocity由来」と確定表現にしない。
