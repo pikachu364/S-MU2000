@@ -4280,3 +4280,93 @@ jump table自体はROM上に存在するが、先頭byteの静的値と分岐条
 - `0x0CFAF2`の初期化処理は確認済み。全ROM範囲で明示的な直接caller参照は見つからず、間接dispatchの調査が必要。
 - `0x0043DCE9`／`0x0043DC99`の多数の参照は確認できたが、構造体名・field意味・strideは未確定。
 - ソースコード変更なし。ROM逆アセンブルの解析のみ。
+
+
+## §21.24.45 C++ Nativeメーター全参照・境界条件の再監査とROMループ照合（2026-12-08）
+
+今回の依頼範囲に合わせ、固定ソースcommit `4032712f56184d795e8d739036dd6b4915d524ab` の `src/mu2000.h`、`src/mu2000.cpp`、`src/xg/native_driver.h` を再取得し、対象メンバーの全出現箇所と周辺条件を確認した。併せてprivate-data branch `data/split-rom-dump-0x4000` のROM逆アセンブルを照合した。**ソースコード変更は行っていない。**
+
+### 1. C++側の配列と役割
+
+| 配列 | 現行サイズ | 役割 | 64パート化 |
+|---|---:|---|---|
+| `m_meter_lv` | 16 | 周期集計値にFirmware委譲音の値を合成した生値 | 64要素化が必要 |
+| `m_meter_smooth` | 16 | LCD描画用の半分ずつ寄せる平滑化値 | 内部64件保持なら64要素化が必要 |
+| `m_fw_meter` | 16 | Firmwareに音を委譲したnote-on時の目盛り | 64要素化が必要 |
+| `m_fw_meter_at` | 16 | 上記目盛りの記録時刻 `m_ne_clock` | 64要素化が必要 |
+| `m_fw_notes` | 64 | Firmware側のパート別発音数 | 既に64件 |
+| `m_meter_cell` | 16 | LCD下段8セル＋上段8セルの文字コードcache | 音量値配列ではない。64化しない |
+
+宣言: `src/mu2000.h:1027-1030`、`1078-1081`。header blob SHA `ba9011ac86137bcd6c43b9490c9ca6a872784812`。
+
+### 2. 音量値の生成・格納・集計
+
+- `native_driver::PARTS=64`。slotはmaster/slave合計128個で、各slotの `slot_use::part` と `slot_use::vel` を保持する。
+- `part_meter(part,vel)` は `meter_of(part,vel)` を呼ぶ。`meter_of` はRAMの `ram::part_base(part)+ram::PART_GAIN` を読み、`(vel * (gain-1)) >> 7` を計算して127に上限clipする。これはNative再現側の計算式であり、実機FirmwareのRAM値生成式と混同しない。
+- `fill_meter(dst,n)` は `dst[0..n-1]` を0クリアし、全slotを走査する。除外条件は `s.part < 0`、`s.part >= n`、`s.vel <= 0`。さらに、key-on中でないslotは `rel` が立ち、`m_clock-s.rel_at < METER_TAIL` のrelease tail内にある場合だけ残す。残った値を `dst[s.part]` の最大値として集約する。
+- `METER_TAIL=44100/4`（約250ms）。従ってrelease tail中もメーター値は短時間残る。
+- `fill_meter` 自体は64件を扱える。ただし `n` とdestination容量を内部で64以下へclampする処理はない。64件で呼ぶ場合は、呼び出し側が64要素以上のdestinationを渡し、`n=64` とする必要がある。現行呼び出しは `fill_meter(m_meter_lv,16)`。
+
+### 3. Firmware委譲値の参照・書き込みと添字の安全性
+
+- MIDIイベント処理は `native_driver::rcv_part(port,ch)` で受信先を決める。RAMがある場合は `p=0..63` を走査し、一致なしを-1、複数一致を-2、単一一致を0..63で返す。RAMがない場合は `port*16+ch` を返す。入口のportは `midi_in` で0..3に正規化される。
+- note/controller処理の共通経路では `part < 0` を先に処理してreturnするため、その後の `m_fw_notes[part]` 参照・更新は0..63の有効範囲となる。
+- `m_fw_notes[part]` の参照・更新箇所は `mu2000.cpp:2941, 2978, 2995-2996, 3056-3057`。周期合成側は `4179`。この配列は64件のまま利用できる。
+- Firmware値の書き込みは `mu2000.cpp:3062-3064`。条件は `if (part < 16)` のみで下限checkを含まないが、ここへ来る前に `part < 0` がreturnされ、`rcv_part`の戻り値も0..63に限定されるため、現行呼び出し経路では負添字にならない。64件化する際は条件を `0 <= part && part < 64` と明示するのが安全。
+- 同箇所で `m_fw_meter[part]` に `part_meter(part,vel)` の値、`m_fw_meter_at[part]` に `m_ne_clock` を保存する。Firmware委譲値の更新時刻はnote-onごとに更新される。note-off時に値・時刻を明示clearする設計ではない。
+- 注意: `part_meter()`／`meter_of()` 自体には独立したpart範囲checkがない。現状は有効な受信partを渡すcaller契約に依存する。新しいcallerを追加する場合は入口側で範囲を保証する。
+
+### 4. 周期更新・保持期限・減衰
+
+- 周期条件は `m_ne_clock >= m_meter_next`。実行後に `m_meter_next=m_ne_clock+44100/40` とするため約25ms周期。
+- 毎周期 `fill_meter` が生値destinationを先に0クリアしてNative slot値を再集計する。前周期のNative値を保持して足し続ける方式ではない。
+- その後 `p=0..15` でFirmware値を合成する。条件は `m_fw_notes[p] != 0)、`m_fw_meter[p] > m_meter_lv[p])、`m_ne_clock-m_fw_meter_at[p] < FW_METER_HOLD` の全て。合成値がNative値より大きい場合だけ生値を置き換える。
+- `FW_METER_HOLD=44100*4`（4秒）。期限を過ぎても `m_fw_meter` 自体を0にはしないが、時刻条件により合成対象から外れる。従って保持切れ後に古い値が表示へ再投入されることはない。
+- 次の `p=0..15` ループで `smooth = now + (target-now)/2`。targetが0なら、平滑値は25msごとに半分ずつ0へ近づく。整数除算のため小さい値では段階的に0へ収束する。
+- `m_fw_notes` はAll Notes Off等で残る場合があるというコメントがある。このため発音数だけでは保持を決めず、4秒の時刻条件も併用している。
+
+### 5. 初期化とLCD描画の境界
+
+- Native engine切替時、`mu2000.cpp:1641-1645` で `m_fw_notes`、`m_fw_meter`、`m_fw_meter_at` をrange-forで全要素0にする。`1663-1669` で `m_meter_next=0` とし、`m_meter_lv`、`m_meter_smooth`、`m_meter_cell` を全要素0にする。これはengine切替時の確認であり、全てのreset経路を網羅したとの意味ではない。
+- `draw_meter()` は列 `c=1..8` を走査し、smooth index `(c-1)*2` と `(c-1)*2+1`（最大15）を左右パートとして描く。cell cacheは下段 `c-1`（0..7）、上段 `8+c-1`（8..15）。LCD側は16セル固定。
+- 描画前にFirmware DDRAMの画面識別・既存文字・セル所有権を検査する。画面条件に合わなければ描画を中止または所有権を解放する。64件へ単純にループを伸ばすとLCDの範囲外書き込みや別画面破壊につながるため、描画は別設計が必要。
+- `m_meter_cell[16]` は文字コードcache／所有権追跡用であり、64パートの音量数値を保持する配列ではない。
+
+### 6. 対象識別子の全出現箇所（固定commit内）
+
+| 識別子 | 参照・書き込み箇所 |
+|---|---|
+| `m_fw_notes` | `mu2000.cpp:2941, 2978, 2995-2996, 3056-3057, 4179` |
+| `m_fw_meter` | `mu2000.cpp:3063, 4179, 4181` |
+| `m_fw_meter_at` | `mu2000.cpp:3064, 4180` |
+| `m_meter_lv` | `mu2000.cpp:4179, 4181, 4184, 4200` |
+| `m_meter_smooth` | `mu2000.cpp:2351-2352, 4183, 4185, 4201` |
+| `m_meter_cell` | `mu2000.cpp:2324, 2336, 2364, 2368` |
+| 初期化 | `mu2000.cpp:1641-1645, 1663-1669` |
+| 周期・集計 | `mu2000.cpp:4164-4185` |
+| 描画 | `mu2000.cpp:2292-2371` |
+
+上記の行番号は固定commit `4032712f56184d795e8d739036dd6b4915d524ab` に対するもの。対象3ファイルの識別子出現を抽出した範囲であり、リポジトリ全体の一般的なbounds auditではない。
+
+### 7. ROM側Firmwareの64件処理との比較
+
+private-data branch `data/split-rom-dump-0x4000` の次のROM逆アセンブルを照合した。
+
+- `ram-dumps/0x0D1F00-0x300.txt` — blob SHA `b1ec8ea076a98e587187fc59116fdbab6ca7d2d5`
+- `ram-dumps/0x0D16F0-0x300.txt` — blob SHA `7fbb099e84773a0dfe7356a46b4d8fcf9c271d59`
+- `ram-dumps/0x0D1280-0x200.txt` — blob SHA `b9410a468e53e457b9638d5f70c62834f4016ebf`
+
+確認できる範囲:
+- `0x000D1F04` はR12=0から開始し、ループ末尾のR12++と64比較で0..63の64件を走査する。R13=16は局所的な境界比較に使われ、関数全体の反復上限ではない。
+- 同関数は `0x0043E240 + index` の値と `0x0043E282 + index` の値を扱い、後者へ両者の平均値を戻す経路を持つ。複数分岐で `0x0043E240` へのstoreがあり、Firmware委譲側helper `0x000C0C18` の戻り値もindex付きで保存される。
+- `0x000D16A0` は別の32件処理経路で、`0x0042158F` 由来の0／32 offsetを使う。16という局所値と32件反復を混同しない。
+- `0x000D1348` は `0x0043E282` を基点に66byteを3byte単位で初期化する。従ってこの初期化領域を単純に64byte配列と断定せず、末尾2byteの用途は未確定とする。
+- ROM listingは命令列の静的資料であり、RAM snapshotや実行時差分ではない。ROM側値領域の製品上の意味を「実音声ピーク」と確定する根拠も、ここにはない。
+
+### 結論・未解決
+
+- **確認済み:** `m_meter_lv` は64要素へ拡張可能。集計関数自体は `n=64` に対応できるが、destination、smooth、Firmware値・時刻、note-on書き込み条件、合成・平滑化ループを同時に整合させる必要がある。
+- **確認済み:** C++側の現在の16要素制限はNative経路の制限であり、ROM Firmware側には64件処理が存在する。
+- **確認済み:** LCD描画cache・描画ループは16セル固定。数値配列64化と64パート表示は別作業。
+- **未解決:** 64件をどうLCDの16セルへページ／バンク表示するか、`0x0043E240`／`0x0043E282`の製品上の値の意味、実機RAM snapshotの採取条件と動的差分、Firmware側全writer／readerの完全な分類。
+- **ソース変更:** なし。
