@@ -3,12 +3,12 @@
 基準ファイル: `doc/mu2000-64part-meter-investigation.md`  
 基準ブランチ: `feature/mu2000-64part-meter`  
 基準コミット: `4032712f56184d795e8d739036dd6b4915d524ab`  
-棚卸し日: 2026-12-06  
-規模: 8,276行・約285,822文字・648見出し
+棚卸し日: 2026-12-07  
+原本の規模: 8,945行（見出し数・文字数は未再集計）
 
 ## 目的
 
-統合調査記録を、調査対象のまとまりに沿って分割するための対応表。これは**原本の節と現在の分割先の対応表**である。原文の節番号・訂正履歴・根拠を維持し、分割後も元文書を履歴資料として残す。
+統合調査記録を、調査対象のまとまりに沿って分割するための対応表。ChatGPTでの再開は [AI-START-HERE.md](AI-START-HERE.md) から始め、[ACTIVE-TASK.md](ACTIVE-TASK.md)、[CURRENT-FINDINGS.md](CURRENT-FINDINGS.md)、[TECHNICAL-INDEX.md](TECHNICAL-INDEX.md) の順に必要な情報を読み込む。これは**原本の節と現在の分割先の対応表**である。原文の節番号・訂正履歴・根拠を維持し、分割後も元文書を履歴資料として残す。
 
 ## 分割先と対象範囲
 
@@ -18,7 +18,11 @@
 | [`02-lcd-cgram-pipeline.md`](02-lcd-cgram-pipeline.md) | §15～§20、§20.15～§20.42 | LCD I/O転送、表示バッファ、CGRAM、ROMパターン、変換・合成関数 | LCD/CGRAM経路としてまとめる。20.15～23は関連する状態・変換処理も含む |
 | [`03-firmware-state-and-tables.md`](03-firmware-state-and-tables.md) | §20.43～§20.46、§20.51～§20.62 | キュー、タイマー、タスク、状態byte、テーブル、コールバック、管理レコード、共通ヘルパー | 周辺Firmware解析。メーターとの直接関係が確認された部分と未確認部分を明確に分ける |
 | [`04-voice-records.md`](04-voice-records.md) | §20.63～§20.68 | Voiceレコード配置、初期化、番号、8byte読み書き、呼び出し元、0x0010FFCC経路 | Voiceレコード解析。64パートメーターとの直接接続は未確認として扱う |
-| `00-current-status.md` | §21.21までを基準に整理 | 現在の確定事項、未解決事項、次の調査 | 常に最新化する入口文書 |
+| `AI-START-HERE.md` | 調査全体 | ChatGPT向けの最小入口、固定前提、厳守事項、読み込み順 | 新しいチャットで最初に読む |
+| `ACTIVE-TASK.md` | 現在の最優先作業 | `0x0042158F` のwriter入力と0始まり／1始まり判定 | 現行タスクだけを管理 |
+| `CURRENT-FINDINGS.md` | §21.21までの現行結論 | 確認済み事項、推定、未解決事項 | 現在有効な結論の要約 |
+| `TECHNICAL-INDEX.md` | §20.47～§21.21等 | アドレス、関数、配列、詳細資料・ダンプの索引 | 対象資料を探すときに使う |
+| `00-current-status.md` | 旧入口との互換 | 新しい入口4文書への案内 | 通常は参照不要 |
 
 ## 節の割り当て詳細
 
@@ -78,15 +82,24 @@
 
 ## 参照関係
 
-- 現在の結論と調査順は [`00-current-status.md`](00-current-status.md) を正とする。
+- 現在の作業は [`ACTIVE-TASK.md`](ACTIVE-TASK.md)、現在有効な結論は [`CURRENT-FINDINGS.md`](CURRENT-FINDINGS.md) を正とする。
+- ChatGPTの読み込み順・固定前提は [`AI-START-HERE.md`](AI-START-HERE.md)、アドレス等の所在は [`TECHNICAL-INDEX.md`](TECHNICAL-INDEX.md) を参照する。
+- [`00-current-status.md`](00-current-status.md) は旧入口との互換用であり、現在状態の詳細を重複管理しない。
 - 詳細根拠はテーマ別文書に置き、文書間で同じ解析本文を重複させない。
 - Voiceレコードと周辺Firmwareの関係を調べる場合は、[`04-voice-records.md`](04-voice-records.md) と [`03-firmware-state-and-tables.md`](03-firmware-state-and-tables.md) を併読する。ただし、64パートメーターとの直接接続は未確認のまま扱う。
 - LCDセル配置とメーター処理を照合する場合は、[`01-display-and-meter-core.md`](01-display-and-meter-core.md) と [`02-lcd-cgram-pipeline.md`](02-lcd-cgram-pipeline.md) を併読する。
 
+
+## 基準コミット表記に関する注意
+
+現在の整理文書と本マップはソース解析基準を `4032712f56184d795e8d739036dd6b4915d524ab` としている。一方、統合調査記録の冒頭には `3bf1848226885e80c3a48313fe45966210b61b91` が調査対象の基準コミットとして残っている。現行方針では3bf1848を過去のPR #21統合コミットとして扱っているが、原本ヘッダーとの整合性は未再確認である。根拠を照合するまで原本の記載を独断で変更しない。
+
 ## 推奨作業順
 
-1. 新しい解析は、まず `00-current-status.md` の未解決事項と次の調査順に照らして対象を決める。
-2. 解析根拠は対応するテーマ別文書へ追加し、原本の節番号・根拠情報・訂正履歴も維持する。
-3. 現在の結論や優先順位が変わった場合は `00-current-status.md` を更新する。
-4. 節の移動・追加を行った場合は、このマップとREADMEのリンク・割当を同時に更新する。
-5. 原本は履歴・監査用に保持し、縮約・削除しない。
+1. 新しいChatGPTチャットでは `AI-START-HERE.md` → `ACTIVE-TASK.md` → `CURRENT-FINDINGS.md` → 必要な `TECHNICAL-INDEX.md` の順に読む。
+2. 新しい解析は `ACTIVE-TASK.md` の現行作業に照らして対象を決める。
+3. 解析根拠は対応するテーマ別文書へ追加し、原本の節番号・根拠情報・訂正履歴も維持する。
+4. 現在の結論が変わった場合は `CURRENT-FINDINGS.md`、次の作業が変わった場合は `ACTIVE-TASK.md` を更新する。
+5. アドレス・関数・データ構造が増えた場合は `TECHNICAL-INDEX.md` を更新する。
+6. 節の移動・追加を行った場合は、このマップとREADMEのリンク・割当を同時に更新する。
+7. 原本は履歴・監査用に保持し、縮約・削除しない。
