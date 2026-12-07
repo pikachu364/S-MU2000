@@ -71,3 +71,12 @@ ROM/RAMの実体はprivate-dataリポジトリに置く。調査時は対象ア�
 - アドレスの短縮表記（例: `0x42158F`）と完全表記（例: `0x0042158F`）を混在させても同一アドレスとして扱うが、文書では原則8桁表記に統一する。
 - 関数の入口・呼び出し先・writer/readerの候補を、確認済みの全経路と混同しない。
 - 各表の「確認できたこと」は命令列で観察した内容であり、製品上の意味を確定したとは限らない。
+
+
+### writer dispatch関連（2026-12-07追加）
+
+| ROM位置 | 確認できた動作 | 未解決事項 | 詳細 |
+|---|---|---|---|
+| `0x0012CF98`／`0x0012CFB8` | レコードfield由来byteを生成し、writer入口へ間接tail jumpするdispatch entry | 上位呼び出し元、レコード基点・index・fieldの意味 | [01 §21.23](01-display-and-meter-core.md) |
+| `0x0012CFB2`／`0x0012CFB4` | `0x000CA0D0` へ間接tail jump。R4／R5を直前のレコードfieldから生成 | PART操作との対応 | [01 §21.23](01-display-and-meter-core.md) |
+| `0x0012CFBA`／`0x0012CFBC` | `0x000D0C40` へ間接tail jump。R4をレコードfield・index計算から生成 | 上位呼び出し元、入口R4の番号体系 | [01 §21.23](01-display-and-meter-core.md) |
