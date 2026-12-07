@@ -246,3 +246,14 @@
 - `0x0012F436` はnode全体初期化ではなく、+0x7F flag操作後に `0x0012E314` へ処理を委譲する。node状態操作は複数helperに分散している。
 - 未解決は `0x0012ECE0` の上位caller、header生成元、引数R4/R5/R6と登録数R14の意味、node field map。
 - 詳細: [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.11。
+
+
+### 追加作業記録 — free-index ringとnode flag helperの再照合（2026-12-07）
+
+- 前回§3.11のpool index管理説明を訂正。 `0x0012ECAA` はindex取得ではなく、`0x0043EABA` cursorと `0x0043EABC` countからfree-index ringの空き数を算出。
+- `0x0012EC80` が `0x0043E9B8` のring entryからindexをpopし、`0xFFFE` を書いて使用中扱いにする。
+- `0x0012EC5C` は解放indexを同ringへpush。
+- `0x0012ECE0` の引数はR4=list header、R5=確保node pointer出力先、R6=要求node数と確認。
+- `0x0012F32C` はnode+0x7F bit0をsetして `0x0012E230` へ、`0x0012F436` は同bitをclearして `0x0012E314` へtail-jump。
+- `0x0012E230`／`0x0012E314` の操作先tableは特定したが、flagの意味・node byte0のID体系は未確定。
+- 詳細: [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.12。
