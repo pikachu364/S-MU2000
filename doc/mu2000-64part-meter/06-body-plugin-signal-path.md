@@ -164,3 +164,16 @@ SWP30エフェクト・出力系
 | src/mame/sound/swp30.cpp | MELI入力、SWP30ミキサー、MEG入口への外部音声加算 | a76b6b19c4931df298a663ce88e933276d55469d |
 | src/mame/sound/swp30.h | m_ext_busとMEG入口の定義 | 44a0d780060678c50ed95e8f1e8ba8224e5ba20a |
 | doc/plg-protocol.md | SCI4 SysEx・MIDI・PartAssign調査 | 6df0347779c8b02e3cf01daa818e566beb024d6e |
+
+
+## 6.1 PLG PartAssignと本体パート表示配列のFirmware接続
+
+2026-12-07、private-dataの全体逆アセンブルを追加照合し、PLGスロット状態から本体のパート表示配列へ至るFirmware経路を確認した。§6の従来記述を次のように補足する。
+
+- `0x000C0BDA` はパートindexを受け取り、3スロットのstatus（`0x0042104E + slot*16 + 2` が1）とPartAssign値（`0x0041F788 + slot*0x0841 + 1`）を照合する。一致する有効スロットがあれば1を返す。`doc/plg-protocol.md` で記録済みの3スロットPartAssign配置と整合する。
+- `0x000C0C18` は同じ3スロットのうちPartAssignが一致する有効スロットを調べ、各recordの `+12` wordの最大値を選び、`0x001294E8` でvoice record情報に応じた変換を行う。
+- `0x000D16A0` の32パート処理は `0x000C0BDA` を呼び、PLG割り当てに一致する分岐で `0x000C0C18` の戻り値を `0x0043E240 + index` に格納する。
+- slot recordの `+12` wordは `0x000C3410` により周期的に8ずつ減衰し、0未満になると0へclampされる。従って表示配列への入力は、少なくともPLG slotごとの時間減衰値を参照している。
+- ただし、`0x0042104E + slot*16 + 12` へ非ゼロ値を書き込むwriterと、その値の由来はまだ特定できていない。実音声サンプルピークなのか、MIDI／voiceイベント由来の活動値なのかは未解決。
+
+**修正した理解:** 「PLG音声経路と本体LCDメーターは完全に別で、PLGはメーターと無関係」とは言えない。FirmwareはPLG PartAssign状態を使って本体パート表示配列を更新する。ただし、これはPLGのMELI音声波形をCPUが直接測定している証明ではない。音声ストリームの物理経路と、PartAssignに基づくFirmware表示値の経路を別々に追跡する。
