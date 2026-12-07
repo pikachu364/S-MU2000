@@ -392,3 +392,14 @@
 - B indexが正しく渡っても、Native `fill_meter(...,16)`、Firmware `m_fw_meter[16]`、`if (part < 16)`、16要素の合成・平滑化により、音量値は現行メーター経路から除外される。
 - Firmware ROMの `0x000D16A0` は32パートbankでindex 0～31を走査するため、B範囲を含む。Native側の16要素制限とは別系統として扱う。
 - この追加作業は既存の最優先タスク `0x0042158F` の結論を置き換えない。次は受信先RAMの実測と、BパートをNative演奏／Firmware委譲の双方で追うこと。
+
+
+### 追加作業記録 — Bパート経路の5段階再照合（2026-12-07）
+
+- 受信先決定、Native演奏イベント、Firmware委譲ノート、25ms周期の音量合成・平滑化、LCD描画の5段階をソース順に再確認。詳細は [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.8、結論は [CURRENT-FINDINGS.md](CURRENT-FINDINGS.md) §1.10。
+- MIDIイベント処理は `rcv_part()` の戻り値をpartとして保持し、Nativeイベント列またはFirmware発音数配列へ渡す。B indexを16未満へ丸める処理は確認されない。
+- Firmware委譲時は `m_fw_notes[64]` がB indexを保持可能だが、メーター値・更新時刻は `part < 16` で除外。
+- 25ms周期のNative集計・Firmware値合成・平滑化はいずれも16要素。
+- `draw_meter()` は16パート固定のLCD配置で、同関数内にPLAY表示モード `0x42158D` によるindex範囲切替は確認されない。画面保護条件があるため単純な描画拡大は行わない。
+- 64パート配列への変更だけでは不十分。表示モード別のindex選択、LCDセル配置、描画所有権の設計が必要。
+- private RAM dumpの新規解析・実機表示との比較は今回行っていない。実機受信先RAMと各表示モードのLCD占有範囲は未確認。
