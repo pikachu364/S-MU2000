@@ -264,3 +264,15 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 - **訂正:** §3.17の `0x00127594` を「補間処理」とした表現は誤り。固定小数点除算による比率計算へ訂正。
 - **未確定:** table係数の実値・意味、record fieldの製品上の名称・単位、node pool entryとpointer-table recordの同一性、PLG note handler descriptor／PartAssignとの対応。
 - 詳細: [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.18。
+
+
+## 2026-12-07 追加照合 — node poolとpointer table
+
+- データ範囲をmanifestで再確認。`ram-dumps/chunks-0x4000`はREADME上 **Full ROM disassembly** の分割であり、source範囲は `[0x000000,0x160000)`。RAM実行時dumpという呼称は不正確なので訂正。
+- `0x0012EC80` はfree-index ring `0x0043E9B8`からindexをpopし、cursor `0x0043EABA`を0x80でwrap。`0x0012ECE0` はindex*0x94 + `0x00424364`でnode pointerを作る。pool indexは0～127、stride 0x94、計算span 0x4A00。
+- `0x001F4F58`は4byte pointer tableとして `index*4` で参照される。`0x0012E314`、`0x0012DE48`、`0x0012E53C`等が同tableを使用。`0x0012F436`／`0x0012F32C`はnode先頭byteをkeyにして同tableに接続する。
+- `0x0012B3B0`はtable index 16～89の参照先を初期化し、+112/+114/+116/+118/+120/+122 wordを設定。参照先は少なくとも+122までアクセスされる。
+- **強い推定:** pointer tableはnode poolのslot indexと同じnamespaceを使い、pool slot本体または1:1対応recordを指す。
+- **未確定:** pointer値そのものが `0x00424364 + index*0x94` と一致するか、node byte0の初期設定元、各fieldの機能名。
+- `0x001E54A4`／`0x001E54E4`／`0x001E5554`／`0x001F4F58`は現在のsource区間外。table実データを得るにはfull ROM imageまたは別table dumpが必要。
+- 詳細: [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.19。
