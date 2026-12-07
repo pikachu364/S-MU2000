@@ -543,3 +543,13 @@
 - 検出箇所はfallback byteの読み出しまたはポインタ設定。直接storeは見つからない。
 - `0x0FA89A` はR9の下位byteをselector `0x0042158F` に書く処理で、`0x00421590` 自体への書き込みではない。
 - 未取得chunk・間接アクセス・汎用メモリコピーは残るため、初期化元未特定の結論は維持。
+
+### 今回の追加調査：音量メーターの配列名とwrite site
+
+- `m_meter_lv[16]`: `fill_meter(m_meter_lv,16)` がNative slotから集計して書く。Firmware meterの値が大きく保持期間内なら `m_meter_lv[p]` へmerge。
+- `m_meter_smooth[16]`: 25ms周期で `now + (tgt-now)/2` を書く平滑化配列。
+- `m_fw_meter[16]`: Firmware delegated note-on時に `part_meter(part,vel)` を書く一時配列。`m_fw_meter_at[16]` は書き込み時刻。
+- `m_meter_cell[16]`: LCD棒文字コードのキャッシュであり音量数値ではない。
+- Native slot側の元データは `slot_use::vel`。note-on slot構築時に `su.vel=vel`。`fill_meter()` がslotごとの値を `dst[s.part]` に最大値集計する。
+- `meter_of()` はワークRAM `PART_GAIN` を読み、`(vel * (PART_GAIN-1)) >> 7` を計算する。`part_cc::vol` / `expr` はCC7/CC11の制御状態で、メーター配列とは区別する。
+- 主経路: `slot_use::vel` → `meter_of()` → `fill_meter()` → `m_meter_lv` → `m_meter_smooth` → `draw_meter()`。Firmware分は `m_fw_meter` から `m_meter_lv` へ合流。
