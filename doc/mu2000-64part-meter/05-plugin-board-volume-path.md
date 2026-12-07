@@ -1106,3 +1106,12 @@ RAM/ROMダンプ本文は転載していない。ROM側の参照はアドレス�
 - これまでの「selectorとR4を乗算する」という読み方は誤り。除算の商をR4倍している点を優先する。
 - `0x0D16A0` は別アルゴリズムで、selector<64なら `floor(selector/32)*16`、64以上ならR10=0。
 - 未確定：bank offsetのUI上の意味、selector値のユーザー設定との対応、0除算経路の実到達性。ROM静的解析のみ。
+
+
+## §3.29 mode 3 R4値とselector setterの64以上ガードを訂正（2026-12-07）
+
+- **訂正：mode 3のR4は3ではなく32。** `0x0D10F6` のBSR `0x0D136A` のdelay slot `0x0D10F8` が `MOV #32,R4`。mode 0は `0x0D10D6` のBSR delay slot `0x0D10D8` が `MOV #16,R4`。
+- `0x0D136A` のbank offset式 `floor(selector/R4)*R4` より、mode 3はselector<64ならoffset 0または32。mode 0は0/16/32/48。以前のmode 3=3という記述を訂正。
+- selector setter `0x0D0C40～0x0D0C8E` は入力R14>65で処理を抜けるが、64以上の書き込み抑止は全経路ではない。`0x0043E23A` のstate=55経路だけ `R14>=64` を判定して書き込みをスキップ。state=0/1経路とその他のstate経路はselectorへ書き込む分岐があり、64/65を書き得る。
+- `0x00421590` の参照は今回対象の `0x0D0000～0x0D3FFF` chunk内では `0x0D0C2E` のみ。selector=66のとき値を読み `0x0042158F` へコピーする。chunk外の設定元は未確認。
+- 詳細は `01-display-and-meter-core.md` §21.24.14。
