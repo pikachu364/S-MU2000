@@ -837,3 +837,13 @@ mode 3はtable-driven setterから設定され得るが、ユーザー操作と�
 - snapshotのblob SHA、採取条件の留保、範囲ごとの詳細は [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.46。
 - READMEはsnapshotの正確な採取条件を記録していない。従ってこの結果は既存snapshotの静的比較であり、PART＋／PART－操作前後の動的差分ではない。0x0042158Fの番号体系は未確定のまま。
 - **次の必須作業:** 実機でPART＋／PART－をそれぞれ1回操作し、直前・直後のRAMを同一条件で採取する。対象byteだけでなく、0x0043E240..0x0043E2C3の連続範囲とLCD行0／行1の表示パート番号を同時に記録する。可能なら短い連続サンプルも取得する。
+
+## 2026-12-08 追加調査 — selector入力writerの命令列再確認
+
+- private-dataの固定幅ROMチャンク4点を直接再抽出し、`0x0012CF98`から`0x000CA0D0`へ渡すR4／R5の生成を命令列で確認した。R4はrecord offset `0xDE`、R5はrecord offset `0xDD`と`0x00F6 + index`からのbyte参照で生成される。
+- `0x000CA0D0`は`0x0043DE50=R4`、`0x0043DE51=R5`を書き、R4<=35の場合のみ`0x0043DE53 + R4=R5`を書き込む。
+- 初期化候補`0x000CA0EA`～`0x000CA114`は`0x0043DE53`起点の3byte刻み領域を0初期化し、`DE50=FF`、`DE51=00`、`DE52=00`を設定する。
+- `0x000FA104`はR14を`0x0043DE52`へstoreするが、R14の生成元と上位callerは未確定。
+- 根拠と制限は[01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.47。各チャンクのblob SHAも同節に記録。
+- **次:** `0x0012CF98`の上位callerとrecord indexの生成元を追う。並行して`0x000FA104`の関数入口・上位caller・R14生成を追跡する。実機PART＋／PART－差分なしにselectorの0始まり／1始まりは判定しない。
+- **状態:** 静的writerの一部は具体化。操作との対応と番号体系は未解決。ソースコード変更なし。
