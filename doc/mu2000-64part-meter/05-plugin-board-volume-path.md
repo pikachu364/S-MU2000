@@ -337,7 +337,7 @@ Native Engineでは `fill_meter(m_meter_lv, 16)` と `m_fw_meter[16]` を使い�
 - `0x000C3410` は引数ポインタに12を加え、その位置のwordを読み、非負なら8を引き、負値になった場合は0にする。
 - `0x000C2808` の3スロット処理は、各スロットrecord `0x0042104E + slot * 16` に対して `0x000C3410` を呼ぶ。従って、record +12の16bit値は周期処理で8ずつ減衰する。
 - `0x000C273A` 付近では3スロットそれぞれの `+12` wordを0に初期化する。`0x000C0C18` はこの値の最大を選んで表示値計算へ渡す。
-- **未解決:** `0x0042104E + slot * 16 + 12` に非ゼロ値を書き込む全writerと、その値がどのイベント・測定に由来するか。今回確認したのは初期化・最大値読み出し・時間減衰であり、非ゼロwriterの特定はまだ完了していない。
+- **追跡継続:** `0x000C0B96` が `0x0042104E + slot*16 + 12` へ非ゼロ値を書き込むwriterとして確認できた（詳細§3.6）。その入力値がnote velocityか別のevent intensityか、上位callerの引数契約は未確定。
 
 ### 判定
 
@@ -364,3 +364,49 @@ private-dataの256KiB snapshot 4点を `0x00400000` 基点で読み、3 slot rec
 - **判定:** これらのsnapshotは3 slotがinactive／PartAssign未設定の状態であり、PLG slot +12値の非ゼロwriterや表示配列への反映を検証できない。「play」ファイル名だけでPLG演奏中の採取とみなさない。採取時の操作条件は未確認。
 - snapshot SHA: `boot-check.bin` `cd6e0d5d4f9b13cea30b1578acd46aacd3bfff9a`; `play1-check.bin` `256fe95f7b287b55c2d0a3e2e48c0c487a96b89a`; `play2-check.bin` `5264208b6e7001fa0349166901faaa88d364bbc2`; `play3-check.bin` `95d796905c1965bd1623ddd905cea17230a5024a`.
 - 次の実測は、PLG slot status=1かつPartAssignが非ゼロになる条件を作り、slot +12、`0x0043E240`、`0x0043E282` を同時採取する必要がある。
+
+
+## 3.6 slot +12値の非ゼロwriterとイベント入力
+
+全体逆アセンブル `0x00000000-0x160000.txt`（SHA `9286e2818a866fe1d2b27b58c2a677453c295d6a`）で、`0x000C0B96` がslot record +12の非ゼロwriterであることを確認した。
+
+### writer `0x000C0B96`
+
+- 入力はR4=part index、R5=byte値。R5をunsigned byteとしてR12へ取り込み、1bit左シフト（`R12 = R5 * 2`）。
+- 3 slotを走査。各slotについてrecord `0x0042104E + slot*16` のstatus byte `+2` が1で、かつPartAssign `0x0041F788 + slot*0x0841 + 1` がR4と一致した場合、R12をrecord `+12` のwordへ書き込む。
+- 従って、slot +12の値はwriter入力byteの2倍。入力byteの範囲・意味はcaller側の引数契約を確認する必要がある。
+
+### 唯一確認できた直接caller `0x00132B48`
+
+- 全体逆アセンブルで `0x000C0B96` の直接参照は `0x00132B48` の1箇所。
+- このcallerはイベント処理コード内にあり、R14はイベント／descriptor pointer、R13はその処理関数の入力R6を保持する。呼び出し直前にR4へdescriptor byte `+0xEC` を読み、R5へR13（元のR6）をセットして `0x000C0B96` へtail-jumpする。
+- この分岐はdescriptor byte `+0x132` が非ゼロである場合に実行される。直前に `0x000C4316` も呼ばれ、同じdescriptor part byte・別のevent引数を渡している。
+- 同じコードクラスタの `0x00132B68` はMIDI CC番号64、66、84、120、123、124、125を分岐処理する。従ってこのクラスタは少なくともMIDIイベント／コントローラー処理を含む。
+- **強い推定:** `0x000C0B96` のR5入力はPLG割り当てパートに関するMIDIイベント強度値で、note-on経路ならvelocityである可能性が高い。R5を2倍してslot +12へ保存し、その値を `0x000C3410` が8ずつ減衰させる構造は、イベント強度をpeak-hold風に保持する処理と整合する。
+- **未確定:** `0x00132A14`／`0x00132A34` 側へ入る上位callerがR6へ渡す値の定義。これを確定するまでは「note velocity」と断定せず、「イベント入力値（velocity候補）」と記す。
+
+### 更新後の値生成経路
+
+```
+MIDI／event handler (0x00132A34系)
+  └─ descriptor +0xEC = part index
+     input R6 = event value candidate
+       ↓
+0x000C0B96
+  └─ PartAssign一致かつslot status=1のslot recordへ
+     record +12 = input byte * 2
+       ↓
+0x000C3410 (periodic decay: -8, floor 0)
+       ↓
+0x000C0C18
+  └─ 3 slotの+12最大値を選択
+       ↓
+0x001294E8 (voice record依存のscale)
+       ↓
+0x000D16A0
+       ↓
+0x0043E240 + part index
+```
+
+- **現時点の結論:** PLG割り当てパートの本体表示値は、PLGのMELI音声波形をCPUが直接ピーク測定したものと確認されたわけではない。むしろ、PartAssignに紐づくMIDI／event値をslot recordへ保存し、時間減衰・voice依存scaleを通して表示配列へ渡す経路が強く示された。
+- **次の作業:** `0x00132A14`／`0x00132A34` の上位callerと関数引数を特定し、R6がnote velocityであることを確定する。あわせてdescriptor `0x0043FB00`／`0x0043FB28` の生成元と `+0x132` flagの意味を追う。
