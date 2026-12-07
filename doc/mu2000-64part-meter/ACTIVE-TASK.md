@@ -349,3 +349,21 @@
 3. `0x004223A0`／`0x0043E950` の登録・解除callerを追い、free-index ringとの状態遷移を対応付ける。
 4. `0x001F4F58` pointer table実値を得られる別データ源を探し、entryが `0x00424364 + index*0x94` と一致するか検証する。
 5. node poolとPLG note handler descriptor／PartAssignの接続は、同一index namespaceだけで断定せず、pointerとcaller chainで照合する。
+
+
+### 追加作業記録 — hardware modeとnode registry寿命管理（2026-12-07）
+
+- `0x0043FB5C`は `0x001367FC`／`0x00136822` でhardware register `0x0080069C`／`0x0080269C` の設定・解除と連動。`0x00136832`はgetter。free-index ringの128／126初期化分岐はこのstate byteに依存。
+- `0x00129702`／`0x0012974C`は `0x001F4F58` の全128 entryを走査し、参照先+0x12へ `0xF0FF`、pool node+0x7Fのbit7をclear。
+- `0x004223A0`／`0x0043E950`は別のnode registry。`0x0012C4C4` add、`0x0012C4E0` search、`0x0012C50E` compact remove、`0x0012C53E` periodic scan。`0x0012C598`はnode+0x0Eを5減算し、負側でcleanupしてregistryから除外。
+- **未解決:** hardware modeの製品上の意味と126／127予約理由、node byte0 store箇所、pointer table entry実値、node+0x0Eの単位・周期、registry追加caller。
+- 詳細: 05-plugin-board-volume-path.md §3.21。
+
+### 次の調査優先順位（更新）
+
+1. `0x0043FB5C`のset/clear callerと `0x00132068`を追い、hardware setup stateの発生条件を確認する。
+2. `0x0012C4C4`の全callerを探し、active/timed node registryへ追加される条件を特定する。
+3. `0x0012C598`の呼出周期を決める上位loop／timer callbackを追い、node+0x0Eの時間単位を検証する。
+4. node byte0へのstore箇所をpool初期化・index登録経路から引き続き探す。
+5. `0x001F4F58`の実pointer値を得る別データ源を探し、pool base+index*0x94との一致を確認する。
+6. PLG note handler descriptor／PartAssignとの対応はpointer/caller chainの証拠が得られるまで保留。
