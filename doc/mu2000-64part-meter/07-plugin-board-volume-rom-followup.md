@@ -97,7 +97,7 @@ private-data chunk `ram-dumps/chunks-0x4000/0x12C000-0x12FFFF.txt`（blob SHA `1
 
 ### C. slot writer本体と呼出条件の照合
 
-private-data chunk `ram-dumps/chunks-0x4000/0x0C0000-0x0C3FFF.txt`（blob SHA `3ebc51e508fc67e8b5fcfc74e72cc184704086f38`）ではなく、取得済みの実blob SHAは `3eb51e508fc67e8b5fcfc74e72cc184704086f38`。範囲 `0x000C0B96`～`0x000C0BD6` を再確認した。
+private-data chunk `ram-dumps/chunks-0x4000/0x0C0000-0x0C3FFF.txt`（blob SHA `3eb51e508fc67e8b5fcfc74e72cc184704086f38`）。範囲 `0x000C0B96`～`0x000C0BD6` を再確認した。
 
 - R5をunsigned byteとしてR12へ取り込み、左シフト1回で2倍値にする。
 - 3 slotをstride 16 byteで走査し、slot status、PartAssignとの一致、および有効状態を確認したslotの `+12` wordへ2倍値を書き込む。
