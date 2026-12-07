@@ -454,3 +454,17 @@ private-dataの固定長チャンク `ram-dumps/chunks-0x4000/0x130000-0x133FFF.
 3. descriptor `+0xEC` の生成元とPartAssign値の変換有無を照合する。
 4. 実機または条件を記録したRAM traceで、slot status=1・PartAssign一致時のslot +12と `0x0043E240` の時間変化を同時確認する。
 
+
+
+## 3.9 周辺イベントhandlerとdescriptor entryの再照合（2026-12-07）
+
+同じprivate-data chunk `ram-dumps/chunks-0x4000/0x130000-0x133FFF.txt` を前後へ広げ、`0x00132A14` の入口と周辺のイベント処理を照合した。
+
+- `0x00132A14` の命令はR4をdescriptor pointerとして `descriptor+36` にR0を書き込む。その後 `0x004226BD` を0にして `0x00132A34` へ進む。現時点で、この関数入口に対する上位callerやR5/R6のセット箇所は当該chunk内では特定できていない。
+- `0x00132A34` から続く処理はdescriptor byte `+0x2E` を有効判定に使い、`+7`、`+5` の状態で別処理へ振り分ける。したがって、この関数は任意のdescriptorを無条件にslot writerへ送るものではない。
+- `0x00132AB6` で保存済み入力R6が0ならnote/event処理を通らず、`0x00132AC4`～`0x00132AEC` では入力R5をdescriptorのbyte `+15`／`+16` と比較する。
+- 条件通過後、`0x0043FB28` に入力R5/R6を含む作業情報を書き、descriptor状態に応じて `0x001322CC`、`0x001339E4`、`0x00132C04` を呼び分ける。その後descriptor `+0x132` が非ゼロの場合だけ `0x000C0B96` へ到達する。
+- `0x00132B68` 以降は別のevent/CC dispatchで、入力値64、66、84、120、123、124、125を個別分岐し、`0x001341EC`、`0x001340BC`、`0x00133DDE`、`0x0013227A` などへ振り分ける。これは周辺コードがMIDI controller系イベントも扱うことを示すが、`0x00132A34` のR6の厳密な意味を単独で証明するものではない。
+- **未解決:** `0x00132A14` の関数ポインタ登録元／caller、R5/R6の上位設定、descriptor `+0x132` の全writerと意味、descriptor `+0xEC` の初期化元。
+
+**更新した判断:** R5=note number、R6=velocityは引き続き強い推定。周辺にCC dispatchがあることを理由にR6の意味をvelocityと断定しない。次はdescriptor entryの登録・生成経路を追い、入力レジスタの設定元を確定する。
