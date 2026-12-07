@@ -310,3 +310,15 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 - 0x0013AFA8は0x001367FCでhardware stateをsetし、0x0042DBD8=1。0x0013B0C8は条件0x0200で0x00136822によりhardware stateをclearし、0x00132068でpool／descriptor群を再初期化後、0x0042DBD8=0。
 - **未確定:** 0x001E69F0 table値の意味、descriptor byte+0x46の機能名、registry scan周期、node byte0の初期store、64 descriptor arrayの役割。
 - 詳細: [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.22。
+
+## 1.9 BパートMIDI受信indexと音量経路の追加照合
+2026-12-07の追加照合結果（詳細：[01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24）。
+
+- **確認済み：既定設定のMIDI IN Bは内部index 16～31。** `rcv_part(port,ch)` は `want=port*16+ch` を作り、RAM上の64パートの受信チャンネル設定（`part_base(p)+0x04`）から一致するパートを返す。Bはport=1なので既定値は16～31。受信先が変更されていれば実際の戻り値は異なる。
+- **確認済み：受信index割り当てと音量集計は別段階。** MIDIイベント処理は `rcv_part()` の戻り値を後続へ渡す。発音数 `m_fw_notes[64]` はB indexも保持できる。
+- **確認済み：Native集計はB indexを除外。** `fill_meter(...,16)` は `s.part >= 16` を除外するため、index 16～31を集計しない。
+- **確認済み：Firmware委譲音のメーター記録もB indexを除外。** `m_fw_meter[16]`／`m_fw_meter_at[16]` と `if (part < 16)` により、B indexの音量値・更新時刻は記録されない。
+- **確認済み：後段の合成・平滑化・描画も16要素。** 現行構造にはB indexの音量値を表示へ渡す経路がない。
+- **対比：Firmware ROMの32パート走査 `0x000D16A0` はoffset 0でindex 0～31を対象とし、B範囲を含む。** Nativeの16要素集計とは処理範囲が異なる。
+- **判定：既定設定ではBパートMIDI受信indexの割り当ては正しい。現時点の強い原因候補は、受信後の音量保持・集計・平滑化・描画が16要素に制限されていること。**
+- **未確認：** 実機の受信先RAMが全チャンネルで既定値か、Native／Firmware委譲それぞれの実機表示との一致、音量値の製品上の意味。
