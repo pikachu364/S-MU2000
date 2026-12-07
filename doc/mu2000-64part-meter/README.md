@@ -27,7 +27,7 @@ MU2000の16／32／64パートメーター表示について、実機仕様・RA
 | [02-lcd-cgram-pipeline.md](02-lcd-cgram-pipeline.md) | LCD転送、表示バッファ、CGRAM | LCD表示経路の調査時 |
 | [03-firmware-state-and-tables.md](03-firmware-state-and-tables.md) | 周辺Firmware状態・テーブル | 関連状態や共通処理の調査時 |
 | [04-voice-records.md](04-voice-records.md) | Voiceレコード配置・初期化・読み書き | Voiceレコード調査時 |
-| [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) | 実機PLG通信と仮想ボードのピーク取得経路 | プラグインボードの音量情報調査時 |
+| [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) | 実機PLG通信と仮想ボードのピーク取得経路 | プラグインボードの音量情報調査時 |\n| [06-body-plugin-signal-path.md](06-body-plugin-signal-path.md) | 本体・PLG間の制御MIDI／音声ストリーム経路 | 本体とボードの信号経路調査時 |
 | [統合調査記録](../mu2000-64part-meter-investigation.md) | 原文・調査履歴・訂正履歴 | 根拠の原文確認時 |
 
 ## 原本と結論の優先順位
