@@ -90,5 +90,6 @@
 - [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) を新規作成し、実機PLG通信と仮想マルチパートボードのピーク取得を別経路として記録した。
 - 仮想マルチパートボードは `vb16_mix()` → `vb_chan::peak` → `board_parts()` → `board_part.level` → `board_view::poll()/get()` の経路でGUIへレベルを渡す。
 - 実機PLG通信の既知の `F0 43 40 ..` は申告パラメーター値の問い合わせであり、音声ピーク専用取得とは確認できていない。
+- GUI表示も区別する。Master Editorの「Level」は音声ピーク `board_part.level`、Overviewの「VEL」はノートオン時のベロシティ活動表示である。
 - 1パート型仮想ボードに同じピーク取得経路があるか、実機PLG出力が本体LCDメーターに反映されるかは未解決。
 - この追加テーマは既存の最優先タスク `0x0042158F` の判定を置き換えない。ソースコードは変更していない。
