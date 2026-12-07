@@ -317,3 +317,18 @@
 - **訂正:** `0x00127594` の説明を補間処理から固定小数点比率計算へ修正。
 - 次は `0x001E54A4`／`0x001E54E4`／`0x001E5554` の実データを取得できるdump範囲・別データ源を確認し、係数列の性質を調べる。並行してpointer-table recordとnode pool entryのpointer／stride／呼出元を比較し、同一構造か別構造かを確定する。
 - 詳細: [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.18。
+
+
+### 追加作業記録 — pool indexとpointer tableの対応（2026-12-07）
+
+- sourceのmanifest/READMEを再確認。対象chunkはRAMスナップショットではなく、`0x00000000-0x160000.txt`由来のFull ROM disassembly。対象区間は `[0,0x160000)`。
+- `0x0012EC80` pop index → `0x0012ECE0`で `0x00424364 + index*0x94` のnode pointerを生成。free-index ringのwrapは0x80。poolは128 slot、stride 0x94。
+- `0x001F4F58`は4byte pointer tableとしてindex*4で参照される。`0x0012F436`／`0x0012F32C`はnode byte0をkeyに同tableを参照。`0x0012B3B0`はtable index 16～89の参照先に+112～+122のword初期値を設定。
+- **強い推定:** pointer tableはpool indexと同じslot namespaceを共有し、pool node本体か1:1対応recordを指す。
+- **未確定:** pointer entry実値とpool addressの一致、node byte0の初期化箇所、field semantics。
+- 次の優先作業:
+  1. node byte0の設定元とfree-index ring初期化経路を特定し、pool indexとの一致を確認。
+  2. full ROM imageまたは別table dumpを探し、`0x001F4F58`と`0x001E54A4/E4/5554`の実値を取得。
+  3. pointer tableのentry数とindex 0～127の割当範囲を確認。
+  4. node pool recordとPLG note handler descriptorの関係は別途検証し、同一視しない。
+- 詳細: [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.19。
