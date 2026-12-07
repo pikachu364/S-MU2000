@@ -118,7 +118,36 @@ GUI側の共有スナップショット
 - `src/mu2000.h` `board_part`／`vb_chan`。blob SHA: `ba9011ac86137bcd6c43b9490c9ca6a872784812`
 - `src/ui/board_view.h`。blob SHA: `824ed8ff374b9068c0f4beb5a3acf4b4cf1ceefc`
 
-### 2.4 1パート型ボードとの違い
+
+
+### 2.4 GUI上の2種類のレベル表示は意味が異なる
+
+同じ仮想マルチパートボード画面でも、表示項目の取得元を分ける必要がある。
+
+**Master Editorの「Level」列**
+
+- `board_panes::board_parts_pane()` が音声スレッドへ `mu.board_parts(now)` を依頼する。
+- 戻った `board_part.level` を `ProgressBar(min(1, sqrt(level) * 1.4))` で表示する。
+- これは §2.2 の `vb16_mix()` で得たdry出力ピークを表示する経路。
+
+**Overviewの「VEL」列**
+
+- `overview::board_rows()` は `board_view::poll()`／`get()` で同じ `board_part` 情報を受け取る。
+- ただし `board_row()` の「VEL」表示は `p.level` を使っていない。
+- `p.note_ons` の変化を検出し、その時点の `p.velocity / 127.0f` を `m_board_level[ch]` に保持し、毎フレーム `DeltaTime * 1.6` ずつ減衰させて描画する。
+- よってOverviewの「VEL」はノートオン時ベロシティの活動表示であり、実際の音声振幅ピークではない。
+
+**読み出しによる減衰の副作用**
+
+`board_parts()` 自体が呼び出しのたびに `c.peak *= 0.6f` を実行する。OverviewとMaster Editorの両方が同時に取得すると、各取得が同じ内部ピークを減衰させるため、単一の読み出し先だけを想定した減衰速度にはならない可能性がある。これはコード構造から分かる性質であり、同時表示時の実際の取得頻度・見た目への影響は未測定。
+
+根拠:
+- `src/ui/overview.cpp` `board_rows()`／`board_row()`。blob SHA: `10ae66784034927ca5de1af2dba38d6d9fcb25d2`
+- `src/ui/master_editor.cpp` `board_parts_pane()`。blob SHA: `321e556778460961ce1bb3e4a470e1d9b7d32051`
+- `src/ui/overview.h`。blob SHA: `95e946a6f572e343b1a6b8cefd2a142900ab0581`
+- `src/ui/master_editor.h`。blob SHA: `580599be84c4e0cb9b8391070fd6b8c1d6ebcb06`
+
+### 2.5 1パート型ボードとの違い
 
 - `vb_slot` はPLG1～3相当の1パート型ボード（FC／USER）を保持する構造。
 - `vb_slot` には `peak` フィールドがなく、`vb1_mix()` にも上記のピーク更新処理はない。
