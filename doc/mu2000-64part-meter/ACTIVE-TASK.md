@@ -422,3 +422,12 @@
 - 0x0042158Fの0始まり／1始まりは未判定のまま。実機RAM差分・動的トレースが必要。
 - 次はdispatch元レコードの生成・登録側と、0x000CF044の戻り値生成経路を追う。実機差分が用意できる場合は同じタイミングで0x0043DE50～0x0043DE53、0x0042158D、0x0042158Fを採取する。
 - ソースコードは変更していない。
+
+
+## 追加依頼：Bパート音量格納先・更新処理の追跡（2026-12-07）
+
+- [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.23 と [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.9 に、B index 16～31のNative Engine格納先とFirmware ROM側の別経路を追記した。
+- 現時点の結論は、受信indexは既定設定で16～31として維持されるが、Native側の音量保持・集計・平滑化は16要素に制限されているためB範囲を取りこぼす、というもの。
+- 実機Firmware ROMの `0x000D16A0` は32回走査し、bank offset 0のときB範囲を `0x0043E240+index` と `0x0043E282+index` の対応位置へ反映する。
+- RAMTRACEによる実行時値の検証は未実施。ROM dumpは逆アセンブル資料であり、実行時RAM snapshotと混同しない。
+- この追加依頼は既存の最優先タスク `0x0042158F` の番号体系判定を置き換えない。ソースコード・feature branchは変更していない。
