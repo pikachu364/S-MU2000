@@ -69,22 +69,23 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 
 ## 1.7 プラグインボードの音量情報取得経路
 
-- 実機PLGボードとのSCI4通信には、ボードが申告したパラメーター番地に対する値の問い合わせがある。ただし、現時点で確認したプロトコル記録には音声レベル／ピーク専用の問い合わせは見つかっていない。
-- S-MU2000の仮想マルチパートボードは、`vb16_mix()` でdry左右ゲイン適用後のチャンネルピークを `vb_chan::peak` に保持する。`board_parts()` は `board_part.level` に返し、読み出しごとに内部値を0.6倍する。
+- S-MU2000仮想マルチパートボードは、`vb16_mix()` でdry左右ゲイン適用後のチャンネルピークを `vb_chan::peak` に保持する。`board_parts()` は `board_part.level` に返し、読み出しごとに内部値を0.6倍する。
 - この取得経路はマルチパート仮想ボード向け。1パート型の `vb_slot`／`vb1_mix()` には同じピーク保持フィールド・API接続を確認していない。
-- GUIのMaster Editor「Level」は `board_part.level`（音声ピーク）を表示する。一方、Overview「VEL」は `note_ons` と `velocity` から作るノート活動表示であり、音声振幅ではない。
+- GUIのMaster Editor「Level」は `board_part.level`（仮想ボードの音声ピーク）を表示する。一方、Overview「VEL」は `note_ons` と `velocity` から作るノート活動表示であり、音声振幅ではない。
 - `board_parts()` は読み出しのたびにピークを0.6倍するため、複数UIが同時取得した場合の減衰速度への影響は未測定。
-- 本体LCDメーター（Firmware `0x00402DD8` 系統／Native `m_meter_lv[16]`）とは別経路である。
-- 実機PLGの音声ピークが本体LCDメーターに含まれるかは未確認。
-- 詳細: [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md)。
+- **実機PLGについては、Firmware内でPartAssignから本体パート表示配列への接続が確認された。** ただし、表示値の元になるslot record値が実音声サンプルピークか、MIDI／voiceイベント由来の活動量かは未確定。
+- 詳細: [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.4、[06-body-plugin-signal-path.md](06-body-plugin-signal-path.md) §6.1。
 
-## 1.7.1 本体LCDメーター値の意味
+## 1.7.1 本体Firmwareの表示値生成経路（訂正後）
 
-- FirmwareのLCDメーター経路は `0x00402DD8` → `0x0043E240` → `0x0043E282` → LCD画面影 `0x0043DC9A`（演奏画面処理 `0x000D1340`、約25ms周期）。
-- native側のFirmware発音分の再現値はノートオン時に `native_driver::meter_of(part, vel)` で計算する。式は `min(127, (vel * (PART_GAIN - 1)) >> 7)`。PART_GAINはパート音量・エクスプレッション・マスター音量・インサーション損を含む。
-- したがって、このnative再現値はノートベロシティとパートゲインから作る目盛りであり、PLGから戻る音声サンプルの実測ピーク値ではない。PLG音声戻り経路の存在だけでは、本体LCDメーターがその実振幅を測定しているとはいえない。
-- 実機Firmwareに別のPLG音声レベル測定経路があるか、PLGノートのベロシティ由来目盛りがLCDへ反映される条件は未確認。
-- 詳細: [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.1。
+- 旧記録の `0x00402DD8 → 0x000D1340 → 0x0043E240` という一本の経路は撤回。`0x000D1340` はレジスタ復元命令であり、`0x0012921E`／`0x0012923E` は64件ループ内のindex increment。
+- `0x000D16A0` は `0x0042158F` から0／32のbank offsetを選び、R14=0～31の32回ループでindex 0～31または32～63を処理する。ループ末尾 `0x000D1EBE`～`0x000D1EC8` で32回を確認。
+- `0x000D16A0` はPLG PartAssign判定 `0x000C0BDA` を使う。一致する有効slotがある場合、`0x000C0C18` で3 slotの `0x0042104E + slot*16 + 12` wordの最大値を取り、`0x001294E8` でvoice record情報に応じた変換を行い、`0x0043E240 + index` へ書く。
+- `0x0043E282 + index` は `0x0043E240 + index` の値との平均化に使われる。`0x000D1348` は `0x0043E282` から66byteを0で埋める初期化helper。
+- slot recordの `+12` wordは `0x000C3410` により8ずつ減衰し、0未満は0へclampされる。非ゼロ値を生成するwriterと、その値の物理的意味は未解決。
+- 全体逆アセンブル `0x00000000-0x160000.txt` を全文検索した範囲ではliteral `0x00402DD8` は見つからなかった。間接参照・別基点アクセスは否定できない。
+- native側の `native_driver::meter_of(part, vel)` 式はnative再現実装の事実であり、実機Firmwareの値生成式として流用しない。
+- 詳細: [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.2～§3.4。
 
 ## 1.8 本体・プラグインボード間の信号経路\n\n- PLGとのSCI4 SysEx制御通信と、SWP30スレーブを通る音声ストリームは別経路である。SCI4ログだけでは音声入出力を観測できない。\n- MAMEのMU2000構成定義では、SWP30スレーブMELO 18/19がPLG1～3のコネクター入力0/1へ接続される。PLGコネクター出力0は、PLG1がMELI 10/11、PLG2が12/13、PLG3が14/15へ戻る。\n- S-MU2000の仮想ボードは実機のMELO/MELIコネクターrouteを直接再現せず、音源出力を`set_external_audio()`でSWP30のMEG入力へ加算する。\n- PLG音声の最終MEGルーティング、物理信号形式、FirmwareのパートLCDメーターへの反映は未確認。A/D INPUTとPLGのMELI入力を同一視しない。\n- 詳細: [06-body-plugin-signal-path.md](06-body-plugin-signal-path.md)。\n\n## 2. 重要な未解決事項
 
