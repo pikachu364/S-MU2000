@@ -905,3 +905,39 @@ RAM dumpの 0x128000-0x12BFFF 範囲を再照合し、0x0012A8E8 の呼出順と
 - **確認済み:** `0x004223A0`／`0x0043E950` はfree ringとは別のindex登録配列・件数wordとして使われる。
 - **強い推定:** node byte0はpool index/keyとして使われるが、node slotへの初期storeはまだ未発見。
 - **未確定:** `0x0043FB5C` の意味、予約index 126／127の用途、node byte0の設定元、pointer table `0x001F4F58` の実pointer値。
+
+
+## §3.21 hardware mode flag・pointer table全件初期化・index registryの寿命管理
+
+### `0x0043FB5C` の実体を再照合
+
+- `0x00136832` は `0x0043FB5C` のbyte getter。
+- `0x001367FC` は同byteを読み、値が1でなければ `0x00132068` を呼んでからbyteを1にし、MMIO候補 `0x0080069C` にword `0xA100`、`0x0080269C` にword `0xE100` を書く。既に1なら再設定を省略。
+- `0x00136822` は `0x0043FB5C` と上記2アドレスのwordを0にする。
+- **確認済み:** `0x0043FB5C` はhardware register設定処理と連動するstate byte。従って§3.20の128-entry／126-entry free-ring初期化分岐は、単なる抽象pool modeではなく、このhardware setup stateに依存する。
+- **未確定:** `0x0080069C`／`0x0080269C` の機器上の意味、`0x00132068` の詳細な役割、hardware state=1でindex 126／127をfree listから除外する理由。アドレスがMMIO領域らしく見えても、機能名は未命名のまま保持する。
+
+### `0x001F4F58` pointer tableの全128 entry初期化
+
+- `0x00129702` は `0x0012E206` を呼び、R5=`0x001F4F58`、R4=`0x00424364`、stride=`0x94`、loop count=`0x80` を設定する。
+- loop内でpointer tableから4byte pointerを1件ずつ読み、参照先 `+0x12` wordへ `0xF0FF` を書く。同時にpool node側 `+0x7F` byteのbit7をclearする（`& 0x7F`）。128 entryを処理する。
+- `0x0012974C` は同様に `0x0012E206` を呼び、pointer table全entryの `+0x12` wordを `0xF0FF` に設定し、node `+0x7F` bit7をclearする別経路を持つ。
+- **確認済み:** `0x001F4F58` は少なくともこの初期化経路ではindex 0～127の128 entryすべてを走査する。以前の§3.19で確認したindex 16～89の選択的初期化は、別の初期値設定処理であり、table全体の範囲を示すものではなかった。
+- **留意:** table entryの実pointer値は依然としてsource範囲外で未取得。node base+index*0x94とtable pointerが同一アドレスかは未証明。
+
+### `0x004223A0` index registryの追加・削除・定期走査
+
+- `0x0012C4C4` は `0x0043E950` のcount位置へR4のbyte indexを `0x004223A0` に追加し、countを1増やす（countが0x80以上なら追加しない）。
+- `0x0012C4E0` はcount件を線形検索し、指定indexの位置を返す。見つからない場合は非該当値を返す。
+- `0x0012C50E` は指定位置を削除する。countを1減らし、削除位置へ末尾entryを移す。順序を保持しないcompact remove。
+- `0x0012C53E` は登録indexを走査し、各indexから `0x00424364 + index*0x94` のnode addressを計算して `0x0012C598` を呼ぶ。戻り値が0ならregistryから該当indexを削除し、非0なら登録を維持。
+- `0x0012C598` はnode+`0x0E` wordから5を減算して保存。結果が非負なら1を返す。負側へ到達した場合はnode+`0x72` を0にし、`0x0012F32C`、`0x0012E39C`（R4=node byte0）、`0x0012E252`、`0x0011CEE8` を呼び、0を返す。
+- **確認済み:** `0x004223A0` は単なる任意index一覧ではなく、node+`0x0E` のwordを周期的に減算して生存判定／cleanupを行う対象nodeのregistryとして機能する。削除時は末尾entryとのswapでcompact化する。
+- **強い推定:** node+`0x0E` は定期走査ごとに5ずつ減る寿命／残時間カウンタに相当する。ただし単位と呼出周期は未確定。
+- **未確定:** registryへ追加する上位caller、走査周期、node+`0x0E` の時間単位、cleanup helper列の製品上の意味。
+
+### §3.21時点の結論
+
+- **確認済み:** `0x0043FB5C` はhardware register setup stateであり、128／126 free-index初期化を切り替える条件。`0x001F4F58` は別初期化経路で128 entry全件が走査される。`0x004223A0`／`0x0043E950` はnode寿命管理を伴う別registry。
+- **強い推定:** free-index ring、pointer table、active/timed node registryは、同じ0～127のslot index空間を共有する複数の管理層。
+- **未確定:** pointer entry実値とpool addressの一致、node byte0への初期store、hardware modeで2 slotを除外する理由、timer単位、PLG note handler descriptor／PartAssignとの対応。
