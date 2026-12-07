@@ -240,3 +240,14 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 - `0x001273FE` はnode設定byte `+72～+76`等とtable `0x001E5554`を用いて複数global値を再計算。
 - **結論:** node構築後半は設定byteのtable変換、mode依存補正、clampを行い、node fieldとglobal work areaへ反映する。
 - **未確定:** fieldの製品上の意味・単位、PLG note handler descriptorとの同一性、PartAssignとの直接対応。
+
+
+## §3.17 変換関数の解析結果
+
+- `0x00127288`／`0x001272F4` はdescriptor byte `+26` を基準に変換。
+- `0x00127338` はdescriptor byte `+27`、`0x00127384` は `+28` を参照。
+- 4関数ともnode側補正byteやtableを使い、値を制限・補正して2倍値をreturnする。
+- `0x00127594` は `0x001E5554` のword tableと `0x0014523C` を使う共通変換処理。
+- `0x001275C4` はnode+120とnode+117のbyteを更新。
+- `0x001275E6` は0～127範囲で補数（127からの残量）をreturn。
+- **強い推定:** 4関数は独立した制御パラメータのカーブ／範囲変換。ただし機能名と単位は未確定。
