@@ -56,6 +56,8 @@
 | SCI4 chan 3 / `0xF00000–0xF0003F` | 実機PLGボードとのSysEx送受信。パラメーター値の問い合わせ形式を確認 | 音声ピーク専用問い合わせは未確認 | [05 §1](05-plugin-board-volume-path.md) |
 | `mu2000::vb16_mix()` / `vb_chan::peak` | 仮想マルチパートボードのdry左右ピークを保持 | 最終出力・エフェクト戻りのピークではない | [05 §2.2](05-plugin-board-volume-path.md) |
 | `mu2000::board_parts()` / `board_part::level` | 16チャンネルのピークをGUIへ渡し、取得ごとに0.6倍 | マルチパート仮想ボード用 | [05 §2.3](05-plugin-board-volume-path.md) |
+| `overview::board_row()` のVEL | `note_ons`／`velocity`由来の活動表示 | 音声ピークではない | [05 §2.4](05-plugin-board-volume-path.md) |
+| `board_panes::board_parts_pane()` のLevel | `board_part.level`由来の音声ピーク表示 | dry左右ピーク | [05 §2.4](05-plugin-board-volume-path.md) |
 | `mu2000::vb1_mix()` / `vb_slot` | 1パート型仮想ボードの音声を外部バスへ加算 | 同じピーク保持・取得経路は未確認 | [05 §2.4](05-plugin-board-volume-path.md) |
 
 ## 6. Voice・周辺Firmware
