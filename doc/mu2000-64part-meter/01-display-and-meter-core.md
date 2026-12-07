@@ -4448,3 +4448,55 @@ private-data branch `data/split-rom-dump-0x4000` の固定幅逆アセンブル�
 - 既存RAM snapshotは採取条件不明であり、今回の静的命令列から実機の動的writer実行を推定しない。
 
 **結論:** selector入力byteの一部について、`0x0012CF98 → 0x000CA0D0 → 0x0043DE50/51/53` の具体的な値伝達を命令列で確認した。番号体系、`0x0043DE52`の値生成、操作との対応は未確定。ソースコード変更なし。
+
+
+### §21.24.48 selector生成関数・clear writer・初期化長の3段階追跡（2026-12-08）
+
+今回は3段階に分けて、(1) `0x0043DE50..53` writerと初期化範囲、(2) `0x000FA104`の実際のstore値、(3) `0x0042158F`生成関数の基点ポインタと前処理を追跡した。
+
+#### 参照原本
+
+private-data branch `data/split-rom-dump-0x4000`:
+
+| listing | blob SHA |
+|---|---|
+| `ram-dumps/chunks-0x4000/0x0C8000-0x0CBFFF.txt` | `f7c47e1e6e470cb39dc79aae770e4b85ea8ccd2b` |
+| `ram-dumps/chunks-0x4000/0x0D0000-0x0D3FFF.txt` | `f95559f2f0a4a7fb7a00bac6e4a6281c5f03f5c7` |
+| `ram-dumps/chunks-0x4000/0x0F8000-0x0FBFFF.txt` | `ed3e43fb2df51f099ec0db0e7c413784d9c4191d` |
+
+#### Round 1 — writerと初期化範囲の命令意味を確定
+
+- `0x000CA0D0`はR4を`0x0043DE50`へbyte storeする。
+- `0x000CA0DE`の`MOV.B R5,@R2`は直前の`BT/S 0x000CA0E6`のdelay slotにある。このため`0x0043DE51`へのR5 storeは分岐条件にかかわらず実行される。R4>35ならindexed storeだけをskipし、R4<=35なら`0x0043DE53 + R4`へR5をstoreする。
+- 以前の要約で曖昧だったDE51の条件をここで明確化する。DE51は常時store、DE53+indexはR4<=35の条件付きstore。
+- `0x000CA0EA`初期化loopはR6を3ずつ増やし、各反復でDE53起点へ3byteずつ0を書き込む。比較はR6=3,6,...,36で行われ、R6=36の最終反復も3byteを書いてからloopを抜ける。従って初期化される領域は`0x0043DE53..0x0043DE76`の36byte（12組×3byte）。
+- 続いてDE50=FF、DE51=00、DE52=00をstoreする。
+
+#### Round 2 — `0x000FA104`は任意R14 writerではなくzero-clear経路
+
+- 関数開始は`0x000F9EC4`。冒頭で旧R14をstackへ退避した後、`0x000F9EC6: MOV #0,R14`でR14を明示的に0へ設定する。
+- この関数内の`0x000FA104: MOV.B R14,@R7`は`0x0043DE52`へ0を書き込む。よってこの関数経路については、DE52へ任意のR14値を供給するwriterではなく、条件付きzero-clearである。
+- 同じ関数は条件に応じてDE51（R11）、`0x0043E30C`（R6）、`0x0043E04E`にもR14=0を書き込む経路を持つ。
+- 0FA0F8～0FA102の比較で一致した場合は0FA11Cへ分岐してR4を進めるため、DE52 clearは毎回無条件ではない。関数内の条件・R10の16/17判定で他のclear先も変わる。
+- したがって前節で「R14の生成元・値域未確定」とした点は更新する。この関数に限ればR14=0は確定。関数全体の上位caller・clear実行条件・他のDE52 writerの有無は未解決。
+
+#### Round 3 — selector生成関数のポインタ基点とDE52前処理
+
+- 関数入口`0x000D3D1C`の後、`0x000D3D42`でR14へ`0x0043DE50`のアドレス、`0x000D3D54`でR4へ`0x0043DE52`のアドレスを設定する。従って後段の間接byte readの対象は特定できる。
+- `0x000D3D54..0x000D3D60`ではDE52を読み、0でなければ1減算して同じDE52へstoreする。少なくともこの経路では、selector計算前にDE52を1減算する。
+- `0x000D3D64..0x000D3D6C`ではDE50をunsigned byteとして35と比較し、35を超える場合は処理を抜ける。
+- `0x000D3EC0..0x000D3ED4`では`R1 = byte[DE52] << 4`、`R2 = byte[DE50]`を加算し、さらに`0xF0`を加えて`0x0042158F`へbyte storeする。式は`0xF0 + (byte[DE52] * 16) + byte[DE50]`。
+- 続く`0x000D3ED6..0x000D3EDA`はDE50のbyteを`0x0042158D`へstoreする。
+- **注意:** ここで確認したのは、この関数経路における生成式とstore先。DE52を1減算する処理は0始まり変換の可能性を示すが、LCD表示番号やユーザー向けPART番号の基準と同一とはまだ証明できない。
+- 既存4 snapshotではDE50=FFの一方、2158Dは00/01/02/00だった。従ってこの関数経路によるDE50→2158Dのstoreが各snapshot採取時に実行されていたとはいえない。別writer、未実行、後続上書きのいずれかは未確定。
+
+#### 更新後の判定
+
+- **確認済み:** DE51 writerは分岐delay slotにより常時実行。DE53+index writerのみR4<=35条件。
+- **確認済み:** 初期化対象はDE53..DE76の36byte、12組×3byte。
+- **確認済み:** 0FA104は当該関数内でR14=0をDE52へ書くclear経路。
+- **確認済み:** 0D3D1C経路はDE50/DE52のポインタを設定し、DE52を非0時に1減算した後、`2158F = F0 + 16*DE52 + DE50`、`2158D = DE50`をstoreする。
+- **未解決:** 0FA関数の上位caller・実行条件、DE52の全writer、2158Dの全writer、実機でこの経路が選ばれる条件、LCD上の番号体系。
+- **実測依存:** PART＋／PART－の前後RAMとLCD表示を同時取得し、DE50/51/52、2158D/8Fを連続サンプルで照合する必要がある。
+
+**結論:** 静的listingを3段階で追い、DE52のzero-clear経路とselector式の実際の基点を確認した。DE52の1減算は番号基準の手掛かりだが、PART番号体系の確定には使用しない。ソースコード変更なし。
