@@ -82,7 +82,7 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 - `0x000D16A0` は `0x0042158F` から0／32のbank offsetを選び、R14=0～31の32回ループでindex 0～31または32～63を処理する。ループ末尾 `0x000D1EBE`～`0x000D1EC8` で32回を確認。
 - `0x000D16A0` はPLG PartAssign判定 `0x000C0BDA` を使う。一致する有効slotがある場合、`0x000C0C18` で3 slotの `0x0042104E + slot*16 + 12` wordの最大値を取り、`0x001294E8` でvoice record情報に応じた変換を行い、`0x0043E240 + index` へ書く。
 - `0x0043E282 + index` は `0x0043E240 + index` の値との平均化に使われる。`0x000D1348` は `0x0043E282` から66byteを0で埋める初期化helper。
-- slot recordの `+12` wordは `0x000C0B96` がcaller入力byte×2で設定し、`0x000C3410` が8ずつ減衰、0未満は0へclampする。唯一確認できた直接caller `0x00132B48` はMIDIイベント処理コード内で、入力値は上位処理のR6由来。note velocity候補だが、R6の厳密な意味は未確定。
+- slot recordの `+12` wordは `0x000C0B96` がcaller入力byte×2で設定し、`0x000C3410` が8ずつ減衰、0未満は0へclampする。唯一確認できた直接caller `0x00132B48` はMIDIイベント処理コード内。`0x00132A34` 側はR6=0を除外し、R5をdescriptorのnote範囲と比較するため、R5=note number／R6=velocityと強く整合する。ただし上位callerの引数契約は未確認。
 - 全体逆アセンブル `0x00000000-0x160000.txt` を全文検索した範囲ではliteral `0x00402DD8` は見つからなかった。間接参照・別基点アクセスは否定できない。
 - native側の `native_driver::meter_of(part, vel)` 式はnative再現実装の事実であり、実機Firmwareの値生成式として流用しない。
 - 詳細: [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.2～§3.4。
