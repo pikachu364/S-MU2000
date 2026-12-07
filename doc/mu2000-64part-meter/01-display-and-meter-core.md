@@ -3189,3 +3189,106 @@ ROM位置 `0x0012CF98` 以降にある処理では、引数R4が指すレコー�
 - **確認済み**：現時点の全体逆アセンブル上、`0x0012CF98`／`0x0012CFB8` への静的リテラル参照は見つかっていない。
 - **確認済み**：隣接する直前の処理は `0x00428D64` を基点に64件・stride `0x0134` を走査するが、`0x0012CF96` でreturnする。
 - **未解決**：dispatch entryへの動的な到達元、entryの所属テーブル、直前の64件走査との関係。
+
+## 21.24 BパートMIDI受信indexとNative／Firmware音量経路の照合
+2026-12-07、指定された「Bパートの音量データ受信経路」「BパートのMIDI受信が内部index 16～31に割り当てられるか」を、Native Engine実装と既存Firmware解析の両方から照合した。
+
+### 21.24.1 MIDI受信先の決定
+
+参照ソース：
+
+- `src/xg/native_driver.h`（blob SHA: `89fa88d31ab26408393c4a633d2a406792982d90`）
+- `src/mu2000.cpp`（blob SHA: `bfaa708c5ecd21b531e6987304d04bba4257cdc3`）
+
+`native_driver::rcv_part(port, ch)` の実装は次の順で動く。
+
+1. `want = port * 16 + ch` を計算する。
+2. RAMがない場合は `want` をそのまま返す。
+3. RAMがある場合は、内部パート0～63を走査し、各 `ram::part_base(p) + 0x04` の受信チャンネル値が `want` と一致するパートを探す。
+4. 一致が1件ならその内部indexを返す。一致なしは `-1`、複数一致は `-2`。
+
+従って、既定のMIDI IN B（port=1）では、channel 0～15に対して `want=16～31` となる。受信先RAMが既定値のままであれば、返却される内部indexも16～31である。
+
+**判定：既定設定におけるBパートのindex割り当ては正しい。** ただし、XG受信チャンネル設定によりRAM上の受信先が変更されている場合は、port=1でも返却indexが16～31とは限らない。従って「常にB入力＝16～31」と一般化せず、「既定設定での対応」として扱う。
+
+### 21.24.2 MIDI受信後の分岐
+
+`src/mu2000.cpp` のMIDIイベント処理では、ノートイベントについて `m_ndrv.rcv_part(port, n.status & 0x0f)` を呼び、戻り値を `part` として後続処理に使う。
+
+- `part < 0`：対象なし／複数該当として通常のNative単一パート処理へ進まず、Firmwareへ再送する。
+- Nativeで演奏できる場合：`m_nq` に `part` を含むイベントを登録し、Native Engine側のパートindexとして使用する。
+- Nativeで演奏できずFirmwareに任せる場合：`m_fw_notes[part]` を更新する。これは64要素配列なので、index 16～31も発音数管理の対象となる。
+
+このため、Bパートの受信indexが16～31へ正しく到達することと、メーター値が保持・集計されることは別問題である。
+
+### 21.24.3 Native Engine音量集計での欠落
+
+`src/xg/native_driver.h` の `fill_meter(u8 *dst, int n)` は、まず `dst[0..n-1]` を初期化し、slotを走査する。各slotについて `s.part < 0`、`s.part >= n`、`s.vel <= 0` のいずれかなら集計対象から除外する。
+
+`src/mu2000.cpp` の現行呼び出しは `m_ndrv.fill_meter(m_meter_lv, 16)` である。従って `n=16` となり、slot index 16～31は条件 `s.part >= n` により除外される。
+
+つまりBパートのMIDIイベントがNative Engine内部index 16～31に正しく割り当てられても、現行のメーター集計呼び出しではBパートのslot値は集計されない。
+
+### 21.24.4 Firmware発音分の音量記録でも16要素制限
+
+参照ソース：
+
+- `src/mu2000.h`（blob SHA: `ba9011ac86137bcd6c43b9490c9ca6a872784812`）
+- `src/mu2000.cpp`（blob SHA: `bfaa708c5ecd21b531e6987304d04bba4257cdc3`）
+
+配列宣言は次のとおり。
+
+| 配列 | 要素数 | 用途 |
+|---|---:|---|
+| `m_fw_notes` | 64 | Firmwareが鳴らしている音の数 |
+| `m_fw_meter` | 16 | Firmware発音分のメーター値 |
+| `m_fw_meter_at` | 16 | メーター値の更新時刻 |
+| `m_meter_lv` | 16 | Native／Firmware合成後の音量値 |
+| `m_meter_smooth` | 16 | 平滑化後の音量値 |
+
+Firmwareへ演奏を任せるノートオン経路では、`m_fw_notes[part]` の更新後、`if (part < 16)` の条件内でのみ `m_fw_meter[part]` と `m_fw_meter_at[part]` を更新する。
+
+従って、Bパートの内部index 16～31は発音数 `m_fw_notes` には記録される一方、Firmware発音分のメーター値には記録されない。
+
+さらに25ms周期の更新処理も `fill_meter(..., 16)`、Firmware値の合成ループ、平滑化ループがすべて16要素である。現行構造ではBパートの値が後段で復元される経路も確認できない。
+
+### 21.24.5 Firmware ROM側の32パート走査との対比
+
+既存ROM解析（本資料 §20.47.5、§21.5、およびCURRENT-FINDINGS §1.7.1）では、Firmware関数 `0x000D16A0` が32回のindex走査を行い、`0x0042158F` の値に応じてoffset 0または32を選ぶことを確認済み。
+
+- offset 0：index 0～31
+- offset 32：index 32～63
+
+従って、32パート表示のA/B側を処理するbankでは、Bパートに相当するindex 16～31もFirmware走査範囲に含まれる。これはNative側の `fill_meter(...,16)` がindex 0～15しか集計しない構造とは異なる。
+
+ただし、Firmware側の表示値生成経路とNative Engine側のメーター値生成経路は別実装である。Firmware ROMの走査範囲が32件であることだけをもって、Native側のBパート音量が取得・表示されるとは判断しない。
+
+### 21.24.6 結論・未解決事項
+
+**確認済み**
+
+1. 既定のMIDI IN Bはport=1であり、`rcv_part()` の `port * 16 + ch` により内部index 16～31を要求する。
+2. RAM上の受信先が既定値なら、`rcv_part()` は実際に一致した内部パートindex 16～31を返す。
+3. MIDIイベント処理はその戻り値をNativeイベント／Firmware発音管理へ渡す。Bパートの受信index割り当てそのものに、固定16パート上限はない。
+4. Native Engineの現行音量集計は `fill_meter(...,16)` であり、index 16～31を除外する。
+5. Firmware発音分の音量記録も `m_fw_meter[16]` と `if (part < 16)` によりindex 16～31を除外する。
+6. メーター値・平滑化・描画配列は16要素であり、Bパートの音量値を扱う構造になっていない。
+7. Firmware ROMの32パート走査はoffset 0のbankでindex 0～31を対象とするため、Bパート範囲を含む。
+
+**判定**
+
+Bパートの受信index割り当ては、既定設定では16～31で正しい。一方、Bパート音量がメーターへ到達しない直接的なコード上の制限は、受信後のNative集計・Firmware音量記録・平滑化が16要素に制限されている点にある。従って、現時点での主因候補はMIDI受信index変換ではなく、受信後の音量値保持・集計経路である。
+
+**未解決**
+
+- 実機RAM上の `ram::part_base(p)+0x04` が、実際のB入力・全チャンネルで既定値になっているか（設定変更時の実測）。
+- BパートがNative演奏経路とFirmware委譲経路のどちらに入った場合でも、実機の音量表示とどのように対応するか。
+- Native側の64パート音量配列化後に必要となる表示モード別index選択、平滑化、LCDセル配置。
+- 実機Firmwareの音量値が音声ピークそのものか、演奏状態由来の表示量かという製品上の意味。
+
+### 21.24.7 次の確認
+
+1. MIDI IN Bの全16チャンネルについて、受信先RAM `part_base(p)+0x04` と `rcv_part(1,ch)` の戻り値を照合する。既定設定と受信先変更後を分ける。
+2. 同じBパートのノートをNative演奏経路／Firmware委譲経路に分け、`m_nq`、slotの `s.part`、`m_fw_notes` の更新先を追う。
+3. 音量値の取得・保持・平滑化・描画を別段階として追跡し、index 16～31がどの段階で欠落するかを検証する。
+4. 実機側の32パート表示と、Native側のメーター表示を同一のMIDI入力条件で比較する。RAM snapshotは採取条件を記録し、単発の静的値を動的な音量証拠として扱わない。
