@@ -431,3 +431,13 @@
 - 実機Firmware ROMの `0x000D16A0` は32回走査し、bank offset 0のときB範囲を `0x0043E240+index` と `0x0043E282+index` の対応位置へ反映する。
 - RAMTRACEによる実行時値の検証は未実施。ROM dumpは逆アセンブル資料であり、実行時RAM snapshotと混同しない。
 - この追加依頼は既存の最優先タスク `0x0042158F` の番号体系判定を置き換えない。ソースコード・feature branchは変更していない。
+
+
+### 追跡続行：Native slot保持とメーター更新周期（2026-12-07）
+
+- `native_pump()` → `m_ndrv.note_on/off(e.part,...)` → `fresh(part,note)` → `slot_use.part` の経路を確認。B index 16～31はNative発音slotまで保持される。
+- `fill_meter(dst,16)` はrelease tail中のslotも見る設計だが、part index 16以上を除外する。
+- メーターは約25ms周期。Native集計・Firmware音補完・平滑化はいずれも0～15のみ。Firmware音補完の目盛り保持期限は4秒。
+- 初期化で発音数64要素とメーター16要素をそれぞれゼロクリアすることも確認。
+- 詳細を [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.24 に追記。ソースコードは未変更。
+- 次はFirmware ROM側の `0x000D16A0` が読むsource table／bank selectorの意味と、`0x0042158F` との関係をさらに追う。既存最優先タスク `0x0042158F` の番号体系判定は維持。
