@@ -481,3 +481,11 @@
 - mode 0（R4=16）では0/16/32/48、mode 3（R4=3）では3単位の切り下げ値。selector>=64ではR12=0。
 - [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.13、[05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.28に詳細を記録。先行節の説明は本訂正を優先。
 - 次は `0x00421590` の参照元と `0x0042158F=66` の例外条件、ならびに `0x0D136A` の0除算到達可能性を追う。ソースコード未変更。
+
+
+### 追加訂正：mode 3とselector setterの分岐条件
+
+- mode 3のR4は3ではなく32（`0x0D10F8`、BSR delay slot）。mode 0はR4=16（`0x0D10D8`）。よって `0x0D136A` のselector bank offsetはmode 3で0/32、mode 0で0/16/32/48。先行記述のmode 3=3は訂正。
+- `0x0D0C40～0x0D0C8E` のsetterはR14>65で全体を抜けるが、R14>=64の書き込み抑止はstate=55経路のみ。state=0/1およびその他state経路では64/65を書き得る。
+- `0x00421590` はこの0x0D0000 chunk内では `0x0D0C2E` だけで参照。selector=66時に読み出して `0x0042158F` へコピー。chunk外の設定元・意味は未確定。
+- 詳細は [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.14、[05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.29。次はselector=66が生成される経路、`0x00421590` のRAM初期化／ROM全域参照、state値の由来を追う。
