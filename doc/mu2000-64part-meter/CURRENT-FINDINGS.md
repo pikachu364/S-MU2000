@@ -461,3 +461,12 @@ private-dataのROM disassemblyを関数入口から終端branchまで再照合�
 - 4ファイルのGit blob SHAと抽出条件・留保は [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.46。
 - **留保:** private-data READMEでは4 snapshotの採取条件が未記録。PART＋／PART－操作の直前・直後であることは確認できない。これらの値だけで0x0042158Fの番号体系や各writerの実行条件を確定しない。
 - **結論:** 既存snapshotのbyte抽出と照合は完了。動的操作差分は未取得であり、最優先タスクは継続。
+
+## 1.21 selector入力writerの命令列再確認（2026-12-08）
+
+- **確認済み:** `0x0012CF98`はrecord offset `0xDE`からR4、offset `0xDD`とindexを使った`0x00F6 + index + field`参照からR5を生成し、`0x000CA0D0`へtail jumpする。
+- **確認済み:** `0x000CA0D0`は`0x0043DE50=R4`、`0x0043DE51=R5`を書き込む。R4<=35のときのみ`0x0043DE53 + R4=R5`を実行する。
+- **確認済み:** 初期化候補は`0x0043DE53`起点の3byte刻み領域を0にし、DE50をFF、DE51／DE52を00にする。
+- **確認済み:** `0x000FA104`はR14を`0x0043DE52`へ書く。R14の意味・生成元は未確定。
+- **未解決:** dispatchの上位caller、record indexの意味、`0x000FA104`の上位caller、PART操作との対応、`0x0042158F`の0始まり／1始まり。
+- 詳細根拠：[01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.47。ソースコード変更なし。
