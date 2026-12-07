@@ -3621,3 +3621,38 @@ ROM dumpの13 chunk（`0x0C0000`、`0x0D0000`、`0x0D4000`、`0x0D8000`、`0x0E0
 注意点として `0x0FA89A` の `MOV.B R9,@R13` はR9の下位byteをR13（`0x0042158F`）へ書く命令であり、`0x00421590` へのstoreではない。レジスタに保持したアドレス値のbyteをselector側へ書く処理と、アドレス先への書き込みを混同しない。
 
 **結論:** 今回検索した13 chunkでは `0x00421590` はfallback用の読み出し元として確認でき、直接storeは見つからなかった。ただし未取得chunk、間接ポインタ、汎用コピー処理を含むROM全域の初期化元否定ではない。
+
+## §21.24.23 音量メーター値の具体的な格納変数とwrite site
+
+今回のソース確認で、Native側のメーター値の格納先と各write siteを整理した。対象ソースは `src/mu2000.h`、`src/mu2000.cpp`、`src/xg/native_driver.h`。
+
+### 主要配列
+
+| 変数 | 宣言 | 意味 | 主な書き込み箇所 |
+|---|---|---|---|
+| `m_meter_lv[16]` | `src/mu2000.h` | パート別の生メーター値。Native slot集計とFirmware分を統合した最終ターゲット | `run_sample` の25ms更新部 `src/mu2000.cpp`。`fill_meter(m_meter_lv,16)`で全要素を初期化・集計し、Firmware分が大きければ `m_meter_lv[p] = m_fw_meter[p]` |
+| `m_meter_smooth[16]` | `src/mu2000.h` | LCDへ出すための平滑化値 | `run_sample` の25ms更新部。`m_meter_smooth[p] = u8(now + (tgt - now) / 2)` |
+| `m_fw_meter[16]` | `src/mu2000.h` | Firmwareに発音させた音のメーター値を一時保持 | `native_midi` のnote-on fallback処理。`part < 16` のとき `m_fw_meter[part] = u8(m_ndrv.part_meter(part, vel))` |
+| `m_fw_meter_at[16]` | `src/mu2000.h` | `m_fw_meter`を書いた時刻 | 同じnote-on処理で `m_fw_meter_at[part] = m_ne_clock` |
+| `m_meter_cell[16]` | `src/mu2000.h` | LCDへ直前に書いた文字コードのキャッシュ。音量値そのものではない | `draw_meter()` で `m_meter_cell[c-1] = lo`、`m_meter_cell[8+c-1] = hi` |
+
+### Native発音側の入力値と集計先
+
+1. `native_driver::slot_use` の `vel` がノートベロシティ保持先。宣言は `src/xg/native_driver.h` のslot_use構造体内。
+2. Native note-onのslot初期化時、`su.vel = vel` と書き込む（`src/xg/native_driver.h` のnote-on slot構築部）。ドラムslot構築経路にも `su.vel = vel` がある。
+3. `native_driver::fill_meter(u8 *dst, int n)` は先に `dst[0..n-1]` を0クリアし、`m_slot`を走査。対象slotの `s.part` と `s.vel` から `meter_of(s.part,s.vel)` を計算し、最大値を `dst[s.part]` に書く。したがって `fill_meter(m_meter_lv,16)` が `m_meter_lv[0..15]` のNative側write site。
+4. `meter_of()` は `g = m_ram[ram::part_base(part) + ram::PART_GAIN] - 1` を読み、`(vel * g) >> 7` を127で上限クリップする。ここで `PART_GAIN` は音量・Expression・Master Volume・Insertion loss等を含む集約ゲイン。メーター値を直接書く配列ではなく、計算入力となるRAM値。
+
+### Firmware発音側の入力値と集計
+
+`native_midi` のFirmware delegated note-on経路では、`part < 16` の場合に `m_fw_meter[part]` へ `m_ndrv.part_meter(part,vel)` を保存し、同時に時刻を `m_fw_meter_at[part]` に保存する。25ms更新部で `m_fw_notes[p]` が存在し、Firmware meter値がNative集計値より大きく、かつ `FW_METER_HOLD`（4秒）以内なら `m_meter_lv[p]` に取り込む。
+
+### 表示への書き込み
+
+`draw_meter()` は `m_meter_smooth` を左右2パートずつ8列に変換し、`m_lcd.poke_ddram()` でLCD DDRAMへ文字コードを書き込む。書き込み後の文字コードを `m_meter_cell` に保存する。従って `m_meter_cell` は表示キャッシュであり、音量の数値配列ではない。
+
+### 音量制御値との区別
+
+`native_driver::part_cc` の `vol` / `expr` はCC7 / CC11の制御値で、`control()` がCC受信時に更新する。`sync_cc()` はワークRAMの `+0x0B`（volume）と `PART_EXP`（expression）を読み取り `m_cc[p]` に同期する。これらは音量計算・音声レベル調整用の状態であり、LCDメーターの出力配列ではない。実際のメーター集計は `PART_GAIN` を読む `meter_of()` を通る。
+
+**結論:** LCDメーターの値を追う場合の主経路は `slot_use::vel` → `meter_of()` → `fill_meter()` → `m_meter_lv[16]` → `m_meter_smooth[16]` → `draw_meter()`。Firmware発音分は `m_fw_meter[16]` / `m_fw_meter_at[16]` を経由して `m_meter_lv` に合流する。B側16～31は現在 `fill_meter(...,16)` とFirmware meterの `part < 16` ガードで対象外。
