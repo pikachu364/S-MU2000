@@ -287,3 +287,13 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 - **強い推定:** node byte0はpool index/keyとして継続利用されるが、allocate時に設定されるのではなくpool初期化時に設定される可能性が高い。
 - **未確定:** `0x0043FB5C` の意味、index 126／127の予約用途、node byte0へのstore箇所、`0x004223A0` の製品上の役割。
 - 詳細: [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.20。
+
+
+## 2026-12-07 追加照合 — hardware mode・pointer table全件初期化・node寿命registry（§3.21）
+
+- `0x00136832` は `0x0043FB5C` getter。`0x001367FC` は未設定時に `0x00132068` を呼び、state byteを1にして `0x0080069C=0xA100`、`0x0080269C=0xE100` をword store。`0x00136822` はstate byteと両registerをzero化。**確認済み:** `0x0043FB5C` はhardware register設定に連動するstate byte。§3.20のfree ring 128／126切替条件はこのstate。
+- `0x00129702`／`0x0012974C` は `0x001F4F58` pointer tableをindex 0～127まで全件走査。各pointer先+0x12 wordへ `0xF0FF`、対応pool node+0x7Fのbit7をclear。**確認済み:** pointer tableは少なくともこの初期化経路で128 entry全件が利用される。entry実値とpool addressの一致は未証明。
+- `0x004223A0`／`0x0043E950` はactive/timed node registry。`0x0012C4C4` が追加、`0x0012C4E0` が検索、`0x0012C50E` が末尾entryとのswapで削除。`0x0012C53E` がnodeを走査し、`0x0012C598` はnode+0x0E wordを5減算、負側到達でcleanupして0を返す。
+- **強い推定:** node+0x0Eは周期走査で5ずつ減る寿命／残時間counter。ただし時間単位と走査周期は未確定。
+- **未確定:** hardware stateの製品上の意味、index126／127をfreeから除外する理由、node byte0の初期store、pointer table実値、registry追加caller、PLG note handler descriptor／PartAssignとの対応。
+- 詳細: [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.21。
