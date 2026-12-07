@@ -114,3 +114,8 @@ ROM/RAMの実体はprivate-dataリポジトリに置く。調査時は対象ア�
 | `native_driver::fill_meter(dst,n)` | n件初期化、slot index check、release tailを含む最大値集計 | nとdestination容量はcaller契約 | [01 §21.24.45](01-display-and-meter-core.md) |
 | `m_meter_cell[16]`／`draw_meter()` | LCD上下8セルの文字cache・所有権 | 音量値配列ではなく16セル固定 | [01 §21.24.45](01-display-and-meter-core.md) |
 | Firmware ROM `0x000D1F04` | index 0..63の64件処理 | `0x0043E240`／`0x0043E282`の製品上の意味は未確定 | [01 §21.24.38、§21.24.45](01-display-and-meter-core.md) |
+
+
+| `0x000D3D1C` | R14=DE50 pointer、R4=DE52 pointerを設定。DE52を非0時に1減算し、2158F/2158Dを生成 | 上位caller・実機での到達条件・PART番号との対応 | [01 §21.24.48](01-display-and-meter-core.md) |
+| `0x000F9EC4` | R14=0を設定する関数。内部の`0x000FA104`がDE52へ0をstore | 上位caller・clear実行条件・他writerの網羅 | [01 §21.24.48](01-display-and-meter-core.md) |
+| `0x000CA0EA` | DE53..DE76の36byteを3byte単位で初期化 | 初期化関数の全caller・起動条件 | [01 §21.24.48](01-display-and-meter-core.md) |
