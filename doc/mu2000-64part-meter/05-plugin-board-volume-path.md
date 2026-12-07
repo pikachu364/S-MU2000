@@ -774,3 +774,45 @@ RAM dumpの 0x128000-0x12BFFF 範囲を再照合し、0x0012A8E8 の呼出順と
 - `0x001E54A4`、`0x001E54E4`、`0x001E5554` のtable名・役割は未確定。
 - node+109／+112の製品上の意味、4系統のパラメータの機能名は未確定。
 - **結論:** node構築時の設定変換は、単純なlinear scalingだけでなく、符号付き差分、lookup table、補正byte、範囲clampを組み合わせている。
+
+
+## §3.18 固定小数点除算とglobal work areaのrecord反映（追加調査）
+
+### `0x00127594` と `0x0014523C` の演算関係
+
+- `0x00127594` はR4/R5をbyteとしてzero-extendし、`max(R4-R5, 0)` を作る。差分を16bit左シフトし、32bitの分子としてR1へ渡す。
+- R6をbyte indexとして `0x001E5554 + 2*R6` からword係数を取得し、zero-extendしてR0へ置く。
+- `0x0014523C` を呼び、戻り値をR0で受ける。`0x0014523C` は `DIV0S`／`DIV1` の反復による32bit unsigned integer division routineで、R1の分子をR0の除数で割り、商をR0へ返す。`0x00127594` は結果を `0xFFFF` 以下へclampする。
+- したがって式は `min(0xFFFF, (max(R4-R5,0) * 0x10000) / table_word[R6])`。table wordが0の場合、除算routineは `0x0043DAC4` に `0x0000044E` を書き、0を返す経路を持つ。
+- **確認済み:** これは補間関数ではなく、table wordを除数とする16.16固定小数点比率計算。前節の「共通変換／補間処理」は「固定小数点除算による比率変換」へ訂正する。
+- **未確定:** `0x001E5554` の係数値・並び・製品上の意味、R4/R5の呼出元での意味。
+
+### global work areaの読み出し側
+
+- `0x0012DE82` 付近のrecord再構成経路は、global `0x0043E99E` をwordで読み、`0x8000` をORして対象recordの+4へ保存する。続いて `0x0043E95C`、`0x0043E963` 等を使ってrecord+8/+10を生成する。
+- 同経路はglobal `0x0043E96F` と `0x0043E970` を組み合わせ、table `0x001F4DB8` を介したword値をrecord+12へ保存する。
+- global `0x0043E972` と `0x0043E988` を組み合わせ、table `0x001F4E38` を介したword値をrecord+14へ保存する。さらに `0x0043E989`／`0x0043E98A` も同tableを介してrecord+16へ反映する。
+- `0x0012E0B0` 付近ではglobal `0x0043E967`／`0x0043E966` を上位・下位byteとして結合し、wordを対象record+102へ保存する。`0x0043E968`／`0x0043E969` も同様に結合し、record+104へ保存する。
+- 同経路は `0x0043E99C`、`0x0043E99A`、`0x0043E998`、`0x0043E98C`、`0x0043E98E`、`0x0043E990`、`0x0043E992`、`0x0043E994`、`0x0043E996` 等のwordをrecord内の別offsetへ転送する。
+- `0x0012E53C` 付近にも、`0x001F4F58` pointer tableで選んだrecordの+102/+104/+106/+108/+110へ、global `0x0043E966～0x0043E969` および `0x0043E99C/0x0043E99A/0x0043E998` を反映する別経路がある。
+- **確認済み:** `0x0043E966～0x0043E969`、`0x0043E96F`、`0x0043E970`、`0x0043E972`、`0x0043E988`、`0x0043E98A`、`0x0043E99E` は孤立した値ではなく、pointer table経由で選択されるrecordのword fieldを構築・更新する入力として読み出される。
+- **留保:** recordの+12/+14/+16や+102以降の各fieldの製品上の名称・単位、recordとnode pool entryの同一性は未確定。pointer tableが使われることだけで同一構造と断定しない。
+
+### node／record fieldの初期値・更新経路
+
+- `0x0012B3B0` 付近は `0x001F4F58` pointer tableの複数entryを走査し、参照先recordの+112/+114/+116/+118/+120/+122付近へword初期値を設定する。indexごとに `0x0100`、`0x0400`、`0x4000` 等の異なる初期値群を使う。
+- `0x0012E53C` 付近はpointer tableでrecordを選び、+102/+104へ2byte結合値、+106/+108/+110へglobal word値を格納する。
+- `0x001275C4` はR4が指す構造体のbyte+120へR5を加算し、byte+117へ `min(0xFF, old_value + 2*R5)` を格納する。従って+117/+120は少なくともbyte accumulatorとして扱われる。
+- **確認済み:** pointer-table recordには+102以降と+112以降に複数のword fieldがあり、初期化経路とglobal work areaからの更新経路が存在する。一方、`0x001275C4` が扱う+117/+120はbyte accessであり、同じoffset番号でもアクセス幅を区別する必要がある。
+- **未確定:** `0x001275C4` のR4対象がpointer-table recordのどの種類に当たるか、+117/+120の機能名、+109/+112を参照する各変換関数との正確な構造対応。
+
+### §3.18時点の結論
+
+- **確認済み:** `0x00127594` は16.16固定小数点比率計算。変換後のglobal work areaは `0x0012DE82`／`0x0012E0B0`／`0x0012E53C` 等でpointer-table recordへ結合・転送される。
+- **強い推定:** node構築helperが更新するglobal群は、後続のrecord再構成処理が参照する共有work areaとして機能する。
+- **未確定:** table係数の実値と意味、各record fieldの機能名・単位、node poolとpointer-table recordの同一性、PLG note handler descriptor／PartAssignとの対応。
+
+### §3.17記述の訂正
+
+- `0x00127594` の `0x0014523C` 呼出しを「共通変換／補間処理」とした説明は誤り。正しくは32bit unsigned integer division routineを使った16.16固定小数点比率計算。
+- `0x0014523C` の除数0経路は `0x0043DAC4` に `0x0000044E` を書き、R0=0でreturnする。
