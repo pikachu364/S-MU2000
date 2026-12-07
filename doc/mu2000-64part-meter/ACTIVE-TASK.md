@@ -306,3 +306,14 @@
 4. node+109、+112、+117、+120を参照する全利用箇所を探し、生成値の用途を確認する。
 5. 4変換関数の呼出元にある入力R5の生成元を追い、各設定byteとの意味的対応を検証する。
 6. descriptor byte `+26～+28` とnote handler descriptor、PartAssignの対応は独立に検証し、推測で同一視しない。
+
+
+### 追加作業記録 — 固定小数点比率計算とglobal work areaの読み出し側（2026-12-07）
+
+- `0x00127594` の呼出しを再解析し、`max(R4-R5,0) << 16` を分子、`0x001E5554` のindex wordを除数とする16.16固定小数点比率計算と確定。`0x0014523C` は32bit unsigned integer division routineで、除数0時は `0x0043DAC4=0x0000044E` を書いて0を返す。
+- global `0x0043E96F/0x0043E970`、`0x0043E972/0x0043E988`、`0x0043E989/0x0043E98A` は `0x0012DE82` 付近でtable参照を介してpointer-table recordの+12/+14/+16へ反映。
+- global `0x0043E966～0x0043E969` は `0x0012E0B0`／`0x0012E53C` 付近で2byte結合値としてrecord+102/+104等へ反映される。
+- `0x0012B3B0` 付近は `0x001F4F58` pointer tableの複数recordの+112～+122付近を初期化。+117/+120についてはアクセス幅の違いに注意し、同一fieldと即断しない。
+- **訂正:** `0x00127594` の説明を補間処理から固定小数点比率計算へ修正。
+- 次は `0x001E54A4`／`0x001E54E4`／`0x001E5554` の実データを取得できるdump範囲・別データ源を確認し、係数列の性質を調べる。並行してpointer-table recordとnode pool entryのpointer／stride／呼出元を比較し、同一構造か別構造かを確定する。
+- 詳細: [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.18。
