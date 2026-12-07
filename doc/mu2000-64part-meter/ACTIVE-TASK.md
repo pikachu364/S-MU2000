@@ -237,3 +237,12 @@
 - `0x0012ED20) がnodeを初期化・登録し、`0x0012ED88) が解除・unlinkする。 `0x00133BB6) は親descriptor `+0xF0) からlistを走査し、`0x00132A34) の `+7) 分岐から呼ばれる。
 - node poolとnote handler descriptor、`+0x132) flag、R5/R6の意味は未確定。異なる構造を同一視しない。
 - 詳細: [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.10。
+
+
+### 追加作業記録 — node pool確保と部分初期化の再照合（2026-12-07）
+
+- 登録処理は `0x0012ED20` 起点ではなく、`0x0012ECE0` 起点の関数内にあることを整理した。
+- pool index管理 `0x0012ECAA`／`0x0012EC80`、node address計算 `0x00424364 + index * 0x94`、部分初期化helper `0x0012F436)、list登録 `0x0012F5A0` の順序を確認。
+- `0x0012F436` はnode全体初期化ではなく、+0x7F flag操作後に `0x0012E314` へ処理を委譲する。node状態操作は複数helperに分散している。
+- 未解決は `0x0012ECE0` の上位caller、header生成元、引数R4/R5/R6と登録数R14の意味、node field map。
+- 詳細: [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.11。
