@@ -481,3 +481,12 @@ private-dataのROM disassemblyを関数入口から終端branchまで再照合�
 - **可能性:** DE52の1減算は1始まり入力を0始まりへ正規化する処理の可能性。ただし製品上のPART番号・LCD番号との同一性は未証明。
 - **未解決:** DE52全writer、0FA/0D3D1C両関数の上位caller・実行条件、2158Dの全writer、実機操作時のRAM差分。
 - 詳細：[01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.48。ソースコード変更なし。
+
+
+## 1.23 DE50/DE51 dispatch・別用途の追加確認（2026-12-08）
+
+- **確認済み:** `0x0012CFB2`は`0x000CA0D0`へtail-callする。直前のrecord byte計算からR4/R5が作られ、DE50/DE51/DE53 writerへ渡る。
+- **確認済み:** `0x000D3F46..0x000D3F74`はDE51/DE50を読み、DE50 indexで`0x001D2B28`を参照し、`0x0043E2C9`を更新する別経路を含む。
+- **限定付き確認:** 今回走査した4 listingではDE52参照として既知のdecrement/clear経路と`0x000CA0A2`のpointer loadを確認。走査範囲外を含む全ROM網羅ではない。
+- **未解決:** `0x000D3D1C`／`0x000F9EC4`／`0x000CA0EA`の上位caller、DE52全writer、recordの意味、PART操作との対応。
+- 詳細：[01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.49。ソースコード変更なし。
