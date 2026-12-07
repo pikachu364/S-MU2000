@@ -1096,3 +1096,13 @@ RAM/ROMダンプ本文は転載していない。ROM側の参照はアドレス�
 - mode 3のUI上の名称、selector 66の意味、`0x00421590` の番号体系、`0x0014523C` の戻り値の意味は未確定。
 
 解析根拠：ROM chunk `0x0D0000-0x0D3FFF.txt`、`0x0D0BA8～0x0D0C8A`、`0x0D10B4～0x0D10F6`、`0x0D136A～0x0D169C`、`0x0D16A0～0x0D16FC`、`0x0D3EC0～0x0D3EDA`。
+
+
+## §3.28 `0x0014523C` 除算ルーチン確認とbank offset式の訂正（2026-12-07）
+
+- `0x0014523C`（ROM chunk `0x144000-0x147FFF.txt` の `0x14523C`）はSH系の除算ルーチン。R1をR0で割った商をR0へ返す。0除算時は `0x0043DAC4` へ `0x0000044E` を書く例外処理。
+- `0x0D136A` はselectorをR1、呼び出し時R4をR0として除算し、戻り値の商にR4を掛けてR12へ保存する。式は `floor(selector / R4) * R4`。selectorをR4単位で切り下げたbank offsetである。
+- mode 0（R4=16）ならoffsetは0/16/32/48、mode 3（R4=3）ならselectorを3単位で切り下げた値。selector>=64は除算をせずR12=0。
+- これまでの「selectorとR4を乗算する」という読み方は誤り。除算の商をR4倍している点を優先する。
+- `0x0D16A0` は別アルゴリズムで、selector<64なら `floor(selector/32)*16`、64以上ならR10=0。
+- 未確定：bank offsetのUI上の意味、selector値のユーザー設定との対応、0除算経路の実到達性。ROM静的解析のみ。
