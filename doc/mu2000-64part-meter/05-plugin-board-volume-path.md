@@ -1231,3 +1231,15 @@ ROM chunk `0x0D0000-0x0D3FFF`（blob SHA `f95559f2f0a4a7fb7a00bac6e4a6281c5f03f5
 mode 0/3のselector bank offsetは、selector<64なら `floor(selector/R4)*R4`。従ってmode 0はoffset 0/16/32/48、mode 3は0/32となる。work/smoothing RAMとして `0x0043E240` と `0x0043E282` が使われるが、Native側配列との厳密な構造対応やLCDへの最終反映は未確定。
 
 **注意:** Firmware ROMに32 local indexのmodeがある事実は、Bパート表示が可能であることの直接証拠ではない。selector modeのユーザー操作上の意味、RAM領域の構造、LCD表示への最終反映を引き続き調べる。
+
+
+## §3.43 mode byteの2つの設定経路と第2 dispatcher（2026-12-07）
+
+ROM chunk `0x0D0000-0x0D3FFF` の追加追跡で、`0x0042158D` の設定経路を2つ確認した。
+
+1. `0x0D0BA8～0x0D0C36`: 入力R4を検証し、3以上を拒否してから `0x0042158D` へ書く。したがってこのsetterが設定する値は0～2。
+2. `0x0D3E48～0x0D3EDA`: `0x00115F62` の値が0～3のtable entryに入ると `0x0D3ED4) へ到達し、そのbyte値を `0x0042158D` に書く。こちらはmode 3も設定し得る。ただし値0～3を生成する上流操作は未確定。
+
+また、同じmode byteを読む第2 dispatcher `0x0D126C` を確認した。mode 0/1/2はそれぞれ `0x0D136A` / `0x0D16A0` / `0x0D1F04` だが、mode 3は `0x0D12DA` の別処理へ分岐する。従って、先に確認した `0x0D10B4` dispatcherでmode 3がR4=32を `0x0D136A` に渡す事実を、全てのmode 3経路へ一般化してはいけない。
+
+さらにselector `0x0042158F` を更新する `0x0D0C40～0x0D0C8A` は別経路であり、入力R14の上限65、state=55時の64以上拒否がある。mode byteとselector byteは別々の制御値である。
