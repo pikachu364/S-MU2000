@@ -1177,3 +1177,16 @@ RAM/ROMダンプ本文は転載していない。ROM側の参照はアドレス�
 - いずれもfallback byteのloadまたはload pointer設定。`0x0FA370` のR9は `0x00421590` を指し、後続 `MOV.B @R9,...` は読み出し。
 - `0x0FA89A MOV.B R9,@R13` はR9の下位byteをselector `0x0042158F` 側へ書く命令で、`0x00421590` へのstoreではない。
 - 13 chunk内で直接storeは未発見。未取得chunkや間接アクセスを含む全ROMの否定ではなく、初期化元は引き続き未解決。
+
+## §3.38 メーター配列と実際の書き込み箇所
+
+Native LCD meterの具体的な格納先は次の通り。
+
+- `m_meter_lv[16]`（`src/mu2000.h`）: 生の集計値。`src/mu2000.cpp` の25ms更新部で `m_ndrv.fill_meter(m_meter_lv,16)` が書き込み、Firmware delegated値が大きければ `m_meter_lv[p] = m_fw_meter[p]` で上書き。
+- `m_meter_smooth[16]`: 平滑化値。25ms更新部で `now + (tgt-now)/2` を書き込む。
+- `m_fw_meter[16]`: Firmware発音分の一時値。note-on fallback処理で `m_ndrv.part_meter(part,vel)` を書く。`m_fw_meter_at[16]` はその時刻。
+- `m_meter_cell[16]`: `draw_meter()` がLCD DDRAMへ書いた棒の文字コードのキャッシュで、音量値そのものではない。
+
+Native発音分の元データは `native_driver::slot_use::vel`。note-on slot構築で `su.vel=vel` と保存し、`fill_meter()` がslotを走査して `dst[s.part]` に最大meter値を書く。計算は `meter_of()` がワークRAM `PART_GAIN` を読み、`(vel * (PART_GAIN-1)) >> 7` を127でクリップする。
+
+CC7/CC11の `part_cc::vol` / `expr` は音量制御値であり、メーター配列ではない。`sync_cc()` はRAM `+0x0B` / `PART_EXP` から同期する。
