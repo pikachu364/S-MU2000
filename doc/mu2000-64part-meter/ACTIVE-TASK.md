@@ -660,3 +660,12 @@ mode 3はtable-driven setterから設定され得るが、ユーザー操作と�
 詳細：[01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.33～35、[05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.44～46。
 
 **次の調査:** `0x0042158E` の全write元と、mode byteへのstoreが確認できた周辺ルーチンの呼び出し元を追う。加えて `0x0D3F18` のコード領域writeが実機memory mapping上で意味を持つか、RAM overlay関連処理を調べる。
+
+
+## 2026-12-07 追加依頼 — 64パート音量配列・参照範囲の全件照合
+
+ユーザー指定項目について、固定基準commit `4032712f56184d795e8d739036dd6b4915d524ab` の `src/mu2000.h`／`src/mu2000.cpp`／`src/xg/native_driver.h` を全件検索し、配列宣言、参照・書き込み、初期化、25ms周期更新、release tail、平滑化、LCD描画範囲を [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.37 に記録した。
+
+**静的ソース照合は完了。** `m_meter_lv` は64要素化できるが、関連するsmooth／Firmware meter配列、集計呼び出し、guard、merge／smoothing loopの同時変更が必要。LCD描画は16値を8列に固定配置しており、表示bank/page設計は未着手。ソースコードは変更していない。
+
+**未完了:** play1～3-check.binのRAM base address・採取条件・内容の照合、実機16／32／64モードと表示indexの対応確認。今回取得したROM逆アセンブルテキストは実行時RAM値の証拠として扱わない。
