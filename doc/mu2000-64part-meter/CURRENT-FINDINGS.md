@@ -441,3 +441,15 @@ private-dataのROM disassemblyを関数入口から終端branchまで再照合�
 - **全域参照数:** `0x0043DCE9`は77箇所、`0x0043DC99`は102箇所のリテラル参照。新たに`0x106538`で`0x0043DC99`基点のbyte readとindex付きbyte readを確認。
 - **未確定:** `0x0043DCE9`／`0x0043DC99`の構造体名・field意味・stride、および各参照箇所の用途分類。
 - 詳細：[01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.44。ソースコード変更なし。
+
+
+## 1.20 C++ Nativeメーター配列・添字・周期処理の再監査（2026-12-08）
+
+- **確認済み:** `m_meter_lv[16]`、`m_meter_smooth[16]`、`m_fw_meter[16]`、`m_fw_meter_at[16]` がC++ Native側の16要素制限。 `m_fw_notes[64]` は既に64要素。 `m_meter_cell[16]` はLCD文字cacheであり音量値配列ではない。
+- **確認済み:** `native_driver::fill_meter(dst,n)` はn件を0クリアし、全128 slotを走査して `0 <= part < n`、velocity、release-tail条件を確認後、同一partの最大値を集約する。64件destinationとn=64なら64件を処理できる。ただしnとdestination容量はcaller契約。
+- **確認済み:** MIDI受信先 `rcv_part()` は0..63または負のエラー値を返し、note処理は負値を先にreturnする。従って現在の `if (part < 16)` の下限check欠如は既存経路では負添字にならないが、64件化時には `0 <= part && part < 64` に明示する。
+- **確認済み:** Firmware値の記録時刻は `m_ne_clock`。保持期限は4秒。25ms周期でNative slot値を再集計し、Firmware値が大きく、発音数が非0で、期限内の場合だけ合成する。その後 `smooth=(now+target)/2` 相当で半分ずつ追従・減衰する。期限切れ値は配列から消さず、時刻条件で使用しなくなる。
+- **確認済み:** engine切替時にrange-forで各配列全要素を初期化。LCD描画は16セル固定で、画面識別・所有権チェックがあるため64値への単純拡張は不可。
+- **ROM照合:** Firmware `0x000D1F04` は0..63の64件を反復し、`0x0043E240`／`0x0043E282`を扱う。別の`0x000D16A0`は32件経路。 `0x000D1348`は66byte初期化で、64件値配列と同じ長さとは断定しない。
+- **未解決:** 64件値をLCDの16セルへ表示するページ／バンク設計、ROM値領域の製品上の意味、実機RAM snapshotの動的差分、Firmware全writer／readerの完全分類。
+- 詳細根拠：[01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.45。ソースコード変更なし。
