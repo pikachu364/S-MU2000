@@ -248,3 +248,30 @@ Native Engineでは `fill_meter(m_meter_lv, 16)` と `m_fw_meter[16]` を使い�
 | `src/ui/master_editor.h` | Master Editorのboard parts snapshot | `580599be84c4e0cb9b8391070fd6b8c1d6ebcb06` |
 | `src/vboard.h` | 仮想ボードのレベル・ゲイン計算 | `6e6105f0efbc5fb1a11c730e82f386f0f02805e3` |
 | `doc/plg-protocol.md` | 実機PLGプロトコル調査 | `6df0347779c8b02e3cf01daa818e566beb024d6e` |
+
+
+
+## 3.1 本体LCDメーターの値は音声波形ピークの直接測定ではない
+
+既存の [doc/native-engine.md](../native-engine.md) §6.148／§6.188 と、基準コミット `4032712f56184d795e8d739036dd6b4915d524ab` の実装を照合した。
+
+### 値の生成式
+
+- Firmware側の演奏画面メーター経路は、音の管理処理（ROM PC `0x0012921E`／`0x0012923E`）からRAM `0x00402DD8`（パート1～16の目盛り）へ値を作り、画面処理 `0x000D1340` が約25msごとに `0x0043E240` へ写す。その後 `0x0043E282` へ平滑化し、LCD画面影 `0x0043DC9A` へ描画する。
+- native側のFirmware発音分の再現では、ノートオン時に `m_ndrv.part_meter(part, vel)` を使って `m_fw_meter[part]` を更新する（`src/mu2000.cpp`）。
+- `native_driver::meter_of(part, vel)` は `PART_GAIN` をワークRAMから読み、`g = PART_GAIN - 1`、`v = (vel * g) >> 7`、上限127で目盛りを計算する（`src/xg/native_driver.h`）。PART_GAINにはパート音量・エクスプレッション・マスター音量・インサーション損が反映される。
+- よって、少なくともnativeがFirmwareのメーター挙動を再現する値は、ノートベロシティとパートゲインから計算する目盛りであり、PLGから返る音声サンプルを測定したピーク値ではない。
+
+### PLG音声経路との関係
+
+- MAMEの接続定義では、PLG出力がSWP30スレーブのMELI入力へ戻る音声経路がある（[06-body-plugin-signal-path.md](06-body-plugin-signal-path.md)）。
+- 一方、上記LCDメーターのnative再現経路はノートイベント・ベロシティ・PART_GAINに基づく。PLGの戻り音声をサンプル単位で測定して `0x00402DD8` へ書く処理は、今回照合した資料・実装では確認できていない。
+- したがって、LCDメーターがPLGの演奏に反応する場合でも、それを「PLG出力音声の実測ピーク」と解釈してはならない。ノートイベントに基づくパート目盛りである可能性を分けて扱う。
+- ただし、実機FirmwareがPLGスロットの音声を別途検出している可能性まで否定したわけではない。PLG入力・出力のどの処理が `0x00402DD8` の更新に関与するかは、Firmware命令列または実機RAMTRACEで追加確認が必要。
+
+### 判定
+
+- **確認済み:** nativeのLCDメーター再現値は `(velocity * (PART_GAIN - 1)) >> 7` を上限127で計算する。
+- **確認済み:** PART_GAINは音量等のゲイン要因を含む。したがってメーター値は単純なMIDIベロシティ表示でもない。
+- **確認済み:** PLGの音声戻り経路と、native側のLCDメーター計算経路は異なる処理として実装されている。
+- **未確認:** 実機FirmwareがPLG音声戻りの実振幅を別経路で測定するか、またPLGノートのベロシティ由来目盛りを本体LCDへ反映する条件。
