@@ -859,3 +859,15 @@ mode 3はtable-driven setterから設定され得るが、ユーザー操作と�
 
 - **次:** 0FA関数の上位callerとDE52全writerを追う。0D3D1C関数のcaller・呼び出し条件を追う。実機PART＋／PART－前後差分がない限り、1減算からLCD番号基準を確定しない。
 - **状態:** selector式とclear経路は静的に具体化。実機操作対応・全writer網羅・番号体系は未解決。ソースコード変更なし。
+
+
+## 2026-12-08 追加調査 — DE50/DE51 dispatchと利用先を3段階追跡
+
+1. `0x0012CFB2`から`0x000CA0D0`へのtail-callを確認。直前のrecord byte計算がR4/R5を形成し、DE50/DE51/DE53 writerへ渡される。
+2. `0x000D3F46..0x000D3F74`にDE51/DE50を読む別処理を確認。DE50をindexにtable `0x001D2B28`を参照し、`0x0043E2C9`へstoreする経路がある。
+3. 今回走査した4 listing内でDE52 address参照を限定走査。既知のDE52 decrement/clearに加え、`0x000CA0A2`でDE52 pointer loadを確認。ただし全ROMの網羅ではない。
+
+詳細根拠は[01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.49。
+
+- **次:** `0x000D3D1C`、`0x000F9EC4`、`0x000CA0EA`の上位callerを継続追跡。DE52参照のROM全域検索可能なlisting範囲を拡張する。record indexとPART操作の意味は実機前後RAM差分で照合する。
+- **状態:** record→DE writerの接続とDE50/51の別用途を静的確認。selector番号体系、DE52全writer、上位callerは未解決。ソースコード変更なし。
