@@ -3656,3 +3656,67 @@ ROM dumpの13 chunk（`0x0C0000`、`0x0D0000`、`0x0D4000`、`0x0D8000`、`0x0E0
 `native_driver::part_cc` の `vol` / `expr` はCC7 / CC11の制御値で、`control()` がCC受信時に更新する。`sync_cc()` はワークRAMの `+0x0B`（volume）と `PART_EXP`（expression）を読み取り `m_cc[p]` に同期する。これらは音量計算・音声レベル調整用の状態であり、LCDメーターの出力配列ではない。実際のメーター集計は `PART_GAIN` を読む `meter_of()` を通る。
 
 **結論:** LCDメーターの値を追う場合の主経路は `slot_use::vel` → `meter_of()` → `fill_meter()` → `m_meter_lv[16]` → `m_meter_smooth[16]` → `draw_meter()`。Firmware発音分は `m_fw_meter[16]` / `m_fw_meter_at[16]` を経由して `m_meter_lv` に合流する。B側16～31は現在 `fill_meter(...,16)` とFirmware meterの `part < 16` ガードで対象外。
+
+## §21.24.24 メーター関連配列の初期化・参照範囲を再確認（2026-12-07）
+
+今回の第1段階では、メーター関連メンバーの宣言と、Native engine切替時の初期化を照合した。
+
+### 宣言サイズと役割
+
+| メンバー | 宣言サイズ | 実際の用途 |
+|---|---:|---|
+| `m_meter_lv` | 16 | Native集計とFirmware値を統合する生メーター値 |
+| `m_meter_smooth` | 16 | LCD描画用の平滑化値 |
+| `m_meter_cell` | 16 | LCDに書いた文字コードのキャッシュ（下段8＋上段8） |
+| `m_fw_meter` | 16 | Firmware delegated発音の一時メーター値 |
+| `m_fw_meter_at` | 16 | 上記一時値の記録時刻 |
+| `m_fw_notes` | 64 | Firmwareが発音中と認識する音数。part index 0～63で管理 |
+
+宣言位置は `src/mu2000.h` の1027～1030行、および1075～1081行（基準commit `4032712f56184d795e8d739036dd6b4915d524ab`）。
+
+### 初期化
+
+`src/mu2000.cpp` のNative engine切替処理では、1641～1645行で `m_fw_notes`、`m_fw_meter`、`m_fw_meter_at` をそれぞれ全要素0にする。1663～1669行では `m_meter_next=0) とし、`m_meter_lv`、`m_meter_smooth`、`m_meter_cell` も全要素0にする。
+
+ここで確認できるのはNative engine切替時の初期化であり、これだけから通常再生中の毎フレーム初期化や状態保存の有無を推定しない。
+
+### 配列サイズの非対称性
+
+`m_fw_notes[64]` は64パート分のindexを保持する一方、Firmwareメーター値とLCD表示用配列は16要素しかない。したがって「Firmware発音数を64パート分追跡できる」ことは「Firmware発音メーターも64パート分保持できる」ことを意味しない。
+
+## §21.24.25 LCD描画は16値を8列へ固定配置する
+
+第2段階では `draw_meter()` の実際の添字とLCD DDRAM書き込みを確認した。
+
+- `draw_meter()` は列 `c=1..8` をループする。
+- 左右の値は `m_meter_smooth[(c-1)*2]` と `m_meter_smooth[(c-1)*2+1]` から読む。つまり読み出すのは常にindex 0～15。
+- 1列につき左右2パートの値を合成し、下段DDRAM `0x40+c` と上段DDRAM `c` に書く。
+- 文字コードのキャッシュは `m_meter_cell[c-1]`（下段8要素）と `m_meter_cell[8+c-1]`（上段8要素）に保存する。
+- さらに画面判定で演奏画面以外なら描画を中止し、Firmwareが所有するLCDセルを壊さないように所有権・既存文字も確認する。
+
+したがって現行描画は「16パート値を8列に2パートずつ表示する」固定配置である。単純に集計配列だけを64要素へ拡張しても、index 16～63を読む描画処理や表示ページ切替は追加されない。物理LCD上で64パートを同時表示できるという根拠もない。
+
+## §21.24.26 64パート化に必要な境界と未変更範囲
+
+第3段階では、Native driverのパート上限とメーター集計関数の境界を照合した。
+
+### 既存の64パート対応
+
+`src/xg/native_driver.h` では `native_driver::PARTS=64`（37行）。`slot_use` は `part` と `vel` を保持し、通常音のslot構築時（3243～3245行）とドラムslot構築時（3587～3589行）に `su.vel=vel` を設定する。
+
+`fill_meter(u8 *dst,int n)` は引数 `n` を上限として `dst[0..n-1]` を0クリアし、slot走査時に `s.part<0`、`s.part>=n)、`s.vel<=0` を除外する。従って関数自体は64要素のdestinationを渡せば64パートを扱える構造だが、現在の呼び出しは `fill_meter(m_meter_lv,16)`（`src/mu2000.cpp` 4168行）であり、ここで0～15に制限される。
+
+### 現在の固定境界
+
+- Firmware meterの書き込みは `native_midi` の `if (part < 16)`（`src/mu2000.cpp` 3062～3065行）で制限される。
+- Firmware値のmergeと平滑化はそれぞれ `for (int p=0; p<16; p++)`（同4178～4185行）。
+- LCD描画は `draw_meter()` の8列×左右2値でindex 0～15を読む。
+- `m_meter_cell[16]` は音量値ではなく、LCDの上下8列ぶんの文字コードキャッシュである。
+
+### 変更を検討する場合の依存箇所（提案であり未実装）
+
+64パート分の内部メーター値を保持する目的なら、少なくとも `m_meter_lv`、`m_meter_smooth`、`m_fw_meter`、`m_fw_meter_at` の容量、`fill_meter` 呼び出しの `n`、Firmware meterの `part<16` ガード、merge/smoothingループ上限を一貫して見直す必要がある。`m_fw_notes[64]` は既に64要素であり、同じ理由で拡張対象とは限らない。`m_meter_cell[16]` は描画キャッシュなので、64要素化するかどうかは画面設計次第であり、単純に数値配列と同じ拡張をしてはならない。
+
+64パート値をユーザーに見せるには、現行の8列固定描画に加えて、表示対象パートの選択・ページ切替・別画面などのUI設計が別途必要。どの方式が実機仕様に合うかは未調査である。
+
+**結論:** 64パート化のボトルネックはNative driverのslot容量ではなく、mu2000側のメーター値配列・Firmware meter経路・16要素ループ・LCDの固定表示マッピングにある。今回の作業は調査と文書化のみで、ソースコードは変更していない。
