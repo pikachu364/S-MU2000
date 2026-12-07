@@ -60,3 +60,16 @@ private-data側READMEで確認した事項:
 - ROM／RAM dump原本は変更していない。
 - Firmware／Native Engineのソースコードは変更していない。
 - `0x0042158F` の0始まり／1始まりを判定する既存最優先タスクは変更していない。
+
+
+## 追加照合ログ（2026-12-07・継続）
+
+対象chunk `ram-dumps/chunks-0x4000/0x130000-0x133FFF.txt`（blob SHA `436c6e5362f8f020417e1376afea522169ad33d3`）を再走査し、既存05資料§3.8～§3.10の記述と照合した。
+
+- `0x00132A14` はnote/event handlerの入口として扱うのが妥当。先頭でR4をdescriptor pointerとして使い、R0をdescriptor +36へ保存し、global `0x004226BD` をclearした後、`0x00132A34` へ進む。
+- `0x00132A34` 以降ではdescriptor +0x2E、+7、+5による分岐があり、R5/R6を使うnote/event処理は無条件には実行されない。既存05資料に記録した条件分岐と今回取得した命令列は整合した。
+- 今回のchunk内を確認した範囲では、`0x00132A14` を直接指す上位callerや、R5/R6の初期設定元は確定できなかった。関数入口の存在だけからcallerやレジスタ契約を補完しない。
+- したがってR5=note number、R6=velocityという説明は引き続き強い推定に留める。descriptor +0x132の全writer、およびdescriptor +0xECの初期化元も未解決のまま維持する。
+- 追加で必要な調査は、間接dispatchの登録元／関数pointer tableと、descriptor +0x132／+0xECへのstore箇所の横断追跡。今回の範囲だけでは、これらの全writerを網羅したとは言えない。
+
+この追記は解析上の再確認ログであり、新たな製品上の意味付けや音声ピーク測定の証拠を追加するものではない。private dump本文は転載していない。
