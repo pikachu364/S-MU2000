@@ -941,3 +941,45 @@ RAM dumpの 0x128000-0x12BFFF 範囲を再照合し、0x0012A8E8 の呼出順と
 - **確認済み:** `0x0043FB5C` はhardware register setup stateであり、128／126 free-index初期化を切り替える条件。`0x001F4F58` は別初期化経路で128 entry全件が走査される。`0x004223A0`／`0x0043E950` はnode寿命管理を伴う別registry。
 - **強い推定:** free-index ring、pointer table、active/timed node registryは、同じ0～127のslot index空間を共有する複数の管理層。
 - **未確定:** pointer entry実値とpool addressの一致、node byte0への初期store、hardware modeで2 slotを除外する理由、timer単位、PLG note handler descriptor／PartAssignとの対応。
+
+
+## §3.22 active/timed nodeの登録元とpool全体初期化の再確認
+
+### 0x0012AE80 — active/timed node registryへの登録caller
+
+- R4=node pointer、R5=source descriptor pointer。
+- source descriptor byte +0x46を符号付き判定し、nonnegativeならword table 0x001E69F0をindex参照し、変換値をnode +0x0E wordへ保存。
+- 続いてnode +0x72 byteへ1を保存し、node先頭byteをR4として0x0012C4C4へtail-jumpする。従ってnode構築中にregistry 0x004223A0へ登録される。
+- source byteが負側ならnode +0x0Eを0にしてreturnし、registry登録へ進まない。
+- **確認済み:** registry登録はdescriptor byte +0x46の有効経路に限られる。node+0x0Eにはtable変換値が入り、node+0x72=1としてからnode byte0をkeyに登録する。
+- **未確定:** table 0x001E69F0の実値・変換意味、descriptor byte+0x46の機能名、node+0x0Eの単位と周期。
+
+### 0x0012C53E／0x0012C598 — registry走査の再解釈
+
+- registry走査は0x0043E950件数分を走査し、各byte indexから0x00424364 + index*0x94のnode pointerを作る。
+- 0x0012C598はnode+0x0E wordを読み、符号付き非負なら5を減算。減算後も非負ならregistryに残す。負側へ到達した場合はnode+0x72を0にし、0x0012F32C、0x0012E39C（node byte0 key）、0x0012E252、0x0011CEE8を呼んでcleanupし、0を返す。callerの0x0012C53Eは0を受けたentryを0x0012C50Eでregistryから削除。
+- **強い推定:** node+0x0Eはdescriptor byte+0x46由来のtable変換値を初期値とするcountdown／寿命値。registry走査ごとに5ずつ減る。
+- **未確定:** 0x0012C53Eの上位callerまたは実行周期。ROM範囲内の直接参照検索では呼出元を確定できていない。
+
+### 0x00132068 — node pool 128 slot初期化
+
+- R14を0x00424364から開始し、stride 0x94で128 slotを走査。各slotで0x0012F520を呼び、node addressをR4で渡す。
+- 0x0012F520は0x0012F3CAを呼んだ後、node+0x7F bit7をclearし、node byte0をkeyとして0x0012E314を呼ぶ。さらにnode+0x89、+0x73、+0x16 word、+0x14 word、+0x01、+0x6E等を初期化する。
+- **重要:** このpool全体初期化経路でもnode byte0自体へのstoreは確認できない。byte0は0x0012E314のkeyとして読み出される。byte0は別の初期化段階または別処理で設定される可能性が残る。
+- 同じ0x00132068は続いて0x00428D64をstride 0x134で64件走査し、descriptor側の+0xEA、+0xE5、+0xDB、+0xDA、+0xDFを初期化。最後に0x0042DBC4を0にして0x001292D4へtail-jump。
+- **確認済み:** 0x00132068はnode pool 128 slotと別の64件descriptor配列をまとめて初期化する大域routine。free-index ring初期化0x0012EBC4もnode pool初期化直後に呼ばれる。
+- **未確定:** node byte0の初期値設定元、64件descriptor arrayの製品上の役割。
+
+### hardware stateのset／clear caller
+
+- 0x0013AFA8は0x001367FCを呼び、hardware stateをsetした後、0x0042DBD8を1にし、関連初期化とregister設定を行う。
+- 0x0013B0C8は条件値が0x0200と一致した場合に0x00136822でhardware state/registerをclearし、続いて0x00132068を呼んでpool／descriptor群を再初期化。その後0x0042DBD8を0にする。
+- **確認済み:** hardware state set／clearは上位初期化／終了経路に組み込まれ、clear後にはpool／descriptor群の再初期化が行われる。
+- **未確定:** 0x0013AF7C付近のmode選択条件と製品上の意味。
+
+### §3.22時点の結論
+
+- **確認済み:** descriptor byte+0x46の有効経路でnode+0x0Eへtable変換値を設定し、node+0x72=1としてregistryへ登録する。registry scanは同wordを5ずつ減算し、負側でcleanup・登録解除する。
+- **確認済み:** 0x00132068はpool 128 slotと64件descriptor arrayを初期化し、free-index ring初期化も実行する。ただしnode byte0はこの関数と0x0012F520の範囲では書き込まれず、keyとして読み出される。
+- **強い推定:** active/timed registryはdescriptor設定に基づいて一定期間追跡するnode集合。
+- **未確定:** descriptor byte+0x46の機能名、table値の単位、registry scan周期、node byte0の初期store、pointer table実値とpool node addressの一致。
