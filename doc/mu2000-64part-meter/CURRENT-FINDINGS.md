@@ -251,3 +251,16 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 - `0x001275C4` はnode+120とnode+117のbyteを更新。
 - `0x001275E6` は0～127範囲で補数（127からの残量）をreturn。
 - **強い推定:** 4関数は独立した制御パラメータのカーブ／範囲変換。ただし機能名と単位は未確定。
+
+
+## 2026-12-07 追加照合 — 固定小数点比率計算とrecord反映
+
+- `0x00127594` は `max(R4-R5,0) << 16` を分子、`0x001E5554[ R6 ]` のwordを除数として `0x0014523C` を呼ぶ。結果は `0xFFFF` にclamp。
+- `0x0014523C` は `DIV0S`／`DIV1` を反復する32bit unsigned integer division routine。従って `0x00127594` は補間ではなく `min(0xFFFF, (max(R4-R5,0)*65536)/table_word)` の16.16固定小数点比率計算。除数0時は `0x0043DAC4=0x0000044E` として0を返す。
+- `0x0012DE82` 付近はglobal `0x0043E96F/0x0043E970` をtable `0x001F4DB8` 経由でrecord+12へ、`0x0043E972/0x0043E988` をtable `0x001F4E38` 経由でrecord+14へ反映する。`0x0043E989/0x0043E98A` もrecord+16へ反映。
+- `0x0012E0B0`／`0x0012E53C` 付近はglobal `0x0043E966～0x0043E969` を2byte結合し、pointer tableで選択したrecordの+102/+104等へword storeする。`0x0043E99C/0x0043E99A/0x0043E998` 等もrecord fieldへ転送。
+- `0x0012B3B0` 付近は `0x001F4F58` pointer tableの複数recordについて+112/+114/+116/+118/+120/+122付近へword初期値を設定。
+- **確認済み:** global work area群は後続のpointer-table record構築・更新処理に読み出される。`0x001275C4` の+117/+120はbyte accessであり、別関数でword accessされる同offsetと安易に同一視しない。
+- **訂正:** §3.17の `0x00127594` を「補間処理」とした表現は誤り。固定小数点除算による比率計算へ訂正。
+- **未確定:** table係数の実値・意味、record fieldの製品上の名称・単位、node pool entryとpointer-table recordの同一性、PLG note handler descriptor／PartAssignとの対応。
+- 詳細: [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.18。
