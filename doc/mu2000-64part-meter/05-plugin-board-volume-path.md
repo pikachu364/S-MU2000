@@ -1063,3 +1063,12 @@ RAM/ROMダンプ本文は転載していない。ROM側の参照はアドレス�
 - **未確認:** 実機LCDとNative slotの同時トレース、およびB indexを含む64要素メーターへ拡張した場合の表示レイアウト・互換性。今回の調査は既存コードの静的追跡であり、実行時ログによる動作確認ではない。
 
 参照：`src/mu2000.cpp` SHA `bfaa708c5ecd21b531e6987304d04bba4257cdc3`、`src/mu2000.h` SHA `ba9011ac86137bcd6c43b9490c9ca6a872784812`、`src/xg/native_driver.h` SHA `89fa88d31ab26408393c4a633d2a406792982d90`。
+
+
+## §3.25 Firmware ROM側のbank selectorとdestination indexの再区分（2026-12-07訂正）
+
+- `0x000D16A0` は `0x0042158F` を読み、値が64未満なら5回右シフトした値を16倍してR10へ設定する。従ってselector 0～31はoffset 0、32～63はoffset 16。64以上は別分岐で、意味は未確定。
+- 後続ではsource側の実効パートindexに `R14+R10` を使う箇所がある一方、作業値のdestinationは `0x0043E240+R14`、平滑化値のdestinationは `0x0043E282+R14`。sourceのB index 16～31が同じindexのdestinationへ直書きされる、という説明は成立しない。
+- `0x0042158D` は `0x0D10B4～0x0D10F6` の呼び出し側で値0/1/2に応じた処理関数選択に使われる。値1は `0x0D16A0`、値2は `0x0D1F04`、値0は `0x0D136A` を呼ぶ。
+- 以前の§3.23にある「32 indexを走査してB範囲をdestination同indexへ反映」という要約は強すぎるため、本節および [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.10 の訂正を優先する。
+- 未確定事項：selector 64以上の別分岐、R14ループの完全な終了条件、各RAM領域の意味と実行時値、LCDとの対応。ROM逆アセンブルの静的解析でありRAMTRACEではない。
