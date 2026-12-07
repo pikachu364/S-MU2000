@@ -163,3 +163,18 @@
 - `ram-dumps/0x0D1C00-0x300.txt`（SHA `67e9dc6396effeb1f31861faafeb4d6d1ee8bb91`）末尾で、`0x000D1EBE` がR14を1増加、`0x000D1EC2` が32を設定、`0x000D1EC4` で比較し、`0x000D1EC8` から32未満なら `0x000D1772` へ戻ることを確認。
 - **訂正後の確定事項:** R14=0～31の32回ループ。R10の0／32 offsetを加えたindex 0～31または32～63を処理する。R12=16は `0x0043E00C` の値との比較閾値であり、ループ件数ではない。
 - [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.3、[CURRENT-FINDINGS.md](CURRENT-FINDINGS.md) にも訂正を反映。
+
+
+## 2026-12-07 追加調査 — PLG PartAssignから本体パート表示配列への接続
+
+- `doc/plg-protocol.md` のPartAssign配置（3スロット、`0x0041F788 + slot*0x0841 + 1`）とFirmware逆アセンブルを照合。
+- `0x000C0BDA(part)` はpart indexが16未満の場合、3スロットについて `0x0042104E + slot*16 + 2` のstatus byteが1であり、かつ `0x0041F788 + slot*0x0841 + 1` のPartAssign値が入力partと一致すると1を返す。これにより有効なPLG slotに割り当てられたpartを判定する。
+- `0x000C0C18(part)` は同じ3スロットを走査し、PartAssign一致かつstatus=1のslotについて `0x0042104E + slot*16 + 12` のwordを読み、最大値を選ぶ。その最大値を `0x001294E8` へ渡して変換する。
+- `0x001294E8` は `0x001F528C` のpart→voice index、`0x00428D64 + voice_index*0x0134` のvoice record、`0x0012C7FC` の戻り値、voice recordの `+0x12E`、`0x004226BE` を参照し、差分を0～128へclampした後、入力値と乗算して8bit右シフトする。各fieldの製品上の意味は未確定。
+- `0x000D16A0` は32パート処理の各indexについて `0x000C0BDA` を呼ぶ。PLG割り当てに一致する分岐で `0x000C0C18` の戻り値を `0x0043E240 + index` へ格納する。したがって、PLG PartAssignから本体パート表示配列までのFirmware接続は確認済み。
+- slot recordの `+12` wordは `0x000C3410` で8ずつ減衰し、0未満で0へclampされる。`0x000C2808` の3 slot処理からこのhelperが呼ばれる。`0x000C273A` 付近では3 slotの `+12` wordを0に初期化する。
+- **未解決:** `0x0042104E + slot*16 + 12` へ非ゼロ値を設定するwriterと、値の由来。実音声ピーク、PLGからのレベル情報、MIDI／voiceイベント由来の活動量のいずれかはまだ特定できない。
+- **重要な更新:** 「PLGは本体LCDメーターと完全に無関係」という説明は不正確。PartAssign経由でFirmwareの表示配列に接続する。ただし、これをPLGのMELI音声波形の直接ピーク測定と解釈する根拠はない。
+- 詳細は [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.4、[06-body-plugin-signal-path.md](06-body-plugin-signal-path.md) §6.1、[CURRENT-FINDINGS.md](CURRENT-FINDINGS.md) §1.7～§1.7.1。
+- **次の最優先作業:** (1) `0x0042104E + slot*16 + 12` の非ゼロwriterを全ROMで探す、(2) `0x000C2808` のcallerと周期・割り込み条件を確定、(3) `0x000C0C18` が受ける値の生成元を追い、PLG SysEx応答・MIDIイベント・音声DSP状態のどれに由来するか判定する、(4) 実機RAMTRACEでslot +12と `0x0043E240` の同時変化を確認する。
+- ソースコード変更・機能実装は行っていない。
