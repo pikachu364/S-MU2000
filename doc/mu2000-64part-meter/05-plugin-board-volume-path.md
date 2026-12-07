@@ -346,3 +346,21 @@ Native Engineでは `fill_meter(m_meter_lv, 16)` と `m_fw_meter[16]` を使い�
 - **確認済み:** `+12` wordは3スロットごとに保持され、周期処理で8ずつ減衰する。
 - **未確認:** この `+12` wordがPLGの実音声ピークなのか、ノート／voiceイベント由来の活動量なのか。非ゼロwriterを特定するまでは「PLG音声ピーク」と呼ばない。
 - **重要:** これにより「PLGは本体LCDメーターと完全に無関係」という説明も不正確になる。PLG PartAssignから表示配列への接続はある。ただし、表示配列に入る値の物理的な意味（実音声振幅か活動量か）は未解決。
+
+
+## 3.5 既存RAM snapshotとの照合
+
+private-dataの256KiB snapshot 4点を `0x00400000` 基点で読み、3 slot recordと表示配列を照合した。SH-2のword読み出し順（big-endian）で `0x0042104E + slot*16 + 12` を評価。
+
+| Snapshot | slot status（+2） | PartAssign（`0x0041F789 + slot*0x841`） | slot value（+12 word） |
+|---|---:|---:|---:|
+| `boot-check.bin` | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
+| `play1-check.bin` | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
+| `play2-check.bin` | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
+| `play3-check.bin` | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
+
+- 4 snapshotとも `0x0043E240` の64byteと `0x0043E282` の64byteは全て0。
+- snapshotファイルサイズはいずれも262,144 bytes（0x40000）。`0x00400000` 基点で対象アドレスを範囲内照合した。
+- **判定:** これらのsnapshotは3 slotがinactive／PartAssign未設定の状態であり、PLG slot +12値の非ゼロwriterや表示配列への反映を検証できない。「play」ファイル名だけでPLG演奏中の採取とみなさない。採取時の操作条件は未確認。
+- snapshot SHA: `boot-check.bin` `cd6e0d5d4f9b13cea30b1578acd46aacd3bfff9a`; `play1-check.bin` `256fe95f7b287b55c2d0a3e2e48c0c487a96b89a`; `play2-check.bin` `5264208b6e7001fa0349166901faaa88d364bbc2`; `play3-check.bin` `95d796905c1965bd1623ddd905cea17230a5024a`.
+- 次の実測は、PLG slot status=1かつPartAssignが非ゼロになる条件を作り、slot +12、`0x0043E240`、`0x0043E282` を同時採取する必要がある。
