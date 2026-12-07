@@ -607,3 +607,26 @@ Native driverのパート上限は64だが、mu2000側のmeter配列・Firmware 
 - selector設定元とRAM work bufferの構造、LCD表示処理への接続を次の調査対象とする。
 
 詳細：[01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.27～29、[05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.42。
+
+
+### 今回の3段階調査：mode 3の設定元と別dispatcher（2026-12-07）
+
+対象ROM chunk: `0x0D0000-0x0D3FFF.txt`（blob SHA `f95559f2f0a4a7fb7a00bac6e4a6281c5f03f5c7`）。ソースコード変更なし。
+
+**第1段階：mode byteのsetter**
+- `0x0D0BA8～0x0D0C36` は入力R4を検証し、3以上を拒否して `0x0042158D` に書く。従ってこのsetterの値域は0～2。
+- 別経路 `0x0D3E48～0x0D3EDA` は `0x00115F62` のtable index 0～3で共通分岐 `0x0D3ED4` に入り、そのbyteを `0x0042158D` に書く。こちらはmode 3も設定可能。ただしindex 0～3を生成する上流操作は未特定。
+
+**第2段階：第2 dispatcher**
+- `0x0D126C` も `0x0042158D` を読む別dispatcher。
+- mode 0/1/2は `0x0D136A` / `0x0D16A0` / `0x0D1F04`。
+- mode 3は `0x0D12DA` へ進み、別の状態確認・補助処理を行う。`0x0D10B4` dispatcherのmode 3（R4=32で `0x0D136A`）とは同じ処理ではない。
+
+**第3段階：selectorとの区別**
+- `0x0D0C40～0x0D0C8A` は `0x0042158F` selectorのsetter。入力R14上限65、state=55では64以上を拒否。
+- `0x0042158D` mode byteとはアドレス・値域・役割が異なる。selector=66 fallbackをmode 3の設定と混同しない。
+
+**結論・未解決**
+mode 3はtable-driven setterから設定され得るが、ユーザー操作との対応はまだ不明。また、mode 3の実処理はdispatcherによって異なる。次は `0x00115F62` の上流writerと `0x0D126C` の呼び出し元・mode 3補助処理を追い、実際の画面／bank切替との関係を確認する。
+
+詳細：[01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.30～32、[05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.43。
