@@ -229,3 +229,11 @@
 - 隣接する `0x00132B68` はCC番号64／66／84／120／123／124／125を別handlerへ振り分ける。周辺がMIDI event処理である根拠だが、R6の意味をvelocityと確定する証拠ではない。
 - `0x00132A14` の上位caller、R5/R6設定箇所、descriptor登録・生成元は当該chunk内では未特定。次の解析対象として維持。
 - 詳細: [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.9。
+
+
+### 追加作業記録 — descriptor child-list機構（2026-12-07）
+
+- private-dataの隣接chunkで `0x0012F5A0)／`0x0012F5BC) のlinked-list登録・解除helperを確認した。nodeのowner／next linkは `+0x20)／`+0x24)、headerのhead／tail管理は `+0xF0)／`+0xF4)。node poolは `0x00424364) 基点で `0x94) stride。
+- `0x0012ED20) がnodeを初期化・登録し、`0x0012ED88) が解除・unlinkする。 `0x00133BB6) は親descriptor `+0xF0) からlistを走査し、`0x00132A34) の `+7) 分岐から呼ばれる。
+- node poolとnote handler descriptor、`+0x132) flag、R5/R6の意味は未確定。異なる構造を同一視しない。
+- 詳細: [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.10。
