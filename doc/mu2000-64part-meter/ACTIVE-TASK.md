@@ -808,3 +808,12 @@ mode 3はtable-driven setterから設定され得るが、ユーザー操作と�
 詳細：[01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.44、要点は[CURRENT-FINDINGS.md](CURRENT-FINDINGS.md) §1.19。ソースコード変更なし。
 
 **次の調査:** `0x1083F6`を含むcaller／分岐表を追い、双方向copyが選択される条件を確認する。併せて`0x0CFAF2`への間接dispatch候補と、`0x004215E6`の間接writerを調べる。
+
+
+## 2026-12-08 追加照合 — C++ Nativeメーター64要素化の参照監査
+
+- ユーザー指定の調査範囲（64パート音量データ管理、`m_meter_lv`拡張可否、`m_fw_meter`／`m_fw_meter_at`の参照・書き込み、添字・ループ、初期化・更新・減衰）を固定ソースcommit `4032712f56184d795e8d739036dd6b4915d524ab` で再監査し、詳細を [01-display-and-meter-core.md §21.24.45](01-display-and-meter-core.md) に記録した。
+- C++側の全参照行、負値guard、64件集計可否、4秒保持・25ms更新・半分ずつの平滑化、LCD16セル制限を記録。ROM listing `0x0D1F00`／`0x0D16F0`／`0x0D1280`も再照合した。
+- **確認済み:** 数値配列を64件化することは可能。ただしNative集計destination、smooth、Firmware値・時刻、note-on書き込み条件、合成・平滑化を一体で変更する必要がある。LCD表示は別設計。
+- **未解決:** 64件のLCDページ／バンク表示設計、Firmware RAM値領域の意味、RAM snapshotの採取条件と実行時差分。
+- ソースコードは変更していない。feature branch・PR・mergeにも触れていない。
