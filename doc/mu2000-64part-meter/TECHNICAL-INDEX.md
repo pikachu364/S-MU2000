@@ -49,7 +49,16 @@
 | `m_meter_cell[16]` | LCDセル描画状態・所有権。音量配列ではない | [01 §21.4](01-display-and-meter-core.md) |
 | 40byte表示バッファ | indexとLCD DDRAMアドレスの対応を確認 | [01 §21.8](01-display-and-meter-core.md)、[02 LCD/CGRAM](02-lcd-cgram-pipeline.md) |
 
-## 5. Voice・周辺Firmware
+## 5. プラグインボードの音量情報
+
+| 対象 | 確認できたこと | 注意 | 詳細 |
+|---|---|---|---|
+| SCI4 chan 3 / `0xF00000–0xF0003F` | 実機PLGボードとのSysEx送受信。パラメーター値の問い合わせ形式を確認 | 音声ピーク専用問い合わせは未確認 | [05 §1](05-plugin-board-volume-path.md) |
+| `mu2000::vb16_mix()` / `vb_chan::peak` | 仮想マルチパートボードのdry左右ピークを保持 | 最終出力・エフェクト戻りのピークではない | [05 §2.2](05-plugin-board-volume-path.md) |
+| `mu2000::board_parts()` / `board_part::level` | 16チャンネルのピークをGUIへ渡し、取得ごとに0.6倍 | マルチパート仮想ボード用 | [05 §2.3](05-plugin-board-volume-path.md) |
+| `mu2000::vb1_mix()` / `vb_slot` | 1パート型仮想ボードの音声を外部バスへ加算 | 同じピーク保持・取得経路は未確認 | [05 §2.4](05-plugin-board-volume-path.md) |
+
+## 6. Voice・周辺Firmware
 
 | 対象 | 確認できたこと | 注意 | 詳細 |
 |---|---|---|---|
@@ -57,7 +66,7 @@
 | `0x0013585C` | 8byte読み出し／既定データコピー | メーター接続は未確認 | [01 §20.52、§20.55](01-display-and-meter-core.md) |
 | `0x0010FFCC` | 状態更新・複数呼び出し元 | メーター接続は未確認 | [04 §20.68](04-voice-records.md)、[03 Firmware](03-firmware-state-and-tables.md) |
 
-## 6. private-dataダンプの参照
+## 7. private-dataダンプの参照
 
 ROM/RAMの実体はprivate-dataリポジトリに置く。調査時は対象アドレスを含む分割ファイルを選び、関数が分割境界をまたぐ場合だけ隣接範囲を追加する。
 
@@ -66,7 +75,7 @@ ROM/RAMの実体はprivate-dataリポジトリに置く。調査時は対象ア�
 - 全体逆アセンブル原本: `ram-dumps/0x00000000-0x160000.txt`（分割生成元。通常の調査では上記の固定幅チャンクを参照する）
 - RAMスナップショット: `boot-check.bin`、`play1-check.bin`、`play2-check.bin`、`play3-check.bin`。取得条件と操作差分は別途確認する。
 
-## 7. 参照時の注意
+## 8. 参照時の注意
 
 - アドレスの短縮表記（例: `0x42158F`）と完全表記（例: `0x0042158F`）を混在させても同一アドレスとして扱うが、文書では原則8桁表記に統一する。
 - 関数の入口・呼び出し先・writer/readerの候補を、確認済みの全経路と混同しない。
