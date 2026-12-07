@@ -105,7 +105,7 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 
 ### 2.3 音量データの全経路
 
-`0x0043E240` へのPLG PartAssign経由のwriter、`0x0043E282` の初期化・平均化、`0x0043E00C` の条件参照は確認済み。未解決はslot record `0x0042104E + slot*16 + 12` の非ゼロwriterと値の由来、`0x0043E00C` のfield意味、`0x0043E240` の全writer／reader、`0x00428D64` の各fieldとメーター値の意味、MELI音声振幅がCPU表示値に含まれるか。
+`0x0043E240` へのPLG PartAssign経由のwriter、`0x0043E282` の初期化・平均化、`0x0043E00C` の条件参照は確認済み。未解決はslot record `0x0042104E + slot*16 + 12` の非ゼロwriterと値の由来、`0x0043E00C` のfield意味、`0x0043E240` の全writer／reader、`0x00428D64` の各fieldとメーター値の意味、MELI音声振幅がCPU表示値に含まれるか。既存snapshot 4点は全てslot status／PartAssign／slot +12／`0x0043E240`／`0x0043E282` が0で、inactive slot状態のため非ゼロwriter検証には使えない（05 §3.5）。
 
 ### 2.4 旧記録との基準コミット表記の不一致
 
