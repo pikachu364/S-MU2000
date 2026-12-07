@@ -140,3 +140,12 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 - §3.2初稿ではR12=16をループ回数と誤読したが、`ram-dumps/0x0D1C00-0x300.txt`（SHA `67e9dc6396effeb1f31861faafeb4d6d1ee8bb91`）の末尾で `0x000D1EBE` がR14を1増加、`0x000D1EC2` が32を設定、`0x000D1EC4` が比較、`0x000D1EC8` が32未満の場合に `0x000D1772` へ戻ることを確認した。
 - 従って、`0x000D16A0` はR14=0～31の32回ループ。R10の0／32 offsetを加えて0～31または32～63のindexを処理する。R12=16は `0x0043E00C` の値との比較に使われる閾値。
 - 05資料§3.3にも訂正を記録した。
+
+
+## 2026-12-07 追加照合 — PLG event descriptorのwriter到達条件
+
+- `ram-dumps/chunks-0x4000/0x130000-0x133FFF.txt`（blob SHA `436c6e5362f8f020417e1376afea522169ad33d3`）の `0x00132A14`～`0x00132B5E` を連続範囲で再確認した。
+- `0x000C0B96` への到達には、descriptor `+0x2E) の有効判定、note範囲比較、R6非ゼロ、descriptor `+0x132) flag、PartAssign対象part、およびslot status=1が関係する。
+- writerに渡される値は元のR6であり、writer内で2倍されslot record +12 wordへ保存される。R5=note number／R6=velocityまたはevent intensityという解釈は強い推定だが、上位callerの引数契約は未確定。
+- `0x0043FB00`／`0x0043FB28` は該当処理内の作業descriptorとして参照される。descriptor全体の生成元・`+0x132` flagの意味は未解決。
+- 詳細根拠と次の確認項目: [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.8。
