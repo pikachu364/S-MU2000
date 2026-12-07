@@ -441,3 +441,12 @@
 - 初期化で発音数64要素とメーター16要素をそれぞれゼロクリアすることも確認。
 - 詳細を [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.24 に追記。ソースコードは未変更。
 - 次はFirmware ROM側の `0x000D16A0` が読むsource table／bank selectorの意味と、`0x0042158F` との関係をさらに追う。既存最優先タスク `0x0042158F` の番号体系判定は維持。
+
+
+### ROM bank selectorの再追跡と既存記述の訂正（2026-12-07）
+
+- `0x000D16A0` 内で `0x0042158F` を5回右シフトし、selector 0～31ならbank offset 0、32～63ならoffset 16を生成する命令列を確認。64以上は別分岐。
+- source側は `R14+R10` を参照するが、作業値／平滑化値のdestinationはそれぞれ `0x0043E240+R14`／`0x0043E282+R14`。source part indexとdestination indexを同じものとして扱えない。
+- `0x0042158D` は呼び出し側で `0x0D136A`／`0x0D16A0`／`0x0D1F04` の処理経路選択に使われる。
+- 以前の「32 indexを走査してB範囲を同じdestination indexへ反映」という記述を訂正。詳細は [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.10 と [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.25。
+- 次は `0x0D136A` と `0x0D1F04` の対比、selector 64以上の分岐、R14ループの終端条件を追う。最優先タスク `0x0042158F` の番号体系判定は継続。
