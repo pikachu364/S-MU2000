@@ -221,3 +221,11 @@
 - R6=note velocityは引き続き強い推定であり、上位callerの引数契約を確認するまで確定扱いしない。
 - 詳細: [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.8。
 - 既存の最優先タスク `0x0042158F` の結論・優先順位は変更していない。ソースコードは変更していない。
+
+
+### 追加作業記録 — event handler周辺dispatchの確認（2026-12-07）
+
+- private-data chunkの `0x00132A14`～`0x00132BEE` を再照合。descriptorの有効状態・note範囲・R6非ゼロ・`+0x132` flagを経てslot writerへ到達する条件を再確認した。
+- 隣接する `0x00132B68` はCC番号64／66／84／120／123／124／125を別handlerへ振り分ける。周辺がMIDI event処理である根拠だが、R6の意味をvelocityと確定する証拠ではない。
+- `0x00132A14` の上位caller、R5/R6設定箇所、descriptor登録・生成元は当該chunk内では未特定。次の解析対象として維持。
+- 詳細: [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.9。
