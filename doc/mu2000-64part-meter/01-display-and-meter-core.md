@@ -3720,3 +3720,49 @@ ROM dumpの13 chunk（`0x0C0000`、`0x0D0000`、`0x0D4000`、`0x0D8000`、`0x0E0
 64パート値をユーザーに見せるには、現行の8列固定描画に加えて、表示対象パートの選択・ページ切替・別画面などのUI設計が別途必要。どの方式が実機仕様に合うかは未調査である。
 
 **結論:** 64パート化のボトルネックはNative driverのslot容量ではなく、mu2000側のメーター値配列・Firmware meter経路・16要素ループ・LCDの固定表示マッピングにある。今回の作業は調査と文書化のみで、ソースコードは変更していない。
+
+
+## §21.24.27 Firmware ROM側のメーター処理ディスパッチを再確認（2026-12-07）
+
+対象ROM: `S-MU2000-private-data` branch `data/split-rom-dump-0x4000`、chunk `0x0D0000-0x0D3FFF.txt`（blob SHA `f95559f2f0a4a7fb7a00bac6e4a6281c5f03f5c7`）。
+
+### mode byte 0x0042158D の分岐
+
+`0x0D10B4～0x0D10FE` は `0x0042158D` を読み、0～3で処理ルーチンを選ぶ。
+
+| mode | 呼び出し | ループ上限／selector処理 |
+|---:|---|---|
+| 0 | `0x0D136A` | R4=16。local index 0～15 |
+| 1 | `0x0D16A0` | local index 0～15。selectorからsource bank offsetを選ぶ |
+| 2 | `0x0D1F04` | 固定16回、local index 0～15 |
+| 3 | `0x0D136A` | R4=32。local index 0～31 |
+
+mode 0と3は同じ関数を呼ぶが、BSR直後のdelay slotでR4へ16または32を設定する。従ってmode 3は「3パート」ではなく32 local indexの処理である。
+
+## §21.24.28 Firmware側work/smoothing RAMのindex関係
+
+上記処理はRAM `0x0043E240` と `0x0043E282` を参照する。今回確認した主な関係は次のとおり。
+
+- `0x0D136A` はmode 0/3共通のsource bank計算を行い、selectorが64未満なら `R12=floor(selector/R4)*R4`。mode 0ではoffset 0/16/32/48、mode 3ではoffset 0/32となる。
+- `0x0D136A` のlocal loop indexはR14。source側はR14+R12、work destination側はR14 local indexとして扱う。
+- mode 1 `0x0D16A0` はselector<64の場合、selectorを32で割ったbankを16倍してoffset 0または16にする。64以上ならoffset 0。local loopは16回で、source indexとdestination local indexを分けている。
+- mode 2 `0x0D1F04` はR12=0から15まで固定16回のlocal loopで、work/smoothing領域を処理する。
+- mode 0/1/2/3の分岐入口は `0x0D10B4`。別の関連入口 `0x0D126C` にもmode 0/1/2の分岐があるが、同一処理と決めつけず別ルーチンとして扱う。
+
+ここでいうwork/smoothing RAMはROM内部処理の作業領域である。Native実装の `m_meter_lv` / `m_meter_smooth` と対応する概念はあるが、アドレスや要素数が同一の配列だと断定しない。また、これらのROM処理がそのままLCD DDRAMへ描画する処理であるとも未確認。
+
+## §21.24.29 ROM側処理範囲から言えること／言えないこと
+
+### 言えること
+- Firmware ROMには16 local indexを扱うmode 1/2と、16または32 local indexを扱うmode 0/3がある。
+- mode 0/3はselectorを複数bankへ丸め、source indexとlocal destination indexを分ける。
+- mode 1もselectorに応じてsource bankを切り替えるが、64以上はこの関数内ではoffset 0へ戻る。
+- これはNative側の16要素固定とは異なる、Firmware内部にある複数のindex処理モードである。
+
+### 未確認
+- mode byte `0x0042158D` の各値が、ユーザー操作上のどの表示ページ／パートバンクに対応するか。
+- `0x0043E240` と `0x0043E282` の正確な構造体・配列長・隣接メタデータ。
+- ROM側処理結果がLCD表示のどの列／パート番号に対応するか。
+- mode 3がユーザーから選択可能か、内部処理専用か。
+
+**結論:** Firmware側には16を超えるlocal indexを処理するmode 3（32回）が存在する。一方、これだけで「BパートがLCDに表示される」とは言えない。selectorの設定元と表示画面への最終反映を引き続き追う必要がある。
