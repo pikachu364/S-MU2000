@@ -704,3 +704,46 @@ RAM dumpの 0x128000-0x12BFFF 範囲を再照合し、0x0012A8E8 の呼出順と
 - **確認済み:** node構築ではsource descriptor/設定構造体から複数の計算値を生成し、nodeの+0x0A、+0x0E、+0x18、+0x1A、+0x4C、+0x52、+0x54、+0x6B、+0x6D、+0x72、+0x75～+0x78、+0x7B～+0x7D等へ書き込む。
 - **強い推定:** nodeは音源/ポート等の構成を反映した実行時パラメータ集合であり、list linkだけを持つ管理nodeではない。
 - **留保:** field offsetから製品上の意味を命名するのはまだ早い。PLG note handler descriptorとの同一性、PartAssignとの直接対応も引き続き未確定。
+
+
+## §3.16 node構築後半の設定変換処理（追加調査）
+
+対象: RAM/ROM disassembly chunks `0x124000-0x127FFF`、`0x128000-0x12BFFF`、`0x12C000-0x12FFFF`。
+
+### `0x0012C360`
+
+- `0x0012A8E8` からR4=node pointerで呼ばれる。
+- node+32の参照先構造体をR13として扱い、offset `+17`～`+20` のbyteを読み出す。
+- 条件に応じて参照先をnode descriptor側（R4+44またはR4+48のpointer先）へ切替え、offset `+5/+6/+7` のbyteを使った積算・8bitスケーリングを行う。
+- `0x001F2198` のbyte table、`0x001B99B8` のbyte tableを参照し、複数の結果を `0x0043E966`～`0x0043E969` に書き込む。
+- 最初に `0x0043E967` をtable値+24（上限255）で更新する。
+- **確認済み:** node descriptorの複数byteとglobal tableを用いて、4つの連続global byte work areaを更新する。
+- **未確定:** 各byteの製品上の意味、table値の意味、mode条件の意味。
+
+### `0x0012AF96` / `0x0012AFCE`
+
+- `0x0012AF96`: descriptor/node側のbyte `+2` が非zeroなら `0x001286B6` へtail-jump。zeroの場合はnode参照先のbyte `+106/+107/+110/+111` を読み、`0x0012C110` へR4～R7相当の値を渡す。
+- `0x0012AFCE`: byte `+2` が1の場合、R4+48のpointerを選択し、それ以外はR4+40のpointerを選択。選択先byte `+80` と、node参照先byte `+120` 等を組み合わせて値を算出し、範囲制限・mask処理後に `0x0043E99E` へword storeする。
+- **確認済み:** descriptor byte `+2` が処理経路と参照pointerの選択に関与し、`0x0043E99E` にnode設定由来のword値が書かれる。
+- **未確定:** `0x001286B6`／`0x0012C110` の製品上の役割、`0x0043E99E` の単位・用途。
+
+### `0x00126FD0` / `0x00127054`
+
+- `0x00126FD0` はnode descriptorのbyte `+71`～`+74` を個別の変換関数（`0x00127288`、`0x001272F4`、`0x00127338`、`0x00127384`）へ渡す。
+- 結果をnode+108、node+110、node+111、node+113等、およびglobal `0x0043E96F`、`0x0043E972`、`0x0043E989`、`0x0043E970`へ保存する。byte値が上限域にある場合はnode+113相当のglobal byteを0にする分岐がある。
+- `0x00127054` は同じ4系統の設定値を扱い、特定modeでは関連descriptor（R4+44側）のbyte `+13/+14/+15` を加算して0～127へclampしてから変換関数へ渡す。
+- **確認済み:** 4つの設定byteが独立に変換され、node fieldとglobal work areaの双方へ反映される。mode条件で参照元・補正値が切り替わる。
+- **未確定:** 4設定の機能名・単位、変換関数の係数テーブルの意味。
+
+### `0x001273FE`
+
+- node descriptor byte `+76)、`+75)、`+72)、`+73)等を参照し、global `0x0043E988`／`0x0043E98A`、`0x0043E96F`／`0x0043E972)、node+108等を更新する。
+- `0x001E5554` のword table、`0x00127288`／`0x001272F4`／`0x00127338`、`0x00127594`／`0x001275C4`／`0x001275E6` を組み合わせる。分岐によりglobal値をzero化する経路もある。
+- **確認済み:** node descriptorの複数設定byteとtable値から、複数のglobal work areaおよびnode内byteを再計算する。
+- **未確定:** 個々の設定の意味・単位、table `0x001E5554` の意味、node+75～+76の製品上の名称。
+
+### §3.16時点の結論
+
+- **確認済み:** `0x0012A8E8` のhelper列後半は、node参照先の設定byteを読み、table変換・clamp・mode依存補正を行ってnode fieldと複数global work areaを同期更新する。
+- **強い推定:** nodeは音源／ポート等の設定を実行時に利用可能な値へ展開した構造体であり、global work areaはその計算・後続処理の共有領域。
+- **未確定:** 各fieldの機能名と単位、PLG note handler descriptorとの同一性、PartAssignとの直接対応。
