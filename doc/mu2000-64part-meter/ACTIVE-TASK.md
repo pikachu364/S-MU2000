@@ -188,3 +188,16 @@
 - snapshot SHA: boot `cd6e0d5d4f9b13cea30b1578acd46aacd3bfff9a`; play1 `256fe95f7b287b55c2d0a3e2e48c0c487a96b89a`; play2 `5264208b6e7001fa0349166901faaa88d364bbc2`; play3 `95d796905c1965bd1623ddd905cea17230a5024a`.
 - **判定:** これらはPLG slot inactive／PartAssign未設定の状態。ファイル名がplay1～3であっても、PLG演奏中またはslot active時のsnapshotとは確認できないため、非ゼロwriterの根拠に使えない。
 - 詳細は [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.5。
+
+
+## 2026-12-07 追加調査 — slot +12の非ゼロwriterを特定
+
+- 全体逆アセンブル `0x00000000-0x160000.txt` で `0x000C0B96` が `0x0042104E + slot*16 + 12` へwordを書き込むwriterと確認。
+- `0x000C0B96` の引数はR4=part index、R5=byte値。R5をunsigned byteとしてR12へ取り込み、1bit左シフトして `R12=R5*2` とする。
+- 3 slotを走査し、record `+2` status byteが1、かつ `0x0041F788 + slot*0x0841 + 1` のPartAssignがR4と一致する場合、R12をrecord `+12` wordへ書く。
+- 全体逆アセンブルで `0x000C0B96` の直接callerは `0x00132B48` の1箇所。callerはイベント処理コード内にあり、R4はdescriptor `+0xEC`（part index）、R5はその処理関数の入力R6を保持したR13。descriptor `+0x132` が非ゼロの分岐で呼ばれる。
+- 同じコードクラスタの `0x00132B68` はMIDI CC番号64／66／84／120／123／124／125を分岐処理する。したがって周辺はMIDIイベント処理である。
+- **強い推定:** `0x000C0B96` に渡るR5はPLG割り当てpartのイベント強度値で、note-onならvelocityの可能性が高い。writerは2倍してslot +12へ保存し、`0x000C3410` が8ずつ減衰させるため、実音声サンプルピークよりイベント強度のpeak-hold風値と整合する。
+- **未確定:** `0x00132A14`／`0x00132A34` へ入る上位callerがR6に渡す値の定義。note velocityと断定せず、現段階では「event value（velocity候補）」とする。
+- これにより「slot +12の非ゼロwriter未特定」という旧記述を更新した。詳細は [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.6、[06-body-plugin-signal-path.md](06-body-plugin-signal-path.md) §6.1。
+- **次の作業:** (1) `0x00132A14`／`0x00132A34` の上位callerと引数契約を追う、(2) descriptor `0x0043FB00`／`0x0043FB28` の生成元・`+0x132` flagの意味を追う、(3) 実機RAMTRACEでMIDI note-on velocityとslot +12の2倍関係・減衰を検証する、(4) MELI音声振幅の検波経路が別に存在するかを並行して確認する。
