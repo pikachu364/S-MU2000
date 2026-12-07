@@ -155,3 +155,11 @@
 - 詳細は [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.2、[CURRENT-FINDINGS.md](CURRENT-FINDINGS.md) の訂正節に記録した。
 - **次の作業:** (1) `0x0043E240` と `0x0043E00C` の全writer／readerをROM全体で追う（直接literal以外にbase+offset・descriptor経由も確認）、(2) `0x000D136A`／`0x000D16A0` の上位callerと引数・表示モード条件を確定、(3) `0x0042158F` の0始まり／1始まり判定はPART＋／PART－の実測差分を取得するまで保留、(4) PLG演奏MIDIとMELI音声のどちらが値更新に影響するか、実機RAMTRACEまたは呼び出し条件で検証する。
 - ソースコード変更・機能実装は行っていない。
+
+
+### 追加訂正 — `0x000D16A0` のループ件数（2026-12-07）
+
+- §3.2追記初稿では `R12=16` をループ件数と誤読して「16件」と記録したが、これは誤り。
+- `ram-dumps/0x0D1C00-0x300.txt`（SHA `67e9dc6396effeb1f31861faafeb4d6d1ee8bb91`）末尾で、`0x000D1EBE` がR14を1増加、`0x000D1EC2` が32を設定、`0x000D1EC4` で比較し、`0x000D1EC8` から32未満なら `0x000D1772` へ戻ることを確認。
+- **訂正後の確定事項:** R14=0～31の32回ループ。R10の0／32 offsetを加えたindex 0～31または32～63を処理する。R12=16は `0x0043E00C` の値との比較閾値であり、ループ件数ではない。
+- [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.3、[CURRENT-FINDINGS.md](CURRENT-FINDINGS.md) にも訂正を反映。
