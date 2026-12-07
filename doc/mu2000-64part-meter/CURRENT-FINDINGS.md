@@ -229,3 +229,14 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 - 0x0012AED0はnode+0x7B～+0x7D、+0x52を設定し、global 0x0043E984へ結果を反映。
 - nodeはlist linkだけでなく、descriptor/設定値を反映する複数fieldを持つ実行時recordと強く推定。ただし各fieldの意味・単位、PLG note handler descriptorとの同一性、PartAssignとの対応は未確定。
 - 詳細: 05-plugin-board-volume-path.md §3.15。
+
+
+## §3.16 追加確認：node構築後半の設定変換
+
+- `0x0012C360` はnode参照先のbyte `+17～+20`、descriptor側byte `+5～+7`、table `0x001B99B8`／`0x001F2198`を使い、global `0x0043E966～0x0043E969`を更新。
+- `0x0012AF96` はdescriptor byte `+2` によって `0x001286B6` へのtail-jump経路と `0x0012C110` 呼出経路を分岐。
+- `0x0012AFCE` はdescriptor byte `+2` でpointerを選択し、計算結果を `0x0043E99E` へword store。
+- `0x00126FD0`／`0x00127054` はnode設定byte `+71～+74`を4系統の変換関数へ渡し、node+108等とglobal `0x0043E96F`／`0x0043E972`／`0x0043E989`／`0x0043E970`を更新。
+- `0x001273FE` はnode設定byte `+72～+76`等とtable `0x001E5554`を用いて複数global値を再計算。
+- **結論:** node構築後半は設定byteのtable変換、mode依存補正、clampを行い、node fieldとglobal work areaへ反映する。
+- **未確定:** fieldの製品上の意味・単位、PLG note handler descriptorとの同一性、PartAssignとの直接対応。
