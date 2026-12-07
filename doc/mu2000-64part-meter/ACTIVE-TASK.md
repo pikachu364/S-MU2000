@@ -847,3 +847,15 @@ mode 3はtable-driven setterから設定され得るが、ユーザー操作と�
 - 根拠と制限は[01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.47。各チャンクのblob SHAも同節に記録。
 - **次:** `0x0012CF98`の上位callerとrecord indexの生成元を追う。並行して`0x000FA104`の関数入口・上位caller・R14生成を追跡する。実機PART＋／PART－差分なしにselectorの0始まり／1始まりは判定しない。
 - **状態:** 静的writerの一部は具体化。操作との対応と番号体系は未解決。ソースコード変更なし。
+
+
+## 2026-12-08 追加調査 — selector生成・clear経路を3段階追跡
+
+1. **DE writer / init:** `0x000CA0DE`はBT/Sのdelay slotなのでDE51へのR5 storeは常時実行。DE53+indexのみR4<=35条件。初期化はDE53..DE76の36byte（12×3byte）。
+2. **DE52 clear:** `0x000F9EC4`関数入口でR14=0を明示し、`0x000FA104`がDE52へ0をstoreすることを確認。前回の「R14任意値writer候補」解釈を修正し、この関数についてはclear経路とする。
+3. **selector生成:** `0x000D3D42`でR14=DE50 pointer、`0x000D3D54`でR4=DE52 pointer。DE52は非0なら1減算。後段は`2158F=F0+16*DE52+DE50`、`2158D=DE50`。
+
+詳細根拠は[01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.48。
+
+- **次:** 0FA関数の上位callerとDE52全writerを追う。0D3D1C関数のcaller・呼び出し条件を追う。実機PART＋／PART－前後差分がない限り、1減算からLCD番号基準を確定しない。
+- **状態:** selector式とclear経路は静的に具体化。実機操作対応・全writer網羅・番号体系は未解決。ソースコード変更なし。
