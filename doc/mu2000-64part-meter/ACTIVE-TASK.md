@@ -367,3 +367,21 @@
 4. node byte0へのstore箇所をpool初期化・index登録経路から引き続き探す。
 5. `0x001F4F58`の実pointer値を得る別データ源を探し、pool base+index*0x94との一致を確認する。
 6. PLG note handler descriptor／PartAssignとの対応はpointer/caller chainの証拠が得られるまで保留。
+
+
+### 追加作業記録 — active node登録callerとpool初期化（2026-12-07）
+
+- **登録caller特定:** 0x0012AE80がdescriptor byte+0x46をtable 0x001E69F0で変換しnode+0x0Eへ格納、node+0x72=1としてnode byte0 keyで0x0012C4C4へtail-jump。active/timed registryへの登録元を確認。
+- **countdown cleanup:** 0x0012C598はnode+0x0Eを5減算。負側到達でnode+0x72を0にし、helper列でcleanup。0x0012C53Eがregistry entryを削除。
+- **pool-wide init:** 0x00132068はbase 0x00424364、stride 0x94、128 slotを0x0012F520で初期化し、別の64 descriptor array（base 0x00428D64、stride 0x134）も初期化する。node byte0はkeyとして読むが、確認した範囲ではstoreしない。
+- **hardware lifecycle:** 0x0013AFA8は0x001367FCでhardware stateをset。0x0013B0C8は条件0x0200で0x00136822を呼んでclearし、0x00132068でpool／descriptorを再初期化。
+- 詳細: 05-plugin-board-volume-path.md §3.22。
+
+### 次の調査優先順位（更新）
+
+1. 0x0012C53Eの上位callerを探し、registry scan周期を特定。現時点で直接参照は未発見。
+2. 0x001E69F0のtable実値を得られる別ROM／table dumpを探し、descriptor byte+0x46とnode+0x0Eの対応を調べる。
+3. node byte0へのstore箇所をさらに追う。0x00132068／0x0012F520でもstoreされず、初期RAM imageまたは別pool setupが候補。
+4. 0x00428D64の64 descriptor arrayとnode poolの対応、各descriptor fieldの用途を調べる。
+5. 0x0013AFA8／0x0013B0C8の上位callerを追い、hardware state set/clearの条件と126／127 slot除外の理由を確認。
+6. pointer table 0x001F4F58の実pointer値を別データ源で取得し、pool base+index*0x94との一致を検証。
