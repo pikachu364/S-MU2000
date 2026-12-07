@@ -582,3 +582,28 @@ Native driverのパート上限は64だが、mu2000側のmeter配列・Firmware 
 3. その仕様を踏まえ、64値保持だけ先行する場合とLCDページ切替まで含める場合の変更範囲を分離する。
 
 詳細記録：[01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.24～26、[05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.39～41。ソースコードは変更していない。
+
+
+### 今回の3段階調査：Firmware ROMのmeter modeとbank処理（2026-12-07）
+
+**調査対象:** ROM dump `0x0D0000-0x0D3FFF.txt`（blob SHA `f95559f2f0a4a7fb7a00bac6e4a6281c5f03f5c7`）。ソースコード変更なし。
+
+**第1段階：mode dispatcher**
+- `0x0D10B4` がRAM byte `0x0042158D` を読み、mode 0/1/2/3を選択。
+- mode 0は `0x0D136A` にR4=16、mode 3は同じ関数にR4=32を渡す。
+- mode 1は `0x0D16A0`、mode 2は `0x0D1F04`。
+- 0/1/2は16 local index、3は32 local indexを処理する。
+
+**第2段階：source bankとdestination**
+- mode 0/3ではselector<64なら `R12=floor(selector/R4)*R4`。mode 0のbank offsetは0/16/32/48、mode 3は0/32。
+- mode 1はselector<64の場合、selectorを32単位に分けてoffset 0/16を選ぶ。64以上はoffset 0。
+- mode 2は16回固定。
+- Firmware ROM側のwork/smoothing RAMとして `0x0043E240` と `0x0043E282` を確認。ただしNative配列との厳密な対応やLCD最終表示先は未確定。
+
+**第3段階：根拠の限界**
+- Firmware内部に32 local indexを処理するmode 3が存在するのは確定。
+- ただしmode 3がユーザー操作で選択できるか、Bパートを意味するか、結果がLCDのどこへ表示されるかは未確認。
+- 従って「Firmware側がBパートをLCD表示している」とは結論しない。
+- selector設定元とRAM work bufferの構造、LCD表示処理への接続を次の調査対象とする。
+
+詳細：[01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.27～29、[05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.42。
