@@ -817,3 +817,15 @@ mode 3はtable-driven setterから設定され得るが、ユーザー操作と�
 - **確認済み:** 数値配列を64件化することは可能。ただしNative集計destination、smooth、Firmware値・時刻、note-on書き込み条件、合成・平滑化を一体で変更する必要がある。LCD表示は別設計。
 - **未解決:** 64件のLCDページ／バンク表示設計、Firmware RAM値領域の意味、RAM snapshotの採取条件と実行時差分。
 - ソースコードは変更していない。feature branch・PR・mergeにも触れていない。
+
+
+## 2026-12-08 追加再開確認 — 指定ROMブランチと64パート調査記録
+
+- ユーザー指定のprivate-data URLは、branch `data/split-rom-dump-0x4000` を明示すると現在取得可能。対象ディレクトリは `ram-dumps/`、固定幅チャンクは `ram-dumps/chunks-0x4000/`。
+- 今回取得したFirmware対象チャンクは `ram-dumps/chunks-0x4000/0x0D0000-0x0D3FFF.txt`、Git blob SHA-1: `f95559f2f0a4a7fb7a00bac6e4a6281c5f03f5c7`。ROMコードの逆アセンブルであり、実行時RAM snapshotではない。
+- このbranch上の `ram-dumps/README.md` は、チャンクが16KiBの半開区間であること、原本listingからの派生物であること、snapshot BINの採取条件が未記録であることを明記している。今後はユーザー指定branchを基準にし、過去ログにある「現行mainには指定パスがない」という記録を今回のbranchにも適用しない。
+- C++ Native側の64パート化監査は既に [01-display-and-meter-core.md §21.24.45](01-display-and-meter-core.md) と [CURRENT-FINDINGS.md §1.20](CURRENT-FINDINGS.md) に記録済み。今回の再開時点でも、`m_meter_lv`／`m_meter_smooth`／`m_fw_meter`／`m_fw_meter_at` は16件、`m_fw_notes` とNative driverのpart domainは64件、LCD文字cache `m_meter_cell[16]` は値配列ではない、という区別を維持する。
+- 64件のROM側反復は `0x000D1F04` の終端比較（index 64で終了）に基づく。これはFirmware側処理の確認であり、Native C++配列のサイズやLCDの物理表示範囲を証明するものではない。
+- **現時点の判定:** Native側の数値配列64件化は実装上可能。ただし配列群・全writer/reader・添字guard・集計n・merge/smoothing・初期化を一体で変更する必要がある。LCD 16セルへの64値表示は別途bank/page仕様が必要。
+- **未解決:** 実機snapshot BINのbase address・採取条件・対象RAM offset、実機の16/32/64表示モードとNative internal part indexの対応、Firmware RAM値領域の製品上の意味。これらは静的逆アセンブルから推定で埋めない。
+- ソースコード・feature branchは変更していない。PR作成・mergeも行っていない。
