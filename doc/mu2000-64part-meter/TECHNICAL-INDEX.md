@@ -58,7 +58,7 @@
 | `mu2000::board_parts()` / `board_part::level` | 16チャンネルのピークをGUIへ渡し、取得ごとに0.6倍 | マルチパート仮想ボード用 | [05 §2.3](05-plugin-board-volume-path.md) |
 | `overview::board_row()` のVEL | `note_ons`／`velocity`由来の活動表示 | 音声ピークではない | [05 §2.4](05-plugin-board-volume-path.md) |
 | `board_panes::board_parts_pane()` のLevel | `board_part.level`由来の音声ピーク表示 | dry左右ピーク | [05 §2.4](05-plugin-board-volume-path.md) |
-| `mu2000::vb1_mix()` / `vb_slot` | 1パート型仮想ボードの音声を外部バスへ加算 | 同じピーク保持・取得経路は未確認 | [05 §2.4](05-plugin-board-volume-path.md) |
+| `mu2000::vb1_mix()` / `vb_slot` | 1パート型仮想ボードの音声を外部バスへ加算 | 同じピーク保持・取得経路は未確認 | [05 §2.4](05-plugin-board-volume-path.md) |\n| SWP30 slave MELO 18/19 | PLG1～3コネクターの音声入力0/1へ接続 | 実機波形・電気形式は未確認 | [06 §4.1](06-body-plugin-signal-path.md) |\n| PLG output 0 → MELI 10–15 | PLG1/2/3の音声出力をSWP30 slaveへ戻す | 最終MEGルーティングは別途追跡 | [06 §4.2–4.3](06-body-plugin-signal-path.md) |\n| `mu2000::set_external_audio()` | 仮想ボード音声をSWP30のMEG入力m20–m2fへ渡す | 実機PLGコネクター配線の再現ではない | [06 §5](06-body-plugin-signal-path.md) |
 
 ## 6. Voice・周辺Firmware
 
