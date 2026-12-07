@@ -453,3 +453,11 @@ private-dataのROM disassemblyを関数入口から終端branchまで再照合�
 - **ROM照合:** Firmware `0x000D1F04` は0..63の64件を反復し、`0x0043E240`／`0x0043E282`を扱う。別の`0x000D16A0`は32件経路。 `0x000D1348`は66byte初期化で、64件値配列と同じ長さとは断定しない。
 - **未解決:** 64件値をLCDの16セルへ表示するページ／バンク設計、ROM値領域の製品上の意味、実機RAM snapshotの動的差分、Firmware全writer／readerの完全分類。
 - 詳細根拠：[01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.45。ソースコード変更なし。
+
+## 1.20 既存RAM snapshotの対象領域をbyte単位で再抽出（2026-12-08）
+
+- private-data branch data/split-rom-dump-0x4000の4 snapshotをRAM base 0x00400000で直接抽出した。0x0042158D=00/01/02/00、0x0042158E／0x0042158Fは全て00、0x0043DE50..53は全てFF 00 00 00。
+- 各snapshotの0x0043E00C..+63は全byteが64。0x0043E240..+65および0x0043E282..+65は全byteが00。
+- 4ファイルのGit blob SHAと抽出条件・留保は [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.46。
+- **留保:** private-data READMEでは4 snapshotの採取条件が未記録。PART＋／PART－操作の直前・直後であることは確認できない。これらの値だけで0x0042158Fの番号体系や各writerの実行条件を確定しない。
+- **結論:** 既存snapshotのbyte抽出と照合は完了。動的操作差分は未取得であり、最優先タスクは継続。
