@@ -816,3 +816,51 @@ RAM dumpの 0x128000-0x12BFFF 範囲を再照合し、0x0012A8E8 の呼出順と
 
 - `0x00127594` の `0x0014523C` 呼出しを「共通変換／補間処理」とした説明は誤り。正しくは32bit unsigned integer division routineを使った16.16固定小数点比率計算。
 - `0x0014523C` の除数0経路は `0x0043DAC4` に `0x0000044E` を書き、R0=0でreturnする。
+
+## §3.19 node pool indexと`0x001F4F58` pointer tableの対応（追加調査）
+
+### 解析対象データの範囲を再確認
+
+- `ram-dumps/chunks-0x4000/README.md` は、chunk群を `../0x00000000-0x160000.txt` から作成した **Full ROM disassembly** と説明している。`manifest.json` でもsourceは `ram-dumps/0x00000000-0x160000.txt`、対象区間は `[0x000000,0x160000)`、chunk sizeは0x4000、全720,896行が分類済みと確認できる。
+- 従って、今回使っているのはRAMの実行時スナップショットではなく、アドレス付きROM disassemblyである。ディレクトリ名に引きずられた「RAM dump」という呼称は不正確なので訂正する。
+- `0x001E54A4`、`0x001E54E4`、`0x001E5554`、`0x001F4F58`、`0x001F4DB8`、`0x001F4E38`などはsource区間 `[0,0x160000)` の外にある。現在のchunk群からこれらのtable実データやpointer値を直接抽出することはできない。
+
+### node poolのindexとaddress
+
+- `0x0012ECE0` は `0x0012ECAA` でfree-index ringの空き数を確認し、必要数分 `0x0012EC80` を呼ぶ。
+- `0x0012EC80` はRAM `0x0043EABA` のcursorを使い、`0x0043E9B8 + cursor*2` のwordを取り出す。entryを `0xFFFE` に置換して使用中扱いにし、cursorを進める。境界は `0x80` でwrapする。
+- `0x0012ECE0` は戻り値indexに `0x0094` を乗算し、base `0x00424364` を加えてnode pointerを作る。式は `node = 0x00424364 + index*0x94`。
+- **確認済み:** free-index ringは0x80境界で周回し、node slotのstrideは0x94 byte。従って管理indexの範囲は0～127、pool全体の計算上のspanは `0x80*0x94 = 0x4A00` byte。
+
+### `0x001F4F58` pointer tableを使う処理
+
+- `0x0012E314` はR4をword indexとしてzero-extendし、`index*4` を `0x001F4F58` に加えてpointerを取得する。取得先の `+0x12` wordに `0xF000` をORして書き戻す。
+- `0x0012E230` もR4をkeyとして使い、`0x001F4F38` のword mask tableと `0x0043E9A4` のword群を使ってbit setする。ここでのkey分割は上位nibble／下位nibble。
+- `0x0012DE48` はR13をindexとして `0x001F4F58 + index*4` からpointerを取り、対象recordの+0/+2/+4/+6などをglobal work area由来の値で初期化する。
+- `0x0012E53C` 付近も同じtableをindex*4で引き、選択先の+102/+104/+106/+108/+110へglobal work areaのword値を反映する。
+- `0x0012F436` はnode pointerの先頭byteを読み、そのbyte値をR4として `0x0012E314` へ渡す。`0x0012F32C` もnode先頭byteをkeyとして `0x0012E230` へ渡す。
+- `0x0012F354` のnode構築はnode+1=2、node+2=0、node+0x28=R5、node+0x90=descriptor+0x0Cを設定するが、node byte0自体はこの範囲では書き換えない。従ってbyte0はpool slotに先行して設定された識別値である可能性が高い。
+
+### pointer table側の初期化パターン
+
+- `0x0012B3B0` は `0x001F4F58` を基点に、table byte offset `0x40`～`0x164`（4byte entry換算でindex 16～89）のpointerを順に取得する。
+- 各参照先の+112/+114/+116/+118/+120/+122 wordを初期化する。値には `0x0100`、`0x0200`、`0x0400`、`0x0800`、`0x1000`、`0x2000`、`0x4000`、`0x00FF`、`0xFFFF`、`0xFF00`などが使われ、+120/+122を0にするentryもある。
+- **確認済み:** pointer tableは少なくともindex 16～89のentryを使い、各pointer先は+122までアクセス可能なrecordとして扱われる。entryは4byte pointer配列。
+
+### poolとpointer tableの関係の評価
+
+- node poolのindexは0～127で、各slotは0x94 byte。pointer tableも4byte entryで同じkey indexを使い、node先頭byteがそのkeyとして利用される。
+- pointer table参照先の+0x12、+112～+122は0x94 byte slotの範囲内に収まる。`0x0012F436`／`0x0012F32C`がnode byte0をkeyとして同tableを引く点も、pool slotとtable entryの対応を支持する。
+- **強い推定:** `0x001F4F58` はnode poolのslot indexをkeyにして各slot recordを引くtableであり、pointer table entryは `0x00424364 + index*0x94` に対応するnode slotを指す可能性が高い。
+- **未確定:** pointer table entryの実ポインタ値、node byte0がpool indexそのものかどうか、pointer先がpool slot本体か別の並行recordか。ROM disassembly範囲外のtable値がないため、アドレス一致はまだ証明できない。
+
+### §3.19時点の結論
+
+- **確認済み:** free-index ringは128件を管理し、node poolはbase `0x00424364`、stride `0x94`。`0x001F4F58` は4byte pointer tableとしてindex*4で参照され、node byte0をkeyにするhelperが存在する。
+- **強い推定:** node poolとpointer tableは同じslot/index namespaceを共有し、pointer tableはpool slotまたはそれと1:1対応するrecordを指す。
+- **未確定:** tableの実値とpointer equality、byte0の初期設定箇所、各record fieldの製品上の意味、PLG note handler descriptorとの同一性。
+
+### データ取得上の次の課題
+
+- 変換table `0x001E54A4`／`0x001E54E4`／`0x001E5554` とpointer table `0x001F4F58` は現在のROM disassembly区間外。次はフルアドレス範囲のROM image、別途table dump、またはリンク済みmap/初期化データを探す。
+- 並行して、node byte0の初期設定箇所とfree-index ring初期化箇所を追い、pool indexとの一致を確かめる。
