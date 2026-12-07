@@ -4370,3 +4370,50 @@ private-data branch `data/split-rom-dump-0x4000` の次のROM逆アセンブル�
 - **確認済み:** LCD描画cache・描画ループは16セル固定。数値配列64化と64パート表示は別作業。
 - **未解決:** 64件をどうLCDの16セルへページ／バンク表示するか、`0x0043E240`／`0x0043E282`の製品上の値の意味、実機RAM snapshotの採取条件と動的差分、Firmware側全writer／readerの完全な分類。
 - **ソース変更:** なし。
+
+### §21.24.46 既存RAM snapshotの対象byteを直接抽出・再照合（2026-12-08）
+
+#### 目的と対象
+
+PART＋／PART－操作前後のRAM差分が未取得であるため、まずprivate-data branchに存在する4点の既存snapshotから、今回の対象byteと配列範囲を直接抽出して基準値を確認した。これは既存snapshotの静的な採取点比較であり、キー操作の前後差分ではない。
+
+#### 入力ファイル・基点
+
+- private-data repository: pikachu364/S-MU2000-private-data
+- branch: data/split-rom-dump-0x4000
+- snapshotは各262,144 byte（0x40000 byte）。既存調査で照合したRAM base 0x00400000を使い、各対象アドレスのfile offsetを address - 0x00400000 として抽出した。
+- ファイルのSHA（Git blob SHA-1）:
+  - ram-dumps/boot-check.bin: cd6e0d5d4f9b13cea30b1578acd46aacd3bfff9a
+  - ram-dumps/play1-check.bin: 256fe95f7b287b55c2d0a3e2e48c0c487a96b89a
+  - ram-dumps/play2-check.bin: 5264208b6e7001fa0349166901faaa88d364bbc2
+  - ram-dumps/play3-check.bin: 95d796905c1965bd1623ddd905cea17230a5024a
+- ram-dumps/README.md は4 snapshotの正確な採取条件を記録していないと明記している。各ファイル名から操作順や操作内容を推定しない。
+
+#### 抽出結果
+
+| 対象 | boot-check | play1-check | play2-check | play3-check |
+|---|---:|---:|---:|---:|
+| 0x0042158D | 00 | 01 | 02 | 00 |
+| 0x0042158E | 00 | 00 | 00 | 00 |
+| 0x0042158F | 00 | 00 | 00 | 00 |
+| 0x0043DE50 | FF | FF | FF | FF |
+| 0x0043DE51 | 00 | 00 | 00 | 00 |
+| 0x0043DE52 | 00 | 00 | 00 | 00 |
+| 0x0043DE53 | 00 | 00 | 00 | 00 |
+| 0x0043E00C | 64 | 64 | 64 | 64 |
+
+追加で、0x0043E240から66 byte、0x0043E282から66 byteを各snapshotで検査した。4 snapshotすべてで両範囲の66 byteが全て00（non-zero byte数0）だった。0x0043E00Cから64 byteは4 snapshotすべて64が64個だった。
+
+#### 判定
+
+- **確認済み:** 4 snapshotの0x0042158Dは00/01/02/00。これは既存記録のmode値と一致する。
+- **確認済み:** 同じ4点で0x0042158Eと0x0042158Fはすべて00。0x0043DE50..53もFF 00 00 00で不変。
+- **確認済み:** 0x0043E240と0x0043E282の先頭66 byteは全snapshotで全ゼロ。0x0043E00Cの先頭64 byteは全snapshotで0x64。
+- **未確認:** snapshotの採取タイミング・実機状態・演奏／slot状態・PART＋／PART－の有無。したがって、これらの一致／不変を操作時のwriter不実行や、値の生成規則の証拠として扱わない。
+- **未解決:** 0x0042158Fの0始まり／1始まり、0x0043DE50..53の生成条件、0x0043E240／0x0043E282の非ゼロ更新条件と製品上の意味。
+
+#### 次の実測に必要なデータ
+
+PART＋とPART－をそれぞれ独立に1回実行し、各操作について同一実機状態で直前・直後のRAMを採取する。少なくとも0x0042158D..0x0042158F、0x0043DE50..0x0043DE53、0x0043E00C、0x0043E240..0x0043E2C3を同じ採取条件で比較し、各採取時のLCD行0／行1の表示パート番号を記録する。0x0043E240／0x0043E282は更新周期や一時値の可能性があるため、操作直後だけでなく短い連続サンプルも必要。
+
+**結論:** 今回は既存4 snapshotの対象byte抽出を完了したが、PART＋／PART－の動的差分は取得できていない。番号体系の結論は保留する。
