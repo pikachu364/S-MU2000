@@ -424,3 +424,33 @@ MIDI／event handler (0x00132A34系)
 - 近接する `0x00132B68` はMIDI CC番号64／66／84／120／123／124／125を個別分岐している。従って `0x00132A34` 側はnote系イベント処理である可能性が高い。
 - **強い推定:** R5=note number、R6=note velocity。velocity=0相当を除外し、非ゼロR6を2倍してPLG slot +12へ書き込むため、slot +12はPLG割り当てパートのnote velocity由来peak-hold値である可能性が高い。
 - **未確定:** `0x00132A14`／`0x00132A34` の上位callerがR5/R6へ渡す値の厳密な定義。上位callerとdescriptor生成元を特定するまでは「note velocity由来」と確定表現にしない。
+
+
+## 3.8 event handler内のdescriptor判定とslot writer到達条件（2026-12-07追加照合）
+
+private-dataの固定長チャンク `ram-dumps/chunks-0x4000/0x130000-0x133FFF.txt`（blob SHA `436c6e5362f8f020417e1376afea522169ad33d3`）から、`0x00132A14`～`0x00132B5E` の命令列を連続範囲で再確認した。
+
+### 命令列で確認できたこと
+
+- `0x00132A14` はR4のdescriptor pointerを使い、まずdescriptor `+36` にR0を書き、RAM `0x004226BD` を0にして `0x00132A34` へ進む入口である。
+- `0x00132A34` はdescriptor `+0x2E` が0なら終了する。descriptor `+7` が非ゼロの場合は別処理 `0x00132680` へ分岐する。
+- 通常側ではdescriptor `+5` が1かどうかで処理先を分ける。値が1でない場合は `0x00133BB6` へ分岐し、1の場合は `0x0043FB00` に小さな作業descriptorを初期化して `0x001330EC` へ渡す。
+- 後続のnote/event処理では、入力R5をdescriptor `+0x0F`／`+0x10` の範囲と比較し、入力R6が0ならslot +12 writerへ進まない。
+- 条件を通過すると、`0x0043FB28` にR5（note number候補）とR6（event intensity候補）を格納し、descriptor `+7` や `+5` に応じた処理を呼び出す。
+- descriptor `+0x132` が非ゼロの場合に限り、descriptor `+0xEC` をpart indexとしてR4へ、元のR6をR5へ渡し、`0x000C0B96` へtail-jumpする。
+- したがって、`0x000C0B96` の呼び出し条件は単なるMIDIイベント一般ではなく、descriptorの有効状態、note範囲、非ゼロevent値、PartAssign対象part、slot status、および `+0x132` flagに依存する。
+
+### 現時点の解釈と未確定点
+
+- **強い推定:** R5はnote number、R6はnote velocityまたは同種のevent intensity。R6=0を除外し、note範囲を検査してからslot値へ保存する構造と整合する。
+- **確認済み:** `0x000C0B96` に渡るbyteはR6由来であり、writer内で2倍されslot record `+12` wordへ保存される。
+- **未確定:** `0x00132A14`／`0x00132A34` の上位callerがR5/R6へ設定する値の契約、descriptor `+0x132` の製品上の意味、descriptorを生成・登録する全経路。
+- **注意:** `0x0043FB00`／`0x0043FB28` はこの処理内で使われる作業領域として確認した。これらの存在だけで、全descriptor tableの構造や動的dispatchの全体像が確定したとはしない。
+
+### 次の確認
+
+1. `0x00132A14` の上位caller／関数ポインタ登録元を特定し、R5/R6の設定箇所を追う。
+2. descriptor `+0x132` のwriterを全件追い、PLG slotに限定される条件を確認する。
+3. descriptor `+0xEC` の生成元とPartAssign値の変換有無を照合する。
+4. 実機または条件を記録したRAM traceで、slot status=1・PartAssign一致時のslot +12と `0x0043E240` の時間変化を同時確認する。
+
