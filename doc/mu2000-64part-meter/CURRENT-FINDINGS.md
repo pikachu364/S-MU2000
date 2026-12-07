@@ -169,3 +169,14 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 - `0x00133BB6` は親descriptorの `+0xF0) からnode listをたどる。これは `0x00132A34` の `+7) 非ゼロ分岐から呼ばれる。
 - **留保:** node poolとevent descriptor本体、`+0x132) flag、R5/R6引数契約の関係は未確定。異なるstride／offsetの構造を同一視しない。
 - 詳細: [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.10。
+
+
+## 2026-12-07 追加照合 — node pool確保と部分初期化の分離
+
+- `0x0012ECE0`～`0x0012ED84` がlist nodeの確保・登録処理。前回記録の `0x0012ED20` は関数入口ではなく、この処理の途中。
+- `0x0043EABA` のindexを `0x0012ECAA` で取得し、`0x0012EC80` でindexを読み、`0x00424364 + index * 0x94` をnode pointerとして作る。
+- nodeに対して `0x0012F436` を呼び、R10のlist headerへ `0x0012F5A0` で登録する。index上限は0x80でwrapする実装だが、有効node数・同時登録数は未確定。
+- `0x0012F436` はnode全体初期化ではない。node+0x7Fのbit 7を落とし、node byte0を使って `0x0012E314` へtail-jumpするhelper。
+- node状態の設定／解除は `0x0012F32C`～`0x0012F38C` 等にも分散。従って単一helperからnode全fieldの初期化状態を推定しない。
+- **未解決:** `0x0012ECE0` の上位caller、R4/R5/R6引数契約、R10 headerの生成元、R14登録件数の由来、node fieldと `0x00133BB6` の比較fieldの対応。
+- 詳細: [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.11。
