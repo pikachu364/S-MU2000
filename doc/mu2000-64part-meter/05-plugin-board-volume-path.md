@@ -1190,3 +1190,28 @@ Native LCD meterの具体的な格納先は次の通り。
 Native発音分の元データは `native_driver::slot_use::vel`。note-on slot構築で `su.vel=vel` と保存し、`fill_meter()` がslotを走査して `dst[s.part]` に最大meter値を書く。計算は `meter_of()` がワークRAM `PART_GAIN` を読み、`(vel * (PART_GAIN-1)) >> 7` を127でクリップする。
 
 CC7/CC11の `part_cc::vol` / `expr` は音量制御値であり、メーター配列ではない。`sync_cc()` はRAM `+0x0B` / `PART_EXP` から同期する。
+
+## §3.39 メーター配列の宣言サイズと初期化（2026-12-07）
+
+ソース宣言とNative engine切替時の初期化を照合した。
+
+- `m_meter_lv[16]`、`m_meter_smooth[16]`、`m_meter_cell[16]` は `src/mu2000.h` 1027～1029行。
+- `m_fw_meter[16]`、`m_fw_meter_at[16]` は同1079～1080行。
+- `m_fw_notes[64]` は同1075行で、発音中の音数は64パート分管理するが、メーター値は16パート分だけ。
+- `src/mu2000.cpp` 1641～1645行でFirmware側3配列を全要素初期化し、1663～1669行でNative meter3配列と更新時刻を初期化する。
+
+この非対称性は、Firmware発音状態の64パート管理とLCD meter経路の16パート制限が別々に実装されていることを示す。
+
+## §3.40 LCD描画の固定indexと表示容量
+
+`draw_meter()`（`src/mu2000.cpp` 2292行以降）は列1～8を描き、各列で `m_meter_smooth[(c-1)*2]` と `m_meter_smooth[(c-1)*2+1]` を読む。参照範囲は0～15に固定される。上下段のLCD DDRAMへ各列の棒を描き、`m_meter_cell[0..7]` / `m_meter_cell[8..15]` に文字コードを保存する。
+
+描画は演奏画面であることとLCDセルの所有権を確認してから実行される。従って配列容量を64へ変えるだけではB側の値は表示されず、表示ページやパート選択の仕組みを別途設計する必要がある。
+
+## §3.41 Native driver側64パート上限との比較
+
+`native_driver::PARTS=64`（`src/xg/native_driver.h` 37行）。`fill_meter(dst,n)` は `s.part>=n` のslotを除外する汎用実装だが、現在の呼び出しは `fill_meter(m_meter_lv,16)`。つまりdriver側の64パート上限ではなく、呼び出し側が16に切っている。
+
+さらにFirmware meter書き込みは `part<16`、Firmware値mergeと平滑化も16回ループ。64パートの内部値を保持する改修では、これらの配列容量・ガード・ループ上限を一緒に見直す必要がある。LCDキャッシュ `m_meter_cell` は表示文字用なので数値配列と同列に拡張しない。
+
+**結論:** 内部64パートメーター化とLCD表示64パート化は別課題。前者は配列・集計・merge・smoothingの境界修正、後者は現行8列表示を踏まえた選択／ページ方式の設計が必要。調査のみ実施し、ソースコードは未変更。
