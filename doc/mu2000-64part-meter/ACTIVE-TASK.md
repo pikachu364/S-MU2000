@@ -553,3 +553,32 @@
 - Native slot側の元データは `slot_use::vel`。note-on slot構築時に `su.vel=vel`。`fill_meter()` がslotごとの値を `dst[s.part]` に最大値集計する。
 - `meter_of()` はワークRAM `PART_GAIN` を読み、`(vel * (PART_GAIN-1)) >> 7` を計算する。`part_cc::vol` / `expr` はCC7/CC11の制御状態で、メーター配列とは区別する。
 - 主経路: `slot_use::vel` → `meter_of()` → `fill_meter()` → `m_meter_lv` → `m_meter_smooth` → `draw_meter()`。Firmware分は `m_fw_meter` から `m_meter_lv` へ合流。
+
+### 今回の3段階調査：Native meterの16/64境界（2026-12-07）
+
+今回の目的は、Bパート内部index 16～31がメーター値へ入らない理由を、配列宣言・描画・Native driverの各段階で切り分けること。
+
+**第1段階：配列宣言と初期化**
+- `m_meter_lv[16]`、`m_meter_smooth[16]`、`m_meter_cell[16]`、`m_fw_meter[16]`、`m_fw_meter_at[16]` は16要素。
+- `m_fw_notes[64]` は64要素。発音中音数の追跡は64パートだが、Firmware meter値の保存先は16パートに限られる。
+- Native engine切替時、`src/mu2000.cpp` 1641～1669行で上記配列を全要素初期化することを確認。
+
+**第2段階：LCD描画のindex**
+- `draw_meter()` は8列を描き、列ごとに `m_meter_smooth[2*c]` と `m_meter_smooth[2*c+1]` 相当の2値を読む。実際のindexは0～15のみ。
+- `m_meter_cell[0..7]` と `m_meter_cell[8..15]` は上下段の文字コードキャッシュ。
+- 演奏画面判定とLCDセル所有権の確認もある。数値配列を64要素にするだけではB側表示は実現しない。
+
+**第3段階：Native driverとの境界**
+- `native_driver::PARTS=64`。slotはpart indexとvelocityを保持し、通常音・ドラムのslot作成時に `su.vel=vel` を保存。
+- `fill_meter(dst,n)` 自体は `s.part<n` のslotを集計する汎用関数だが、呼び出し側は `fill_meter(m_meter_lv,16)`。
+- Firmware meter書き込みも `part<16`。Firmware値mergeとsmoothingもそれぞれ16回ループ。
+
+**今回の結論**
+Native driverのパート上限は64だが、mu2000側のmeter配列・Firmware meter経路・集計呼び出し・merge/smoothing・LCD描画が16パートに固定されている。内部64パート値の保持と、LCDで64パートを選択表示することは別々に設計する必要がある。
+
+**次の調査候補**
+1. MIDI port/channelからinternal partへの割当テーブルが、Native meterのpart indexと同じ番号体系を使う条件を再確認。
+2. 実機Firmware側の演奏画面がパート番号／バンクを切り替える処理を追い、LCD 8列がどのパート範囲を表示するかを確認。
+3. その仕様を踏まえ、64値保持だけ先行する場合とLCDページ切替まで含める場合の変更範囲を分離する。
+
+詳細記録：[01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.24～26、[05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.39～41。ソースコードは変更していない。
