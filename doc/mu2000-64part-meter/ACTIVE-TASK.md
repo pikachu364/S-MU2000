@@ -216,7 +216,7 @@
 
 ## 2026-12-07 追加作業記録 — PLG音量情報経路
 
-- ユーザー指定の解析テーマとして、実機PLG PartAssignから本体表示配列 `0x0043E240) へ至るFirmware経路の追加照合を継続。
+- ユーザー指定の解析テーマとして、実機PLG PartAssignから本体表示配列 `0x0043E240` へ至るFirmware経路の追加照合を継続。
 - 今回は `0x00132A14`～`0x00132B5E` のevent handler条件を確認し、`0x000C0B96` へのwriter到達にdescriptor有効状態、note範囲、R6非ゼロ、`+0x132` flagが関係することを記録した。
 - R6=note velocityは引き続き強い推定であり、上位callerの引数契約を確認するまで確定扱いしない。
 - 詳細: [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.8。
