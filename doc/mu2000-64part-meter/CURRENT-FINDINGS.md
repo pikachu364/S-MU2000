@@ -195,3 +195,13 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 - `0x0012E230` は `0x0043E9A4` と `0x001F4F38` のbitset tableを操作。
 - `0x0012E314` は `0x001F4F58` のpointer tableが指すrecordの+0x12 wordへ `0xF000` をOR。
 - 詳細と留保: [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.12。
+
+
+## 2026-12-07 追加照合 — node構築と関連recordの再生成
+
+- `0x0012F354` 付近のnode構築経路はnode+0x28へpointerを保存し、node+0x02=0、node+0x01=2を設定後、`0x0012A8E8`／`0x0012DE48` を呼ぶ。
+- `0x0012DE48` はR4 keyで `0x001F4F58` pointer tableを引き、対応recordの複数word（+0～+0x10付近）を `0x0043E95C`～`0x0043E98A` 等の状態値・tableから生成する。
+- `0x0012E314` が書き換えるrecord+0x12 wordとは別フィールド。
+- `0x0012A8E8` はnode pointerを受け、複数のhelperを連鎖呼出しする複合処理。field mapは未調査。
+- node pool entryとkey-indexed recordの状態同期が確認できたが、PLG note handler descriptorとの同一性は未確定。
+- 詳細: [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.13。
