@@ -332,3 +332,20 @@
   3. pointer tableのentry数とindex 0～127の割当範囲を確認。
   4. node pool recordとPLG note handler descriptorの関係は別途検証し、同一視しない。
 - 詳細: [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.19。
+
+
+### 追加作業記録 — free-index ring初期化モードと別index registry（2026-12-07）
+
+- `0x0012EBCA`→`0x00136832` でglobal `0x0043FB5C` を読み、free-index ring初期化を分岐する。zero時はindex 0～127をfreeとしてcount=128、nonzero時は0～125のみfreeとしてcount=126（126／127は初期free listから除外）。
+- `0x0012EC80`／`0x0012EC5C`／`0x0012ECAA` のpop／push／空き数計算と、ring base `0x0043E9B8`、cursor `0x0043EABA`、count `0x0043EABC` を再確認。
+- `0x004223A0` byte arrayと `0x0043E950` count wordは別のindex registry。`0x0012C4C4` が追加、`0x0012C4E0` が検索、`0x0012C53E` が走査してpool node addressを計算する。
+- **未解決:** `0x0043FB5C` の機能名とnonzero modeの条件、index 126／127の予約先、node byte0への初期store箇所、pointer table実値との照合。
+- 詳細: [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.20。
+
+### 次の調査優先順位（更新）
+
+1. `0x00424364` pool内のnode byte0への書込元を探す。候補はpool全体初期化、node index registry登録時、またはpointer table構築処理。
+2. `0x0043FB5C` の全read/write箇所を追い、126-slot modeの発生条件とindex 126／127の用途を特定する。
+3. `0x004223A0`／`0x0043E950` の登録・解除callerを追い、free-index ringとの状態遷移を対応付ける。
+4. `0x001F4F58` pointer table実値を得られる別データ源を探し、entryが `0x00424364 + index*0x94` と一致するか検証する。
+5. node poolとPLG note handler descriptor／PartAssignの接続は、同一index namespaceだけで断定せず、pointerとcaller chainで照合する。
