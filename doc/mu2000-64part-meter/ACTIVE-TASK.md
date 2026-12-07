@@ -178,3 +178,13 @@
 - 詳細は [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.4、[06-body-plugin-signal-path.md](06-body-plugin-signal-path.md) §6.1、[CURRENT-FINDINGS.md](CURRENT-FINDINGS.md) §1.7～§1.7.1。
 - **次の最優先作業:** (1) `0x0042104E + slot*16 + 12` の非ゼロwriterを全ROMで探す、(2) `0x000C2808` のcallerと周期・割り込み条件を確定、(3) `0x000C0C18` が受ける値の生成元を追い、PLG SysEx応答・MIDIイベント・音声DSP状態のどれに由来するか判定する、(4) 実機RAMTRACEでslot +12と `0x0043E240` の同時変化を確認する。
 - ソースコード変更・機能実装は行っていない。
+
+
+### 追加照合 — 既存snapshot 4点のPLG slot状態
+
+- `boot-check.bin`、`play1-check.bin`、`play2-check.bin`、`play3-check.bin` を各262,144 bytesのRAM imageとして `0x00400000` 基点で読み出した。
+- 4点すべて、3 slotのstatus（`0x0042104E + slot*16 + 2`）=0、PartAssign（`0x0041F789 + slot*0x0841`）=0、slot value word（record +12）=0。
+- 4点すべて、`0x0043E240` の64byteと `0x0043E282` の64byteも全0。
+- snapshot SHA: boot `cd6e0d5d4f9b13cea30b1578acd46aacd3bfff9a`; play1 `256fe95f7b287b55c2d0a3e2e48c0c487a96b89a`; play2 `5264208b6e7001fa0349166901faaa88d364bbc2`; play3 `95d796905c1965bd1623ddd905cea17230a5024a`.
+- **判定:** これらはPLG slot inactive／PartAssign未設定の状態。ファイル名がplay1～3であっても、PLG演奏中またはslot active時のsnapshotとは確認できないため、非ゼロwriterの根拠に使えない。
+- 詳細は [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.5。
