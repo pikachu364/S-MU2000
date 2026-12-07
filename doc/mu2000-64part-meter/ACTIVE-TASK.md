@@ -517,3 +517,10 @@
 - `0x0D0C92` のmode 0/1/2レコード選択を確認。mode 0は `0x0043DFF9`、base `0x001D23F0`、mode 1/2は `0x0043DFFA`、base `0x001D2450` / `0x001D24EC`。strideは12 byte。`0x0043E23A` は返却レコードの+1 byte由来。
 - `0x00421590` は今回確認したROM chunkではfallback loadのみで直接store未発見。ROM全域の否定ではない。
 - 次回: `0x0043E311` / `0x00115F62` の書き込み元、jump table entry、`0x00421590` 初期化元を調査する。
+### 今回の追加調査：setter分岐のentryとselector=66条件
+
+- `0x0D3E48` でR14=`0x00115F62`、R4=`0x0043E311`。`byte[0x00115F62]` が36未満ならword jump tableへ進む。
+- jump tableのindex 0～3はすべて `0x0D3ED4` へ到達。従ってこのsetter分岐では `byte[0x00115F62]=0..3`。
+- selector式 `(0xF0 + 16*x + y) & 0xFF` からselector=66となる必要条件は `y=2`、`x mod 16=5`（x=`byte[0x0043E311]`、y=`byte[0x00115F62]`）。実際のRAM値は未確認。
+- `0x0D3D1C` への同chunk内遷移は `0x0D3BEE` のBRA。別chunk3範囲で直接BSRは未発見だが全ROM検索ではない。
+- 次回: `0x0043E311` の書き込み元／値、`0x00115F62` の上流条件、`0x00421590` 初期化元。
