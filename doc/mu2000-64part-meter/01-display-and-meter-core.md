@@ -3389,3 +3389,18 @@ R14の生成元、R12／R13が指すテーブルの製品上の意味、およ�
 - **未解決：** 0x0042158Fの値とLCD表示ラベルの対応、および0始まり／1始まりの判定。
 
 今回の解析はPrivate ROMの静的逆アセンブル照合であり、実機RAM snapshot、PART操作前後のRAM差分、動的トレースは取得していない。0始まり／1始まりの結論は変更しない。
+
+
+### 21.24.9 追加照合：Native格納先とFirmware ROMのB範囲store先（2026-12-07）
+
+§21.24.1～§21.24.8の結論を、ROM chunk `ram-dumps/chunks-0x4000/0x0D0000-0x0D3FFF.txt`（blob SHA `f95559f2f0a4a7fb7a00bac6e4a6281c5f03f5c7`）の `0x000D16A0` 周辺と再照合した。
+
+- Native Engineの `m_fw_notes[64]` は発音数管理用であり、B index 16～31も保持可能。
+- Native Engineの音量値は `m_meter_lv[16]`、Firmware委譲音の値は `m_fw_meter[16]`、更新時刻は `m_fw_meter_at[16]`、平滑化値は `m_meter_smooth[16]`。更新処理・集計呼び出しが16要素に制限されるため、B indexは音量経路に入らない。
+- `m_meter_cell[16]` は8列×2行のLCD文字セルcacheであり、16パート分の論理音量配列ではない。
+- Firmware ROM `0x000D16A0` はR14=0～31を反復し、`0x0042158F` によるbank offset 0／32をR10に保持する。入力側は `R14+R10` を参照し、出力側は `0x0043E240+R14` へbyteを書き込む。したがってoffset 0のときB範囲R14=16～31は出力index 16～31へ反映される。
+- 平滑化では `0x0043E240+R14` と `0x0043E282+R14` を平均し、後者へ書き戻す。これはFirmware側の作業領域であり、Native Engineの `m_meter_smooth` とは別物。
+
+**結論:** Bパートindex 16～31の欠落点はNative Engineの音量集計・保持側である。受信index自体の誤りではない。Firmware側ROMにはB範囲を扱う32 index走査があるが、Native側の配列長・更新範囲は現状16のままである。
+
+**留保:** Firmware RAM領域の実行時値、実機LCDとの対応、表示モードごとの実測は未確認。ROM逆アセンブルのみから実行時RAM値を推定しない。
