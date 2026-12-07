@@ -203,5 +203,9 @@ Native Engineでは `fill_meter(m_meter_lv, 16)` と `m_fw_meter[16]` を使い�
 | `src/mu2000.cpp` | SCI4、`vb_from_firmware`、`vb_tap`、`board_parts`、`vb16_mix`、`vb1_mix`、`vb_render_all` | `bfaa708c5ecd21b531e6987304d04bba4257cdc3` |
 | `src/mu2000.h` | `board_part`、`vb_slot`、`vb_chan`、`board_parts()` 宣言 | `ba9011ac86137bcd6c43b9490c9ca6a872784812` |
 | `src/ui/board_view.h` | GUI polling・snapshot | `824ed8ff374b9068c0f4beb5a3acf4b4cf1ceefc` |
+| `src/ui/overview.cpp` | OverviewのVEL表示（note velocity由来） | `10ae66784034927ca5de1af2dba38d6d9fcb25d2` |
+| `src/ui/master_editor.cpp` | Master EditorのLevel表示（`board_part.level`由来） | `321e556778460961ce1bb3e4a470e1d9b7d32051` |
+| `src/ui/overview.h` | Overviewのboard view保持・VEL状態 | `95e946a6f572e343b1a6b8cefd2a142900ab0581` |
+| `src/ui/master_editor.h` | Master Editorのboard parts snapshot | `580599be84c4e0cb9b8391070fd6b8c1d6ebcb06` |
 | `src/vboard.h` | 仮想ボードのレベル・ゲイン計算 | `6e6105f0efbc5fb1a11c730e82f386f0f02805e3` |
 | `doc/plg-protocol.md` | 実機PLGプロトコル調査 | `6df0347779c8b02e3cf01daa818e566beb024d6e` |
