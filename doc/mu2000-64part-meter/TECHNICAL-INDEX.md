@@ -102,3 +102,15 @@ ROM/RAMの実体はprivate-dataリポジトリに置く。調査時は対象ア�
 | 合成・平滑化 | `src/mu2000.cpp`, `src/mu2000.h` | `m_meter_lv[16]`／`m_meter_smooth[16]` の16要素処理 |
 | 詳細解析 | [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24 | B index割り当てと音量経路の照合 |
 | 現在の結論 | [CURRENT-FINDINGS.md](CURRENT-FINDINGS.md) §1.9 | 既定B index 16～31は正しいが後段音量経路が16要素制限 |
+
+
+## 4.1 C++ Nativeメーター配列・参照監査（2026-12-08）
+
+| 対象 | 確認できたこと | 注意 | 詳細 |
+|---|---|---|---|
+| `m_meter_lv[16]`／`m_meter_smooth[16]` | Native値・平滑化値。64件化には配列・更新loopが必要 | LCD描画は別設計 | [01 §21.24.45](01-display-and-meter-core.md) |
+| `m_fw_meter[16]`／`m_fw_meter_at[16]` | Firmware委譲値と記録時刻。保持期限4秒 | 64件化時はnote-on添字条件も変更 | [01 §21.24.45](01-display-and-meter-core.md) |
+| `m_fw_notes[64]` | Firmware発音数は既に64件 | note処理の負値guard後にアクセス | [01 §21.24.45](01-display-and-meter-core.md) |
+| `native_driver::fill_meter(dst,n)` | n件初期化、slot index check、release tailを含む最大値集計 | nとdestination容量はcaller契約 | [01 §21.24.45](01-display-and-meter-core.md) |
+| `m_meter_cell[16]`／`draw_meter()` | LCD上下8セルの文字cache・所有権 | 音量値配列ではなく16セル固定 | [01 §21.24.45](01-display-and-meter-core.md) |
+| Firmware ROM `0x000D1F04` | index 0..63の64件処理 | `0x0043E240`／`0x0043E282`の製品上の意味は未確定 | [01 §21.24.38、§21.24.45](01-display-and-meter-core.md) |
