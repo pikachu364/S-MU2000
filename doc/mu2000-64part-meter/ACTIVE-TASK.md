@@ -461,3 +461,14 @@
 - これにより、以前の「`0x0D16A0` が32 indexを走査する」というACTIVE-TASK内の旧記述も訂正対象。3関数を同一の32-part loopとまとめる根拠はない。
 - 詳細は [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.11、[05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.26。
 - 次はselector 64以上の別分岐と `0x0042158F` の全設定箇所を追い、mode番号の意味を裏付ける呼び出し元・UI設定処理を探す。ソースコードは未変更。
+
+
+### 追跡続行：selector setter・fallback・mode 3（2026-12-07）
+
+- `0x0042158F` のROM内参照箇所を検索し、`0x0D0C24`、`0x0D0C88`、`0x0D136C`、`0x0D16A4`、`0x0D3ED0` を確認。
+- `0x0D0C88` は入力R14をselectorへ書くが、64以上は書き込みを抑止する。
+- `0x0D0C24` はselector=66のとき `0x00421590` から値をコピーする特殊処理。その後 `0x0042158D` へ入力値を保存する。66の意味は未確定。
+- `0x0D16A0` のselector>=64経路はR10=0。64以上の値を別bank offsetとして解釈していない。
+- `0x0042158D` は値3も分岐対象。mode 3は `0x0D136A` をR4=3で呼び、mode 0は同関数をR4=16で呼ぶ。
+- 詳細は [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.12、[05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.27。
+- 次は `0x0014523C` と `0x00421590` の参照・設定元を追い、selector 66とmode 3の意味を絞る。ソースコードは未変更。
