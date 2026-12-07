@@ -156,6 +156,45 @@ GUI側の共有スナップショット
 
 根拠: `src/mu2000.h` の `vb_slot`／`vb_chan`／`board_parts()`、`src/mu2000.cpp` の `vb1_mix()`／`vb16_mix()`。
 
+
+
+## 2.6 音量・エクスプレッション等の取得元
+
+仮想ボードの音声ピーク値とは別に、音声へ掛ける「音量設定値」の取得元も型によって異なる。
+
+### 1パート型（PLG1～3相当の仮想ボード）
+
+`vb1_mix()` は割り当て先パートのワークRAMを64サンプルごとに読み直す。
+
+| XGパートRAM | 用途 |
+|---|---|
+| `part_base(part) + 0x0B` | Volume |
+| `part_base(part) + PART_EXP` | Expression |
+| `part_base(part) + 0x0E` | Pan |
+| `part_base(part) + 0x12` | Chorus send |
+| `part_base(part) + 0x13` | Reverb send |
+
+VolumeとExpressionは `level_of(value)` で倍率化される。式は `(clamp(value, 0, 127) / 127)^2`。左右パン・送りを加えて `s.gain[0..5]` を更新し、ボード音声をMUのdry／reverb／chorusバスへ加える。
+
+これは「MUのXGパート設定値を読み、仮想ボードの音声へ適用する」経路であり、ボード出力の音量測定ではない。
+
+### マルチパート型（口Eの16チャンネル）
+
+`board_midi_in()` で受けたMIDI CCを `vb_chan` に保存し、該当CCで `vb16_gain()` を呼び出してゲインを再計算する。
+
+| CC | `vb_chan` のfield | 意味 |
+|---:|---|---|
+| 7 | `vol` | Volume |
+| 10 | `pan` | Pan |
+| 11 | `exp` | Expression |
+| 91 | `rev` | Reverb send |
+| 93 | `cho` | Chorus send |
+| 94 | `var` | Variation send |
+
+このため、マルチパート型の設定値はMUの本体パートRAMを参照するのではなく、口EのMIDIから受け取ったチャンネル状態が元になる。
+
+根拠: `src/mu2000.cpp` `vb1_mix()`・`vb16_gain()`・`board_midi_in()`。blob SHA: `bfaa708c5ecd21b531e6987304d04bba4257cdc3`。レベル倍率式は `src/vboard.h` `level_of()`（blob SHA `6e6105f0efbc5fb1a11c730e82f386f0f02805e3`）。
+
 ## 3. 本体内蔵音源のLCDメーターとの違い
 
 本体の演奏画面メーターは、仮想ボードGUIの `board_parts()` とは独立している。
