@@ -12,7 +12,7 @@
 | `0x00421C40–0x00421C47` | 状態領域候補 | スナップショット値と更新経路の一部を確認。各byteの意味は未確定 | [01 §20.53～§20.54](01-display-and-meter-core.md) |
 | `0x00421F08` | 関連状態byte候補 | スナップショットと参照経路の一部を確認。意味は未確定 | [01 §20.53～§20.54](01-display-and-meter-core.md) |
 | `0x004226BC`／`0x004226BE` | 状態・差分計算に使われる値 | 値の確認と参照を確認。製品上の意味は未確定 | [01 §20.56、§20.47.11](01-display-and-meter-core.md) |
-| `0x0043DE50–0x0043DE52` | `0x0042158F`／モード値の生成入力 | writer候補・初期化候補を確認。各byteの意味は未確定 | [01 §21.21](01-display-and-meter-core.md) |
+| `0x0043DE50–0x0043DE52` | `0x0042158F`／モード値の生成入力 | writer候補・初期化候補を確認。各byteの意味は未確定 | [01 §21.21、§21.24.47](01-display-and-meter-core.md) |
 | `0x0043E23A` | 条件付きwriterが参照する状態 | 条件の一部。製品上の意味は未確定 | [01 §21.21](01-display-and-meter-core.md) |
 
 ## 2. Firmwareの64件レコード・候補レコード
@@ -32,9 +32,9 @@
 | `0x000C0B96` | 候補レコードword +0x0Cへのwriter | 入力の上位呼び出し元・値の意味 | [01 §21.11～§21.13](01-display-and-meter-core.md) |
 | `0x000C0C18` | 3候補レコードの値を比較し最大値を保持 | 値が音量値かどうか | [01 §20.47.9](01-display-and-meter-core.md) |
 | `0x001294E8` | index変換、64境界検査、レコード参照、clampと係数演算 | 戻り値の製品上の意味 | [01 §20.47.11](01-display-and-meter-core.md) |
-| `0x000D3ED4` | `0x0043DE50`／`0x0043DE52` を使い `0x0042158F` を生成 | 入力byteのwriter・操作条件・番号体系 | [01 §21.21](01-display-and-meter-core.md) |
-| `0x000CA0D8`／`0x000CA0DE` | `0x0043DE50`／`0x0043DE51` のwriter候補 | 呼び出し元・R4/R5/R14の生成元 | [01 §21.21](01-display-and-meter-core.md) |
-| `0x000FA104` | `0x0043DE52` のwriter候補 | 呼び出し元・値の意味 | [01 §21.21](01-display-and-meter-core.md) |
+| `0x000D3ED4` | `0x0043DE50`／`0x0043DE52` を使い `0x0042158F` を生成 | 入力byteのwriter・操作条件・番号体系 | [01 §21.21、§21.24.47](01-display-and-meter-core.md) |
+| `0x000CA0D0` | R4→`0x0043DE50`、R5→`0x0043DE51`、条件付きでR5→`0x0043DE53+R4` | 上位caller・record fieldの意味・PART操作との対応 | [01 §21.21、§21.24.47](01-display-and-meter-core.md) |
+| `0x000FA104` | R14を`0x0043DE52`へstore | R14の生成元・上位caller・値の意味 | [01 §21.21、§21.24.47](01-display-and-meter-core.md) |
 | `0x000D0C40` 系 | 条件付きwriter経路 | dispatch元、状態条件、操作との対応 | [01 §21.21](01-display-and-meter-core.md) |
 | `0x000D2A96`／`0x000D2B12` | index64／65補助値の計算 | 出力値・表示項目の意味 | [01 §21.19](01-display-and-meter-core.md) |
 
@@ -88,7 +88,7 @@ ROM/RAMの実体はprivate-dataリポジトリに置く。調査時は対象ア�
 
 | ROM位置 | 確認できた動作 | 未解決事項 | 詳細 |
 |---|---|---|---|
-| `0x0012CF98`／`0x0012CFB8` | レコードfield由来byteを生成し、writer入口へ間接tail jumpするdispatch entry | 上位呼び出し元、レコード基点・index・fieldの意味 | [01 §21.23](01-display-and-meter-core.md) |
+| `0x0012CF98`／`0x0012CFB8` | `0x0012CF98`はrecord offset `0xDE`／`0xDD`由来のR4／R5を生成し`0x000CA0D0`へtail jump | 上位呼び出し元、レコード基点・index・fieldの意味 | [01 §21.23、§21.24.47](01-display-and-meter-core.md) |
 | `0x0012CFB2`／`0x0012CFB4` | `0x000CA0D0` へ間接tail jump。R4／R5を直前のレコードfieldから生成 | PART操作との対応 | [01 §21.23](01-display-and-meter-core.md) |
 | `0x0012CFBA`／`0x0012CFBC` | `0x000D0C40` へ間接tail jump。R4をレコードfield・index計算から生成 | 上位呼び出し元、入口R4の番号体系 | [01 §21.23](01-display-and-meter-core.md) |
 
