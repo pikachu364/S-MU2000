@@ -119,3 +119,6 @@ ROM/RAMの実体はprivate-dataリポジトリに置く。調査時は対象ア�
 | `0x000D3D1C` | R14=DE50 pointer、R4=DE52 pointerを設定。DE52を非0時に1減算し、2158F/2158Dを生成 | 上位caller・実機での到達条件・PART番号との対応 | [01 §21.24.48](01-display-and-meter-core.md) |
 | `0x000F9EC4` | R14=0を設定する関数。内部の`0x000FA104`がDE52へ0をstore | 上位caller・clear実行条件・他writerの網羅 | [01 §21.24.48](01-display-and-meter-core.md) |
 | `0x000CA0EA` | DE53..DE76の36byteを3byte単位で初期化 | 初期化関数の全caller・起動条件 | [01 §21.24.48](01-display-and-meter-core.md) |
+
+| `0x0012CFB2` → `0x000CA0D0` | record byte計算後のR4/R5をDE50/DE51/DE53 writerへtail-callで渡す | record意味・上位caller・PART操作対応 | [01 §21.24.49](01-display-and-meter-core.md) |
+| `0x000D3F46..0x000D3F74` | DE51/DE50を参照し、DE50 index tableからE2C9を更新する別処理 | blockの上位caller・DE5Cの意味 | [01 §21.24.49](01-display-and-meter-core.md) |
