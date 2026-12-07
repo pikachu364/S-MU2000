@@ -180,3 +180,18 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 - node状態の設定／解除は `0x0012F32C`～`0x0012F38C` 等にも分散。従って単一helperからnode全fieldの初期化状態を推定しない。
 - **未解決:** `0x0012ECE0` の上位caller、R4/R5/R6引数契約、R10 headerの生成元、R14登録件数の由来、node fieldと `0x00133BB6` の比較fieldの対応。
 - 詳細: [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.11。
+
+
+## 2026-12-07 追加訂正 — node poolはfree-index ring
+
+§3.11の `0x0012ECAA`／`0x0012EC80` の説明を再照合して訂正。
+
+- `0x0012ECE0`: R4=list header、R5=確保node pointerの出力先、R6=要求node数。R4はR10に保持。
+- `0x0012ECAA`: `0x0043EABA` cursorと `0x0043EABC` countの差を計算し、free-index ringの空き数を返す。pool indexを取得する関数ではない。
+- `0x0012EC80`: `0x0043E9B8 + cursor*2` からfree pool indexを取り出し、entryを `0xFFFE` にしてcursorを進める。
+- `0x0012EC5C`: 解放したpool indexを `0x0043E9B8 + count*2` へ戻し、countを進める。
+- node addressは `0x00424364 + pool_index*0x94`。
+- `0x0012F32C` はnode+0x7F bit0をsetし `0x0012E230` へ。 `0x0012F436` は同bitをclearし `0x0012E314` へ。
+- `0x0012E230` は `0x0043E9A4` と `0x001F4F38` のbitset tableを操作。
+- `0x0012E314` は `0x001F4F58` のpointer tableが指すrecordの+0x12 wordへ `0xF000` をOR。
+- 詳細と留保: [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.12。
