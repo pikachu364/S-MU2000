@@ -788,3 +788,23 @@ mode 3はtable-driven setterから設定され得るが、ユーザー操作と�
 詳細：[01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.43、要点は[CURRENT-FINDINGS.md](CURRENT-FINDINGS.md) §1.18。ソースコード変更なし。
 
 **次の調査:** `0x0042158E`と`0x004215E6`の直接参照検索をROM全範囲へ拡張し、`0x0CFAF2`のcallerを探す。併せて`0x0043DCE9`／`0x0043DC99`のfield reader／writerを追う。
+
+
+### 2026-12-08 追加3段階照合 — 0x0042158D／0x0042158E双方向copyとROM全域参照（§21.24.44）
+
+**第1段階：0x0042158D／0x0042158E**
+- 既知の\`0x0042158E → 0x0042158D\`に加え、\`0x1083EC\`→\`0x1083F6\`で逆向きの\`0x0042158D → 0x0042158E\`を確認。
+- 2byteを一方向のsource／destinationとして固定しない。
+
+**第2段階：0x004215E6／0x0CFAF2**
+- ROM\`0x000000～0x15FFFF\`の88 chunkで参照を全域検索。\`0x004215E6\`は9箇所のリテラル参照。writerは未確定。
+- \`0x0CFAF2\`は\`0x0042158D\`／\`0x0042158E\`を初期化するが、全域に明示的な直接caller参照なし。間接dispatchは未調査。
+
+**第3段階：0x0043DCE9／0x0043DC99**
+- リテラル参照はそれぞれ77箇所／102箇所。
+- \`0x106538\`で\`0x0043DC99\`基点のbyte readとindex付きbyte readを確認。
+- 構造体名・field意味・strideは未確定。
+
+詳細：[01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.44、要点は[CURRENT-FINDINGS.md](CURRENT-FINDINGS.md) §1.19。ソースコード変更なし。
+
+**次の調査:** \`0x1083F6\`を含むcaller／分岐表を追い、双方向copyが選択される条件を確認する。併せて\`0x0CFAF2\`への間接dispatch候補と、\`0x004215E6\`の間接writerを調べる。
