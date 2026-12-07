@@ -983,3 +983,56 @@ RAM dumpの 0x128000-0x12BFFF 範囲を再照合し、0x0012A8E8 の呼出順と
 - **確認済み:** 0x00132068はpool 128 slotと64件descriptor arrayを初期化し、free-index ring初期化も実行する。ただしnode byte0はこの関数と0x0012F520の範囲では書き込まれず、keyとして読み出される。
 - **強い推定:** active/timed registryはdescriptor設定に基づいて一定期間追跡するnode集合。
 - **未確定:** descriptor byte+0x46の機能名、table値の単位、registry scan周期、node byte0の初期store、pointer table実値とpool node addressの一致。
+
+
+## §3.23 Bパート内部index 16～31の音量格納先・更新経路（2026-12-07）
+
+今回の依頼に合わせ、Native EngineのMIDI受信後の経路と、実機Firmware ROMのメーター更新経路を分けて再整理した。ソース解析基準コミットは `4032712f56184d795e8d739036dd6b4915d524ab`。
+
+### Native Engine側：B indexはどこまで保持されるか
+
+1. **受信先決定:** `native_driver::rcv_part(port,ch)` は `want=port*16+ch` を作り、RAMの `part_base(p)+0x04` と照合して内部part indexを返す。既定設定のMIDI IN B（port=1）は16～31。受信先設定が変更されていれば戻り値は変わる。
+2. **発音管理:** ノート処理は戻り値 `part` をNativeイベントへ渡す。Firmware委譲時の `m_fw_notes[64]` は `m_fw_notes[part]` を更新するため、B index 16～31も発音数として保持できる。
+3. **Native slotからの集計:** `native_driver::fill_meter(dst,n)` は `m_slot` の `slot_use.part` を走査するが、`s.part >= n` を除外する。現行呼び出しは `fill_meter(m_meter_lv,16)` のため、B index 16～31は `m_meter_lv` に集計されない。
+4. **Firmware委譲音の音量記録:** `mu2000::note_on` 相当の処理では `m_fw_notes[part]` は64要素範囲で更新される一方、メーター値の書き込みは `if (part < 16)` の内側だけで行われる。書き込み先は `m_fw_meter[part]` と `m_fw_meter_at[part]`。どちらも16要素なのでB indexは対象外。
+5. **周期更新:** 約25msごとに `m_ndrv.fill_meter(m_meter_lv,16)` を呼び、Firmware委譲音の合成ループと `m_meter_smooth[16]` の平滑化ループも `p=0..15` のみ。したがって後段でB indexの値を復元する経路はない。
+6. **LCD描画:** `draw_meter()` は `m_meter_smooth` の16値を使い、8列×左右2パートの固定レイアウトへ描く。`m_meter_cell[16]` は音量値配列ではなく、LCDの下段8セル・上段8セルに前回書いた文字を記憶する所有権／描画キャッシュである。
+
+### Native側の格納先一覧
+
+| 配列・変数 | 要素数／役割 | B index 16～31 |
+|---|---|---|
+| `part` | `rcv_part()` の戻り値。イベントに渡す内部index | 受信先が既定なら保持 |
+| `m_nq` | Nativeイベントキュー。イベントにpartを含む | part値を渡す |
+| `m_slot[].part` | 発音slotが保持するpart index | Native発音slotに入った場合は保持対象 |
+| `m_fw_notes[64]` | Firmware発音数 | 保持可能 |
+| `m_meter_lv[16]` | Native音量目盛りの集計先 | 集計対象外 |
+| `m_fw_meter[16]` | Firmware委譲音の目盛り | 書き込み条件で除外 |
+| `m_fw_meter_at[16]` | 上記目盛りの更新時刻 | 書き込み条件で除外 |
+| `m_meter_smooth[16]` | Native表示用の平滑化値 | 更新対象外 |
+| `m_meter_cell[16]` | LCD文字セルの描画状態／所有権キャッシュ | 論理part indexとは別物 |
+
+### 実機Firmware ROM側：別系統の32 index走査
+
+private-dataの `ram-dumps/chunks-0x4000/0x0D0000-0x0D3FFF.txt`（blob SHA `f95559f2f0a4a7fb7a00bac6e4a6281c5f03f5c7`）で、ROM PC `0x000D16A0` の処理を確認した。
+
+- `0x000D16A0` は `R14=0` から始まる32回のindex走査を行う。
+- `0x0042158F` から選択されるbank offsetは0または32（R10）。各反復で入力側の参照indexは `R14 + R10` となる。
+- 選択した値は、表示用の作業領域 `0x0043E240 + R14` へbyte storeされる。したがってoffset 0のbankではR14=16～31、すなわちBパート範囲の値が `0x0043E250`～`0x0043E25F` に相当する位置へ書かれる。
+- 平滑化処理では `0x0043E240 + R14` と `0x0043E282 + R14` の値を読み、平均値を後者へ書き戻す。B範囲はoffset 0のbank処理時に `0x0043E292`～`0x0043E2A1` に相当する位置が対象になる。
+- `0x0043E00C` は同じ処理内でindexとbank offsetを加えた位置から読み出され、閾値比較等に使われる。今回の確認だけで、その配列全体の製品上の意味までは確定しない。
+
+### 判定
+
+- **確認済み:** Native EngineではB indexは受信・発音数管理までは維持されるが、現行メーター集計・Firmware委譲音量記録・平滑化・描画データは16要素のため、音量表示経路から欠落する。
+- **確認済み:** 実機Firmwareの `0x000D16A0` は32 indexを走査し、offset 0のbankではindex 16～31を `0x0043E240` および `0x0043E282` の対応位置へ反映する。
+- **重要な区別:** Firmware ROMの32 index処理はNative Engineの16要素配列とは別実装。Firmware側でB範囲を処理できることは、現行Native側のBメーター表示を保証しない。
+- **未確認:** `0x0043E240`／`0x0043E282` の実行時RAM値と、実機LCD表示との同時差分。今回のprivate-data資料はROM逆アセンブルであり、実行時RAMTRACEではない。
+
+参照ソースとblob SHA:
+- `src/mu2000.cpp`: `bfaa708c5ecd21b531e6987304d04bba4257cdc3`
+- `src/mu2000.h`: `ba9011ac86137bcd6c43b9490c9ca6a872784812`
+- `src/xg/native_driver.h`: `89fa88d31ab26408393c4a633d2a406792982d90`
+- ROM chunk: `f95559f2f0a4a7fb7a00bac6e4a6281c5f03f5c7`
+
+RAM/ROMダンプ本文は転載していない。ROM側の参照はアドレスとblob SHAで識別する。
