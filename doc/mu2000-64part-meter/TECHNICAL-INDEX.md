@@ -91,3 +91,14 @@ ROM/RAMの実体はprivate-dataリポジトリに置く。調査時は対象ア�
 | `0x0012CF98`／`0x0012CFB8` | レコードfield由来byteを生成し、writer入口へ間接tail jumpするdispatch entry | 上位呼び出し元、レコード基点・index・fieldの意味 | [01 §21.23](01-display-and-meter-core.md) |
 | `0x0012CFB2`／`0x0012CFB4` | `0x000CA0D0` へ間接tail jump。R4／R5を直前のレコードfieldから生成 | PART操作との対応 | [01 §21.23](01-display-and-meter-core.md) |
 | `0x0012CFBA`／`0x0012CFBC` | `0x000D0C40` へ間接tail jump。R4をレコードfield・index計算から生成 | 上位呼び出し元、入口R4の番号体系 | [01 §21.23](01-display-and-meter-core.md) |
+
+## BパートMIDI受信・音量経路（2026-12-07追加）
+| 対象 | 参照先 | 確認内容 |
+|---|---|---|
+| `native_driver::rcv_part()` | `src/xg/native_driver.h` | `port*16+ch` とRAM `part_base(p)+0x04` による受信先解決 |
+| `native_driver::fill_meter()` | `src/xg/native_driver.h` | 引数 `n` 以上のslot indexを除外。現行 `n=16` |
+| MIDIイベント受信 | `src/mu2000.cpp` | `rcv_part()` 戻り値をNativeイベント／Firmware発音管理へ渡す |
+| Firmware発音音量記録 | `src/mu2000.cpp`, `src/mu2000.h` | `m_fw_notes[64]` と `m_fw_meter[16]` の範囲差 |
+| 合成・平滑化 | `src/mu2000.cpp`, `src/mu2000.h` | `m_meter_lv[16]`／`m_meter_smooth[16]` の16要素処理 |
+| 詳細解析 | [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24 | B index割り当てと音量経路の照合 |
+| 現在の結論 | [CURRENT-FINDINGS.md](CURRENT-FINDINGS.md) §1.9 | 既定B index 16～31は正しいが後段音量経路が16要素制限 |
