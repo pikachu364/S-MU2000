@@ -468,3 +468,24 @@ private-dataの固定長チャンク `ram-dumps/chunks-0x4000/0x130000-0x133FFF.
 - **未解決:** `0x00132A14` の関数ポインタ登録元／caller、R5/R6の上位設定、descriptor `+0x132` の全writerと意味、descriptor `+0xEC` の初期化元。
 
 **更新した判断:** R5=note number、R6=velocityは引き続き強い推定。周辺にCC dispatchがあることを理由にR6の意味をvelocityと断定しない。次はdescriptor entryの登録・生成経路を追い、入力レジスタの設定元を確定する。
+
+
+## 3.10 descriptor child-listの登録・解除経路（2026-12-07追加照合）
+
+隣接ROM chunk `ram-dumps/chunks-0x4000/0x12C000-0x12FFFF.txt`（blob SHA `12a0f92143a025d22c5ceae5f0bbbebe332a106e`）で、descriptor list操作helperとそのcallerを確認した。
+
+- `0x0012F5A0` はR4=list header、R5=node pointerを受け、node `+32` にheader pointer、node `+36` に旧headを保存し、header `+0xF0` を新nodeへ更新する。header `+0xF4` はtail側の管理にも使われる。
+- `0x0012F5BC` はnodeの `+36` linkをたどって対象nodeをunlinkし、必要に応じてheader `+0xF0`／`+0xF4` を更新する。
+- `0x0012ED20` 付近は `0x00424364` を基点に `0x94` byte strideのnode領域を選び、初期化helper `0x0012F436` を呼んだ後、`0x0012F5A0` でR10が指すheaderへ登録する。登録件数は入力R14に従って反復する。
+- `0x0012ED88` 付近は `0x0012F5FC`／`0x0012F61C` の状態解除helperを呼び、`0x0012F5BC` でnodeをlistから外す。
+- 既に確認した `0x00132A52` はdescriptor `+7` が非ゼロの場合に `0x00133BB6` へ分岐する。
+- `0x00133BB6` はR4をlist headerとして `+0xF0` からnodeを取得し、node `+0x36` のlinkをたどる。node側の `+0x81`、`+0x87`、`+0x88)、親側の `+0xD9) などを照合して分岐する。
+
+### この解析から言える範囲
+
+- **確認済み:** Firmwareには `+0xF0` head／`+0xF4` tail、node `+0x20` owner、node `+0x24` nextを使うlinked-list登録・解除機構がある。pool nodeのstrideは `0x94`。
+- **確認済み:** `0x00133BB6` は `0x00132A34` から呼ばれるlist traversal helperであり、descriptor `+7` の非ゼロ分岐に関係する。
+- **未確定:** このnode poolがnote handler descriptorそのものか、`0x00132A14` のR5/R6契約やdescriptor `+0x132` とどう結び付くか。現段階で `0x94)-stride nodeと `0x132) offset parent descriptorを同一構造体とみなさない。
+- **未確定:** `0x0012ED20` の全callerとR10が指すlist headerの実体・生成元。
+
+次は `0x0012ED20` のcaller／引数を上流へ追い、list headerの生成元を特定する。同時に `0x0012F436` の初期化範囲を調べ、node fieldと `0x00133BB6` の比較fieldを対応付ける。
