@@ -266,3 +266,14 @@
 - `0x0012A8E8` は複数helperを連鎖呼出しするため、次にnode field mapと各helperの書込範囲を追う。
 - 未解決: key-indexed recordの各wordの意味、node byte0のID体系、node poolとPLG note handler descriptorの関係。
 - 詳細: [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.13。
+
+
+### 追加作業記録 — node構築helperのdescriptorデータフロー（2026-12-07）
+
+- 0x0012A8E8のhelper呼出順と、0x0012A964／0x0012AA80／0x0012B0A4／0x0012B72Cの主な入出力を確認。
+- descriptor+0xECは識別値変換に、descriptor+3は3つのbyte tableのindexに使われる。
+- 0x0012AA80はnode+0x10を複数入力から計算し、0x0012A964はdescriptor由来byte列をglobal work areaへ展開する。
+- 次は0x0012AD20、0x0012ABC8、0x0012ADD0、0x0012AE80、0x0012AC98、0x0012AED0、0x0012AF96、0x0012AFCEのnode書込fieldを個別に整理する。
+- 並行して0x001F4F58 pointer tableのkey体系、node byte0の生成元、0x0012ECE0の上位callerを追う。
+- PLG note handler descriptorとの同一性やPartAssignとの対応は、実際のpointer/field連鎖が確認できるまで保留。
+- 詳細: 05-plugin-board-volume-path.md §3.14。
