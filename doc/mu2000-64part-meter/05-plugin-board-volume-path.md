@@ -1136,3 +1136,10 @@ RAM/ROMダンプ本文は転載していない。ROM側の参照はアドレス�
 同じ関数内の別分岐 `0x0FA80E～0x0FA81C` は `0x0043E0F0` に66を書いて `0x000D0884` を呼ぶが、書き込み先が異なるためselector=66の直接設定元とはまだ言えない。
 追加chunkのselector参照とstate `0x0043E23A` 参照は複数見つかった。state byteの意味は未確定。
 詳細は `01-display-and-meter-core.md` §21.24.16。
+## §3.32 selectorの直接設定経路を2系統に整理（2026-12-07）
+
+- `0x0D0C8A`: 入力R14を `0x0042158F` に直接書く。`0x000CF044` の戻り値=1、R14<=65が前提。state=55だけ64以上を抑止し、他state経路では64/65も通り得る。
+- `0x0D3ED4`: `(byte[@R4] * 16) + byte[@R14] + 0xF0` の下位byteをselectorへ書き、続けて `byte[@R14]` を `0x0042158D` へ書く。selector=66の実生成条件は入力制約とcaller未確認のため保留。
+- `0x0D136A` はselectorの読み取り／bank offset計算側であり、直接setterではない。
+- `0x0043E23A` は `0x0F9F48～0x0F9F4C` で `0x0D0C92` の戻り値ポインタ+1から設定される。`0x0D0C92` は `0x0043DFF8` のmode byteに基づいてレコードを選ぶ。state byteの意味は未確定。
+- selector=66 fallback 5箇所は §21.24.16 までの記録を維持。
