@@ -205,3 +205,14 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 - `0x0012A8E8` はnode pointerを受け、複数のhelperを連鎖呼出しする複合処理。field mapは未調査。
 - node pool entryとkey-indexed recordの状態同期が確認できたが、PLG note handler descriptorとの同一性は未確定。
 - 詳細: [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.13。
+
+
+## 2026-12-07 追加照合 — node構築helper内部のdescriptorデータフロー
+
+- 0x0012A8E8の呼出順を確認。0x0012B0A4、0x0012AA80、0x0012B72C、0x0012AD20、0x0012A964、0x0012ABC8、0x0012ADD0、0x0012AE80、0x0012AC98、0x0012AED0、0x0012C360、0x0012AF96、0x0012AFCEを順次呼ぶ。
+- 0x0012A964は参照先構造体のbyte群を読み、0x0043E986、0x0043E987、0x0043E973、0x0043E974、0x0043E97C、0x0043E978等のglobal work areaを更新。
+- 0x0012AA80は複数のdescriptor/設定byte、global 0x004226CC、table 0x001E696B等を合成してnode+0x10 wordを生成。
+- 0x0012B0A4はnode+0x20先のdescriptor+0xECを識別helperへ渡し、0x00410F61の複数byteと照合。node+0x7Eへ変換結果を保存する。戻り値候補は0x10/0x12/0x14/0x16/0x30/0x40/0。
+- 0x0012B72Cはdescriptor+3をindexとして0x001E6A10、0x001E6A90、0x001E6B10を参照し、node+0x68/+0x70と戻り値を設定。
+- 強い推定としてnodeは音源/ポート設定を反映した実行時状態record。ただしfieldの意味・単位、node byte0 ID体系、PLG note handler descriptorとの同一性、PartAssignとの対応は未確定。
+- 詳細: 05-plugin-board-volume-path.md §3.14。
