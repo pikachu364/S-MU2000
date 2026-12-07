@@ -450,3 +450,14 @@
 - `0x0042158D` は呼び出し側で `0x0D136A`／`0x0D16A0`／`0x0D1F04` の処理経路選択に使われる。
 - 以前の「32 indexを走査してB範囲を同じdestination indexへ反映」という記述を訂正。詳細は [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.10 と [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.25。
 - 次は `0x0D136A` と `0x0D1F04` の対比、selector 64以上の分岐、R14ループの終端条件を追う。最優先タスク `0x0042158F` の番号体系判定は継続。
+
+
+### 追跡続行：selector mode 0/1/2の関数比較（2026-12-07）
+
+- `0x0042158D` の値0/1/2が、それぞれ `0x0D136A`／`0x0D16A0`／`0x0D1F04` を選択する呼び出し側分岐を確認。
+- mode 0 (`0x0D136A`) は呼び出し時R4をループ上限として使用する可変長ループ。呼び出し後にR4=16を設定する命令があるため、関数引数と復帰後の値を混同しない。
+- mode 1 (`0x0D16A0`) はselector `0x0042158F` からbank offsetを算出し、source側にR14+R10を使う。destinationはR14ローカルindex。
+- mode 2 (`0x0D1F04`) はR12=0から16までの固定16ローカルindex loop。work/smoothing destinationはそれぞれ `0x0043E240+R12`／`0x0043E282+R12`。
+- これにより、以前の「`0x0D16A0` が32 indexを走査する」というACTIVE-TASK内の旧記述も訂正対象。3関数を同一の32-part loopとまとめる根拠はない。
+- 詳細は [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.11、[05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.26。
+- 次はselector 64以上の別分岐と `0x0042158F` の全設定箇所を追い、mode番号の意味を裏付ける呼び出し元・UI設定処理を探す。ソースコードは未変更。
