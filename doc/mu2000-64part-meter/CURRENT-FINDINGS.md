@@ -216,3 +216,16 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 - 0x0012B72Cはdescriptor+3をindexとして0x001E6A10、0x001E6A90、0x001E6B10を参照し、node+0x68/+0x70と戻り値を設定。
 - 強い推定としてnodeは音源/ポート設定を反映した実行時状態record。ただしfieldの意味・単位、node byte0 ID体系、PLG note handler descriptorとの同一性、PartAssignとの対応は未確定。
 - 詳細: 05-plugin-board-volume-path.md §3.14。
+
+
+## 2026-12-07 追加照合 — node構築helperのfield map拡張
+
+- 0x0012A8E8のcall siteを確認し、各helperに渡るnode/source pointerを整理。
+- 0x0012AD20はnode+0x4C word、+0x0A byte、+0x6B byteを生成し、global 0x0043E96E/0x0043E961も更新。
+- 0x0012ABC8はnode+0x78、+0x76、+0x77、+0x72、+0x75とglobal 0x0043E96Aを更新。+0x76は0～0x80へclamp。
+- 0x0012ADD0はsource値からnode+0x6Dを計算し、global 0x0043E988/0x0043E98Aとnode+0x72を条件更新。
+- 0x0012AE80はsource R5+0x46をtable 0x001E69F0でword変換してnode+0x0Eへ保存し、有効時はnode+0x72=1。
+- 0x0012AC98はtable 0x001E5B58等からnode+0x18を計算し0～0x0FFFへclamp。node+0x1A、+0x54も更新。
+- 0x0012AED0はnode+0x7B～+0x7D、+0x52を設定し、global 0x0043E984へ結果を反映。
+- nodeはlist linkだけでなく、descriptor/設定値を反映する複数fieldを持つ実行時recordと強く推定。ただし各fieldの意味・単位、PLG note handler descriptorとの同一性、PartAssignとの対応は未確定。
+- 詳細: 05-plugin-board-volume-path.md §3.15。
