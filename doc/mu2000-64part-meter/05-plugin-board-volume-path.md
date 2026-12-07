@@ -514,3 +514,32 @@ private-dataの固定長チャンク `ram-dumps/chunks-0x4000/0x130000-0x133FFF.
 - **未確定:** pool nodeの各fieldと `0x00133BB6` の比較fieldの完全対応、およびこのnode poolがPLG note handler descriptorにどう結び付くか。
 
 次は `0x0012ECE0` の参照元と、`0x0012E314`／`0x0012E230` のnode field操作を追い、headerの生成元・node状態fieldを特定する。
+
+
+## 3.12 node pool管理の再解釈と前節の訂正（2026-12-07）
+
+前節§3.11のnode pool管理について、`0x0012ECAA`／`0x0012EC80`／`0x0012EC5C` の実命令を再照合した。前節にある「`0x0012ECAA` がpool indexを取得し、`0x0012EC80` がindexを読み取る」という説明は不正確なので、以下に訂正する。
+
+### free-index ringの構造
+
+- `0x0012ECE0` はR4をlist headerとしてR10に保持し、R5をnode pointer出力先としてstackへ保存、R6を要求node数としてstackへ保存する。
+- `0x0012ECAA` はpool indexを直接返す関数ではない。RAM `0x0043EABA`（cursor）と `0x0043EABC`（count）を読み、cursor/countの差を計算する。差が負になる周回条件では `0x81` を加える。呼出側は戻り値と要求数R14を比較し、必要数を確保できるか判定する。
+- `0x0012EC80` はfree-index ringから1件取り出す。cursor `0x0043EABA` を使い、`0x0043E9B8 + cursor*2` のwordをR6へ読み出す。そのentryを `0xFFFE` に置き換えて使用済み扱いとし、cursorを進める（0x80境界でwrap）。従ってnode pool indexそのものはfree-index ring内に格納されている。
+- `0x0012EC5C` は解放側のfree-index ring追加処理。count `0x0043EABC` をindexとして `0x0043E9B8 + count*2` にR4を格納し、countを進める。0x80境界を超えると0へ戻す。
+- `0x0012ECE0` のloopでは `0x0012EC80` が返したpool indexに `0x94` を乗算し、base `0x00424364` を加えてnode addressを作る。これを呼出側出力配列（R5由来、loop内R12）へ格納し、`0x0012F436` とlist登録 `0x0012F5A0` を実行する。
+- 従って `0x0043E9B8` はfree-index ringのentry配列、`0x0043EABA` は取り出しcursor、`0x0043EABC` は追加側countと解釈できる。queueの初期化状態や同時使用時の排他制御は未確認。
+
+### node flag helperの実体
+
+- `0x0012F32C` はnode byte0を引数として保持し、node+`0x7F` のbit 0をsetしてから `0x0012E230` へtail-jumpする。
+- `0x0012F436` はnode+`0x7F` のbit 0をclearしてから、node byte0を引数に `0x0012E314` へtail-jumpする。
+- `0x0012E230` はR4の値を上位nibble／下位nibbleに分け、`0x0043E9A4` のword群と `0x001F4F38` のbit mask tableを使って該当bitをOR-setする。
+- `0x0012E314` は `0x001F4F58` のpointer tableからR4 indexのentryを選び、entry+`0x12` のwordの下位byteを保持しつつ `0xF000` をORして書き戻す。
+- 以上から、`0x0012F32C`／`0x0012F436` は単なるnode初期化ではなく、node内flagと、node byte0をkeyとする別管理領域の状態を対にして切り替えるhelper群と考えられる。ただし、bit 0の製品上の意味、`0xE230`／`0xE314` が操作する管理領域の意味、node byte0が何のIDかは未確定。
+- `0x0012F354` 以降の `0x0012F35?` helperはnode+`0x28`へpointerを保存し、node byte0や関連recordを使って `0x0012A8E8`／`0x0012DE48` 等を呼ぶ。さらに `0x0012F32C` または `0x0012E314` へ分岐するため、node構築処理は複数段階に分かれる。
+
+### 引数契約の修正
+
+- **確認済み:** `0x0012ECE0` のR4=list header、R5=確保node pointerの出力先、R6=要求node数。関数内でR5/R6をstackへ保存し、R10にR4を保持する。
+- **確認済み:** `0x0012ECE0` はfree-index ringの空き数を先に確認し、足りる場合に要求数分のnodeを確保して登録する。
+- **未確定:** `0x0012ECE0` の上位caller、出力node pointer配列の利用者、list headerの生成元、node byte0のID体系、flagの意味。
