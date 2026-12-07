@@ -864,3 +864,44 @@ RAM dumpの 0x128000-0x12BFFF 範囲を再照合し、0x0012A8E8 の呼出順と
 
 - 変換table `0x001E54A4`／`0x001E54E4`／`0x001E5554` とpointer table `0x001F4F58` は現在のROM disassembly区間外。次はフルアドレス範囲のROM image、別途table dump、またはリンク済みmap/初期化データを探す。
 - 並行して、node byte0の初期設定箇所とfree-index ring初期化箇所を追い、pool indexとの一致を確かめる。
+
+## §3.20 free-index ringの初期化とpool indexの再利用
+
+### free-index ring初期化（0x0012EBC4～0x0012EC54）
+
+- `0x0012EBCA` は `0x00136832` を呼び、global byte `0x0043FB5C` の値を取得する。`0x00136832` は当該byteを読む短いgetter。byteの製品上の意味は未確定。
+- ring baseは `0x0043E9B8`、pop cursorは `0x0043EABA`、push countは `0x0043EABC`。entryはword配列。
+- getter結果が0の経路では、index 0～127を順にringへ書き、entry 128（byte offset `0x100`）へ `0xFFFE` を置く。cursor=0、count=128を設定する。
+- getter結果がnonzeroの経路では、まずindex 0～63を書き、続いてindex 64～125をentry 64～125へ書く。entry 126／127へ `0xFFFE` を置き、cursor=0、count=126を設定する。
+- **確認済み:** 初期化はglobal `0x0043FB5C` に依存する2モードを持つ。通常経路は128 index（0～127）をfreeとして登録し、nonzero経路は126 index（0～125）をfreeとして登録し、126／127を初期free listから除外する。
+- **未確定:** `0x0043FB5C` の意味、index 126／127が何に予約されるか、nonzeroモードの発生条件。
+
+### ringのpop／pushと空き数
+
+- `0x0012EC80` はcursorでring entryを選び、読み出したindexを返すと同時にentryを `0xFFFE` に置換する。cursorは128境界でwrap。
+- `0x0012EC5C` はcount位置へ解放indexを書き戻し、countを進める。countが128を超える場合は0へwrap。
+- `0x0012ECAA` はcursorとcountの差を計算し、countがcursorより小さい周回状態では `0x81` を加算して空き数を返す。従って128件管理を前提にしたringである。
+- **留意:** nonzero初期化時のcount=126は初期free entry数を表す。cursor/countの差分演算自体は引き続き128境界のringとして扱われる。
+
+### pool indexを列挙する別管理配列
+
+- `0x004223A0` はbyte配列、`0x0043E950` はその登録件数wordとして参照される。
+- `0x0012C4C4` はR4のbyte値を `0x004223A0[count]` に追加し、`0x0043E950` を増やす。`0x0012C4E0` は同配列を走査して指定byte値の位置を探す。
+- `0x0012C53E` はこの配列を走査し、各byte indexについて `0x00424364 + index*0x94` のnode addressを計算して関連helperを呼ぶ。
+- **確認済み:** free-index ring（未使用indexのstack/queue管理）と、`0x004223A0`／`0x0043E950`（別途登録されたindexのbyte配列＋件数）は別の管理領域。後者はindex検索・列挙に使われる。
+- **未確定:** `0x004223A0` の製品上の役割、登録／解除される条件、node byte0との厳密な対応。
+
+### node byte0の初期設定について
+
+- `0x0012ECE0` はfree ringから得たindexを `0x00424364 + index*0x94` へ変換し、`0x0012F436` とlist登録helperへ渡す。
+- `0x0012ED88` の解放経路はnode byte0を読み、`0x0012EC5C` へ渡してfree ringへ戻す。
+- `0x0012F354` のnode構築範囲ではbyte0を設定せず、`0x0012F436` もbyte0をkeyとして利用する側である。
+- **強い推定:** node byte0はpool slotの存続期間を通じたindex/keyであり、毎回のallocate時ではなく、pool構築・初期化時に設定される。
+- **未確定:** byte0へのstore箇所と、値がpool indexと一致することの直接証明。今回確認したring初期化はfree-index配列を初期化するもので、node slot本体のbyte0初期化とは別処理。
+
+### §3.20時点の結論
+
+- **確認済み:** free-index ringの初期化は `0x0043FB5C` によって128件モード／126件モードを切り替える。ring entryはindex 0～127を保持し、使用中entryには `0xFFFE` を置く。pool addressは `0x00424364 + index*0x94`。
+- **確認済み:** `0x004223A0`／`0x0043E950` はfree ringとは別のindex登録配列・件数wordとして使われる。
+- **強い推定:** node byte0はpool index/keyとして使われるが、node slotへの初期storeはまだ未発見。
+- **未確定:** `0x0043FB5C` の意味、予約index 126／127の用途、node byte0の設定元、pointer table `0x001F4F58` の実pointer値。
