@@ -257,3 +257,12 @@
 - `0x0012F32C` はnode+0x7F bit0をsetして `0x0012E230` へ、`0x0012F436` は同bitをclearして `0x0012E314` へtail-jump。
 - `0x0012E230`／`0x0012E314` の操作先tableは特定したが、flagの意味・node byte0のID体系は未確定。
 - 詳細: [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.12。
+
+
+### 追加作業記録 — node関連record生成経路（2026-12-07）
+
+- `0x0012DE48` を追跡。R4 keyで `0x001F4F58` pointer tableを引き、対応recordの+0～+0x10付近へ複数wordを生成する処理を確認。
+- `0x0012F354` 付近のnode構築処理はnode+0x28 pointer、node+0x02=0、node+0x01=2を設定し、`0x0012A8E8`／`0x0012DE48` を呼ぶ。
+- `0x0012A8E8` は複数helperを連鎖呼出しするため、次にnode field mapと各helperの書込範囲を追う。
+- 未解決: key-indexed recordの各wordの意味、node byte0のID体系、node poolとPLG note handler descriptorの関係。
+- 詳細: [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.13。
