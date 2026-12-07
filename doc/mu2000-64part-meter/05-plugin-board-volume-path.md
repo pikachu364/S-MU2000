@@ -489,3 +489,28 @@ private-dataの固定長チャンク `ram-dumps/chunks-0x4000/0x130000-0x133FFF.
 - **未確定:** `0x0012ED20` の全callerとR10が指すlist headerの実体・生成元。
 
 次は `0x0012ED20` のcaller／引数を上流へ追い、list headerの生成元を特定する。同時に `0x0012F436` の初期化範囲を調べ、node fieldと `0x00133BB6` の比較fieldを対応付ける。
+
+
+## 3.11 node pool確保処理と初期化helperの役割を分離（2026-12-07追加照合）
+
+同じROM chunk `ram-dumps/chunks-0x4000/0x12C000-0x12FFFF.txt`（blob SHA `12a0f92143a025d22c5ceae5f0bbbebe332a106e`）の `0x0012ECE0`～`0x0012EDDE`、`0x0012F32C`～`0x0012F450` を再確認した。前節の「`0x0012ED20`付近」は関数入口ではなく、`0x0012ECE0`から始まる登録処理の途中である。
+
+### 確認できた処理
+
+- `0x0012ECE0` はR4をlist header候補としてR10に保持し、R5/R6をstackへ退避する。
+- `0x0012ECAA` は `0x0043EABA` のindexを取得・更新するring/index管理処理で、上限 `0x80` を超えると0へ戻す。
+- 登録ループでは `0x0012EC80` からpool indexを得て、stride `0x94` を乗算し、base `0x00424364` に加えてnode pointerを作る。
+- そのnode pointerを `0x0012F436` に渡した後、R10をheaderとして `0x0012F5A0` に渡し、nodeをlistへ登録する。loop counter R11を増やし、R14との比較で反復する。
+- よってnode poolは最大index 0x7Fの範囲を持つように見えるが、実際の有効node数・同時登録上限・再利用条件は別途確認が必要。
+- `0x0012F436` はnode全体を初期化する関数ではない。node+0x7Fのbyteからbit 7を落とし、node byte0を引数に `0x0012E314` へtail-jumpする短いhelperである。
+- `0x0012F32C`～`0x0012F38C` は別のnode状態設定経路で、node byte0やbyte +0x7Fを操作し、`0x0012E230`／`0x0012E314` へ処理を渡す。従って「node初期化」は複数helperに分散しており、`0x0012F436` 単体で全fieldを初期化すると解釈してはならない。
+- `0x0012ED88` はnodeを受け、`0x0012F5FC`／`0x0012F61C` で状態解除を行い、`0x0012F5BC` でunlinkする。その後node byte0を使って `0x0012EC5C` を呼び、node内のbyte領域（+0x80以降や+0x7A周辺）を初期値へ戻す処理が続く。
+
+### 現時点の結論と留保
+
+- **確認済み:** 登録処理の実体は `0x0012ECE0` 起点。node pool baseは `0x00424364`、strideは `0x94`、index管理に `0x0043EABA` を使う。
+- **確認済み:** `0x0012F436` はnode全体の初期化ではなく、flag bit操作と `0x0012E314` への委譲。
+- **未確定:** `0x0012ECE0` の上位caller、R4/R5/R6の呼出し契約、R10 headerの実体・生成元、登録件数R14の由来。
+- **未確定:** pool nodeの各fieldと `0x00133BB6` の比較fieldの完全対応、およびこのnode poolがPLG note handler descriptorにどう結び付くか。
+
+次は `0x0012ECE0` の参照元と、`0x0012E314`／`0x0012E230` のnode field操作を追い、headerの生成元・node状態fieldを特定する。
