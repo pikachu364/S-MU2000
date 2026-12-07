@@ -829,3 +829,11 @@ mode 3はtable-driven setterから設定され得るが、ユーザー操作と�
 - **現時点の判定:** Native側の数値配列64件化は実装上可能。ただし配列群・全writer/reader・添字guard・集計n・merge/smoothing・初期化を一体で変更する必要がある。LCD 16セルへの64値表示は別途bank/page仕様が必要。
 - **未解決:** 実機snapshot BINのbase address・採取条件・対象RAM offset、実機の16/32/64表示モードとNative internal part indexの対応、Firmware RAM値領域の製品上の意味。これらは静的逆アセンブルから推定で埋めない。
 - ソースコード・feature branchは変更していない。PR作成・mergeも行っていない。
+
+## 2026-12-08 追加調査 — 既存RAM snapshotのbyte抽出
+
+- private-dataの指定branch data/split-rom-dump-0x4000から4 snapshot（boot-check／play1-check／play2-check／play3-check）をbase64で取得し、RAM base 0x00400000、長さ0x40000 byteとして対象offsetを直接抽出した。
+- 0x0042158Dは00/01/02/00、0x0042158Eと0x0042158Fは全て00。0x0043DE50..53は全てFF 00 00 00。0x0043E00C..+63は全て64、0x0043E240..+65と0x0043E282..+65は全て00だった。
+- snapshotのblob SHA、採取条件の留保、範囲ごとの詳細は [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.46。
+- READMEはsnapshotの正確な採取条件を記録していない。従ってこの結果は既存snapshotの静的比較であり、PART＋／PART－操作前後の動的差分ではない。0x0042158Fの番号体系は未確定のまま。
+- **次の必須作業:** 実機でPART＋／PART－をそれぞれ1回操作し、直前・直後のRAMを同一条件で採取する。対象byteだけでなく、0x0043E240..0x0043E2C3の連続範囲とLCD行0／行1の表示パート番号を同時に記録する。可能なら短い連続サンプルも取得する。
