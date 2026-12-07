@@ -1215,3 +1215,19 @@ CC7/CC11の `part_cc::vol` / `expr` は音量制御値であり、メーター�
 さらにFirmware meter書き込みは `part<16`、Firmware値mergeと平滑化も16回ループ。64パートの内部値を保持する改修では、これらの配列容量・ガード・ループ上限を一緒に見直す必要がある。LCDキャッシュ `m_meter_cell` は表示文字用なので数値配列と同列に拡張しない。
 
 **結論:** 内部64パートメーター化とLCD表示64パート化は別課題。前者は配列・集計・merge・smoothingの境界修正、後者は現行8列表示を踏まえた選択／ページ方式の設計が必要。調査のみ実施し、ソースコードは未変更。
+
+
+## §3.42 Firmware ROM側mode byteと16／32 index処理（2026-12-07）
+
+ROM chunk `0x0D0000-0x0D3FFF`（blob SHA `f95559f2f0a4a7fb7a00bac6e4a6281c5f03f5c7`）を追加解析した。
+
+`0x0D10B4～0x0D10FE` はRAM byte `0x0042158D` により処理を分岐する。
+
+- mode 0: `0x0D136A`、R4=16、local index 0～15
+- mode 1: `0x0D16A0`、16回。selector `0x0042158F`からsource bank offset 0または16を選択（selector>=64ではoffset 0）
+- mode 2: `0x0D1F04`、固定16回
+- mode 3: `0x0D136A`、R4=32、local index 0～31
+
+mode 0/3のselector bank offsetは、selector<64なら `floor(selector/R4)*R4`。従ってmode 0はoffset 0/16/32/48、mode 3は0/32となる。work/smoothing RAMとして `0x0043E240` と `0x0043E282` が使われるが、Native側配列との厳密な構造対応やLCDへの最終反映は未確定。
+
+**注意:** Firmware ROMに32 local indexのmodeがある事実は、Bパート表示が可能であることの直接証拠ではない。selector modeのユーザー操作上の意味、RAM領域の構造、LCD表示への最終反映を引き続き調べる。
