@@ -78,7 +78,7 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 - 実機PLGの音声ピークが本体LCDメーターに含まれるかは未確認。
 - 詳細: [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md)。
 
-## 2. 重要な未解決事項
+## 1.8 本体・プラグインボード間の信号経路\n\n- PLGとのSCI4 SysEx制御通信と、SWP30スレーブを通る音声ストリームは別経路である。SCI4ログだけでは音声入出力を観測できない。\n- MAMEのMU2000構成定義では、SWP30スレーブMELO 18/19がPLG1～3のコネクター入力0/1へ接続される。PLGコネクター出力0は、PLG1がMELI 10/11、PLG2が12/13、PLG3が14/15へ戻る。\n- S-MU2000の仮想ボードは実機のMELO/MELIコネクターrouteを直接再現せず、音源出力を`set_external_audio()`でSWP30のMEG入力へ加算する。\n- PLG音声の最終MEGルーティング、物理信号形式、FirmwareのパートLCDメーターへの反映は未確認。A/D INPUTとPLGのMELI入力を同一視しない。\n- 詳細: [06-body-plugin-signal-path.md](06-body-plugin-signal-path.md)。\n\n## 2. 重要な未解決事項
 
 ### 2.1 最優先: `0x0042158F` のindex基準
 
