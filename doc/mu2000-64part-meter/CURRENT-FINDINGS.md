@@ -360,3 +360,16 @@ Private ROM全体逆アセンブル（blob SHA 9286e2818a866fe1d2b27b58c2a677453
 - **判定:** `m_meter_lv` の64要素化は可能だが、少なくともsmooth／Firmware meter値・時刻、集計呼び出しn、Firmware値保存条件、合成・平滑化ループを同時に変更する必要がある。LCDの64パート表示は別のUI設計課題。
 - **未確認:** play1～3-check.binのRAM base address・採取条件・対象offset、および実機モード別の表示index対応。
 - 詳細根拠：[01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.37。ソースコード変更は行っていない。
+
+
+## 1.13 ROM側Firmwareメーター処理の64件反復を終端まで確認（2026-12-07）
+
+private-dataのROM disassemblyを関数入口から終端branchまで再照合した。
+
+- 0x000D1F04の関数はR12=0で開始し、0x000D2766でR12を加算、0x000D276Cで64と比較する。64未満なら0x000D1F94へ戻るため、対象indexは0～63の64件。
+- 0x000D1F88が0x0043E240を、0x000D1F90が0x0043E282を基点として使用する。前者はindex付きの値領域、後者は同indexの平均化・平滑化領域として使われる。
+- 0x000D1FA0付近で16件境界、0x000D20E6付近および0x000D24EA付近で32件境界を比較し、index変換経路を分ける。
+- **訂正:** 「Firmware側の音量値配列も16件」という一般化は誤り。ROM側Firmwareルーチンには64件反復と64件分のindex付き値・平滑化領域がある。16件固定という結論はC++ Native側のm_meter_lv／m_meter_smooth／m_fw_meter等に限定する。
+- 0x0043E240の製品上の意味が実音声ピークか演奏状態由来の表示量かは未確定。ROM側の全writer／readerや実機RAM値も未完了。
+
+詳細根拠：[01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.38。ROM disassembly file hashesは同節に記録。ソースコード変更なし。
