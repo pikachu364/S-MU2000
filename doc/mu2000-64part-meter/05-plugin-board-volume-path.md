@@ -621,3 +621,86 @@ RAM dumpの 0x128000-0x12BFFF 範囲を再照合し、0x0012A8E8 の呼出順と
 - **確認済み:** descriptor+0xECは識別処理に使われ、descriptor+3は複数tableのindexとして使われる。
 - **強い推定:** nodeは音源/ポート設定を反映した実行時状態recordであり、単なるlist管理nodeではない。
 - **未確定:** 各fieldの製品上の名称・単位、node byte0のID体系、descriptorとPLG note handler descriptorの同一性、PartAssignとの対応。
+
+
+## 3.15 node構築helperの追加field map（2026-12-07追加解析）
+
+0x0012A8E8本体のcall siteを再確認し、各helperへ渡るR4/R5/R6とnodeへの書込offsetを整理した。R4はnode pointer。R5/R6はnode構築元の関連構造体pointerとして各helperへ引き継がれるが、正式な構造体型名は未確定。
+
+### call siteで確認した順序
+
+0x0012A8E8は以下の順でhelperを呼ぶ。
+
+1. 0x0012B0A4(R4=node)
+2. 0x0012AA80(R4=node, R5=source R5, R6=source R6)
+3. 0x0012B72C(R4=node, R5=source R5)
+4. 0x0012AD20(R4=node, R5=source R5)
+5. 0x0012A964(R4=source R5, R5=source R6)
+6. 0x0012ABC8(R4=node, R5=source R5, R6=source R6)
+7. 0x0012ADD0(R4=node, R5=source R5, R6=source R6)
+8. 0x0012AE80(R4=node, R5=source R5)
+9. 0x0012AC98(R4=node, R5=source R5, R6=source R6)
+10. 0x0012AED0(R4=node, R5=source R5, R6=source R6)
+11. 0x0012C360(R4=node)
+12. 0x0012AF96(R4=node)
+13. 0x0012AFCE(R4=node)
+
+### 0x0012AD20 — node+0x4C/+0x0A/+0x6Bとglobal状態
+
+- R4=node、R5=source R5。
+- source R5+8のbyteを条件判定し、0の場合はnode+0x4C wordを0、global 0x0043E96Eを0にする経路。
+- それ以外では0x0012B06Cの戻り値を0x7FFFでmaskしてnode+0x4C wordへ格納し、global 0x0043E96Eへbyte書込。
+- source R5+7のbyteをnode+0x6Bへ格納。値が2以上ならnode+0x0Aを4、そうでなければ0にする。
+- source R5+7をindexとしてtable 0x001E69EBを引き、そのbyteをglobal 0x0043E961へ格納。
+- さらに0x00127C76、0x00129CB0、0x0012A0FCへnode/source pointerを渡す。
+- **未確定:** node+0x4Cの値の単位、+0x0Aの状態コードの意味、+0x6B/tableの製品上の分類。
+
+### 0x0012ABC8 — node+0x78/+0x76/+0x77/+0x72/+0x75
+
+- source R6+0x24のpointer先にある先頭byteをnode+0x78へコピー。
+- node+0x20が指す関連構造体の+0xF8からpointerを得て、その+1 byteとsource R5+0x39 byteを掛け合わせ、0x0014523Cで変換。
+- node状態に応じて0x0012C1C0を呼び、source R6+8のbyteを加算する経路がある。値は0～0x80にclamp。
+- その値をnode+0x76へ格納。0x00128DA0の戻り値をnode+0x77へ格納。
+- node+0x72を0にし、0x0012A404の戻り値をglobal 0x0043E96Aとnode+0x75へ反映。
+- **確認済み:** +0x76は上限0x80の範囲値、+0x77は別helperの戻り値、+0x75はglobal 0x0043E96Aと同期するbyte。
+- **未確定:** 各値の物理単位・音源パラメータ名。
+
+### 0x0012ADD0 — node+0x6Dとglobal 0x0043E988/0x0043E98A
+
+- source R5+0x45のbyteとsource R6+1のbyteを読み、source R5+0x44のbyteを係数にして積算・符号補正し、node+0x6Dへbyte store。
+- node+4が非zeroで、node+0x8Cがzeroの場合は0x001273FEへ分岐する。
+- それ以外はsource R5+0x4B/+0x4Cから127 - valueを計算してglobal 0x0043E988/0x0043E98Aへ格納。
+- 2つのglobal値を比較し、条件によりnode+0x72へ0xFFを設定。
+- node+2の状態に応じて0x00126FD0または0x00127054へtail-jump。
+- **未確定:** node+0x6Dの演算値の単位、+0x72=0xFFの製品上の意味、global値の信号上の意味。
+
+### 0x0012AE80 — node+0x0E/+0x72
+
+- source R5+0x46のbyteを読む。
+- 値が非負扱いの範囲ならtable 0x001E69F0をword index参照し、node+0x0Eへ格納。node+0x72を1にする。
+- それ以外はnode+0x0Eを0にする。
+- 有効値の場合はnode byte0をR4として0x0012C4C4へtail-jump。
+- **確認済み:** node+0x0Eはsource R5+0x46とtable 0x001E69F0で決まるword。node+0x72は有効table値の経路で1に設定される。
+- **未確定:** table値の意味とnode+0x0Eの単位。
+
+### 0x0012AC98 — node+0x18/+0x1A/+0x54
+
+- source R5+0x23をindex候補として読み、node+2の状態によって0x00127FA4を通す経路を選ぶ。
+- table 0x001E5B58からwordを取得し、0x0012C1E4の戻り値、source R6+4のwordを加算。負値を0、上限を0x0FFFにclampしてnode+0x18へword store。
+- 0x0012887Aの処理後、node+0x1A wordを加算し、node+0x54 byteへ0xF0を書き込む。
+- 0x00127E08を呼び、node+0x54へ0xC1を書き込み、0x0012806Aへtail-jump。
+- **未確定:** +0x18の計算値の単位、+0x1Aの元の意味、+0x54の状態遷移コード。
+
+### 0x0012AED0 — node+0x7B/+0x7C/+0x7D/+0x52
+
+- node+2やnode+0x2C先構造体のbyte+4を条件にnode+0x7Bを設定。
+- node+0x7Bが有効になる場合、0x0012B06Cの戻り値とtable 0x001E6B90を使ってnode+0x7D等を生成する経路、またはsource R5+0x43とtable 0x001E68EB/0x001E68DCを使う経路へ分岐。
+- node+0x7Cを0～0x7Fへclampして格納し、0x0012B794を呼ぶ。
+- 戻り値をnode+0x52 wordとglobal 0x0043E984へ格納。
+- **未確定:** +0x7B～+0x7Dの分類・値域の製品上の意味、+0x52の単位。
+
+### まとめ
+
+- **確認済み:** node構築ではsource descriptor/設定構造体から複数の計算値を生成し、nodeの+0x0A、+0x0E、+0x18、+0x1A、+0x4C、+0x52、+0x54、+0x6B、+0x6D、+0x72、+0x75～+0x78、+0x7B～+0x7D等へ書き込む。
+- **強い推定:** nodeは音源/ポート等の構成を反映した実行時パラメータ集合であり、list linkだけを持つ管理nodeではない。
+- **留保:** field offsetから製品上の意味を命名するのはまだ早い。PLG note handler descriptorとの同一性、PartAssignとの直接対応も引き続き未確定。
