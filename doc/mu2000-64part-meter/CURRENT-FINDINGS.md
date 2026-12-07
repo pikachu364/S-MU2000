@@ -470,3 +470,14 @@ private-dataのROM disassemblyを関数入口から終端branchまで再照合�
 - **確認済み:** `0x000FA104`はR14を`0x0043DE52`へ書く。R14の意味・生成元は未確定。
 - **未解決:** dispatchの上位caller、record indexの意味、`0x000FA104`の上位caller、PART操作との対応、`0x0042158F`の0始まり／1始まり。
 - 詳細根拠：[01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.47。ソースコード変更なし。
+
+
+## 1.22 selector生成・clear経路の3段階追跡（2026-12-08）
+
+- **確認済み:** DE51へのstoreは`0x000CA0DE`のBT/S delay slotであり、分岐条件にかかわらず実行。DE53+indexはR4<=35の条件付き。
+- **確認済み:** 初期化範囲はDE53..DE76の36byte（12組×3byte）。DE50=FF、DE51=00、DE52=00を設定。
+- **確認済み:** `0x000F9EC4`関数内ではR14を0に初期化し、`0x000FA104`がDE52へ0をstoreする。これはこの関数経路のzero-clear。
+- **確認済み:** `0x000D3D1C`関数はR14=DE50 pointer、R4=DE52 pointerを設定。DE52が非0なら1減算し、`2158F=F0+16*DE52+DE50`、`2158D=DE50`をstoreする。
+- **可能性:** DE52の1減算は1始まり入力を0始まりへ正規化する処理の可能性。ただし製品上のPART番号・LCD番号との同一性は未証明。
+- **未解決:** DE52全writer、0FA/0D3D1C両関数の上位caller・実行条件、2158Dの全writer、実機操作時のRAM差分。
+- 詳細：[01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.48。ソースコード変更なし。
