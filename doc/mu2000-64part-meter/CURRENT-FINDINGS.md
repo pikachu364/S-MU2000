@@ -373,3 +373,13 @@ private-dataのROM disassemblyを関数入口から終端branchまで再照合�
 - 0x0043E240の製品上の意味が実音声ピークか演奏状態由来の表示量かは未確定。ROM側の全writer／readerや実機RAM値も未完了。
 
 詳細根拠：[01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.38。ROM disassembly file hashesは同節に記録。ソースコード変更なし。
+
+
+## 1.14 0x0043E240／0x0043E282の0x0D ROM参照追加照合（2026-12-07）
+
+- 0x0D0000～0x0D3FFFのROM chunk全体で両アドレスへの直接参照を抽出。0x0D4000～0x0DFFFFの3 chunkでは直接参照なし（この4 chunk内のリテラル参照に限る）。
+- 0x0D1348は0x0043E282から66byteを3byte単位で初期化する。64パート値と同一の長さではなく、余分な2byte／別の補助構造の意味は未確定。
+- 0x0D140C、0x0D1768、0x0D2920、0x0D2BDA、0x0D3068、0x0D31E4など複数ルーチンが0x0043E240と0x0043E282を参照し、index付きbyte保存や平均化更新を行う。
+- 0x0D1F04では0～63の64パート処理を確認済み。一方で別の初期化・補助処理に66byte／66回の範囲があるため、66をそのままパート数と解釈しない。
+- **未確定:** 0x0043E240／0x0043E282の製品上の意味、66byteの構造、全ROM領域の全writer／reader、各ルーチンの上位callerと実行条件、snapshot BINのRAM map。
+- 詳細：[01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.39。ソースコード変更なし。
