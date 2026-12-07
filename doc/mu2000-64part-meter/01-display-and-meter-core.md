@@ -4500,3 +4500,45 @@ private-data branch `data/split-rom-dump-0x4000`:
 - **実測依存:** PART＋／PART－の前後RAMとLCD表示を同時取得し、DE50/51/52、2158D/8Fを連続サンプルで照合する必要がある。
 
 **結論:** 静的listingを3段階で追い、DE52のzero-clear経路とselector式の実際の基点を確認した。DE52の1減算は番号基準の手掛かりだが、PART番号体系の確定には使用しない。ソースコード変更なし。
+
+
+## 21.24.49 DE50/DE51の後続利用・dispatch接続点の追加追跡（2026-12-08）
+
+### 調査範囲
+
+private-data branch `data/split-rom-dump-0x4000` の次のlistingを再確認した。以下は今回実際に走査した範囲に限定した結果であり、ROM全域のwriter網羅を意味しない。
+
+- `0x0C8000-0x0CBFFF` — SHA `f7c47e1e6e470cb39dc79aae770e4b85ea8ccd2b`
+- `0x0D0000-0x0D3FFF` — SHA `f95559f2f0a4a7fb7a00bac6e4a6281c5f03f5c7`
+- `0x0F8000-0x0FBFFF` — SHA `ed3e43fb2df51f099ec0db0e7c413784d9c4191d`
+- `0x12C000-0x12FFFF` — SHA `12a0f92143a025d22c5ceae5f0bbbebe332a106e`
+
+### 1. DE50/DE51更新関数のdispatch接続
+
+- `0x0012CFB2`はliteral poolの`0x000CA0D0`をR3へロードし、`JMP @R3`でtail-callする。
+- 直前の`0x0012CF9C..0x0012CFB0`はrecord内のbyteを読み、`0x00F6`を加えたindexでbyteを参照してR5を作る。従って少なくともこのdispatch経路では、DE50/51/53 writerへ渡すR4/R5はrecord由来の計算値である。
+- ただしrecordの意味、呼び出し元、ユーザー操作との対応はこの範囲だけでは確定しない。
+- `0x000CA0D0`側ではR4をDE50へ、R5をDE51へstoreする。DE53+R4へのstoreはR4<=35条件である（delay slotのDE51 storeは常時実行）。
+
+### 2. DE51/DE50を読む別処理
+
+- `0x000D3F46..0x000D3F74`の処理はDE51を読み、0でない場合にDE5Cの状態を確認する。
+- 分岐に応じてDE50をindexとして`0x001D2B28`のbyte tableを参照し、`0x0043E2C9`へ値をstoreする経路がある。別経路では定数`9`をstoreする。
+- この範囲はDE50/DE51がselector生成以外の処理にも使われることを示す。ただし、この処理ブロックの上位callerとDE5Cの意味は未確定。DE52を読む命令はこのブロック内では確認できない。
+
+### 3. DE52参照の今回走査範囲内での確認
+
+- `0x000D3D54`：DE52を読み、非0なら1減算して書き戻す。
+- `0x000FA0E2..0x000FA104`：DE52へのzero-clear。関数内でR14=0。
+- `0x000CA0A2`：DE52 pointerをR14へロードする命令は存在するが、今回の抜粋だけではその後の実行経路・store内容を追加確定できなかった。
+- 上記3 listing内の文字列参照走査では、これ以外のDE52 address literalは検出されなかった。ただしROM全域を走査していないため「DE52 writerは2つだけ」とは結論しない。
+
+### 更新後の判定
+
+- **確認済み:** `0x0012CFB2`から`0x000CA0D0`へのtail-call接続が存在する。record由来の計算値がR4/R5としてwriterへ渡る。
+- **確認済み:** DE50/DE51は`0x000D3F46`付近の別処理でも参照され、`0x0043E2C9`の更新に使われる。
+- **限定付き確認:** 今回走査した4 listingではDE52参照は上記の範囲に限られた。全ROMの参照・writer網羅は未実施。
+- **未解決:** `0x000D3D1C`と`0x000F9EC4`の上位caller、`0x000CA0EA`初期化のcaller、DE52の全writer、record indexの意味、PART操作との対応。
+- **実測依存:** PART＋／PART－の操作前後でDE50..DE53、DE5C、2158D/8F、E2C9近傍を同時に取得する必要がある。
+
+**結論:** 今回は3段階でdispatch接続、DE50/DE51の別用途、DE52参照の限定走査を追加した。record→`0x000CA0D0`の接続は静的に確認できたが、PART番号の対応やDE52全writerは未確定。ソースコード変更なし。
