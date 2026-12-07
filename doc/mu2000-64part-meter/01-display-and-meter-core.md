@@ -3858,3 +3858,100 @@ jump table自体はROM上に存在するが、先頭byteの静的値と分岐条
 ## §21.24.36 0x00115F62 helperのbit操作を命令どおりに限定して記述
 
 補足として、helperの命令は `AND #248` の後にR4をそのままORする。R4を `& 7` でマスクする命令は確認できない。従って「R4が0～7なら下位3bitフィールドを更新する」とは言えるが、R4=8など上位bitを含む引数では、そのbitもORでセットされ得る。関数名や引数の有効値域は未確定であり、「下位3bit専用setter」と断定しない。
+
+
+## §21.24.37 Native側64パート音量配列・参照範囲の全件照合（2026-12-07）
+
+対象ソースは固定基準commit `4032712f56184d795e8d739036dd6b4915d524ab`。今回、`src/mu2000.h`、`src/mu2000.cpp`、`src/xg/native_driver.h` の全内容を取得し、メーター関連識別子の出現箇所を全件抽出した。ソースコードは変更していない。
+
+### 配列の宣言と用途
+
+| メンバー | 宣言 | 現在の用途 | 64パート化 |
+|---|---|---|---|
+| `m_meter_lv` | `u8[16]` | Native slot集計の結果にFirmware委譲音を合成した生値 | 64要素化が必要 |
+| `m_meter_smooth` | `u8[16]` | LCD描画前の平滑化値 | 64要素化が必要 |
+| `m_fw_meter` | `u8[16]` | Firmware委譲note-on時に計算した一時メーター値 | 64要素化が必要 |
+| `m_fw_meter_at` | `u64[16]` | 上記値を記録した `m_ne_clock` | 64要素化が必要 |
+| `m_fw_notes` | `u8[64]` | Firmware発音数のパート別管理 | 既に64要素 |
+| `m_meter_cell` | `u8[16]` | LCDの下段8セル＋上段8セルの文字コードキャッシュ | 数値配列ではない。UI変更なしに64化しない |
+
+宣言箇所は `src/mu2000.h:1027-1029`、`1078-1081`。同ファイルのblob SHAは `ba9011ac86137bcd6c43b9490c9ca6a872784812`。
+
+### Native側の値生成と64パート対応の境界
+
+- `native_driver::PARTS=64`（`src/xg/native_driver.h:37`）。
+- `slot_use::vel` はメーター計算用の発音強度（同153行）。
+- 通常音のslot構築は `su.vel=vel`（同3244行）、ドラムslot構築も `su.vel=vel`（同3588行）。両方でパートindexとvelocityを保持する。
+- `part_meter(part,vel)` は `meter_of(part,vel)` を呼ぶ。パートゲインは `m_ram[ram::part_base(part)+ram::PART_GAIN]` から取得し、`(vel*g)>>7` を計算して127に上限クリップする。
+- `fill_meter(dst,n)` は最初に `dst[0..n-1]` を0クリアし、slotを走査する。除外条件は `s.part<0`、`s.part>=n`、`s.vel<=0`。さらに非発音slotはrelease tail中でなければ除外し、残ったslotの値を `dst[s.part]` に最大値で集約する。
+- release tailは `METER_TAIL=44100/4`（約250ms、同2377行）。
+
+**重要な区別:** driver側の `PARTS=64` と `fill_meter` の可変引数 `n` により、driverの集計ロジック自体は64件を処理できる。一方、現在の呼び出しは `m_ndrv.fill_meter(m_meter_lv,16)`（`src/mu2000.cpp:4168`）であり、destinationも16要素なので、現在の実行経路は0～15に限定される。destinationだけ64要素へ拡張せず、呼び出し引数も同時に変更する必要がある。
+
+### Firmware委譲音の記録・保持・合成
+
+- `native_midi` のnote-on処理では `m_fw_notes[part]` を増やし、`m_fw_note_until` を更新する。
+- メーター値の記録だけは `if (part < 16)`（`src/mu2000.cpp:3062`）の内側にあり、`m_fw_meter[part]=m_ndrv.part_meter(part,vel)`、`m_fw_meter_at[part]=m_ne_clock` とする（3063-3064行）。この条件はソース上は上限のみで、負値チェックはこの箇所にはない。実際のpart値が有効範囲に制限される入口条件とは分けて記録する。
+- 25ms周期処理では `m_ndrv.fill_meter(m_meter_lv,16)` の後、`p=0..15` を走査し、`m_fw_notes[p]` が非0、Firmware値がNative値より大きい、かつ `m_ne_clock-m_fw_meter_at[p] < FW_METER_HOLD` の3条件を満たす場合だけFirmware値を生値へ合成する。
+- `FW_METER_HOLD=44100*4`（4秒）。期限を過ぎた値は配列から明示的に0クリアされないが、時刻条件を満たさなくなるため合成されない。
+- 合成後、別の `p=0..15` ループで `smooth = now + (target-now)/2` を適用する。targetが0になれば毎周期半分ずつ0へ近づく減衰となる。
+
+### 周期更新と初期化
+
+- 周期条件は `m_ne_clock >= m_meter_next`。実行時に `m_meter_next=m_ne_clock+44100/40` とし、25msごとに更新する（`src/mu2000.cpp:4164-4168`）。
+- 毎周期 `fill_meter` が生値destinationを全要素0クリアしてから、その周期に有効なslot値を再集計する。従ってNative生値は前回値を保持する方式ではなく、各周期に再計算される。
+- Native engine切替時に `m_fw_notes`、`m_fw_meter`、`m_fw_meter_at`、`m_meter_lv`、`m_meter_smooth`、`m_meter_cell` をrange-forで全要素0初期化し、`m_meter_next=0` とする（`src/mu2000.cpp:1641-1645`、`1663-1669`）。これはengine切替時の初期化として確認したもので、全リセット経路・アプリ起動時の別経路まで今回確認したという意味ではない。
+
+### 添字・ループ範囲の全件一覧
+
+今回の3ファイルで識別子を全件検索した結果、配列の宣言・アクセス箇所は次のとおり。
+
+| ファイル・行 | 処理 | 範囲 |
+|---|---|---|
+| `mu2000.h:1027-1029` | 生値・平滑化・表示cache宣言 | 各0～15 |
+| `mu2000.h:1078-1081` | Firmware note数・値・時刻宣言 | notes 0～63、meter/at 0～15 |
+| `mu2000.cpp:1641-1645` | Firmware配列の初期化 | 各配列の全要素 |
+| `mu2000.cpp:1663-1669` | meter配列の初期化 | 各配列の全要素 |
+| `mu2000.cpp:2292-2371` | `draw_meter()` | 列c=1～8、smooth index 0～15、cell index 0～15 |
+| `mu2000.cpp:3062-3065` | Firmware値・時刻の書き込み | `part<16` |
+| `mu2000.cpp:4168` | Native集計呼び出し | n=16 |
+| `mu2000.cpp:4178-4181` | Firmware値の合成 | p=0～15 |
+| `mu2000.cpp:4182-4185` | 平滑化 | p=0～15 |
+| `mu2000.cpp:4200-4201` | debug出力 | p=0～15 |
+
+`draw_meter()` は各列で `m_meter_smooth[(c-1)*2]` と `[(c-1)*2+1]` を読み、隣接する2パートを左右として合成する。下段の文字cacheは `m_meter_cell[c-1]`、上段は `m_meter_cell[8+c-1]`。描画前にPLAY画面かどうか、Firmware側のDDRAM内容、セル所有権を検査し、条件が合わなければ描画を中止または所有権を解放する。従って数値配列と描画cacheは別物であり、表示処理の単純な64回ループ化はできない。
+
+### 64パート化の可否と必要変更（設計案・未実装）
+
+**結論:** `m_meter_lv` は64要素へ拡張可能。ただし単独変更では不十分。内部値を64パート保持するなら、少なくとも次を同時に整合させる必要がある。
+
+1. `m_meter_lv[64]`、`m_meter_smooth[64]`。
+2. `m_fw_meter[64]`、`m_fw_meter_at[64]`。
+3. `fill_meter(m_meter_lv,64)` と、`native_midi` のFirmware meter書き込み条件を有効な0～63に合わせる。
+4. Firmware値合成ループと平滑化ループを0～63へ拡張。
+5. `m_fw_notes[64]` は既存サイズを維持し、64件分の発音数管理を継続利用。
+6. `m_meter_cell[16]` は現行の上下8セルのcacheとして維持するか、別途表示設計に合わせて再定義する。音量数値配列と同じ64要素へ機械的に変更しない。
+7. `draw_meter()` は現在の16値→8列の固定配置なので、64パートを見せるにはbank/page切替などのindex選択、LCDセル所有権、Firmware画面との共存を別途設計する。
+
+64件を内部保持できることと、LCDに64件を同時表示できることは別要件である。現行の物理LCD描画から64件同時表示可能とは結論できない。
+
+### ROMダンプ参照の確認
+
+指定branch `data/split-rom-dump-0x4000` は存在し、`ram-dumps/` 直下に分割されたROM逆アセンブルテキストと256KiBの `play1-check.bin`～`play3-check.bin` があることを確認した。今回参照した関連ROMテキストは次のとおり。
+
+- `ram-dumps/0x0D0B80-0x700.txt` — blob SHA `81e773d7b073e2a8df3763bc48e9025ab7e5fe92`
+- `ram-dumps/0x0D1280-0x200.txt` — `b9410a468e53e457b9638d5f70c62834f4016ebf`
+- `ram-dumps/0x0D1360-0x180.txt` — `cc199ee1aea82cd0be10d55782896c6df3a299d4`
+- `ram-dumps/0x0D14E0-0x200.txt` — `08a6cef158bbb986cb4aaaaaea6a34cd50380fd6`
+- `ram-dumps/0x0D1690-0x180.txt` — `c6283ce0005290c565f28014f0a458cd9d2f4afb`
+- `ram-dumps/0x0D1F00-0x200.txt` — `d6e5e547903ab31fe59027c536a169f307b37fd8`
+
+これらのテキストはROM上のSH-2命令列であり、実行時RAM snapshotではない。3点のBINは今回のGitHubファイル取得経路ではバイナリ内容を読み出せていないため、ベースアドレス・採取条件・対象RAM offsetの照合は未実施。実機RAMの値や操作前後差分をこれらのROM逆アセンブルから推定しない。
+
+### 状態
+
+- **確認済み:** Native側のslot情報と集計関数は64パートを扱える設計。mu2000側のメーター配列、Firmware meter記録、合成、平滑化、LCD描画は16パート固定。
+- **確認済み:** `m_fw_notes[64]` は既に64パート分を持つ。
+- **未実装:** 配列拡張、64件集計、表示bank/page切替。
+- **未確認:** 3点のBIN snapshotのRAM base address・採取条件・実データ、実機16／32／64モードとNative表示のindex対応。
+- **今回の範囲:** 3ソースファイルのメーター識別子の全出現箇所を照合。リポジトリ全体の全添字を含む一般的なbounds auditや、実機RAM動作の検証まで完了したとは扱わない。
