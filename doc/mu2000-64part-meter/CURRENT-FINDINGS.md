@@ -72,6 +72,8 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 - 実機PLGボードとのSCI4通信には、ボードが申告したパラメーター番地に対する値の問い合わせがある。ただし、現時点で確認したプロトコル記録には音声レベル／ピーク専用の問い合わせは見つかっていない。
 - S-MU2000の仮想マルチパートボードは、`vb16_mix()` でdry左右ゲイン適用後のチャンネルピークを `vb_chan::peak` に保持する。`board_parts()` は `board_part.level` に返し、読み出しごとに内部値を0.6倍する。
 - この取得経路はマルチパート仮想ボード向け。1パート型の `vb_slot`／`vb1_mix()` には同じピーク保持フィールド・API接続を確認していない。
+- GUIのMaster Editor「Level」は `board_part.level`（音声ピーク）を表示する。一方、Overview「VEL」は `note_ons` と `velocity` から作るノート活動表示であり、音声振幅ではない。
+- `board_parts()` は読み出しのたびにピークを0.6倍するため、複数UIが同時取得した場合の減衰速度への影響は未測定。
 - 本体LCDメーター（Firmware `0x00402DD8` 系統／Native `m_meter_lv[16]`）とは別経路である。
 - 実機PLGの音声ピークが本体LCDメーターに含まれるかは未確認。
 - 詳細: [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md)。
