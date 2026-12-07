@@ -385,3 +385,10 @@
 4. 0x00428D64の64 descriptor arrayとnode poolの対応、各descriptor fieldの用途を調べる。
 5. 0x0013AFA8／0x0013B0C8の上位callerを追い、hardware state set/clearの条件と126／127 slot除外の理由を確認。
 6. pointer table 0x001F4F58の実pointer値を別データ源で取得し、pool base+index*0x94との一致を検証。
+
+## 2026-12-07 追加作業 — BパートMIDI受信・音量経路
+- 依頼に基づき、BパートのMIDI受信indexと受信後の音量経路を並行照合した。詳細根拠は [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24、現在有効な結論は [CURRENT-FINDINGS.md](CURRENT-FINDINGS.md) §1.9。
+- 既定設定のMIDI IN B（port=1）は `rcv_part()` で内部index 16～31を要求し、RAM上の受信先設定が既定なら同じindexを返す。受信先変更時は別indexになり得る。
+- B indexが正しく渡っても、Native `fill_meter(...,16)`、Firmware `m_fw_meter[16]`、`if (part < 16)`、16要素の合成・平滑化により、音量値は現行メーター経路から除外される。
+- Firmware ROMの `0x000D16A0` は32パートbankでindex 0～31を走査するため、B範囲を含む。Native側の16要素制限とは別系統として扱う。
+- この追加作業は既存の最優先タスク `0x0042158F` の結論を置き換えない。次は受信先RAMの実測と、BパートをNative演奏／Firmware委譲の双方で追うこと。
