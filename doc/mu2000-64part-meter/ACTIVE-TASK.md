@@ -212,3 +212,12 @@
 - 近接する `0x00132B68` はMIDI CC番号64／66／84／120／123／124／125を分岐処理するため、このコードクラスタはMIDIイベント処理。
 - **強い推定:** slot +12の入力はnote velocityで、velocity=0相当を除外した後に2倍してslot +12へ保存する。時間減衰と最大値集約からpeak-hold風のノート活動表示と考えるのが整合的。ただし上位callerの引数契約未確認のため確定ではない。
 - 詳細は [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.7。
+
+
+## 2026-12-07 追加作業記録 — PLG音量情報経路
+
+- ユーザー指定の解析テーマとして、実機PLG PartAssignから本体表示配列 `0x0043E240) へ至るFirmware経路の追加照合を継続。
+- 今回は `0x00132A14`～`0x00132B5E` のevent handler条件を確認し、`0x000C0B96` へのwriter到達にdescriptor有効状態、note範囲、R6非ゼロ、`+0x132` flagが関係することを記録した。
+- R6=note velocityは引き続き強い推定であり、上位callerの引数契約を確認するまで確定扱いしない。
+- 詳細: [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.8。
+- 既存の最優先タスク `0x0042158F` の結論・優先順位は変更していない。ソースコードは変更していない。
