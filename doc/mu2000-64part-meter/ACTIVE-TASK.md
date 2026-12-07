@@ -630,3 +630,33 @@ Native driverのパート上限は64だが、mu2000側のmeter配列・Firmware 
 mode 3はtable-driven setterから設定され得るが、ユーザー操作との対応はまだ不明。また、mode 3の実処理はdispatcherによって異なる。次は `0x00115F62` の上流writerと `0x0D126C` の呼び出し元・mode 3補助処理を追い、実際の画面／bank切替との関係を確認する。
 
 詳細：[01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.30～32、[05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.43。
+
+
+### 今回の3段階調査：mode 3設定説の再検証と訂正（2026-12-07）
+
+対象ROM: `0x0D0000-0x0D3FFF`、`0x0C4000-0x0C7FFF)、`0x0C8000-0x0CBFFF)、`0x0CC000-0x0CFFFF)、`0x114000-0x117FFF` 等。ソースコード変更なし。
+
+**第1段階：0x00115F62の実体**
+- ROM chunk `0x114000-0x117FFF` で、`0x00115F62` は命令 `4F22 STS.L PR,@-R15` から始まる関数入口と確認。
+- 関数はR4を保存し、`0x0043E8AE` を読み、`AND #248` 後に保存したR4をORして書き戻し、`0x00116020` を呼ぶ。
+- よって値変数として扱った前回解釈を訂正。mode byte `0x0042158D` とは別物。
+
+**第2段階：0x0D3E48 table経路の再評価**
+- `0x0D3E4A` は `0x00115F62` の先頭byteを読む。
+- 静的ROM像の先頭byteは `0x4F`（79）。`CMP/HS #36` で `0x0D3F18` へ分岐するため、静的ROM像ではtable dispatchへ進まない。
+- `0x0D3F18` はR12を `@R14`（コード入口アドレス）へ書く。ROM shadow／RAM overlayの有無とwrite反映は未確認。
+- したがって、前回の「table entry 0～3がmode 0～3を設定し、mode 3 setterになり得る」という結論を撤回する。
+
+**第3段階：mode byteの別の更新・退避経路**
+- `0x0CFBF8～0x0CFB02`: `0x0042158D) と `0x0042158E) を0に初期化。
+- `0x0CBE6C～0x0CBE70`: 条件成立時に `0x0042158D=0)。
+- `0x0D0BA8～0x0D0C36`: 入力0～2をmode byteへ書き込む。3以上は拒否。
+- `0x1083EC～0x108400`: 現在のmodeを `0x0042158E` に退避し、mode byteへ2を書く。
+- `0x0C50DC～0x0C50E2)、`0x0CF600～0x0CF606)、`0x108514～0x10851A`: `0x0042158E` から `0x0042158D` へ復元。
+
+**訂正後の結論**
+確認済みのmode更新は0/2と退避値復元。mode 3の分岐コードは存在するが、実際にmode 3を書き込む確実なsetterは未確認。前回のmode 3設定説は根拠不十分として撤回した。
+
+詳細：[01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.33～35、[05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.44～46。
+
+**次の調査:** `0x0042158E` の全write元と、mode byteへのstoreが確認できた周辺ルーチンの呼び出し元を追う。加えて `0x0D3F18` のコード領域writeが実機memory mapping上で意味を持つか、RAM overlay関連処理を調べる。
