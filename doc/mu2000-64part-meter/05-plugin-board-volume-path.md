@@ -558,3 +558,66 @@ node関連helperの呼出先 `0x0012DE48` を追加確認した。
 - **未確定:** `0x001F4F58` pointer tableの各indexと実体recordの対応、`0xDE48` が書くwordの意味、node byte0のID体系、`0x0012A8E8` のnode field map。
 
 この結果から、node pool entryは単にlist linkを持つだけではなく、node byte0をkeyにしたrecord群の初期化・状態同期と結び付いている可能性が高い。ただし、PLG note handler descriptorとの同一性はまだ示せない。
+
+
+## 3.14 node構築helperの実処理とdescriptor参照（2026-12-07追加解析）
+
+RAM dumpの 0x128000-0x12BFFF 範囲を再照合し、0x0012A8E8 の呼出順と一部helperのデータフローを確認した。
+
+### 0x0012A8E8 の引数・呼出順
+
+- **確認済み:** R4=node pointer、R5/R6は別入力pointerまたは値として保持される。関数内でR14=node、R13=元R5、R12=元R6に退避。
+- 呼出順は 0x0012B0A4 → 0x0012AA80 → 0x0012B72C → 0x0012AD20 → 0x0012A964 → 0x0012ABC8 → 0x0012ADD0 → 0x0012AE80 → 0x0012AC98 → 0x0012AED0 → 0x0012C360 → 0x0012AF96 → 0x0012AFCE。
+- 最後にnode+0x77のbyteから 0xFF - 2*value を計算してnode+0x73へbyte storeし、node+0x0E wordを0にする。
+- この関数は単一のfield初期化ではなく、node・参照先descriptor・複数のglobal work areaを順に同期させる初期構築処理。
+
+### descriptor byte列のglobal work areaへの展開
+
+0x0012A964 は入力R5から +0x24 のpointerを読み、その参照先のbyte列を複数のglobalへ転送する。
+
+- 参照先 +4 → 0x0043E986
+- +8 → 0x0043E987
+- +12 → 0x0043E973
+- +9..+11 を24-bit値として合成 → 0x0043E974
+- +13..+15 を同様に合成 → ローカルR12（後続処理で利用）
+- +5..+7 を合成 → ローカルR5（後続処理で利用）
+- 0x0043E987のbit7や入力R4の状態に応じて境界・差分を計算し、最終的に0x0043E974、0x0043E97C、0x0043E978を更新する。
+- **未確定:** これらの24-bit値がアドレス・範囲・時間/周波数パラメータのどれに該当するか。ここでは数値の組み立てと転送先のみを確定事項とする。
+
+### 0x0012AA80 のnode+0x10生成
+
+- node+0x20から得た関連pointerをR11に保持し、元R6が指す構造体のbyte+1をnode+0x03へコピー。
+- 元R6側のbyte+6、参照先構造体のbyte+1/+2、node側のbyte+2、node+0x20先のbyte+0x1A、byte+0x1Bまたは+0x1C等を組み合わせて演算。
+- 追加でglobal 0x004226CC、table 0x001E696B、node+0x20先のbyte+0x3A以降を参照する分岐がある。
+- 生成値をnode+0x10 wordへ保存する。処理中に符号・範囲補正を行う。
+- **確認できたこと:** node+0x10は単純な固定初期値ではなく、関連構造体・global状態・tableを合成した計算値。
+- **未確定:** 各入力byteの製品上の意味と単位。
+
+### 0x0012B0A4 のdescriptor+0xEC照合
+
+- node+0x20先のdescriptor byte+0xECを読み、0x0012B0FAで識別値へ変換。
+- 変換helperはRAM 0x00410F61のbyte+0x0C、+0x2E、+0x50、+0x72と入力値を比較し、一致した場合にそれぞれ0x10、0x12、0x14、0x16を返す。
+- 追加条件では0x004226A4のword状態、0x00410F24のbyte+0x1A/+0x1Bを参照し、0x30、0x40、または0を返す経路がある。
+- 変換結果をnode+0x7Eへ格納し、node byte0の値域に応じて0x0043E998／0x0043E99A／0x0043E99Cを参照する別処理へ分岐する。
+- **未確定:** この識別値が機器種別、音源/ポート種別、処理モードのどれを表すか。descriptor+0xECとPartAssignの直接対応も未確認。
+
+### 0x0012B72C のtable参照
+
+- node+0x20先のdescriptor byte+3をindexとして、0x001E6A10、0x001E6A90、0x001E6B10の各byte tableを参照。
+- 得られた値をnode+0x68、node+0x70へ格納し、3つ目のtable値を戻り値として返す。
+- node+0x02、global 0x004226BC、descriptor byte+1が一定範囲かどうかでtable参照経路とdefault値（node+0x68=14、node+0x70=1、戻り値=0）を切り替える。
+- **確認できたこと:** descriptor byte+3は少なくとも3つのindex tableを引くkeyとして使われる。
+- **未確定:** 各tableのエントリ値が示す実機パラメータと、node+0x68/+0x70の意味。
+
+### 追加で確認した補助処理
+
+- 0x0012ABC8は関連pointer側のbyteをnode+0x78へ写し、descriptor/設定値とtable計算を用いてnode+0x76、node+0x77等を更新する。
+- 0x0012AB70以降ではnode+0x10、node+0x16、node+0x38、node+0x3Cなどの計算結果を使い、0x0043E9A0、0x0043E9A2、0x0043E96C等のglobal work areaを更新する。
+- 0x0012B72Cはnode+0x68/+0x70の値設定、0x0012A964はdescriptor byte列からglobal work areaへの転送、0x0012AA80はnode+0x10の計算、という役割分担が見える。
+
+### 現時点の結論と留保
+
+- **確認済み:** 0x0012A8E8はnode構築時にdescriptor由来データを複数global work areaへ展開し、node内の複数fieldを計算・初期化する複合処理。
+- **確認済み:** descriptor+0xECは識別処理に使われ、descriptor+3は複数tableのindexとして使われる。
+- **強い推定:** nodeは音源/ポート設定を反映した実行時状態recordであり、単なるlist管理nodeではない。
+- **未確定:** 各fieldの製品上の名称・単位、node byte0のID体系、descriptorとPLG note handler descriptorの同一性、PartAssignとの対応。
