@@ -276,3 +276,14 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 - **未確定:** pointer値そのものが `0x00424364 + index*0x94` と一致するか、node byte0の初期設定元、各fieldの機能名。
 - `0x001E54A4`／`0x001E54E4`／`0x001E5554`／`0x001F4F58`は現在のsource区間外。table実データを得るにはfull ROM imageまたは別table dumpが必要。
 - 詳細: [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.19。
+
+
+## 2026-12-07 追加照合 — free-index ring初期化とindex登録配列（§3.20）
+
+- `0x0012EBCA` は `0x00136832` を呼び、global byte `0x0043FB5C` の値でfree-index ring初期化を分岐する。
+- zero経路はfree index 0～127を登録し、cursor=0／count=128。nonzero経路は0～125を登録し、126／127を除外してcursor=0／count=126。ring baseは `0x0043E9B8`、entryはword、sentinelは `0xFFFE`。
+- `0x0012EC80` はcursorでpopしてentryを `0xFFFE` に置換。`0x0012EC5C` はcount位置へpushし、128境界でwrap。`0x0012ECAA` はcursor/count差から空き数を算出。
+- 別領域 `0x004223A0`（byte index array）と `0x0043E950`（登録件数word）は `0x0012C4C4` でindexを追加、`0x0012C4E0` で検索、`0x0012C53E` で列挙し、`0x00424364 + index*0x94` のnode addressへ関連処理を行う。free ringとは別の管理配列。
+- **強い推定:** node byte0はpool index/keyとして継続利用されるが、allocate時に設定されるのではなくpool初期化時に設定される可能性が高い。
+- **未確定:** `0x0043FB5C` の意味、index 126／127の予約用途、node byte0へのstore箇所、`0x004223A0` の製品上の役割。
+- 詳細: [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.20。
