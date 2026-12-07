@@ -87,7 +87,7 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 - native側の `native_driver::meter_of(part, vel)` 式はnative再現実装の事実であり、実機Firmwareの値生成式として流用しない。
 - 詳細: [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.2～§3.4。
 
-## 1.8 本体・プラグインボード間の信号経路\n\n- PLGとのSCI4 SysEx制御通信と、SWP30スレーブを通る音声ストリームは別経路である。SCI4ログだけでは音声入出力を観測できない。\n- MAMEのMU2000構成定義では、SWP30スレーブMELO 18/19がPLG1～3のコネクター入力0/1へ接続される。PLGコネクター出力0は、PLG1がMELI 10/11、PLG2が12/13、PLG3が14/15へ戻る。\n- S-MU2000の仮想ボードは実機のMELO/MELIコネクターrouteを直接再現せず、音源出力を`set_external_audio()`でSWP30のMEG入力へ加算する。\n- PLG音声の最終MEGルーティング、物理信号形式、FirmwareのパートLCDメーターへの反映は未確認。A/D INPUTとPLGのMELI入力を同一視しない。\n- 詳細: [06-body-plugin-signal-path.md](06-body-plugin-signal-path.md)。\n\n## 2. 重要な未解決事項
+## 1.8 本体・プラグインボード間の信号経路\n\n- PLGとのSCI4 SysEx制御通信と、SWP30スレーブを通る音声ストリームは別経路である。SCI4ログだけでは音声入出力を観測できない。\n- MAMEのMU2000構成定義では、SWP30スレーブMELO 18/19がPLG1～3のコネクター入力0/1へ接続される。PLGコネクター出力0は、PLG1がMELI 10/11、PLG2が12/13、PLG3が14/15へ戻る。\n- S-MU2000の仮想ボードは実機のMELO/MELIコネクターrouteを直接再現せず、音源出力を`set_external_audio()`でSWP30のMEG入力へ加算する。\n- PLG PartAssignから本体パート表示配列 `0x0043E240` へのFirmware経路は確認済み（§1.7.1、05 §3.4）。ただしPLGのMELI音声振幅そのものがその表示値へ反映されるか、最終MEGルーティング、物理信号形式は未確認。A/D INPUTとPLGのMELI入力を同一視しない。\n- 詳細: [06-body-plugin-signal-path.md](06-body-plugin-signal-path.md)。\n\n## 2. 重要な未解決事項
 
 ### 2.1 最優先: `0x0042158F` のindex基準
 
@@ -105,7 +105,7 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 
 ### 2.3 音量データの全経路
 
-Firmware音量記録の更新・保持・消去、`0x0043E240`／`0x0043E00C`／`0x0043E282` の意味とwriter／reader、`0x00428D64` の各fieldとメーター値の直接接続は未解決。
+`0x0043E240` へのPLG PartAssign経由のwriter、`0x0043E282` の初期化・平均化、`0x0043E00C` の条件参照は確認済み。未解決はslot record `0x0042104E + slot*16 + 12` の非ゼロwriterと値の由来、`0x0043E00C` のfield意味、`0x0043E240` の全writer／reader、`0x00428D64` の各fieldとメーター値の意味、MELI音声振幅がCPU表示値に含まれるか。
 
 ### 2.4 旧記録との基準コミット表記の不一致
 
