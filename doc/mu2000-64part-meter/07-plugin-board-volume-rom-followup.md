@@ -73,3 +73,41 @@ private-data側READMEで確認した事項:
 - 追加で必要な調査は、間接dispatchの登録元／関数pointer tableと、descriptor +0x132／+0xECへのstore箇所の横断追跡。今回の範囲だけでは、これらの全writerを網羅したとは言えない。
 
 この追記は解析上の再確認ログであり、新たな製品上の意味付けや音声ピーク測定の証拠を追加するものではない。private dump本文は転載していない。
+
+
+## 継続調査・3回分の照合結果（2026-12-07）
+
+### A. 0x00132A2Aへ入る実callerを確認
+
+private-data chunk `ram-dumps/chunks-0x4000/0x12C000-0x12FFFF.txt`（blob SHA `12a0f92143a025d22c5ceae5f0bbbebe332a106e`）の `0x0012F8B6`～`0x0012F8D2` を確認した。
+
+- `0x0012F8D0` は `0x00132A2A` へtail-jumpする。
+- 直前にR5へ定数84を設定し、R6へ元入力から取り出したbyte値を設定している。R4には保存していた元引数を戻している。
+- `0x00132A2A` は `0x00132B68` へ分岐し、そこでR5をイベント番号として64／66／84／120／123／124／125と比較して個別handlerへ振り分ける。
+- よって、このcallerはCC 84系イベント経路の具体例であり、`0x00132A14`／`0x00132A34` のnote/event入口と同一経路として扱わない。R5/R6の値は入口アドレスごとに区別して追跡する必要がある。
+
+### B. 0x00132A34からslot writerへ進む条件を再確認
+
+同じ `0x130000-0x133FFF` chunk（blob SHA `436c6e5362f8f020417e1376afea522169ad33d3`）の `0x00132B00`～`0x00132B5A` を再確認した。
+
+- descriptor +7の状態で前処理handlerを選択し、descriptor +5の値でも `0x001339E4`／`0x00132C04` の呼び分けがある。
+- その後、descriptor +0xECを読み出してR4へ、保存していたR13をR6へ、R12をR5へ設定し、`0x000C4316` を呼ぶ。
+- descriptor +0x132が0なら `0x00132B5E` 側で終了する。非zeroの場合はdescriptor +0xECを再度R4へ、R13をR5へ設定し、`0x000C0B96` へtail-jumpする。
+- この分岐はdescriptor +0x132がslot writer到達を制御することを直接裏付ける。一方、このbyteを誰がどの条件で設定するかは未解決。
+
+### C. slot writer本体と呼出条件の照合
+
+private-data chunk `ram-dumps/chunks-0x4000/0x0C0000-0x0C3FFF.txt`（blob SHA `3ebc51e508fc67e8b5fcfc74e72cc184704086f38`）ではなく、取得済みの実blob SHAは `3eb51e508fc67e8b5fcfc74e72cc184704086f38`。範囲 `0x000C0B96`～`0x000C0BD6` を再確認した。
+
+- R5をunsigned byteとしてR12へ取り込み、左シフト1回で2倍値にする。
+- 3 slotをstride 16 byteで走査し、slot status、PartAssignとの一致、および有効状態を確認したslotの `+12` wordへ2倍値を書き込む。
+- したがってwriterへ渡るR5は保存値の直接入力である。ただし、note handler上位からR5/R6へ渡す意味は別途callerで確定する必要がある。
+
+### 今回の判断・未解決点
+
+- **確認済み:** `0x0012F8D0` はCC 84イベント値をR5へ設定して `0x00132A2A`（CC dispatch側）へ入る具体caller。
+- **確認済み:** note/event側のslot writer到達にはdescriptor +0x132のnonzero判定がある。descriptor +0xECがPartAssign比較用のR4へ渡される。
+- **確認済み:** `0x000C0B96` はR5のbyte値を2倍にして、条件に合うslot record +12へ書く。
+- **未確定:** `0x00132A14`／`0x00132A34` を呼ぶnote-event側上位caller、R5/R6の厳密な引数契約、descriptor +0x132の全writer、descriptor +0xECの生成・初期化元。
+- **留保:** CC 84 callerでR6が入力byteである事実は確認したが、これを根拠にnote側R6をvelocityと同定しない。PLG音声サンプルの実測ピークとする根拠もない。
+
