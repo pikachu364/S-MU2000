@@ -543,3 +543,18 @@ private-dataの固定長チャンク `ram-dumps/chunks-0x4000/0x130000-0x133FFF.
 - **確認済み:** `0x0012ECE0` のR4=list header、R5=確保node pointerの出力先、R6=要求node数。関数内でR5/R6をstackへ保存し、R10にR4を保持する。
 - **確認済み:** `0x0012ECE0` はfree-index ringの空き数を先に確認し、足りる場合に要求数分のnodeを確保して登録する。
 - **未確定:** `0x0012ECE0` の上位caller、出力node pointer配列の利用者、list headerの生成元、node byte0のID体系、flagの意味。
+
+
+## 3.13 node構築時のrecord初期値生成（2026-12-07追加照合）
+
+node関連helperの呼出先 `0x0012DE48` を追加確認した。
+
+- `0x0012F354` 付近のnode構築経路は、node+0x28へR5由来pointerを保存し、node+0x02へ0、node+0x01へ2を設定する。その後、nodeと関連recordを使って `0x0012A8E8`、`0x0012DE48` を呼ぶ。
+- `0x0012DE48` はR4をkey/indexとして保持し、`0x001F4F58` のpointer tableから対応record pointerを得る。そのrecordへ複数wordを書き込む。
+- recordの+0、+2、+4、+6、+8、+10、+12、+14、+16等のwordを、RAM `0x0043E95C`～`0x0043E98A`、`0x001F4DB8`、`0x001F4E38` 等のtable/状態値を組み合わせて生成している。
+- 特にrecord+`0x12` ではなく、ここで確認した `0xDE48` の書き込み先はrecord baseから+0～+0x10の複数offsetである。一方、`0x0012E314` が操作するrecord+`0x12` wordとは別のフィールドなので混同しない。
+- `0x0012DE48` は単純なflag setではなく、現在の機器状態・設定値からrecord内の複数wordを組み立てる初期化／再構成処理とみられる。各wordの意味は未確定。
+- `0x0012A8E8` はnode pointerを受け、`0x0012B0A4`、`0x0012AA80`、`0x0012B72C`、`0x0012AD20`、`0x0012A964`、`0x0012ABC8`、`0x0012ADD0`、`0x0012AE80` 等を順に呼ぶ複合処理。nodeの付随情報構築に関与するが、各fieldの対応は未調査。
+- **未確定:** `0x001F4F58` pointer tableの各indexと実体recordの対応、`0xDE48` が書くwordの意味、node byte0のID体系、`0x0012A8E8` のnode field map。
+
+この結果から、node pool entryは単にlist linkを持つだけではなく、node byte0をkeyにしたrecord群の初期化・状態同期と結び付いている可能性が高い。ただし、PLG note handler descriptorとの同一性はまだ示せない。
