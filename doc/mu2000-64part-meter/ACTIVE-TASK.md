@@ -489,3 +489,11 @@
 - `0x0D0C40～0x0D0C8E` のsetterはR14>65で全体を抜けるが、R14>=64の書き込み抑止はstate=55経路のみ。state=0/1およびその他state経路では64/65を書き得る。
 - `0x00421590` はこの0x0D0000 chunk内では `0x0D0C2E` だけで参照。selector=66時に読み出して `0x0042158F` へコピー。chunk外の設定元・意味は未確定。
 - 詳細は [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.14、[05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.29。次はselector=66が生成される経路、`0x00421590` のRAM初期化／ROM全域参照、state値の由来を追う。
+
+
+### selector=66の追加調査結果
+
+- `0x0D4000～0x0D7FFF` の `0x0D474A～0x0D4758` でも、selector=66なら `0x00421590` のbyteを `0x0042158F` にコピーする処理を確認。`0x0D0C24～0x0D0C32` と同型。
+- 置換後selectorは `0x0D475C` で取得され、`0x00125EC0` / `0x000D5AC4` へ渡される。
+- 5 chunk（0x0C0000、0x0D0000、0x0D4000、0x0E0000、0x140000、0x144000のうち実際は6 chunk）を確認。`0x00421590` 明示参照は0x0D0000と0x0D4000 chunkで各1箇所。他chunkで文字列一致なし。ROM全域を網羅した検索ではない。
+- 次は `0x00421590` への書き込み箇所をさらに探す。文字列検索だけでなく、RAM初期化表・ポインタ経由アクセス・関連setterを確認する。state=0/1/55の由来も別途継続。
