@@ -277,3 +277,13 @@
 - 並行して0x001F4F58 pointer tableのkey体系、node byte0の生成元、0x0012ECE0の上位callerを追う。
 - PLG note handler descriptorとの同一性やPartAssignとの対応は、実際のpointer/field連鎖が確認できるまで保留。
 - 詳細: 05-plugin-board-volume-path.md §3.14。
+
+
+### 追加作業記録 — node構築helperのfield map拡張（2026-12-07）
+
+- 0x0012A8E8のcall siteとR4/R5/R6の引き継ぎを再確認。
+- 0x0012AD20、0x0012ABC8、0x0012ADD0、0x0012AE80、0x0012AC98、0x0012AED0のnode書込offsetとglobal work area更新を記録。
+- 次は0x0012C360、0x0012AF96、0x0012AFCE、およびtail-jump先0x00126FD0/0x00127054等を追い、未記述fieldの生成元とnodeの実行時利用箇所を確認する。
+- node fieldの製品上の意味・単位は推定で命名せず、table内容・利用側・実機traceとの照合を優先する。
+- 並行して0x001F4F58のkey体系、node byte0の生成元、0x0012ECE0の上位callerを追う。
+- 詳細: 05-plugin-board-volume-path.md §3.15。
