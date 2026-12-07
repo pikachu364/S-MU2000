@@ -1036,3 +1036,30 @@ private-dataの `ram-dumps/chunks-0x4000/0x0D0000-0x0D3FFF.txt`（blob SHA `f955
 - ROM chunk: `f95559f2f0a4a7fb7a00bac6e4a6281c5f03f5c7`
 
 RAM/ROMダンプ本文は転載していない。ROM側の参照はアドレスとblob SHAで識別する。
+
+
+## §3.24 BパートindexのNative slot保持・メーター寿命・初期化（2026-12-07追跡続行）
+
+### Native event queueから発音slotまで
+
+- `native_pump()` は期限到来した `m_nq` のイベントを取り出し、kind=1を `m_ndrv.note_on(e.part, e.d0, e.d1)`、kind=0を `m_ndrv.note_off(e.part, e.d0)` へ渡す（`src/mu2000.cpp`、基準commit `4032712f56184d795e8d739036dd6b4915d524ab`）。
+- `native_driver::fresh(part,note)` は新規 `slot_use` を作る際に `s.part = part` を設定する。従ってB index 16～31もNative slotへ格納できる（`src/xg/native_driver.h`、概ね3736行付近）。
+- `fill_meter(dst,n)` はslotの `s.part` が0以上かつ `n` 未満であることを条件に集計する。鍵を離した後も `s.rel` と `METER_TAIL` の範囲内なら集計対象に残る。従ってpart indexはrelease tail中もslotに保持されるが、`n=16` の呼び出しでB範囲が除外される点は変わらない（同ファイル、概ね2496行付近）。
+- slot再利用時には `fresh()` で新しいpartへ置き換える。確認した範囲では、release開始と同時に `part` を別値へ書き換える処理ではない。
+
+### 16要素メーターの更新周期と寿命
+
+- `m_meter_next` を超えたときだけ更新し、次回時刻を `m_ne_clock + 44100/40` とする。44.1kHz基準で約25ms間隔（40Hz）。
+- 各周期で `m_ndrv.fill_meter(m_meter_lv,16)` を実行し、Firmware委譲音の補完も `p=0..15` のみ。補完条件は `m_fw_notes[p]` が非zero、保持目盛りがnative集計値より大きいこと、打鍵時刻から `FW_METER_HOLD`（4秒）未満であること。
+- 続く平滑化も16要素を対象に、`now + (tgt-now)/2` で目標値へ半分ずつ寄せる。
+- `draw_meter()` は16個の平滑化値を8列の左右ペアとして描画する。描画キャッシュ `m_meter_cell[16]` は音量値の保持領域ではなく、LCD下段8・上段8セルの前回描画文字。
+- Native初期化経路では `m_fw_notes[64]`、`m_fw_meter[16]`、`m_fw_meter_at[16]`、`m_meter_lv[16]`、`m_meter_smooth[16]`、`m_meter_cell[16]` を0へ戻し、`m_meter_next` も0へ戻す（`src/mu2000.cpp`、概ね1638行付近）。発音数64要素に対し、メーター関連は16要素である。
+
+### この追跡で確定した範囲
+
+- **確認済み:** B indexはevent queueを経由してNative発音slotの `slot_use.part` に格納される。release tail中もpart indexを使ってメーター対象判定する設計。
+- **確認済み:** 25ms周期のメーター集計、Firmware音補完、平滑化はすべて0～15のみ。Firmware補完の打鍵保持上限は `FW_METER_HOLD=44100*4`。
+- **確認済み:** 初期化はメーター配列とタイマーをゼロクリアするが、16要素という構造自体は変えない。
+- **未確認:** 実機LCDとNative slotの同時トレース、およびB indexを含む64要素メーターへ拡張した場合の表示レイアウト・互換性。今回の調査は既存コードの静的追跡であり、実行時ログによる動作確認ではない。
+
+参照：`src/mu2000.cpp` SHA `bfaa708c5ecd21b531e6987304d04bba4257cdc3`、`src/mu2000.h` SHA `ba9011ac86137bcd6c43b9490c9ca6a872784812`、`src/xg/native_driver.h` SHA `89fa88d31ab26408393c4a633d2a406792982d90`。
