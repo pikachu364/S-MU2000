@@ -61,7 +61,7 @@
 
 ROM/RAMの実体はprivate-dataリポジトリに置く。調査時は対象アドレスを含む分割ファイルを選び、関数が分割境界をまたぐ場合だけ隣接範囲を追加する。
 
-- [private-data: ram-dumps](https://github.com/pikachu364/S-MU2000-private-data/tree/docs/ram-dump-index/ram-dumps)
+- [private-data: ram-dumps](https://github.com/pikachu364/S-MU2000-private-data/tree/data/split-rom-dump-0x4000/ram-dumps)
 - 全体逆アセンブル原本: `ram-dumps/0x00000000-0x160000.txt`
 - 16KB固定アドレス分割: private-data側の `ram-dumps/chunks-0x4000/`。利用前に対象ブランチとmanifestを確認する。
 - RAMスナップショット: `boot-check.bin`、`play1-check.bin`、`play2-check.bin`、`play3-check.bin`。取得条件と操作差分は別途確認する。
