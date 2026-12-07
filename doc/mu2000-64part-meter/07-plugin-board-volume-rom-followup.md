@@ -1,0 +1,62 @@
+# プラグインボード音量経路 — ROMダンプ再開メモ
+
+更新日: 2026-12-07  
+対象テーマ: 実機PLGのイベント値から本体LCDパート表示値への経路  
+基準資料: [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md)  
+調査ブランチ: `docs/ai-readable-meter-docs`
+
+## 今回確認した入力データの所在
+
+ユーザー指定のprivate-data URLは、ブランチ `data/split-rom-dump-0x4000` を明示した場合に取得できる。今回の取得先は次のとおり。
+
+- Repository: `pikachu364/S-MU2000-private-data`
+- Branch: `data/split-rom-dump-0x4000`
+- Directory: `ram-dumps/`
+- 固定長チャンク: `ram-dumps/chunks-0x4000/`
+
+したがって、過去のACTIVE-TASKにある「現行mainでは指定パスが404」という記録と矛盾しない。今回の指定URLはmainではなく、専用ブランチ上の別ディレクトリ構成を参照している。以後、mainと `data/split-rom-dump-0x4000` を混同しない。
+
+## データの性質・取り扱い
+
+private-data側READMEで確認した事項:
+
+- `ram-dumps/0x00000000-0x160000.txt` は24,087,035 bytesの全体逆アセンブル一覧。
+- `chunks-0x4000/` は全体一覧を0x4000-byte（16KiB）単位の半開区間に分割した派生ファイル群。チャンクは関数境界ではない。
+- `boot-check.bin`、`play1-check.bin`、`play2-check.bin`、`play3-check.bin` は各262,144 bytesのbinary snapshot。ただしREADME上、採取条件は記録されていない。
+- 原本ダンプは変更しない。解析メモにはパス・アドレス範囲・blob SHA等を記録し、ダンプ本文を複製しない。
+- private-data READMEは、ダンプ内容をpublic source/documentation repositoryへコピーしないよう指定している。本資料にはダンプの命令列本文を転載せず、必要な根拠識別子と解析結果のみ記録する。
+
+## 今回の対象範囲を再確認
+
+以下は既存の05資料と今回取得できたdumpを照合するための入口。今回、新たに製品上の意味を確定したものではない。
+
+| 対象 | 参照ファイル | blob SHA | 既存資料上の位置づけ |
+|---|---|---|---|
+| 画面処理・表示配列の処理 | `ram-dumps/0x0D1280-0x200.txt` | `b9410a468e53e457b9638d5f70c62834f4016ebf` | 0x000D136A等の表示値処理を確認する入口 |
+| 32枠処理・平滑化 | `ram-dumps/0x0D16F0-0x300.txt` | `7fbb099e84773a0dfe7356a46b4d8fcf9c271d59` | 0x000D16A0周辺。PartAssign判定・表示配列更新の既存解析根拠 |
+| slot +12 writerのイベント値処理 | `ram-dumps/chunks-0x4000/0x0C0000-0x0C3FFF.txt` | `3eb51e508fc67e8b5fcfc74e72cc184704086f38` | 既存05資料§3.4～§3.7で扱う0x000C0B96等の照合元 |
+| note/event handler | `ram-dumps/chunks-0x4000/0x130000-0x133FFF.txt` | `436c6e5362f8f020417e1376afea522169ad33d3` | 既存05資料§3.8～§3.9のdescriptor条件の照合元 |
+| voice record参照helper | `ram-dumps/0x129000-0x400.txt` | `aebc5bd4e9de82afca2c0f217f6e933f19f04c8f` | 0x001294E8から呼ばれるvoice依存変換の周辺処理 |
+
+## 現時点で維持する結論
+
+1. 実機PLGのSCI4/SysExパラメーター問い合わせと、PLG演奏イベントから本体LCD表示配列へ入る処理は別の経路として扱う。
+2. PLGスロットのPartAssignと本体表示配列 `0x0043E240` の接続は、既存05資料§3.4で命令列に基づき確認済み。
+3. slot record `0x0042104E + slot*16 + 12` のwriter `0x000C0B96` は、PartAssign一致・slot status有効時に入力byteを2倍して保存する。周期処理で減衰し、3 slotの最大値が後段へ渡る構造は確認済み。
+4. writer入力R6がnote velocityであることは強い推定だが、上位callerの引数契約が未確定のため断定しない。
+5. この値をPLGのMELI戻り音声サンプルの実測ピークと呼ぶ根拠はない。現段階では「PLG割り当てパートのイベント強度候補を時間減衰・voice依存scaleして表示する経路」と表現する。
+6. 仮想マルチパートボードの `vb16_mix()` → `vb_chan::peak` → `board_parts()` の音声ピーク取得は、上記Firmware経路と独立したS-MU2000実装である。
+
+## 次の調査
+
+1. `0x00132A14` の上位caller／登録元を特定し、R5/R6を設定する命令列を追う。R6=velocity仮説の確定・棄却を目的とする。
+2. descriptor byte `+0x132` の全writerを追い、slot writerへ到達する有効条件を確定する。
+3. descriptor `+0xEC` の生成元を追い、PartAssign値との変換有無を確認する。
+4. 必要な場合のみ隣接チャンクを追加取得する。チャンクは半開区間であり、関数境界ではないため、関数終端が境界を越えるか確認してから追加する。
+5. 実機RAMTRACEが得られる場合、slot status、PartAssign、slot +12、`0x0043E240`、`0x0043E282` を同時観測する。採取条件がないsnapshotから実行時の因果関係を推定しない。
+
+## 変更範囲
+
+- ROM／RAM dump原本は変更していない。
+- Firmware／Native Engineのソースコードは変更していない。
+- `0x0042158F` の0始まり／1始まりを判定する既存最優先タスクは変更していない。
