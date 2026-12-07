@@ -3766,3 +3766,46 @@ mode 0と3は同じ関数を呼ぶが、BSR直後のdelay slotでR4へ16また�
 - mode 3がユーザーから選択可能か、内部処理専用か。
 
 **結論:** Firmware側には16を超えるlocal indexを処理するmode 3（32回）が存在する。一方、これだけで「BパートがLCDに表示される」とは言えない。selectorの設定元と表示画面への最終反映を引き続き追う必要がある。
+
+
+## §21.24.30 mode byte 0x0042158D の設定経路を区別する（2026-12-07）
+
+ROM chunk `0x0D0000-0x0D3FFF` を再走査し、mode byteそのもののstoreと、selector `0x0042158F` のstoreを区別した。
+
+### 設定経路A：0x0D0BA8～0x0D0C36
+
+- 入力R4を一時保存し、`0x000CF044` の戻り値が1であることを要求する。
+- 入力R4は `CMP/GE #3` により3以上なら終了する。
+- 最後に `0x0D0C36` の `MOV.B R1,@R7` で `0x0042158D` へ入力値を書き込む。
+- この経路で設定できる値は0、1、2。mode 3はこの入力チェックを通らない。
+
+### 設定経路B：0x0D3E48～0x0D3EDA
+
+- R14は `0x00115F62` を指す。
+- byte[0x00115F62] が36未満のときjump tableへ進む。
+- table index 0～3はすべて `0x0D3ED4` へ到達する。
+- `0x0D3ED6` でbyte[0x00115F62]を読み、`0x0D3EDA` の `MOV.B R2,@R1` で `0x0042158D` へ書く。
+- よってこの経路では、実行時のbyte値が0～3ならmode 0～3を設定し得る。値が実際にどの操作で0～3になるかは未確認。
+
+**結論:** mode 3は一般setter Aでは受け付けないが、別のtable-driven経路Bから設定され得る。mode 3が内部に存在することと、ユーザーが直接選べることは同義ではない。
+
+## §21.24.31 0x0D126C側の第2 dispatcherはmode 3を別処理へ送る
+
+同じROM chunkに、`0x0042158D` を読む別のdispatcher `0x0D126C` がある。
+
+- mode 0は `0x0D136A` を呼び、R4=16を使う。
+- mode 1は `0x0D16A0` を呼ぶ。
+- mode 2は `0x0D1F04` を呼ぶ。
+- mode 3は `0x0D12DA` へ分岐し、mode 0/3共通の `0x0D136A` へは進まない。
+
+mode 3側 `0x0D12DA～0x0D1338` は `0x0043E052` の状態を確認し、`0x000CF4A8` 等の処理や `0x0043E282` 周辺の値を使う別経路に入る。従って、先に確認した `0x0D10B4` dispatcherのmode 3（R4=32で `0x0D136A`）と、`0x0D126C` dispatcherのmode 3は、同じmode byteを使っていても実行内容が異なる。
+
+**重要:** mode 3を常に「32 local indexのmeter scan」と一般化してはならない。これはdispatcher `0x0D10B4` の場合に限った説明であり、`0x0D126C` のmode 3は別処理である。
+
+## §21.24.32 selector setterとmode setterは別のbyteを更新する
+
+- `0x0D0C40～0x0D0C8A` はselector `0x0042158F` を更新する経路で、入力R14は65以下。state byte `0x0043E23A` が55のときは64以上を拒否する。
+- `0x0D0BA8～0x0D0C36` はmode byte `0x0042158D` を更新する経路で、入力R4は0～2に限定される。
+- `0x0D3ED4～0x0D3EDA` はtable-drivenな別経路でmode byteを更新し得る。
+
+両者はアドレスも値域も役割も異なる。selector値66のfallback処理（`0x00421590`からselectorを置換）をmode 3の設定と混同しない。
