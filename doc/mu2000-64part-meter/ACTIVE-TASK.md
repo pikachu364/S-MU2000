@@ -201,3 +201,14 @@
 - **未確定:** `0x00132A14`／`0x00132A34` へ入る上位callerがR6に渡す値の定義。note velocityと断定せず、現段階では「event value（velocity候補）」とする。
 - これにより「slot +12の非ゼロwriter未特定」という旧記述を更新した。詳細は [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.6、[06-body-plugin-signal-path.md](06-body-plugin-signal-path.md) §6.1。
 - **次の作業:** (1) `0x00132A14`／`0x00132A34` の上位callerと引数契約を追う、(2) descriptor `0x0043FB00`／`0x0043FB28` の生成元・`+0x132` flagの意味を追う、(3) 実機RAMTRACEでMIDI note-on velocityとslot +12の2倍関係・減衰を検証する、(4) MELI音声振幅の検波経路が別に存在するかを並行して確認する。
+
+
+### 追加確認 — slot +12 writerの入力はnote velocity候補
+
+- `0x00132A14` はdescriptor pointerをR4で受け、R0をdescriptor `+36` へ保存し、`0x004226BD` を0にして `0x00132A34` へ分岐。
+- `0x00132AA8` でR14=descriptor pointer、R13=入力R6、R12=入力R5を保持する。`0x00132AB6` はR13（入力R6）が0ならwriterに到達せず終了。
+- 後続処理はR12（入力R5）をdescriptor `+15`／`+16` と比較して範囲判定。R5=note number、R6=velocityの組み合わせと整合。
+- `0x00132B42` でdescriptor `+0xEC` をpart indexとしてR4へ、元のR6をR5へ渡し、`0x000C0B96` へtail-jump。
+- 近接する `0x00132B68` はMIDI CC番号64／66／84／120／123／124／125を分岐処理するため、このコードクラスタはMIDIイベント処理。
+- **強い推定:** slot +12の入力はnote velocityで、velocity=0相当を除外した後に2倍してslot +12へ保存する。時間減衰と最大値集約からpeak-hold風のノート活動表示と考えるのが整合的。ただし上位callerの引数契約未確認のため確定ではない。
+- 詳細は [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.7。
