@@ -1,60 +1,60 @@
-# MU2000 64-part Meter Investigation
+# MU2000 16／32／64パートメーター調査
 
-MU2000の16／32／64パートメーター表示について、実機仕様・RAM状態・Firmware処理・LCD表示経路を整理する。
+MU2000の16／32／64パートメーター表示について、実機仕様・RAM状態・Firmware処理・LCD表示経路を調査するための文書群。
 
-## Current documents
+## ChatGPTで調査を再開する場合
 
-- [現在の状態・次の調査](00-current-status.md)
-- [統合調査記録の節マップ・分割計画](01-section-map.md)
-- [表示仕様・メーター本体・Firmware表示経路](01-display-and-meter-core.md)
-- [LCD転送・CGRAMパイプライン解析](02-lcd-cgram-pipeline.md)
-- [Firmware状態管理・テーブル解析](03-firmware-state-and-tables.md)
-- [Voiceレコード関連調査](04-voice-records.md)
-- [元の統合調査記録](../mu2000-64part-meter-investigation.md)
+**最初から大容量の詳細資料をすべて読まないこと。** 次の順に必要な情報だけを読み込む。
 
-## 読み進め方と文書の役割
+1. [AI-START-HERE.md](AI-START-HERE.md) — 調査目的、固定前提、厳守事項、全体の読み方
+2. [ACTIVE-TASK.md](ACTIVE-TASK.md) — 今取り組む作業、手順、完了条件
+3. [CURRENT-FINDINGS.md](CURRENT-FINDINGS.md) — 現在有効な確定事項と未解決事項
+4. [TECHNICAL-INDEX.md](TECHNICAL-INDEX.md) — アドレス・関数・データ構造から詳細資料を探す
+5. 対象テーマ別資料の該当節だけを読む
+6. 必要な場合だけ統合調査記録とprivate-dataの該当ダンプを読む
 
-1. 最初に [現在の状態・次の調査](00-current-status.md) を読む。現在の結論・未解決事項・次の作業の入口とする。
-2. 調査対象の詳細は、下記のテーマ別文書を参照する。
-3. 節番号・根拠・訂正履歴の原文確認や、分割コピーとの差分監査が必要な場合は [元の統合調査記録](../mu2000-64part-meter-investigation.md) を参照する。
-4. [節マップ](01-section-map.md) は原本の節と分割先の対応表であり、内容の結論を定義する文書ではない。
+## 文書の役割
 
-## 原本と現在状態の優先順位
+| 文書 | 役割 | 読むタイミング |
+|---|---|---|
+| [AI-START-HERE.md](AI-START-HERE.md) | ChatGPT向けの最小入口・調査ルール | 毎回最初 |
+| [ACTIVE-TASK.md](ACTIVE-TASK.md) | 現在の最優先作業・調査手順・完了条件 | 毎回 |
+| [CURRENT-FINDINGS.md](CURRENT-FINDINGS.md) | 現在有効な事実・推定・未解決事項 | 毎回 |
+| [TECHNICAL-INDEX.md](TECHNICAL-INDEX.md) | アドレス・関数・構造・資料の索引 | 対象を探すとき |
+| [00-current-status.md](00-current-status.md) | 旧入口との互換用案内 | 通常は不要 |
+| [01-section-map.md](01-section-map.md) | 原本の節番号と分割先の対応表 | 節の所在確認・監査時 |
+| [01-display-and-meter-core.md](01-display-and-meter-core.md) | 表示モード、メーター本体、Native/Firmware経路 | メーター本体の調査時 |
+| [02-lcd-cgram-pipeline.md](02-lcd-cgram-pipeline.md) | LCD転送、表示バッファ、CGRAM | LCD表示経路の調査時 |
+| [03-firmware-state-and-tables.md](03-firmware-state-and-tables.md) | 周辺Firmware状態・テーブル | 関連状態や共通処理の調査時 |
+| [04-voice-records.md](04-voice-records.md) | Voiceレコード配置・初期化・読み書き | Voiceレコード調査時 |
+| [統合調査記録](../mu2000-64part-meter-investigation.md) | 原文・調査履歴・訂正履歴 | 根拠の原文確認時 |
 
-- **原文・証拠・調査履歴の原本:** `mu2000-64part-meter-investigation.md`。改変せず保全する。
-- **現在の結論・未解決事項・次の作業:** `00-current-status.md`。原本の最新節（現時点では§21.19）を反映する。
-- **詳細根拠:** テーマ別文書4点。原本からの参照用コピーであり、独立した新しい結論を追加する場所ではない。
+## 原本と結論の優先順位
+
+- **調査履歴・証拠の原本:** `mu2000-64part-meter-investigation.md`。原文を保全する。
+- **現在の作業:** `ACTIVE-TASK.md`。
+- **現在有効な結論:** `CURRENT-FINDINGS.md`。
+- **詳細な命令列・根拠:** テーマ別資料。
 - **節の所在:** `01-section-map.md`。
+- **技術的な参照先:** `TECHNICAL-INDEX.md`。
 
-原本とテーマ別文書の内容が食い違う場合は原本を確認し、差分を修正する。分割・照合が完了しても原本の削除・縮約は行わない。
+過去節の「未解決」「次の調査」は、その節が書かれた時点の履歴である。後続節の訂正と現在の作業指示を優先する。文書間で食い違いがあれば、該当する原文・根拠まで戻って確認し、独断でどちらかを正しいとしない。
 
-## Document organization policy
+## 解析・文書更新ルール
 
-1. `00-current-status.md` は現在の確定事項、未解決事項、次の作業だけを記載する。
-2. `01-section-map.md` で原文の節番号と分割先を管理する。
-3. 詳細解析はテーマ別文書へ段階的に複製し、原文の節番号・根拠・訂正履歴を保持する。
-4. 過去の調査時点での「未解決」は、後続節で解決している場合がある。現在の状態は原本の最新節（現時点では§21.19）を優先する。
-5. 「確認済み」「推定」「調査済み・未解決」「未調査」「未確認」「撤回」を区別する。
-6. RAM/ROMダンプ本体は解析文書へ貼り付けず、private-dataリポジトリのファイルパス・アドレス範囲・ハッシュ等で参照する。
-7. 製品コードの変更、PR作成、マージは明示的な指示なしに行わない。
+1. 「確認済み」「推定」「調査済み・未解決」「未調査」「未確認」「撤回」を区別する。
+2. 命令列で確認した処理と製品上の意味を同一視しない。
+3. RAM/ROMダンプ本体は公開文書へ貼り付けず、private-dataのパス・アドレス範囲・ハッシュで参照する。
+4. 大容量ダンプは全体を毎回読み込まず、対象アドレスのチャンクと必要な隣接範囲だけを読む。
+5. 詳細な解析本文を入口文書へ重複コピーしない。
+6. 調査文書はdocs系ブランチだけを更新する。
+7. ユーザーの明示指示なしにソースコード変更、featureブランチへの反映、PR作成、mergeを行わない。
 
-## テーマ別文書の選び方
+## 分割・整理の進捗
 
-| 調べたい内容 | 参照先 |
-|---|---|
-| PLAY表示モード、既存メーター、16／32／64パート処理 | [01-display-and-meter-core.md](01-display-and-meter-core.md) |
-| LCD転送、CGRAM、表示データ生成・合成 | [02-lcd-cgram-pipeline.md](02-lcd-cgram-pipeline.md) |
-| キュー、タスク、状態byte、テーブル、共通Firmware処理 | [03-firmware-state-and-tables.md](03-firmware-state-and-tables.md) |
-| Voiceレコードの配置・初期化・読み書き | [04-voice-records.md](04-voice-records.md) |
-
-## Progress
-
-- [x] 原本を保全
-- [x] 現在の状態文書を作成
-- [x] 節マップを作成
-- [x] §1～§14、§20.47～§20.50、§21.1～§21.19をテーマ別文書へ複製
-- [x] LCD/CGRAM関連節（§15～§19、§20.15～§20.42）を分割
-- [x] 周辺Firmware状態・テーブル関連節（§20.43～§20.46、§20.51～§20.62）を分割
-- [x] Voiceレコード関連節（§20.63～§20.68）を分割
-- [x] 元文書§20と訂正履歴をLCD/CGRAM資料へ追加
-- [x] 全節の移行照合とリンク整備
+- [x] 元の統合調査記録を保全
+- [x] §1～§14、§20.47～§20.50、§21.1～§21.21をテーマ別資料へ整理
+- [x] LCD/CGRAM関連節、周辺Firmware節、Voiceレコード節を分割
+- [x] 原文節番号・訂正履歴を保持
+- [x] ChatGPT向けの段階読み込み入口・作業・結論・索引を分離
+- [ ] 今後の調査で新しい節・結論が増えた場合、ACTIVE-TASK／CURRENT-FINDINGS／TECHNICAL-INDEX／節マップを同期更新
