@@ -159,3 +159,13 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 - 近接する `0x00132B68` はCC番号64／66／84／120／123／124／125を個別に振り分ける別dispatch。周辺がMIDI event処理クラスタである裏付けだが、R6=velocityの証明にはならない。
 - **判断:** R5=note number／R6=velocityは強い推定のまま。上位callerとdescriptor entryの登録・生成経路が未解決。
 - 詳細: [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.9。
+
+
+## 2026-12-07 追加照合 — descriptor child-list管理機構
+
+- private-data chunk `ram-dumps/chunks-0x4000/0x12C000-0x12FFFF.txt`（blob SHA `12a0f92143a025d22c5ceae5f0bbbebe332a106e`）で、`0x0012F5A0`／`0x0012F5BC` のlist登録・解除処理を確認。
+- list header `+0xF0) をhead、`+0xF4) をtail側管理に使い、node `+0x20) にowner、`+0x24) にnext linkを保持する。node poolは `0x00424364` 基点、stride `0x94` で確保される経路がある。
+- `0x0012ED20` はnodeを初期化してR10が指すheaderへ登録し、`0x0012ED88` は解除helper後にunlinkする。
+- `0x00133BB6` は親descriptorの `+0xF0) からnode listをたどる。これは `0x00132A34` の `+7) 非ゼロ分岐から呼ばれる。
+- **留保:** node poolとevent descriptor本体、`+0x132) flag、R5/R6引数契約の関係は未確定。異なるstride／offsetの構造を同一視しない。
+- 詳細: [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.10。
