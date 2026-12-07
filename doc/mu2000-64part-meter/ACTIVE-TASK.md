@@ -472,3 +472,12 @@
 - `0x0042158D` は値3も分岐対象。mode 3は `0x0D136A` をR4=3で呼び、mode 0は同関数をR4=16で呼ぶ。
 - 詳細は [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.12、[05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.27。
 - 次は `0x0014523C` と `0x00421590` の参照・設定元を追い、selector 66とmode 3の意味を絞る。ソースコードは未変更。
+
+
+### 追加訂正：`0x0014523C` の役割（2026-12-07）
+
+- `0x0014523C` の実体 `0x14523C` を別ROM chunkで確認。R1÷R0の整数商をR0へ返す除算ルーチン。
+- `0x0D136A` はselector÷R4の商にR4を掛け戻してR12に保存する。式は `floor(selector/R4)*R4`。selectorをR4単位で切り下げる処理であり、selector×R4ではない。
+- mode 0（R4=16）では0/16/32/48、mode 3（R4=3）では3単位の切り下げ値。selector>=64ではR12=0。
+- [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.13、[05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.28に詳細を記録。先行節の説明は本訂正を優先。
+- 次は `0x00421590` の参照元と `0x0042158F=66` の例外条件、ならびに `0x0D136A` の0除算到達可能性を追う。ソースコード未変更。
