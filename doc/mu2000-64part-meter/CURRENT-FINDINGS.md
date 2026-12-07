@@ -297,3 +297,16 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 - **強い推定:** node+0x0Eは周期走査で5ずつ減る寿命／残時間counter。ただし時間単位と走査周期は未確定。
 - **未確定:** hardware stateの製品上の意味、index126／127をfreeから除外する理由、node byte0の初期store、pointer table実値、registry追加caller、PLG note handler descriptor／PartAssignとの対応。
 - 詳細: [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.21。
+
+
+## 2026-12-07 追加照合 — active node登録callerとpool-wide init（§3.22）
+
+- 0x0012AE80はsource descriptor byte+0x46を符号付き判定。nonnegativeならtable 0x001E69F0で変換し、node+0x0E wordへ保存、node+0x72=1としてnode byte0をkeyに0x0012C4C4へtail-jump。これが0x004223A0 registryへの追加caller。
+- byte+0x46が負側ならnode+0x0E=0として登録しない。
+- 0x0012C598はnode+0x0Eを5減算し、負側に到達するとnode+0x72=0、0x0012F32C／0x0012E39C／0x0012E252／0x0011CEE8でcleanup。0x0012C53Eが0 returnのentryを0x0012C50Eで削除。
+- **強い推定:** node+0x0Eはdescriptor byte+0x46由来のtable変換値を初期値とするcountdown／寿命値。scanごとに5減るが周期・単位は未確定。
+- 0x00132068は0x00424364からstride 0x94で128 nodeを走査し、各slotに0x0012F520を適用。node+0x7F bit7、+0x89、+0x73、+0x16 word、+0x14 word、+1、+0x6E等を初期化し、node byte0はkeyとして0x0012E314へ渡すが、この範囲ではbyte0自体をstoreしない。
+- 同routineは0x00428D64のstride 0x134の64 descriptorも初期化し、0x0042DBC4を0にして0x001292D4へtail-jump。free-index ring init 0x0012EBC4もnode pool初期化直後に実行。
+- 0x0013AFA8は0x001367FCでhardware stateをsetし、0x0042DBD8=1。0x0013B0C8は条件0x0200で0x00136822によりhardware stateをclearし、0x00132068でpool／descriptor群を再初期化後、0x0042DBD8=0。
+- **未確定:** 0x001E69F0 table値の意味、descriptor byte+0x46の機能名、registry scan周期、node byte0の初期store、64 descriptor arrayの役割。
+- 詳細: [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.22。
