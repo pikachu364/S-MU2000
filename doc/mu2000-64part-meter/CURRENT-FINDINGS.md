@@ -149,3 +149,13 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 - writerに渡される値は元のR6であり、writer内で2倍されslot record +12 wordへ保存される。R5=note number／R6=velocityまたはevent intensityという解釈は強い推定だが、上位callerの引数契約は未確定。
 - `0x0043FB00`／`0x0043FB28` は該当処理内の作業descriptorとして参照される。descriptor全体の生成元・`+0x132` flagの意味は未解決。
 - 詳細根拠と次の確認項目: [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.8。
+
+
+## 2026-12-07 追加照合 — event handler周辺のdispatch構造
+
+- private-data chunk `ram-dumps/chunks-0x4000/0x130000-0x133FFF.txt` の `0x00132A14`～`0x00132BEE` を再確認。
+- `0x00132A14` はR4 descriptor pointerに対して `+36` を初期化し、`0x004226BD` をクリアして `0x00132A34` へ進む。該当chunk内ではこの入口の上位callerやR5/R6設定箇所は未特定。
+- `0x00132A34` はdescriptor `+0x2E`、`+7`、`+5` の状態を見て処理を分岐し、note範囲とR6非ゼロを確認した後、さらにdescriptor `+0x132` が非ゼロの場合だけ `0x000C0B96` に到達する。
+- 近接する `0x00132B68` はCC番号64／66／84／120／123／124／125を個別に振り分ける別dispatch。周辺がMIDI event処理クラスタである裏付けだが、R6=velocityの証明にはならない。
+- **判断:** R5=note number／R6=velocityは強い推定のまま。上位callerとdescriptor entryの登録・生成経路が未解決。
+- 詳細: [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.9。
