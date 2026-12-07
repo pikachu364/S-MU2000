@@ -58,6 +58,15 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 
 40byte表示バッファindexとLCD DDRAMアドレスの対応を確認済み。これは転送位置の対応であり、各セルの表示内容・パート番号・メーター値の意味がすべて確定したことを意味しない。詳細: [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.8、LCD/CGRAM詳細は [02-lcd-cgram-pipeline.md](02-lcd-cgram-pipeline.md)。
 
+## 1.7 関連経路として確認した事項（メーター接続は未確定）
+
+- RAMスナップショット4点（boot-check／play1-check／play2-check／play3-check）を `0x00400000` 基点で照合し、`0x0042158D` が `00／01／02／00` となることを確認。既知の値で基点を照合した。ただし、これは操作中の前後差分ではないため、実行時更新の全経路を示すものではない。
+- 候補レコードは `0x0042104E` 基点・stride `0x10`・3件。writer `0x000C0B96` とreader `0x000C0C18` を確認し、reader側の最大値が `0x001294E8` へ渡る。ただし、その値を音量値と断定できない。
+- `0x0043FB00`／`0x0043FB28` のdescriptor領域と複数の処理先を確認。取得済みRAMスナップショットでは全ゼロで、イベント中の更新差分・descriptorの生成元・動的dispatch元は未解決。
+- Voiceレコードは `0x01054E00` 基点・stride `0x15E`・初期化256件。 `0x0013585C` は条件に応じてVoiceレコードまたはROM既定データから8byteを出力する。64パートメーターへの直接接続は未確認。
+
+詳細根拠: [01-display-and-meter-core.md](01-display-and-meter-core.md) §20.52～§20.58、§21.10～§21.15、[04-voice-records.md](04-voice-records.md) §20.63～§20.68。
+
 ## 2. 重要な未解決事項
 
 ### 2.1 最優先: `0x0042158F` のindex基準
