@@ -349,3 +349,14 @@ Private ROM全体逆アセンブル（blob SHA 9286e2818a866fe1d2b27b58c2a677453
 - 0x000D3D1Cは0x0043DE50／0x0043DE52をreader側で使用し、0x00421561の状態と0x0043DE50<=35の範囲条件を検査する。
 
 **判定:** writer候補への静的な到達経路は一段進んだ。ただし、dispatch元の上位呼び出し元、操作条件、RAM値の製品上の意味は未確定。PART＋／PART－の動的RAM差分がないため、0x0042158Fの0始まり／1始まりは引き続き未判定。実機RAM snapshotや操作トレースは今回取得していない。詳細は [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.25。
+
+
+## 1.12 Nativeメーター配列の64パート化に必要な変更点（2026-12-07）
+
+- **確認済み:** `m_meter_lv[16]`／`m_meter_smooth[16]` はNative集計・平滑化の値配列。Firmware委譲値の `m_fw_meter[16]`／`m_fw_meter_at[16]` も16要素。これに対して `m_fw_notes[64]` と `native_driver::PARTS=64` は既に64件対応。
+- **確認済み:** `fill_meter(dst,n)` 自体は引数nに従い0クリア・slot index check・最大値集計を行うため、64要素destinationとn=64を渡せば64件を扱える構造。ただし現行呼び出しは `fill_meter(m_meter_lv,16)`。
+- **確認済み:** Firmware値の保存は `part<16`、合成・平滑化は各 `p=0..15`。Native engine切替時の初期化は各配列をrange-forで全要素0にする。
+- **確認済み:** `draw_meter()` はsmooth index 0～15を8列×左右2パートに固定配置し、`m_meter_cell[16]` は上下8セルずつの文字cache。音量値配列と同一視しない。
+- **判定:** `m_meter_lv` の64要素化は可能だが、少なくともsmooth／Firmware meter値・時刻、集計呼び出しn、Firmware値保存条件、合成・平滑化ループを同時に変更する必要がある。LCDの64パート表示は別のUI設計課題。
+- **未確認:** play1～3-check.binのRAM base address・採取条件・対象offset、および実機モード別の表示index対応。
+- 詳細根拠：[01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.37。ソースコード変更は行っていない。
