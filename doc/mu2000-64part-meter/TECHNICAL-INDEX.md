@@ -81,6 +81,12 @@ ROM/RAMの実体はprivate-dataリポジトリに置く。調査時は対象ア�
 - [分割ダンプのmanifest.json](https://github.com/pikachu364/S-MU2000-private-data/blob/data/split-rom-dump-0x4000/ram-dumps/chunks-0x4000/manifest.json)
 - 全体逆アセンブル原本: `ram-dumps/0x00000000-0x160000.txt`（分割生成元。通常の調査では上記の固定幅チャンクを参照する）
 - RAMスナップショット: `boot-check.bin`、`play1-check.bin`、`play2-check.bin`、`play3-check.bin`。取得条件と操作差分は別途確認する。
+- [private-data: 0x001E1800–0x001E4DFF RAM dump（0x3600 bytes）](https://github.com/pikachu364/S-MU2000-private-data/tree/data/split-rom-dump-0x4000/ram-dumps/0x001E1800-0x3600) — 今回追加した抽出ディレクトリ。対象アドレス範囲は `[0x1E1800, 0x1E4E00)`（終端排他的）、6,912行。
+- [抽出ディレクトリのREADME](https://github.com/pikachu364/S-MU2000-private-data/blob/data/split-rom-dump-0x4000/ram-dumps/0x001E1800-0x3600/README.md) — 分割方針、各チャンクの範囲・行数を記載。
+- [抽出ディレクトリのmanifest.json](https://github.com/pikachu364/S-MU2000-private-data/blob/data/split-rom-dump-0x4000/ram-dumps/0x001E1800-0x3600/manifest.json) — 元ファイル情報、アドレス区間、チャンクごとのサイズ・Git blob SHA-1。
+- [元RAM dump: 0x001E1800-0x3600.txt](https://github.com/pikachu364/S-MU2000-private-data/blob/data/split-rom-dump-0x4000/ram-dumps/0x001E1800-0x3600.txt) — 分割前の原本（218,031 bytes）。
+- [分割チャンク: 0x1E1800-0x1E3FFE.txt](https://github.com/pikachu364/S-MU2000-private-data/blob/data/split-rom-dump-0x4000/ram-dumps/0x001E1800-0x3600/0x1E1800-0x1E3FFE.txt) — `[0x1E0000, 0x1E4000)` の窓に属する実データ5,120行。
+- [分割チャンク: 0x1E4000-0x1E4DFE.txt](https://github.com/pikachu364/S-MU2000-private-data/blob/data/split-rom-dump-0x4000/ram-dumps/0x001E1800-0x3600/0x1E4000-0x1E4DFE.txt) — `[0x1E4000, 0x1E8000)` の窓に属する実データ1,792行。
 
 ## 8. 参照時の注意
 
