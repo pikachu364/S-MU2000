@@ -607,3 +607,11 @@ bit7が1のselectorは次のlookup levelへ進むtag、bit7が0のselectorはfin
 
 したがって、CFB8のF6 selector-state経路とCFC0のF7 display-mode経路は別々の下流処理に接続される。CFC8/CFCEは現段階で同じrecord field dispatchと断定しない。
 
+
+
+## 追加調査 Round 11 — 元listingでのstub address literal検索
+
+元listing `ram-dumps/0x00000000-0x160000.txt`（24,087,035 bytes）を再取得し、`0012CF98`、`0012CFB8`、`0012CFC0`、`0012CFC8`、`0012CFCE`およびprefixなしの各6桁address文字列を検索した。検出されたのは各stubの定義行だけで、別箇所のliteral address参照は検出されなかった。
+
+このnegative resultは、直接callsiteがないという既知状況と整合する。stub addressがdescriptor/object内にbinary pointerとして保持されている場合、listing全文のaddress文字列検索では参照が見えない可能性がある。従って引き続き、descriptor data（1E1E84付近）とB8 object（1E485C付近）の実バイト取得が必要。
+
