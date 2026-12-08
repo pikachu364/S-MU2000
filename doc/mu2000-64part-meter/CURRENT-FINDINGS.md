@@ -790,5 +790,6 @@ No static call link between `0x000D3D1C` and this path has been established; it 
 - handler `0x00132AA8`はrecord-like pointerをR14、元のR5をR12、元のR6をR13へ保持する。`record+0x2E`がnonzero、R5が`record+0x0F..+0x10`内、R6が`record+0x66..+0x67`内、さらに`record+0x132`がnonzeroの場合にmeter slot writerへ進む。
 - `0x00132B48`から`0x000C0B96`へtail-callする直前に、R4=`byte[record+0xEC]`、R5=元のR6を設定する。`0x000C0B96`はR5を2倍し、3つのactive slotのうちassignment `0x0041F788 + slot*0x841 + 1`がR4と一致するslotの`word[0x0042104E + slot*0x10 + 0x0C]`へ保存する。
 - `0x000C0C18`は同じpart assignmentの3 slotから`word[slot+0x0C]`最大値を選び、`0x001294E8`でmapping／record dataを使ってscaleし、E240+indexへ渡す（§21.24.54）。従ってslot writerからE240 work valueまでの静的データ経路を接続した。
-- **未確定:** 元R6はrecord`+0x66..+0x67`で範囲制限されるイベント強度候補だが、MIDI Note Velocityなのか別の内部level値かは未証明。`record+0xEC`と`0x00428D64` offset ECの同一性、`0x00132AA8`の上位caller／dispatchも未確定。
+- **強い推定:** R5はnote number、R6はnote velocityに相当する値である可能性が高い。R5はrecord`+0x0F/+0x10`の範囲と比較され、R6は`+0x66/+0x67`の範囲で制限され、0ならwriterへ進まない。これは既存[05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.6～§3.7の推定とも整合する。
+- **未確定:** 上位caller／descriptor登録元とrecord fieldの製品上の意味が未確認のため、note velocityとは断定しない。`record+0xEC`と`0x00428D64` offset ECの同一性も未確定。
 - 詳細な命令列とSHAは[01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.60。次は`0x00132AA8`の上位caller／dispatchとR6の生成元、record pointerの実体を追う。
