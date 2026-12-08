@@ -1092,3 +1092,12 @@ private-data branchから6つの262,144-byte snapshotをbase64取得し、次の
 - RAM READMEはsnapshot採取条件を記録していない。今回のツリー監査ではPART－データの不在とファイル構成を確認したが、実機操作の再現・追加captureは行っていない。
 
 次の段階は、`0x0012CFB8` のdispatch上位到達元と `0x000CF044` の戻り値条件を命令列から追う。
+
+## 2026-12-08 追加進捗 Round 2 — CF044 gateのreader元を特定
+
+- `0x000CF044` は `0x00143B82` を呼ぶ。`0x00143B82` はRTS delay slotの `MOV.B @R2,R0` で `0x0043DAC0` のbyteを戻り値にする。
+- `0x000CF044` は `DAC0=0`または3以上なら1、1なら2、2なら3を返す。従って `0x000D0C40` の戻り値1条件は、DAC0が1/2以外である条件に相当する。
+- baseline 2点とPART＋5点の全7 snapshotで `0x0043DAC0=00`。静的条件とsnapshot値は整合するが、実行traceではない。
+- `0x0043DAC0` のwriterと製品上の状態名、dispatch entry `0x0012CFB8` への上位callerは未確定。今回、全90 ROM chunkの参照走査は未完了であり、未検出を全域不存在とは扱わない。
+
+
