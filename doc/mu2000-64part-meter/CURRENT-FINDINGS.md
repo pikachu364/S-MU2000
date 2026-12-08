@@ -767,3 +767,12 @@ No static call link between `0x000D3D1C` and this path has been established; it 
 - `0x00428D64` 64×0x134byte rangeはPART＋5枚でbaseline00と完全一致。baseline01のみ59byte差。offsetEDはrecord index、offsetECはmapping value。
 - offset0x12Eはscaling formulaが使うnumeric byteだが、実測値の意味は未確定。`word[0x004226BE]`は全7で0、`byte[0x004226C6]`も0、`byte[0x004226D5]`は1。
 - E00C+64/+65 source bytesは`0x00421F7C+0x0B`および`+0x54+0x0B`。両方ともsnapshot上0。
+
+## 2026-12-08 追加調査 — PART＋ snapshotのLCD表示buffer照合
+
+- §21.24.50と同じ7 RAM imageから、LCD表示用40byte領域`0x0043DC99..0x0043DCC0`、backup`0x0043DCC1..0x0043DCE8`、alternate`0x0043DCE9..0x0043DD10`を抽出した。各snapshot内で3領域は全40byte一致した。
+- `0x0042158F=0x40`のsnapshotでは表示row 1に`A/D1`、`0x41`では`A/D2`が存在し、row 0はいずれも`Off`。64／65とA/D1／A/D2表示の同時点の相関を確認した。
+- `0x10/0x20/0x30`ではrow 0が`GrandP #`、row 1後半はそれぞれ`00117B01`／`00133C01`／`00149D01`。コードの意味は未確定で、MIDI part番号とは解釈しない。
+- **判定:** 64／65はA/D入力等の追加表示selectorである可能性がある。ただし実機画面写真と操作ログがなく、PART＋操作との因果関係やMIDI part番号との対応は未確定。`0x0042158F`の0始まり／1始まりも引き続き保留。
+- **archive metadata:** private-data branch内には上記7 binaryが存在するが、同branchの`ram-dumps/manifest.json`と`README.md`には掲載されていない。private-data archiveは変更していない。
+- 詳細なbyte列・snapshotごとの表示内容・留保事項は[01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.57。
