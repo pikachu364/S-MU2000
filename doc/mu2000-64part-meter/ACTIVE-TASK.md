@@ -1298,3 +1298,10 @@ private-data branchから6つの262,144-byte snapshotをbase64取得し、次の
 - `12CFB8`は`base+F6` byteをR4に渡し`0D0C40`へtail-jump。`12CFC0`は`base+F7` byteをR4に渡し`0D0BA4`へtail-jump。
 - `12CFC8 → 12B6F8 → 5337E`、`12CFCE → 12B704 → 53208`。後者はR0 byteと`0040C36E`のword比較・更新。両者は現時点でrecord base field dispatcherと断定できない。
 - 詳細：[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md)。
+
+
+## 2026-12-08 追加進捗 Round 17 — stub address literal xref検索
+
+- 元listing全文で対象5 address（12CF98/12CFB8/12CFC0/12CFC8/12CFCE）の文字列を検索。定義行以外のliteral参照は検出なし。
+- pointer tableがbinary data領域にある場合、listing文字列検索でxrefが出ない可能性がある。次の焦点は1E1E84 descriptor列と1E485C B8 objectの実データ。
+- 詳細：[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md)。
