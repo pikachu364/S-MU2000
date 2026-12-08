@@ -858,3 +858,40 @@ family A wrapper `0x00124D50/0x00124D7A/0x00124DA4`は、処理開始時に`0x00
 - family B helper pairはVBR dispatch前後処理として複数callerに共有される。`0x001251C0/0x00125244`はtype32/33 work areaを使う実例。
 - したがってhelper利用だけではstub群との直接関係を証明できない。stub mappingを確定するには、`0x001223E0`後のobject/descriptor callback pointerと、`0x001216D8`の実処理、または`0x001E1800-0x001E4E00`のdata dumpが必要。
 - 次は`0x001216D8`、`0x001219C4`、`0x001213F8`、`0x0013B216`、`0x0011DF10`を追い、どの経路が対象stub群へ到達するかを調べる。
+
+
+## 追加調査 Round 17 — type32/33後段routineのcallback構造を分解（2026-12-08）
+
+根拠listing: `ram-dumps/chunks-0x4000/0x120000-0x123FFF.txt`（private-data branch `data/split-rom-dump-0x4000`、blob SHA `f9c51cd63af4948af7ddd6336447f55b6af6b9e0`）。
+
+### 1. `0x001216D8`はrecord callbackそのものではなく、状態・descriptor検査後に分岐する後段routine
+
+命令列から確認:
+- R4をrecord/work baseとしてR14へ保持。
+- `base+0xC4`がsentinel `0x00121252`と一致する場合はearly return pathへ進む。
+- 一致しない場合は`long[base+0xBC]`（selected objectの+0から得たdescriptor pointer）を参照し、`byte[descriptor+0x0C] & 0x40`を検査。条件により処理をskipする。
+- `0x0042DB6E`のword値を上限16で制限し、recordのD8/D5等のfieldを参照して一時buffer（`0x0042DA64`）を構築する。
+- buffer内容が特定条件（byte列の値76,3,4,48）を満たすと`0x001218CC`、それ以外は`0x001217B8`を呼ぶ。
+- その後、`base+0xF5`が33でない場合のみ`0x000432E0`を呼び、R0を返す。
+
+このため`0x001251C0/0x00125244`の`0x001216D8`は、selector lookup直後のobject callbackではなく、selected descriptor flagsとrecord fieldsに依存する後段処理。stub群の登録先を直接示す証拠はまだない。
+
+### 2. `0x001219C4`は最大42個のfunction pointerを順に実行するcallback-array dispatcher
+
+- R4をrecord baseとしてR13へ保存し、R12をcallback array pointerとして走査。
+- 各longwordをR11へ読み、nullおよびsentinel `0x00120144`をskip。それ以外は`JSR @R11`で実行し、delay slotでR4=record baseを渡す。
+- まず40 entries（counter 0..39）を走査し、さらに42 entriesに達するまで追加2 entriesを処理する。
+- このroutineがどこからcallback array pointerを受け取るか、対象stubのいずれかがarray内にあるかは未確定。
+
+### 3. `0x00121A6C`はBC descriptor+4 callbackを呼ぶ経路
+
+- R4=record base。`base+0xD2`のbyteをR6へ読み、`base+0xC0`のlongwordをR5へ読む。
+- `0x0012F57C`をR3としてtail-jumpし、R4=`base+0xA8`相当のaddress、R5=descriptor由来pointer、R6=byte fieldを渡す。
+- 先行する`0x00121EDE` wrapperは`0x00121D74`を呼んでから`0x00121A6C`へbranchする。`0x00121EE0`は同様に`0x00121B26`へ、`0x00121EF0`は`0x00121AB4`へ接続する。
+- `0x00121EBC` wrapperは`0x00121E48`、`0x00121C2E`、最後に`0x00121A54`へつながる。descriptor registration/dispatch群は複数のrecord-field-specific pathを持つ。
+
+### 4. stub追跡に関する現時点の意味
+
+- type32/33のwork base wrapperはselector/objectを初期化した後、record descriptor flag・field validationやcallback array／descriptor callback処理へ進む。
+- `0x001219C4`のcallback arrayと`0x00121A6C`のBC descriptor+4 callbackは別経路。B8 object+4/+8 callbackとも同一視しない。
+- 次に、`0x001217B8`、`0x001218CC`、`0x00121D74`、`0x0012F57C`の実体を追い、callback array／descriptor pointerの出所と対象stubとの接点を確認する。
