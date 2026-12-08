@@ -965,3 +965,15 @@ mode 3はtable-driven setterから設定され得るが、ユーザー操作と�
 - **未解決:** `0x000D3D1C`の上位callerとdispatch選択条件、PART＋／PART－からこのarmへの到達有無、他の`0x0042158F` writer／reader、66回後のsnapshot。
 - 次は`0x000D3D1C`の上位caller／dispatch tableと`0x0042158F`の他の参照を調べ、PART操作経路との接続を確認する。
 - ソースコード変更なし。
+
+
+## 1.26 0x0042158Fのreset writerと境界readerを追加確認（2026-12-08）
+
+- private-data branch `data/split-rom-dump-0x4000` の `ram-dumps/0x0CFC40-0x180.txt`、`0x0C4100-0x600.txt`、`0x0CF600-0x200.txt`を照合。
+- **確認済みwriter:** `0x000CFD42`でR14=0、`0x000CFD44`で`0x0042158F`のpointerを取得。`0x000CFD48 JSR @R2`のdelay slotである`0x000CFD4A MOV.B R14,@R3`が`0x0042158F=0`を書き込む。これは初期化／reset経路のwriter。
+- **確認済みreader:** `0x000C4202`で`0x0042158F`を読み、`0x000C4208`で65と比較。`0x000C4244`で同byteを読み64と比較。`0x000C435A`で同byteを読み66と比較。
+- **別reader:** `0x000CF600`で`0x0042158E`を読み、R11が指す作業領域へコピーする。`0x0042158E`は`0x0042158F`とは別byteであり、同じselector fieldと決めつけない。
+- **解釈上の留保:** 64／65／66比較はselectorの境界条件を使う処理であることを示すが、各分岐がLCDラベル切替やPART＋wrap処理そのものかは未確定。reset writerの上位callerと実行条件も未確認。
+- **訂正:** 先行する会話中の説明でreset writerのアドレスを`0x000CFC3E`と記載したが、listing上の正しい命令位置は`0x000CFD3E`（関数内のreset block開始）およびstore命令`0x000CFD4A`。
+- 次は`0x000C4200`～`0x000C446E`のcaller・分岐先を追い、64／65／66比較の役割を分類する。また`0x000CFD3E` reset blockの上位callerを確認する。
+- ソースコード変更なし。
