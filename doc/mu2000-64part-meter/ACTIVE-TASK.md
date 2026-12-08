@@ -1350,3 +1350,12 @@ private-data branchから6つの262,144-byte snapshotをbase64取得し、次の
 - 重要：両helper pairとも複数routineで共有される汎用CPU状態helperであり、利用だけでは対象stub群との直結を証明しない。
 - 次は`0x001216D8`、`0x001219C4`、`0x001213F8`、`0x0013B216`、`0x0011DF10`を追い、対象stubへ到達する経路を絞る。
 - 詳細：[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md) Round 16。
+
+## 2026-12-08 追加進捗 Round 23 — selector後段callbackを分離
+
+- `0x001216D8`はBC descriptor flags（descriptor+0x0C bit6）とrecord fieldsを検査し、一時buffer条件に応じて`0x001218CC`／`0x001217B8`へ分岐。type33以外では`0x000432E0`も呼ぶ。
+- `0x001219C4`はR4=record baseを渡しながら最大42個のcallback pointerを走査し、null／sentinel `0x00120144`をskipして非null callbackを実行。
+- `0x00121A6C`はBC descriptor+4 callback path。`0x00121EDE`等のwrapperからrecord field-specific routineへ接続する。
+- これらはB8 object+4/+8 callbackとは別レイヤー。現時点で対象stub群がどの配列／descriptor slotに登録されるかは未確定。
+- 次は`0x001217B8`、`0x001218CC`、`0x00121D74`、`0x0012F57C`を追う。
+- 詳細：[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md) Round 17。
