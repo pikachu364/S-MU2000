@@ -895,3 +895,103 @@ family A wrapper `0x00124D50/0x00124D7A/0x00124DA4`は、処理開始時に`0x00
 - type32/33のwork base wrapperはselector/objectを初期化した後、record descriptor flag・field validationやcallback array／descriptor callback処理へ進む。
 - `0x001219C4`のcallback arrayと`0x00121A6C`のBC descriptor+4 callbackは別経路。B8 object+4/+8 callbackとも同一視しない。
 - 次に、`0x001217B8`、`0x001218CC`、`0x00121D74`、`0x0012F57C`の実体を追い、callback array／descriptor pointerの出所と対象stubとの接点を確認する。
+
+## 追加調査 Round 18 — `0x001216D8`分岐後の`0x001217B8`／`0x001218CC`とcallback経路の切分け（2026-12-08）
+
+根拠listing: private-data branch `data/split-rom-dump-0x4000`。
+
+- `ram-dumps/chunks-0x4000/0x120000-0x123FFF.txt` — blob SHA `f9c51cd63af4948af7ddd6336447f55b6af6b9e0`
+- 照合対象: `0x001216D8`、`0x001217B8`、`0x001218CC`、`0x00121962`、`0x001219C4`、およびtype32/33 caller `0x001251C0`／`0x00125244`。
+
+### 1. `0x001216D8`からの条件分岐と引数
+
+`0x001216D8`はR4をR14へ退避してwork/record baseとして保持する。先に`long[base+0xC4]`を読み、sentinel `0x00121252`と一致すればバッファ生成処理を行わずreturnする。一致しない場合は`long[base+0xBC]`をdescriptor pointerとして読み、`byte[descriptor+0x0C]`のbit 6（`0x40`）を検査する。
+
+- descriptor `+0x0C` のbit 6が **1** の場合、`0x001216FC`以降のscratch buffer構築へ進む。
+- bit 6が **0** の場合、`0x001216F8`からreturn pathへ進む。
+- 従って、Round 17の「descriptor flagによるskip」という記載を補足する。正確には、sentinel一致またはbit 6 clearがskip条件であり、bit 6 setが後段処理へのgateである。
+
+work baseは通常のtype32／33 wrapperからは次のように渡される。
+
+| caller | R4として渡すbase | base+0xF5 | `0x001216D8`直前の処理 |
+|---|---:|---:|---|
+| `0x001251C0` | `0x00422028` | 32 | `0x001223E0`を呼んだ後に`0x001216D8` |
+| `0x00125244` | `0x00422278` | 33 | `0x001223E0`を呼んだ後に`0x001216D8` |
+
+別のcaller `0x001214D0`も`base+0xD8`上位nibbleが`0x20`のcaseで`0x001216D8`を呼ぶが、このcallsiteではR4を0に設定してから呼ぶ。従って、`0x001216D8`の全呼出しをtype32／33 work baseだけに限定して解釈しない。ここではtype32／33 wrapper経由の経路と、`0x001214D0`のR4=0経路を分けて記録する。
+
+両分岐のcalleeにはR4=R14（元のbase）がdelay slotで渡される。両routineの主な戻り値R0は`0x00121962`が作るscratch bufferの終端／出力長として親側で使われる。`0x001216D8`は`base+0xF5 != 33`の場合にR4=scratch base、R5=R0を`0x000432E0`へ渡す。type33ではここを通らず、caller `0x00125244`がR0 byte分をscratchから呼出し側bufferへコピーする。
+
+### 2. `0x001217B8` — BC descriptor列を消費するデータ処理
+
+命令範囲は`0x001217B8`～`0x001218BA`（return後のliteral poolを除く）。R4=baseを受け、次のpointer／fieldを使用する。
+
+| address expression | 命令上の使い方 |
+|---|---|
+| `long[base+0xBC]` | 現在のBC descriptor pointer。descriptor `+0x0C`を読む。各record後にpointerを`+0x10`して次の16-byte recordへ進む。 |
+| `long[base+0xB8]` → `long[object+0x0C]` | object `+0x0C`のlongwordをデータtable pointerとして取得し、indexed byte readに使う。`JSR`先としては使わない。 |
+| `long[base+0xC0]` | 入力byte stream pointer。1 byteを読み、処理後にpointerを`+1`してbaseへ書き戻す。 |
+| `0x0042DA64` | `0x001216D8`が構築したscratch buffer。出力データと後段metadataの格納先。 |
+
+descriptor `+0x0C` byteは、外側gateでbit 6が検査されるほか、このroutine内ではbit 7と下位6 bitが使われる。bit 7がclearの間はdescriptor cursorを16 byte進めて次recordを処理し、bit 7がsetになるとrecord列の通常loopを終える。下位6 bitは`&0x3F`後にbyte処理loopの上限として使用される。従ってこのbyteは少なくともcount相当fieldと制御flagを兼ねるが、製品上のfield名・各bitの意味までは未確定。
+
+またR8はこのroutine内で保存・参照される一方、`0x001216D8`および確認したtype32／33 wrapperでは設定されない。R8の値によって、object+`0x0C` tableからbyteを読むか、0 byteを選ぶ処理が分かれる。従ってR8は上位callerから引き継ぐcontext／mode入力と考えられるが、具体的な意味と設定元は未確認として残す。
+
+**callbackとの関係:** `0x001217B8`はBC descriptorを確かに読むが、読んでいるのはdescriptor `+0x0C`であり、descriptor `+0x04`のfunction pointerではない。routine内に`JSR @Rn`／`JMP @Rn`によるdescriptor callback実行はなく、object `+0x0C`もindexed byte sourceとして使われる。B8 objectの`+0x04`／`+0x08` callback slotを読む既知経路とも別である。
+
+### 3. `0x001218CC` — 固定tableから10組のbyte列を構築
+
+命令範囲は`0x001218CC`～`0x0012195E`。R4=baseを受け、次の処理を行う。
+
+1. `byte[base+0xDB]`をunsigned indexとして読み、`index * 0x22`（34 byte）を計算する。
+2. 固定data table base `0x00410F61`にoffsetを加え、そこから`+0x18`および`+0x02`の2つのbyte streamを参照する。
+3. loop counterを0から9まで進め、10回の反復で各streamからbyteを読み、`0x0042DA64` scratch bufferの9 byte目以降へ配置する。読み出したbyte値をR14へ累積する。
+4. 最後に`0x00121962`を呼び、生成したbufferの終端／長さ情報を確定してreturnする。
+
+このroutineは`base+0xBC`や`base+0xB8`を読まず、descriptor列・object callback slotを参照しない。`0x00410F61`は命令上byte列を読む固定data tableであって、関数pointer tableではない。動的callback呼出しもない。
+
+`0x001216D8`でこのroutineが選ばれる条件は、scratch buffer上のbyteが順に次を満たす場合である。
+
+- scratch `+0x03` == `0x4C`（ASCII `L`）
+- scratch `+0x06` == `3`
+- scratch `+0x07` < `4`
+- scratch `+0x08` == `0x30`（ASCII `0`）
+
+全条件を満たせば`0x001218CC`、それ以外は`0x001217B8`へ進む。どちらも呼出し時のdelay slotでR4=元のbaseが渡される。
+
+### 4. 共通helper `0x00121962`と`0x001219C4`の区別
+
+`0x001217B8`と`0x001218CC`は共に`0x00121962`をBSRする。`0x00121962`はR4の出力位置／indexとR5のbyte累積値を受け、`0x0042DA64`内のheader・終端付近へ計算値を書き、最終位置をR0で返す。ここにも間接function callはない。type33 callerがR0 byteをcopy countとして使うこととも整合する。
+
+一方、`0x001219C4`は別のcallback-array dispatcherである。R4で受け取ったlongword arrayを走査し、nullおよびsentinel `0x00120144`をskipし、それ以外のpointerを`JSR @R11`する。各callbackにはdelay slotでR4=元のR4値を渡す。走査はcounter 0～39に加え、最大42 entryまで行う。
+
+同じ`0x120000-0x123FFF` chunk内で確認できる`0x001219C4`の直接callsiteは、`0x00121556`と`0x001215A0`。これらは`0x001214D0`の`base+0xD8`上位nibbleがそれぞれ`0x10`／`0x00`のcase側にあり、`0x20` caseで`0x001216D8`へ進む経路とは分岐が異なる。今回の`0x001217B8`／`0x001218CC`／`0x00121962`から`0x001219C4`へのcallは確認できない。
+
+### 5. BC descriptor処理・対象stub群への接続判定
+
+| 調査項目 | 今回確認できたこと | 判定 |
+|---|---|---|
+| `0x001217B8`のcallback pointer read | descriptor `+0x04`は読まない。descriptor `+0x0C`を読む。object `+0x0C`はbyte table pointerとして使う。 | callback pointerの取得・実行なし |
+| `0x001218CC`のcallback pointer read | `0x00410F61`固定tableからbyteを読む。descriptor/object pointerを参照しない。 | callback pointerの取得・実行なし |
+| `0x00121962` | scratch bufferの終端／長さmetadataを作る固定helper。 | callback dispatcherではない |
+| `0x001219C4` | 別経路で配列内pointerを`JSR`する。 | 2 routineからの接続なし |
+| BC descriptor `+0x04` | 既知の登録・実行は`0x001220E8`／`0x00121E48`／`0x00121A6C`系列。 | 今回の`0x001217B8`によるdescriptor消費とは別処理 |
+| 対象stub `0x0012CF98`／`0x0012CFB8`／`0x0012CFC0`／`0x0012CFC8`／`0x0012CFCE` | 今回の2 routine内にstub address literal、stub先への直接branch、読み出したpointerをstubとして実行する命令は見つからない。 | 直接・命令列上の間接接続とも未確認 |
+
+ただし、対象stubがB8 object `+0x04/+0x08`またはBC descriptor `+0x04`に格納されるかを確定するための実データ（`0x001E1800-0x001E4E00`）は現在のdump extractにない。従って、今回の命令列から対象stub群との接続がないと断定するのではなく、「この2 routine自身はstub callbackを実行しない。実data tableを介した別の接続は未検証」とする。
+
+### 6. type32／33 wrapperから戻った後の別dispatch
+
+`0x001251C0`（type32）は`0x001216D8`から戻った後、保存していた前段helperの結果をR4へ戻し、`0x0011568A`へindirect jumpする。`0x00125244`（type33）は`0x001216D8`のR0をbyte countとして`0x0042DA64`からcaller bufferへcopyした後、同じ`0x0011568A`を呼ぶ。
+
+`0x0011568A`は既存Round 15のとおり、入力R4が`-1`なら0へ正規化し、それ以外では`0x00042240`を呼ぶ。`0x00042240`はVBR-4にあるlongwordをfunction pointerとして間接jumpする。従ってtype32／33 wrapper全体では、`0x001216D8`後段にVBR経由のindirect dispatchが続くことは確認できる。ただし、そのVBR pointerの実値が対象stub群のいずれかを指す証拠はまだない。この経路を`0x001219C4`のcallback-array dispatchやBC descriptor `+0x04` callbackと同一視しない。
+
+### 7. 今回の結論と次の確認
+
+- `0x001217B8`はBC descriptor列のdata/count recordを16-byte strideで消費する処理。descriptor callback `+0x04`を実行する処理ではない。
+- `0x001218CC`は`base+0xDB`で選ぶ固定data tableのbyte列を10回転記する処理。BC descriptorおよびB8 object callbackとは独立している。
+- 両routineは`0x00121962`を共通呼出し、scratch bufferの終端／長さ情報をR0で返す。`0x001219C4` callback-array dispatcherへは直接接続しない。
+- type32／33 wrapperの後段には`0x0011568A`→VBR-4 pointerの別indirect dispatchがあるが、対象stubとの対応は未確認。
+- `0x001217B8`のR8入力の生成元、`0x001216D8`のR4=0 callsiteの上位caller、`0x0011568A`が最終的にjumpするVBR pointer実値、B8/BC実データとstub address mappingは未解決。
+
+次は、(1) `0x001E1800-0x001E4E00`のROM extract取得後にB8 object／BC descriptorの実pointerを照合、(2) type32/33 wrapperより上位でR8を設定するcallerを追跡、(3) VBR-4の実pointerとstub群を照合する。
