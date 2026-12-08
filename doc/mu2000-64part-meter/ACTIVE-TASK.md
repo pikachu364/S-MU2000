@@ -1180,3 +1180,12 @@ private-data branchから6つの262,144-byte snapshotをbase64取得し、次の
 - ROM listing 88 chunkのstub address文字列literal参照は別chunkで未検出。pointer word-pair／relative-offset table／RAM動的登録の可能性は未解決。
 - **次:** ROM全域のbig-endian word pair・relative table候補、共通dispatcherと初期化時table生成を調査。record base/indexとPART＋／PART－の関係は実行時traceが必要になる可能性がある。
 - 詳細は[01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.64。
+
+
+## 2026-12-08 追加進捗 Round 7 — tail target chainを追加確認
+
+- `0x0012CF98`は独立entryではなく`0x0012CF96 RTS`のdelay slot。独立helper開始は`0x0012CF9A`。
+- `0x0012CFC8 → 0x0012B6F8 → 0x0005337E`、`0x0012CFCE → 0x0012B704 → 0x00053208`のtail-jump chainをlistingで確認。
+- CFB8は`byte[base+0xF6]`を`0x000D0C40`へ、CFC0は`byte[base+0xF7]`を`0x000D0BA4`へ渡す。
+- これらの命令列だけでは共通selector、descriptor/table、選択条件、record base/index、上位callerは確定しない。
+- 詳細：[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md)。
