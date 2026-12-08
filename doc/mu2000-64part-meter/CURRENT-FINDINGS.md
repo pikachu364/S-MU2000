@@ -793,3 +793,12 @@ No static call link between `0x000D3D1C` and this path has been established; it 
 - **強い推定:** R5はnote number、R6はnote velocityに相当する値である可能性が高い。R5はrecord`+0x0F/+0x10`の範囲と比較され、R6は`+0x66/+0x67`の範囲で制限され、0ならwriterへ進まない。これは既存[05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.6～§3.7の推定とも整合する。
 - **未確定:** 上位caller／descriptor登録元とrecord fieldの製品上の意味が未確認のため、note velocityとは断定しない。`record+0xEC`と`0x00428D64` offset ECの同一性も未確定。
 - 詳細な命令列とSHAは[01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.60。次は`0x00132AA8`の上位caller／dispatchとR6の生成元、record pointerの実体を追う。
+
+## 2026-12-08 追補 — 既存11 RAM imageの横断再検証
+
+- 旧boot-check／play1-check／play2-check／play3-checkをPART＋系列7 imageと同じRAM base 0x00400000で再抽出した。0x0042158Dは旧4点で00/01/02/00、0x0042158Eは11 image全て00。旧4点のcapture条件は記録されていない。
+- 0x0042158FはPART＋系列で00/10/20/30/40/41、旧4点では全て00。異なるcapture群を一続きの操作時系列にしない。
+- 0x0043DE50..53は11 image全てFF 00 00 00。0x0043E240..281／0x0043E282..2C3の各66 byteも11 image全てzero。演奏中に非zero更新がないという結論ではない。
+- E00C先頭16 byteはPART＋7 image群では6E 6E 2F 2F 2D 35 34 28 34 33 34 20 37 37 30 30、旧4 image群では全て64。各群内では一定。
+- archive metadataの現行状態を再確認。manifestはPART＋のbaseline00＋5 post imageと旧4 imageを含み、baseline-before-part-01.binのみ未掲載。§21.24.57の「7 image全て未掲載」は旧manifestに基づく記述であり、現行状態では訂正する。
+- 詳細な実測値・ハッシュ・留保は[01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.61。新規実機captureは行っておらず、PART－前後差分と演奏中E240／E282の連続測定は未完了。
