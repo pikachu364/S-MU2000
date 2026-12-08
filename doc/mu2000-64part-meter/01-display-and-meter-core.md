@@ -4542,3 +4542,77 @@ private-data branch `data/split-rom-dump-0x4000` の次のlistingを再確認し
 - **実測依存:** PART＋／PART－の操作前後でDE50..DE53、DE5C、2158D/8F、E2C9近傍を同時に取得する必要がある。
 
 **結論:** 今回は3段階でdispatch接続、DE50/DE51の別用途、DE52参照の限定走査を追加した。record→`0x000CA0D0`の接続は静的に確認できたが、PART番号の対応やDE52全writerは未確定。ソースコード変更なし。
+
+### §21.24.50 PART＋系列の実行時RAM差分（2026-12-08）
+
+ユーザー指定のprivate-data branch `data/split-rom-dump-0x4000` に追加されたPART＋系列のbinary snapshotを読み、RAM base `0x00400000`（§20.54.1で既存snapshotと照合済み）からのoffsetでbyte単位比較を行った。以下はROM逆アセンブルではなく、保存済みRAM imageの抽出結果である。
+
+#### 入力snapshotとハッシュ
+
+| ファイル | Git blob SHA-1 | サイズ |
+|---|---|---:|
+| `baseline-before-part-00.bin` | `6b0e50c2e57d3c2ec8f7e5a2587ed7b12b17d12a` | 262,144 |
+| `baseline-before-part-01.bin` | `9b046050b38119252300756fe3abbd5de400861c` | 262,144 |
+| `after-part-plus-16.bin` | `c73b91d17c9164749698651400c56e6627e077e3` | 262,144 |
+| `after-part-plus-32.bin` | `aed3fbf81d6ad869580a7cd7ae9faf86c3c43587` | 262,144 |
+| `after-part-plus-48.bin` | `abdf387ccecfdcc7ef0770199a6de3c352dded14` | 262,144 |
+| `after-part-plus-64.bin` | `7e1b92704a1e14ca355841ada414acff77ea2dd4` | 262,144 |
+| `after-part-plus-65.bin` | `6c003a36709c9570a95633a4099fdeb10aa9ea63` | 262,144 |
+
+抽出offsetは `RAM address - 0x00400000`。7ファイル全て0x40000 byteで、対象addressは全てファイル範囲内にある。
+
+#### 対象byteの実測
+
+| snapshot | `0x0042158D` | `0x0042158E` | `0x0042158F` |
+|---|---:|---:|---:|
+| baseline-before-part-00 | `00` | `00` | `00` |
+| baseline-before-part-01 | `00` | `00` | `00` |
+| after-part-plus-16 | `00` | `00` | `10` |
+| after-part-plus-32 | `00` | `00` | `20` |
+| after-part-plus-48 | `00` | `00` | `30` |
+| after-part-plus-64 | `00` | `00` | `40` |
+| after-part-plus-65 | `00` | `00` | `41` |
+
+`0x0042158F` は、ファイル名の数値suffixと16進byteの10進値が一致する形で `00 → 16 → 32 → 48 → 64 → 65` と変化している。`0x0042158D`／`0x0042158E` はこの7 snapshotでは変化しない。これはPART＋系列に関連する `0x0042158F` の動的変化を示す強い証拠だが、ファイル名だけではLCD上の実表示ラベルを独立に証明できない。
+
+#### 同時に確認した領域
+
+- `0x0043DE50..0x0043DE53` は全7 snapshotで `FF 00 00 00`。さらに `0x0043DE53..0x0043DE76` の36 byteは全て0。
+- `0x0043E23A` は全7 snapshotで `00`。
+- `0x00421590` と `0x0042159F` は全7 snapshotで `00`。
+- `0x0043E240` 起点の66 byteと、`0x0043E282` 起点の66 byteは、全7 snapshotでそれぞれ全byteが0。今回のPART＋系列のRAM像では、これらの範囲に非ゼロのメーター値は観測されなかった。
+- `0x0043E00C` 起点の64 byteは7 snapshot間で同一。先頭16 byteは `6E 6E 2F 2F 2D 35 34 28 34 33 34 20 37 37 30 30`、後続48 byteは `64`。ただし既存の `boot-check.bin`／`play1-check.bin`／`play2-check.bin`／`play3-check.bin` では同じ64 byteが全て `64` だった。snapshot群間でこの領域の初期状態が異なるため、旧4点と今回7点を同一採取条件の時系列として統合しない。ここでの用途は未確定。
+
+#### 全体差分の注意
+
+`baseline-before-part-00.bin` と比較した0x40000 byte全体の相違byte数は、baseline-before-part-01が1,709、after-part-plus-16が230、plus-32が184、plus-48が204、plus-64が475、plus-65が535。従って各snapshotは対象byte以外にも差があり、RAM全域の差分をすべてPART選択動作の結果と分類しない。baseline-before-part-00とbaseline-before-part-01も、対象byteは同じだがRAM全体では同一状態ではない。
+
+#### ROM writer候補との照合と既存記述の訂正
+
+private-dataの `ram-dumps/0x0D0B80-0x700.txt`（Git blob SHA `81e773d7b073e2a8df3763bc48e9025ab7e5fe92`）で、`0x000D0C40..0x000D0C8E` を再確認した。`0x000D0C40` は `0x000CF044` を呼び、その戻り値が1であることを確認した後、入口R4を退避したR14が65以下であることを確認する。続いて `0x0043E23A` のbyteを読む。
+
+分岐を命令列どおりに追うと、`0x0043E23A==0` は `0x000D0C7C` へbranchし、`0x000D0C88` へ合流する。`0x0043E23A==1` も `0x000D0C72` で別領域をclearした後、同じく `0x000D0C88` へ合流する。値55の場合だけは `0x000D0C80` でR14を64と比較し、R14が64以上なら終了、64未満ならwriterへ進む。その他の値も `0x000D0C88` へ分岐する。`0x000D0C88` で `0x0042158F` のaddressをロードし、`0x000D0C8A: MOV.B R14,@R2` でR14をそのままstoreする。
+
+**訂正:** §21.21.3／§21.22.1／§21.25.3にある「状態1または55の特定経路でのみ `0x0042158F` に書く」という要約は不完全だった。状態0もwriterへ合流し、状態55以外の分岐もwriterへ進む。正確な条件は、`0x000CF044` の戻り値が1、R14が65以下であり、さらに状態55の場合だけR14が64未満であること。今回の全7 snapshotで `0x0043E23A=0` だったため、状態0分岐は観測値と整合する。
+
+このwriterがPART＋系列の実行経路で選ばれたなら、`0x0042158F` に保存された値と同じ `R14=0x10/0x20/0x30/0x40/0x41` が入力だったことになる。これは値の一致と分岐条件から見た有力候補であり、snapshotだけで `0x000D0C40` の実行そのものや `0x000CF044` の戻り値1を証明したわけではない。
+
+一方、`0x000D3ED4` の既知式 `0xF0 + (byte[0x0043DE52] << 4) + byte[0x0043DE50]` は、同時点の値がDE52=`00`、DE50=`FF`ならbyte結果が `EF` となり、同経路直後の `0x0042158D=DE50` storeも `FF` になる。今回の最終snapshotは `0x0042158F=10..41`、`0x0042158D=00`、DE50/DE52=`FF/00` なので、この式単独では観測状態を説明できない。後続上書きの可能性は残るが、今回の値列に対しては `0x000D0C8A` の直接R14 storeの方が整合的な候補である。
+
+#### 今回の結論と残件
+
+- **確認済み:** PART＋系列の名称を持つ5 snapshotで `0x0042158F` が `0x10/0x20/0x30/0x40/0x41` に変化する。隣接 `0x0042158D`／`0x0042158E` は0のまま。
+- **確認済み:** DE50..53は `FF 00 00 00`、DE53..76は全zero、E23Aは0。E240／E282の66-byte領域は全zero。
+- **有力候補:** E23A=0の状態でR14を2158Fへ直接storeできる `0x000D0C8A` が、PART＋系列の値変化に整合する。
+- **未確認:** `0x0012CFB8` dispatchへの上位caller、`0x000CF044` の戻り値、PART操作時にR14へ渡された値、LCDに実際に表示された番号とA～Dラベル。
+- **未取得:** PART－系列のsnapshot、同一操作の直前・直後を厳密に対にしたRAM capture、メーター値が動く演奏中の連続capture。
+- **保留:** `0x0042158F` の製品上の0始まり／1始まり。今回のsuffixとの一致は数値対応を示すが、LCD表示の写真・文字列がないため番号体系の最終判定には使わない。
+
+#### 次の調査
+
+1. `0x0012CFB8` dispatch entryの上位callerとレコード基点を追い、R4→R14→`0x0042158F` の実行経路を確認する。あわせて `0x000CF044` の戻り値1の条件を特定する。
+2. PART－を1回ずつ実行し、操作前後の同一条件snapshotを取得する。各snapshotでLCD行0／行1の実表示番号とA～Dラベルを同時記録する。PART＋も可能なら単発直前・直後の対にして再取得する。
+3. 演奏中の `0x0043E240..0x0043E281` と `0x0043E282..0x0043E2C3` を短い間隔で連続取得し、peak更新と平滑化／減衰を確認する。
+4. `0x0043E00C` の旧4 snapshotと新7 snapshotの内容差について、採取条件またはsnapshot生成元を確認する。現状では用途を推定しない。
+
+参照snapshotはprivate-data branch内に保持し、public docsにはハッシュと抽出結果のみを記録した。ROM／Native sourceの変更は行っていない。
