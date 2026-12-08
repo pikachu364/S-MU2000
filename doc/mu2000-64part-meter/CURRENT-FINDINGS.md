@@ -719,3 +719,10 @@ No static call link between `0x000D3D1C` and this path has been established; it 
 - 既知のD3ED4式は、同時点のDE50=FF／DE52=00からは8F=EFを生成し、8DにもFFをstoreするため、今回の最終値8F=10..41／8D=00とは一致しない。後続上書きの可能性を残しつつ、今回の値変化はD0C8Aの方が説明しやすい。
 - PART－のsnapshotとLCD実表示記録は存在しない。8Fの数値対応は進んだが、製品上の0始まり／1始まりは未確定。E240／E282の動的値取得には演奏中の連続snapshotが必要。
 - 詳細根拠とsnapshot SHAは [01-display-and-meter-core.md §21.24.50](01-display-and-meter-core.md) に記録。ROM／Native sourceの変更なし。
+
+## 2026-12-08 追加調査 — CF044の状態入力をDAC0へ逆参照
+
+- `0x00143B82` の命令列は `0x0043DAC0` のbyteをR0へ読む。`0x000CF044` はこのbyteを0/1/2と比較し、delay slotを含めて `DAC0=0→1`、`1→2`、`2→3`、その他→1 を返す。
+- 従って`0x000D0C40`のCF044戻り値==1 gateは `0x0043DAC0` が1または2以外のとき通る。
+- 保存済みbaseline 2点／PART＋5点の全7 snapshotで `0x0043DAC0=00`。writer条件と観測状態は強く整合するが、CF044の動的実行を直接記録したものではない。
+- `0x0043DAC0`のwriter、値の製品上の意味、dispatch entryの上位callerは未解決。
