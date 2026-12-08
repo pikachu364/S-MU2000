@@ -602,3 +602,16 @@ private-data branch `data/split-rom-dump-0x4000` の分割listing `ram-dumps/0x0
 このため、8Fはselector生成先であるだけでなく、別処理で境界判定に利用され、初期化経路で0に戻されることも確認できた。64／65／66の比較が画面ラベルやwrap処理のどの条件に対応するか、reset blockのcallerは未確定。
 
 **訂正:** 会話中の先行説明に`0x000CFC3E`と誤記したが、listing上の正しいblock開始は`0x000CFD3E`、reset storeは`0x000CFD4A`。
+
+
+## 1.27 0x0042158Fは0～65に正規化される（2026-12-08）
+
+private-data branchの`0x0CF500-0x100.txt`、`0x0CF600-0x200.txt`、`0x0CF700-0x200.txt`を連続確認。
+
+- `0x000CF5F4`でR10に`0x0042158F`、R11に`0x0042158D`を保持。
+- `0x000CF7F2`でR5=66、R4=`0x00421590`を設定。`0x000CF7FA CMP/GE #66`成立時、`0x000CF7FE`で90を0にする。
+- `0x000CF800`で8Fを読み、`0x000CF804 CMP/GE #66`成立時、`0x000CF808`で90を読み、`0x000CF80A`で8Fへコピー。
+- 従ってこのnormalization routineでは8Fが66以上なら90へfallbackし、90も66以上なら0に正規化する。routine終了後の8Fは0～65。
+- 6 snapshotを再取得して21590も確認。00/16/32/48/64/65の全状態で`0x00421590=00`。8Fは`00/10/20/30/40/41`（hex）＝0/16/32/48/64/65（decimal）。全観測値は有効範囲内でfallbackは発生していない。
+- 64／65が範囲内末尾の2値、66が範囲外境界という点は、実機表示観測と整合する。ただしPART＋66回目のwrap実装やUI上の意味は未確認。routineの呼出し契機も未特定。
+- 次はこのnormalization routineと`0x000CFD3E` reset blockのcallerを追跡。66回目snapshotで8F／90を検証する。
