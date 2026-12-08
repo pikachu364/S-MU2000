@@ -5130,3 +5130,56 @@ ROM chunk `0x120000-0x123FFF`（SHA `f9c51cd63af4948af7ddd6336447f55b6af6b9e0`�
 3. Find the bank/dump containing lookup data at `0x001E6798` and confirm the conversion producing `0x004226BE`.
 
 4. Preserve runtime capture requirement: none of these static RAM snapshots proves the exact timing or execution of the firmware routines.
+
+
+### §21.24.57 PART＋系列snapshot内のLCD 40byte buffer同時照合（2026-12-08）
+
+§21.24.50で使った同じ7個のRAM imageについて、selector候補byteだけでなくLCD表示用40byte領域を抽出した。これはROM逆アセンブルからの推定ではなく、保存済みbinaryの実byte列である。snapshot名・SHA-1・サイズ・RAM baseは§21.24.50を参照する。
+
+#### 1. 抽出範囲と相互照合
+
+RAM baseは `0x00400000`。抽出範囲は次のとおり。
+
+| 領域 | RAM address | 長さ | 既知の役割 |
+|---|---|---:|---|
+| 表示元候補 | `0x0043DC99..0x0043DCC0` | 40 byte | LCDへ渡す表示データ領域 |
+| backup | `0x0043DCC1..0x0043DCE8` | 40 byte | 表示済みデータとの比較用 |
+| alternate | `0x0043DCE9..0x0043DD10` | 40 byte | 表示元切替先の別領域 |
+
+7 snapshotのすべてで、同一snapshot内の3領域は40byte全体が完全一致した。既知の `0x000C77DA`／`0x000C77F8` 系LCD更新経路（§21.8）の用途と整合する。ここでいう40byteは文字・制御コードを含む転送用データであり、LCD画面のbitmapではない。
+
+#### 2. snapshot別の表示文字列
+
+各rowは20byte。印字可能ASCIIはそのまま記し、ASCII以外のbyteは `<XX>` の16進表記にした。制御byteやcustom glyph codeを文字として解釈しない。
+
+| snapshot | `0x0042158F` | row 0 | row 1 |
+|---|---:|---|---|
+| baseline-before-part-00 | `00` | `GrandP #<89><89><89>`（先頭9 byteはspace） | `<89><89><89><89><89><89><11>000<10>00101A01<c6>` |
+| baseline-before-part-01 | `00` | `GrandP #<89><89><89>`（先頭9 byteはspace） | `<89><89><89><89><89><89><11>000<10>00101A01<c6>` |
+| after-part-plus-16 | `10` | `GrandP #<89><89><89>`（先頭9 byteはspace） | `<89><89><89><89><89><89><11>000<10>00117B01<c6>` |
+| after-part-plus-32 | `20` | `GrandP #<89><89><89>`（先頭9 byteはspace） | `<89><89><89><89><89><89><11>000<10>00133C01<c6>` |
+| after-part-plus-48 | `30` | `GrandP #<89><89><89>`（先頭9 byteはspace） | `<89><89><89><89><89><89><11>000<10>00149D01<c6>` |
+| after-part-plus-64 | `40` | `Off`（先頭9 byteはspace、後続5 byteはspace） | `<89><89><89><89><89><89><11>000<10>001 A/D1<87>` |
+| after-part-plus-65 | `41` | `Off`（先頭9 byteはspace、後続5 byteはspace） | `<89><89><89><89><89><89><11>000<10>001 A/D2<87>` |
+
+#### 3. 読み取れること・読み取れないこと
+
+- **snapshot内の対応として確認:** `0x0042158F=0x40` のimageではrow 1に `A/D1`、`0x0042158F=0x41` のimageでは `A/D2` が含まれる。どちらもrow 0は `Off`。従って値 `0x40`／`0x41` とA/D1／A/D2表示の間には、同じRAM image内で直接的な相関がある。
+- **推定に留める:** 64／65は通常のMIDI part selectorとは異なる追加表示項目またはA/D入力表示のselectorである可能性がある。ただし、snapshot採取時の実機画面写真・操作ログはこのデータ群に付属していないため、PART＋系列の操作とA/D表示切替の因果関係までは証明しない。
+- `0x10`／`0x20`／`0x30` のrow 0には `GrandP #` があり、row 1の後半コードはそれぞれ `00117B01`／`00133C01`／`00149D01`。このコードの製品上の意味は未確定であり、PART番号・選択index・ラベル番号へ読み替えない。
+- この表示文字列には、`0x10`／`0x20`／`0x30` の対象を明示するMIDI part番号は確認できない。よって `0x0042158F` の0始まり／1始まりを決める根拠にはならない。
+- backup／alternateが表示元候補と一致することはsnapshot時点のbyte一致を示すだけで、画面更新処理がどの領域を選択したか、LCD hardwareへ転送された瞬間とcaptureが同期していたかまでは示さない。
+
+#### 4. dump archive metadataの不一致
+
+private-data branch `data/split-rom-dump-0x4000` の `ram-dumps/` から上記7 binaryを個別取得でき、§21.24.50のSHA-1とも一致した。一方、同branchの `ram-dumps/manifest.json`（blob SHA `1623cfe4b46ed8e0fc735b44e121d02fef9a6ac2`）の `files` 配列にはこれら7ファイルが含まれていない。また `ram-dumps/README.md`（blob SHA `203e57f01a8ef039cebe64a002e1c4dc36a537c7`）の「Important files」は旧4 snapshotのみを記載し、新7 snapshotと採取条件を説明していない。ファイル実体の存在とmanifest記載の間に不一致がある。private-data archive自体は今回変更していない。
+
+#### 5. 判定と次の確認
+
+- `0x0042158F=0x40/0x41` とLCD buffer内の `A/D1/A/D2` は同時点の値として関連付けられる。
+- `0x0042158F=0x10/0x20/0x30` はGrandP表示と未解読コードを伴うが、明示的PART番号を得られていない。
+- **未解決:** PART－の前後snapshot、操作時のLCD実画面または写真、`0x0042158F` とMIDI part番号の対応、0始まり／1始まり。
+- **次:** 同一条件でPART＋／PART－各1回の前後RAM imageを取り、LCD row 0／row 1の実画面と同時記録する。特に64／65のA/D表示がどの操作・画面状態で選択されるかを確認する。
+- 演奏中のE240／E282連続captureも別タスクとして残す。今回の選択snapshotで両領域がzeroだったことから、動的更新なしとは結論しない。
+
+ROM／Native sourceおよびprivate-data dump archiveは変更していない。
