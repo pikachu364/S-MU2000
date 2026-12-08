@@ -508,3 +508,21 @@ bit7が1のselectorは次のlookup levelへ進むtag、bit7が0のselectorはfin
 
 従ってtype32/33はlevel1で同じindex 0を使い、level2でDB offsetが0／15に分かれる。最終object index 29／24を返す実table bytesは未取得なので、どのlevelでfinal selectorが決まるかはまだ未確定。
 
+
+
+## 追加調査 Round 9 — ROM listingのcoverage再確認と1E領域の既存extract
+
+### 確認したこと
+
+- private-data branchの`ram-dumps/README.md`は、元の大きなdisassembly listingを`0x00000000-0x160000.txt`として記録し、固定長chunkのexclusive upper boundを`0x160000`としている。
+- この24,087,035-byte listingを取得し、`1E1E84`、`001E1E84`、`1E485C`、`001E485C`、`1E1E80`、`1E4850`を全文検索したが、いずれも見つからなかった。
+- 一方、同じprivate-data treeには独立extract `ram-dumps/0x001E4400-0x240.txt`（blob SHA `0dd853514aefb0ffdfb29e8a8a96b48649b5ab0c`）が存在する。冒頭は`0x1E4400`から始まり、`0x1E4434`以降に"Voice Name Dump Start"等のASCII labelとaddress/pointerらしきword列が含まれる。
+
+### 修正・限定
+
+以前の「split listingは0x15FFFFまで」という説明は、**chunk化された連続disassembly listingのcoverage**については正しい。ただし、repository全体に1E領域のextractが全くないという意味ではない。
+
+正確には、`0x1E4400-0x1E463F`付近の個別extractは存在するが、今回必要な`0x1E1E80-0x1E1F80`と`0x1E4850-0x1E48A0`は現在のmanifest/treeには見当たらない。元のlisting全文にも該当address表記はなかった。
+
+従って、descriptor pointer候補`0x001E1E84`とB8 object候補`0x001E485C`を検証するには、元のROM imageまたは同じdump生成元から、これら2範囲のaddress extractを追加する必要がある。
+
