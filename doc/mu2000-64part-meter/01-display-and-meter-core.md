@@ -5244,3 +5244,44 @@ PART＋5 snapshotで唯一の相関差分だった`0x00422357 = 0x00421F7C + 11*
 - **次:** record+`0x3F`を書き込む関数のcaller／pointer propagationを追う。`0x11D93C` populate loopの全条件と`0x11DC34` helper呼出しも分けて追跡する。実機PART操作前後の新captureが得られれば、当該byteの更新タイミングと`0x0042158F`の更新を同じ差分で照合する。
 
 **結論:** `0x00422357`の所属record tableとROMの主要reader／populate処理を88 chunk走査で絞り、隣接offset`0x3E`の初期化storeとの区別まで進めた。offset`0x3F`のwriterは未特定のまま維持する。ROM／Native sourceとprivate-data dump本体は変更していない。
+
+### §21.24.60 `0x000C0B96`の唯一の直接tail-call siteとmeter候補入力（2026-12-08）
+
+private-data branch `data/split-rom-dump-0x4000`のROM listing 88 chunkを対象に、literal `0x000C0B96`を再検索した。直接参照として見つかったのは `0x130000-0x133FFF.txt`（SHA `436c6e5362f8f020417e1376afea522169ad33d3`）内の `0x00132B48` だけだった。これは静的literal参照の結果であり、関数ポインタ・dispatch経由の別callerまで存在しないと証明するものではない。
+
+#### 1. handler entryとrecord pointer
+
+- `0x00132A20..0x00132A28`は `0x004226BD`へ0を書き、`0x00132AA8`へbranchするstubである。別stub `0x00132A16`は`0x00132A34`へ、`0x00132A2A`は`0x00132B68`へbranchする。これらは同じ近接コード領域にある別入口であり、製品上のevent名は未確定。
+- `0x00132AA8`では入力R4をrecord-like pointerとしてR14へ保持し、入力R5をR12、入力R6をR13へ保持する。ここから先のfield参照はこのrecord-like pointerからの相対offsetとして読める。
+
+#### 2. `0x00132AA8`の到達条件
+
+- `byte[record+0x2E]`が0でないこと。
+- 入力R5が `byte[record+0x0F]`以上、かつ`byte[record+0x10]`以下であること。
+- 入力R6が `byte[record+0x66]`以上、かつ`byte[record+0x67]`以下であること。
+- 後段で`byte[record+0x132]`が0でないこと。
+- したがって、R5とR6はそれぞれrecord内の2つの境界byteに対して範囲検査される。これらのfieldの製品上の名称・単位はlisting単独では確定しない。
+
+#### 3. `0x00132B48`から`0x000C0B96`へ渡る値
+
+- `0x00132B28..0x00132B32`は`0x000C4316`を呼び、delay slot `0x00132B32`で `R4=byte[record+0xEC]`を設定する。R5には入力R5、R6には入力R6が渡る。
+- 続いて`0x00132B34..0x00132B3A`で`byte[record+0x132]`が0でないことを確認する。0ならこの枝は終了する。
+- `0x00132B3C..0x00132B46`で再度`R4=byte[record+0xEC]`、`R5=元の入力R6`を設定し、`0x00132B48 JMP @R3`で`0x000C0B96`へtail-callする。JMP delay slotはR14の復元である。
+- よって`0x000C0B96`の入力は、R4=`byte[record+0xEC]`、R5=handlerへ渡された元のR6である。record base pointer自体の生成元と、それがRAM `0x00428D64`の特定recordを指すかどうかは未確認。
+
+#### 4. slotへの保存とE240 meter work値までの接続
+
+- `0x000C0B96`はR4をpart assignment候補、R5を値候補として受ける。R5をunsigned byte化して2倍し、3 slot（候補base `0x0042104E`、stride`0x10`）を走査する。
+- slotのactive byte `+2`が1であり、対応assignment table `0x0041F788 + slot*0x841 + 1`がR4と一致するslotでは、`word[slot+0x0C]`へ`2 * inputR5`をstoreする。条件一致したslotが複数あれば、それぞれに同じ値を書き込む。
+- `0x000C0C18`は3 slotから同じpart assignmentに合うactive slotを走査し、`word[slot+0x0C]`の最大値を取る。戻り値は`0x001294E8`へ渡され、part mapping／record fieldを使ったscale後に`0x0043E240 + index`へ保存される（詳細は§21.24.54）。
+- これで`handler input R6 → C0B96のslot word(+0x0C) → C0C18の3 slot最大値 → 1294E8のscale → E240+index`という静的な値経路がつながる。ただし各関数が特定のPART＋snapshot採取時に実行されたというtraceはない。
+
+#### 5. 解釈の境界
+
+- **確認済み:** `0x000C0B96`の直接tail-call siteはROM listing上`0x00132B48`。そのcaller handlerは`record+0xEC`をR4、元のR6をR5として渡す。
+- **確認済み:** 元のR6はrecord`+0x66..+0x67`の2 byte範囲で制限されたうえで、slot値に使われる。これはmeter候補のイベント強度・level値である可能性を支持する。
+- **未確定:** 元のR6がMIDI Note Velocityそのものか、別のevent intensity／内部level値か。上位callerとrecord fieldの意味がまだ特定されていないため、ベロシティとは断定しない。
+- **未確定:** `byte[record+0xEC]`が`0x00428D64`のoffset`0xEC`と同一構造・同じpart mapping tableであること。offset値が一致するだけではrecord baseの同一性を証明しない。
+- **未確定:** `0x00132AA8`へ入る最上位caller／dispatch、入力R5/R6の生成元、`0x00422357`（`0x00421F7C` record[11]+0x3F）のwriter／reader。
+
+**結論:** 64-entry meter計算へ入る3-slot値のwriter callerを`0x00132B48`まで追い、record+`0xEC`と元のR6からslot wordが作られることを確認した。R6はmeter用のbounded event value候補だが、MIDI velocityとの同一性は未確定。ROM／Native source変更なし。
