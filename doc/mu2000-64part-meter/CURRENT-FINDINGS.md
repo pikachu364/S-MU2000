@@ -573,3 +573,19 @@ RAM baseは`0x00400000`。file offset `0x2158F`は実RAM address `0x0042158F`に
 - `00,10,20,30,40,41`という並びは16回単位の進行を強く示唆するが、値を単純に「bank番号」と断定しない。
 - 既知のROM関数`0x000D3D1C`の式と今回の実測値がどう接続するかは、`0x0042158F`の全read/write参照を調べてから判断する。
 - 66回後（元のAポート01表示）のsnapshotは未取得。復帰時の値が重要な検証点。
+
+
+## 1.25 0x0042158Fへの具体的なstore命令を確認（2026-12-08）
+
+private-data branch `data/split-rom-dump-0x4000` の分割listing `ram-dumps/0x0D3C00-0x500.txt`で、`0x000D3D1C`関数内のselector生成dispatch armを確認。
+
+- `0x000D3D42`: R14 = pointer `0x0043DE50`
+- `0x000D3D54`: R4 = pointer `0x0043DE52`
+- `0x000D3EC0`～`0x000D3ECE`: DE52 byteを16倍し、DE50 byteと`0xF0`を加算
+- `0x000D3ED0`: `0x0042158F`のpointerを取得
+- `0x000D3ED4`: delay slotの`MOV.B R1,@R2`で計算結果をstore
+- `0x000D3ED8`／`0x000D3EDA`: DE50 byteを`0x0042158D`へstore
+
+従って、このdispatch armに限れば式は `0xF0 + 16 * byte[0x0043DE52] + byte[0x0043DE50]`。既知の式を具体的な命令位置で裏付けた。
+
+**留保:** これは関数内の特定dispatch armの動作確認であり、PART＋／PART－操作時の実行を確認したものではない。6つの操作snapshotではDE50／DE52が不変なので、観測値`00/10/20/30/40/41`の直接の生成経路とはまだ結び付けられない。上位caller・dispatch条件・他writer／readerを引き続き調査する。ソースコード変更なし。
