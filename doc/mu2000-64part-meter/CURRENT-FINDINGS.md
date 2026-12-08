@@ -864,3 +864,12 @@ No static call link between `0x000D3D1C` and this path has been established; it 
 - snapshot 7点でbase `00422028`はB8=`001E485C`／BC=`001E1E84`、base `00422278`はB8=`001E47F8`／BC=`001E1850`、base `00422150`はB8/BC=0。
 - work base 32/33ごとに異なるobject／descriptor chainがある。stubの具体的登録先は未確定。
 - 詳細：[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md)。
+
+
+## work base→B8 callback caller chain（2026-12-08）
+
+- type32: `124D50` sets R4=`00422028`→`124DCE` sets D7=2→`1223E0` (D7==2 and `12233A` return==1)→`1222FE` reads `long[base+B8]` and calls object+4 with R4=base.
+- type33: `124D7A` sets R4=`00422278` and follows the same chain; B8 object=`001E47F8`.
+- type32 B8 object=`001E485C`; its +4/+8 and type33 object's +4/+8 are candidate slots for the four target stubs (2×2 hypothesis, unverified).
+- B8/BC pointer initialization source and actual callback pointer values remain unknown.
+- 詳細：[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md)。
