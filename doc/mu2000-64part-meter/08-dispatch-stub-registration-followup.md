@@ -380,3 +380,49 @@ ROM listing `0x00124D50..0x00124DCA`で、同じ初期化routine`0x00124DCE`を3
 
 元ROMから`0x001E1800-0x001E4900`を一括抽出すれば4箇所を含む。
 
+
+
+## 追加調査 Round 10 — work baseからB8 callbackまでの上位caller chain
+
+`0x00124D50`からB8 object callbackまでの連続した命令列を確認した。
+
+### work type 32
+
+1. `0x00124D5E MOV.L @(296,PC),R4`でliteral`0x00422028`をR4へ。
+2. `0x00124D64 BSR 0x00124DCE`。
+3. `0x00124DCE`はR14=R4を保持し、`0x00121034`でwork領域を初期化。base+F5は直前に`0x20`へ設定されており、clear範囲0..F2の外なので保持される。
+4. `0x00124E28`でbase+0xD7=2をstore。
+5. `0x00124E2A..2E`で`0x001223E0`をJSR、delay slotでR4=R14=base。
+6. `0x001223E0`はD7==2 pathに入り、`0x0012233A`のreturn==1なら`0x0012247E BSR 0x001222FE`。
+7. `0x00122480` delay slotでR4=base。
+8. `0x001222FE`は`long[base+0xB8]`を読み、object+4のcallback pointerを取得して`JSR @R14`。
+
+従って、work type 32のB8 callbackは、少なくとも次の条件で実行される。
+
+- work base=`0x00422028`
+- `base+0xD7 == 2`
+- `0x0012233A` return==1
+- `long[base+0xB8]`がnon-null
+- object+4 callback pointerがnon-null
+
+callbackのR4は`0x00422028`。
+
+### work type 33
+
+`0x00124D7A` wrapperは`0x00124D88`でR4=`0x00422278`を設定し、`0x00124D8E`から同じ`0x00124DCE`へ入る。従って同じB8 callback dispatcherへwork base=`0x00422278`を渡す。snapshotでは`base+0xB8=0x001E47F8`。
+
+### 2×2 stub mapping仮説
+
+対象stubがB8 objectの+4/+8 method slotにあるなら、work type 32と33の2 objectで4 stubを構成する可能性がある。仮の配置候補は次のとおり。
+
+| object | +4 | +8 |
+|---|---|---|
+| `0x001E485C` (type32) | CFB8候補 | CFC0候補 |
+| `0x001E47F8` (type33) | CFC8候補 | CFCE候補 |
+
+これはstubの機能（F6 selector update／F7 mode update／別target）とwork type 32/33の2 object構造から立てた仮説であり、descriptor bytes未取得のため未確認。逆順やBC descriptor側への格納も排除できない。
+
+### B8／BC pointerの初期化元
+
+`0x00124DCE`は`0x00121034`でwork領域をclearし、`base+0xB4`を`0x001F4BB8` tableから設定するが、同routine内でB8／BC pointerを直接設定する命令は確認できない。snapshotではB8／BCともnonzeroなので、後続処理または別の初期化経路による設定が必要。setterは未特定。
+
