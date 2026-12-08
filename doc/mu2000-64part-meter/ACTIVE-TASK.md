@@ -1333,3 +1333,11 @@ private-data branchから6つの262,144-byte snapshotをbase64取得し、次の
 - family Bの`115658`は`42384`戻り値を2と比較して`42240`を条件呼出し、`11568A`は入力`-1`を0へ正規化して必要時`42240`を呼ぶ。family Aの割込みマスクhelperとは別物。
 - 影響：family A/Bを分離して追跡する根拠が増えた。`42384/42240`とhelper上位callerの製品上の意味は未確定。
 - 詳細：[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md) Round 14。
+
+## 2026-12-08 追加進捗 Round 21 — family BのVBR indirect dispatch
+
+- `0x00042384`はSR.IMASK field（`SR & 0xF0`）を検査し、条件に応じてVBR-8またはVBR-4に置かれたlongwordをfunction pointerとして読み、間接jumpする。
+- `0x00042240`はVBR-4のlongwordを読み、function pointerへindirect jumpする。
+- family Bの`0x00115658`は`0x42384`の結果を比較し、条件に応じて`0x42240`を呼ぶか-1を返す。`0x0011568A`は-1を0へ正規化し、それ以外で`0x42240`を呼ぶ。
+- family AはSR.IMASKを0xBへ設定して元値復元、family BはSR状態とVBR由来dispatchを利用する。CPU状態/vector管理との関係を持つが、VBR entryの意味は未確定。
+- 詳細：[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md) Round 15。
