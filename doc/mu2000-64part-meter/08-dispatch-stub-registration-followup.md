@@ -296,3 +296,60 @@ RAM snapshot上の`0x00422028`は、既存20.53/20.54資料で+DD/+DE等を書�
 
 次に必要なのは元の4 MiB program ROMからの`0x001E1E80-0x001E1F80` extract。これによりdescriptor+0/+4/+8/+9/+0Cの実値を読める。
 
+
+
+## 追加調査 Round 8 — `base+0xB8` object dispatcherとselector fieldの対応
+
+### 1. 別系統の間接callback dispatcher
+
+`0x001222FE`は、`base+0xB8`のpointer先`+0x04`をcallbackとして呼び出す。
+
+```asm
+122302  MOV.W   @(28,PC),R0       ; = 00B8
+122304  MOV.L   @(R0,R4),R14    ; R14=long[base+0xB8]
+122306  MOV.L   @(4,R14),R14    ; R14=long[object+4]
+122308  TST     R14,R14
+12230A  BT      122330          ; nullならskip
+12230C  JSR     @R14            ; callback(base)
+12230E  NOP
+```
+
+caller側`0x001223E0`は`byte[base+0xD7]`を読み、値2のbranch（`0x00122446`）で追加条件を処理する。`0x0012246E`から`0x0012233A`を呼び、戻り値1の場合に`0x0012247E BSR 0x001222FE`を実行。callback戻り値が1の場合はさらに`0x0012226A`へ進む。
+
+従ってこの経路の選択条件は少なくとも`base+0xD7 == 2`、`0x0012233A`のreturn==1、`base+0xB8` object+4がnon-null。RAM snapshotの候補base `0x00422028`ではD7=2。
+
+### 2. snapshotで確認した別のobject pointer
+
+7 RAM snapshot全てで候補base `0x00422028`のpointer fieldは次のとおり。
+
+| field | value | code use |
+|---|---:|---|
+| `+0xB4` | `0x001E4600` | 12233A等が参照するdata object |
+| `+0xB8` | `0x001E485C` | 1222FE／124F48が参照するcallback object |
+| `+0xBC` | `0x001E1E84` | 16-byte descriptor cursor候補 |
+| `+0xC0` | `0x00422025` | working pointer |
+| `+0xC4` | `0x00121E6A` | state callback pointer |
+| `+0xD7` | `0x02` | 1223E0 branch selector |
+
+`0x00124F48`側にも`long[base+0xB8]`を読み、object+8 callbackをR13に取り、最大4回まで呼ぶ経路がある（`0x00124FCC..0x00125004`）。したがってB8 objectには少なくとも+4と+8のcallback slotがある。
+
+**重要:** B8 object dispatcherとBC descriptor cursorは同じbase内にある別pointer field。どちらか一方がstub群の唯一の登録元だと仮定しない。CFB8等がB8 object+4/+8、BC descriptor+4、または双方のどこに格納されるかはROM dataが必要。
+
+### 3. `base+0xF6`の処理上の役割を下流writerから確定
+
+- `0x0012CFB8`は`R4=byte[base+0xF6]`をdelay slotで作り、`0x000D0C40`へtail-jump。
+- `0x000D0C40`は`0x000CF044`のgate戻り値が1であること、入力値がunsigned 0..65であること、`0x0043E23A` stateに応じた条件を満たすことを確認し、`0x0042158F`へ入力byteをstoreする（store命令`0x000D0C8A`）。
+- 従って`base+0xF6`は、Firmwareの`0x0042158F` selector-state更新経路へ渡す入力値である。PART＋snapshotで同addressが`0x10/0x20/0x30/0x40/0x41`となる観測とは値域上整合する。
+- `0x0012CFC0`は`R4=byte[base+0xF7]`を`0x000D0BA4`へ渡す。D0BA4は入力を0..2に制限して`0x0042158D`へstoreするため、F7は16／32／64 display mode byteの更新経路に対応する。
+
+ただし`0x0042158F`の製品上の意味は既存資料どおり「selector state（part番号／表示ページのどちらかは未確定）」に留める。従ってF6の命令上の役割は確定したが、F6がPART＋操作そのものか、選択中part番号か、表示ページかはdescriptor/callerと実機traceの照合が必要。
+
+### 4. 追加で必要なROM extract
+
+現在のprivate-data treeには以下の範囲がない。
+
+- `0x001E1E80-0x001E1F80`: BC descriptor列の+0/+4/+8/+9/+0C fields。
+- `0x001E4850-0x001E48A0`: B8 objectの+4/+8 callback slotsと周辺field。
+
+この2範囲を元の4 MiB program ROMから抽出すれば、CFB8/CFC0/CFC8/CFCEの登録位置を直接照合できる。
+
