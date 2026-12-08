@@ -1251,3 +1251,12 @@ private-data branchから6つの262,144-byte snapshotをbase64取得し、次の
 - `CFB8 → D0C40 → 0x0042158F`は0..65のselector-state入力、`CFC0 → D0BA4 → 0x0042158D`は0..2の16/32/64 display mode入力。F6の下流役割はselector update経路と確認。
 - ただしCFB8等がB8 object+4/+8またはBC descriptor+4のどこに入るか未確定。必要dump：`0x001E1E80-0x001E1F80`、`0x001E4850-0x001E48A0`。
 - 詳細：[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md)。
+
+
+## 2026-12-08 追加進捗 Round 15 — work base 32/33/34の対応
+
+- wrapper `124D50/124D7A/124DA4`は共通`124DCE`を、それぞれbase `00422028/00422278/00422150`に適用し、+F5へ32/33/34を設定。
+- 7 snapshot全てでbase `00422028`はB8=`001E485C`／BC=`001E1E84`、base `00422278`はB8=`001E47F8`／BC=`001E1850`、base `00422150`はB8/BCとも0。
+- 32/33のwork baseごとに別B8 object／BC descriptor chainがある可能性。B8/BC pointerの初期設定元は未特定。
+- 必要ROM範囲を個別4箇所から一括`0x001E1800-0x001E4900`へ整理。
+- 詳細：[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md)。
