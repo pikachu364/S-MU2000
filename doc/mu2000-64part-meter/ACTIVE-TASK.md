@@ -1003,3 +1003,16 @@ mode 3はtable-driven setterから設定され得るが、ユーザー操作と�
 - **留保:** 9Fの全writerは未特定。PART操作が8Fを直接更新する命令位置も未特定。NVRAM保存時の9Fとの関係も未確定。
 - 次は`0x0042159F`へのwrite参照と、PART＋／PART－で8Fを書き換える命令を絞り込む。
 - ソースコード変更なし。
+
+
+## 1.29 0x0C4000–0x0C7FFF chunkの追加参照調査（2026-12-08）
+
+private-data branchの`ram-dumps/chunks-0x4000/0x0C4000-0x0C7FFF.txt`を確認。
+
+- **確認済み:** `0x000C50DC`で`0x0042158E`を読み、`0x000C50E2`で`0x0042158D`へcopy。
+- **確認済み:** `0x000C50E4`で`0x0042159F`を読み、`0x000C50EA MOV.B R0,@R2`で`0x0042158F`へstore。このchunk内で確認できた8Fへの追加store経路であり、`0x000CF5D8`とは別のroutineにも同じ9F→8F copyが存在する。
+- `0x000C50A8`～`0x000C5104`の前後では`0x00421561`や`0x0043DE24`なども参照／更新される。callerとこの処理の発生条件を追う必要がある。
+- **reader:** `0x000C6D80`で8Fのpointerを取得し、`0x000C6D9A`でbyte read。`0x000C7A34`でも8Fをreadし、`0x000C7A38`以降で上位wordへ組み込む。少なくともこれらの処理は8Fを入力値として使用する。
+- **未確認:** このchunkで確認できた範囲では、PART＋／PART－の値を計算して8Fへ直接storeするwriterはまだ特定できていない。9F→8Fは初期化／再同期経路の可能性が高いが、callerと実行契機は未確定。
+- 次は`0x000C50xx`のcaller、`0x000C4200`の境界判定分岐先、8Fのruntime writer候補を絞る。
+- ソースコード変更なし。
