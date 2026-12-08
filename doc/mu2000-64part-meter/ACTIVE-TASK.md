@@ -1279,3 +1279,6 @@ private-data branchから6つの262,144-byte snapshotをbase64取得し、次の
 - selected object layout: +0 BC descriptor pointer、+4 callback、+8 second callback、+10/+11 property bytes。対象stubの実際のslotはROM data未取得。
 - 必要ROM extractを`0x001E1800-0x001E4E00`に統合。
 - 詳細：[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md)。
+
+
+- 7 RAM snapshotsのlookup inputs: base `00422028` は F5=32/F2=0/DB=0/DD=0/DE=0/D7=2、base `00422278` は F5=33/F2=0/DB=15/DD=0/DE=32/D7=2。table bytesがないためfinal selectorがlevel1/2/3のどこで決まるかは未確定。
