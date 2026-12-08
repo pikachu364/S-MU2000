@@ -780,7 +780,7 @@ No static call link between `0x000D3D1C` and this path has been established; it 
 ## 2026-12-08 追加調査 — selector dispatch record fieldと84-byte record table
 
 - `0x12CFB8`のJMP delay slotは`byte[record+0xF6]`をR4へ読み込み、`0x000D0C40`へtail-callする。従ってwriter候補`0x000D0C8A`に届く値の直近入力fieldはdispatch recordの`+0xF6`である。
-- `0x12CF98` armは`byte[record+0xDE]`をR4、`byte[record+0xDD]`と`record+0xF6+byte[record+0xDE]`の合計addressから読み出したbyteをR5として`0x000CA0D0`へ渡す。上位caller、record base、fieldの製品上の意味は未確定。
+- `0x12CF98`は独立entryではなく、`0x12CF96 RTS`のdelay slotにあるR14復元命令。直後の`0x12CF9A` helperが`byte[record+0xDE]`と`byte[record+0xDD]`を読み、`byte[record+0xF6+byte[record+0xDE]]`をR5として`0x000CA0D0`へ渡す。上位caller、record base、fieldの製品上の意味は未確定。
 - ROM listing全88 chunkを走査し、literal `0x00421F7C`参照が5 chunkに存在することを確認。`0x11D93C`の84-byte-stride populate loopはrecord offset`0x3E`へstoreするが、隣のoffset`0x3F`へのstoreはそのloop内で確認されない。`0x11DC34` helperはrecord+`0x4F`へstore。
 - PART＋系列で唯一変化した`0x00422357`は`0x00421F7C + 11*0x54 + 0x3F`。現時点でoffset`0x3F`のwriter／readerは未特定。`0x0042158F`との相関だけで用途を命名しない。
 - 詳細な命令列・chunk SHA・留保は[01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.58～§21.24.59。次はdispatch上位caller、record+`0xF6`のproducer、offset`0x3F` writer、`0x000C0C18`の入力word writerを追う。
@@ -819,3 +819,13 @@ No static call link between `0x000D3D1C` and this path has been established; it 
 - §21.23.2の旧表記`[R4+0xF6+R4]`を訂正。§21.24.62の誤った節参照も§21.23.2へ訂正した。
 - stub群の登録元／選択元、上位caller、base pointer生成元、PART操作との関係は未確定。隣接する64件走査routineとの接続も未証明。
 - 詳細・命令列・blob SHAは[01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.63。
+
+
+## 2026-12-08 追補 — dispatch stub群の再分類とrecord field読出し
+
+- `0x0012CF98`は独立stubではなく、`0x0012CF96 RTS`のdelay slotにあるR14復元命令。以前の「CF98 arm」という記述を訂正。
+- `0x0012CF9A`は別helper。R4をrecord baseとして、`+0xDE`と`+0xDD`を読み、`byte[base+0xF6+byte[base+0xDE]]`をR5へ読み込んで`0x000CA0D0`へtail-jumpする。
+- `0x0012CFB8`は`byte[base+0xF6]`をR4へ読み`0x000D0C40`へtail-jump。`0x0012CFC0`は`byte[base+0xF7]`をR4へ読み`0x000D0BA4`へtail-jump。
+- `0x0012CFC8`／`0x0012CFCE`はそれぞれ`0x0012B6F8`／`0x0012B704`へtail-jumpするが、選択元と入力registerの生成元は未確定。
+- ROM listing 88 chunkのstub entry address文字列のliteral参照再走査では、別chunkからの一致は未検出。ただしword-pair table、relative-offset table、RAM上の動的pointer構築を否定する結果ではない。
+- 詳細な命令列と留保は[01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.64。stub登録／選択元、record base/index、PART操作との関係は継続調査。
