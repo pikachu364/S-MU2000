@@ -5288,3 +5288,73 @@ private-data branch `data/split-rom-dump-0x4000`のROM listing 88 chunkを対象
 - **未確定:** `0x00132AA8`へ入る最上位caller／dispatch、入力R5/R6の生成元、`0x00422357`（`0x00421F7C` record[11]+0x3F）のwriter／reader。
 
 **結論:** 64-entry meter計算へ入る3-slot値のwriter callerを`0x00132B48`まで追い、record+`0xEC`と元のR6からslot wordが作られることを確認した。R6はmeter用のbounded event value候補だが、MIDI velocityとの同一性は未確定。ROM／Native source変更なし。
+
+
+### §21.24.61 既存11 RAM imageの横断再検証 — mode byte・selector・Firmware work領域・archive index（2026-12-08）
+
+§21.24.50／§21.24.57のPART＋系列7 imageに、旧来のboot-check.bin／play1-check.bin／play2-check.bin／play3-check.binを加え、同一RAM baseで対象領域を再抽出した。今回も実機への接続や新規captureは行っておらず、private-data branchに保存済みの11 binaryを再解析した結果である。
+
+#### 1. 入力imageとアドレス計算
+
+- 対象は全11 image。いずれも262,144 byte（0x40000）。
+- RAM baseは0x00400000。ファイルoffsetはRAM address - 0x00400000で計算した。
+- PART＋系列7 imageの名前・Git blob SHA-1は§21.24.50を参照。
+- 旧4 imageのGit blob SHA-1:
+  - boot-check.bin: cd6e0d5d4f9b13cea30b1578acd46aacd3bfff9a
+  - play1-check.bin: 256fe95f7b287b55c2d0a3e2e48c0c487a96b89a
+  - play2-check.bin: 5264208b6e7001fa0349166901faaa88d364bbc2
+  - play3-check.bin: 95d796905c1965bd1623ddd905cea17230a5024a
+- 旧4 imageについて、READMEは正確なcapture条件を記録していない。boot/playというファイル名から操作内容・再生状態・表示モードを補完しない。
+
+#### 2. 0x0042158D／0x0042158E／0x0042158Fの横断実測
+
+| image | 0x0042158D | 0x0042158E | 0x0042158F |
+|---|---:|---:|---:|
+| baseline-before-part-00 | 00 | 00 | 00 |
+| baseline-before-part-01 | 00 | 00 | 00 |
+| after-part-plus-16 | 00 | 00 | 10 |
+| after-part-plus-32 | 00 | 00 | 20 |
+| after-part-plus-48 | 00 | 00 | 30 |
+| after-part-plus-64 | 00 | 00 | 40 |
+| after-part-plus-65 | 00 | 00 | 41 |
+| boot-check | 00 | 00 | 00 |
+| play1-check | 01 | 00 | 00 |
+| play2-check | 02 | 00 | 00 |
+| play3-check | 00 | 00 | 00 |
+
+- 0x0042158DはPART＋系列7点では全て0。旧4 imageでは00/01/02/00を観測した。既存ROM解析ではこのbyteを16／32／64表示モード値（0／1／2）としているが、旧4 imageのcapture条件が不明なため、play1／play2が特定の操作・表示設定で取得されたと断定しない。数値列が既存の静的解析と整合するという範囲に留める。
+- 0x0042158Eは11 image全て00。今回の静止image群に非zero値はない。これだけで通常時writerが存在しないとは結論しない。
+- 0x0042158FはPART＋系列のsuffixに対応して00/10/20/30/40/41と変化し、旧4 imageでは全て00。PART＋系列と旧4 imageを同一操作時系列として結合しない。
+
+#### 3. selector入力候補とFirmware値領域
+
+- 0x0043DE50..0x0043DE53は11 image全てFF 00 00 00。PART＋系列だけでなく旧4 imageでも一定だった。
+- 0x0043E240..0x0043E281（66 byte）は11 image全て全zero。
+- 0x0043E282..0x0043E2C3（66 byte）も11 image全て全zero。
+- したがって今回の11 imageからは、E240の非zero work値、E282の平均化・平滑化結果、演奏中の時間変化を観測できない。静止imageがzeroであることを、実行時に更新されない証拠へ読み替えない。
+- 既知の0x000D3ED4式 0xF0 + (byte[0x0043DE52] << 4) + byte[0x0043DE50] へ同時点のDE52=00、DE50=FFを代入すると、byte store値はEFとなる。同経路の2158D storeはFFとなるため、PART＋系列で観測した2158F=10..41、2158D=00をこの式単独では説明できない。§21.24.50のとおり、別writer候補0x000D0C8AによるR14直接storeの方が観測値と整合する。ただし保存imageはwriterの実行traceではなく、当該関数の実行を確定しない。
+
+#### 4. 0x0043E00Cの群間差とLCD buffer
+
+- PART＋系列7 imageでは、E00C起点64 byteのうち先頭16 byteが6E 6E 2F 2F 2D 35 34 28 34 33 34 20 37 37 30 30、後続48 byteは64で、7 image間に差はない。
+- 旧boot/play 4 imageでは、E00C起点64 byteは全て64。したがって旧4 image群とPART＋7 image群では、同領域の先頭16 byteが異なる。これは採取群の初期状態／条件差を示すが、PART＋操作がE00Cを書き換えたことや、その16 byteの製品上の意味を単独で証明しない。
+- 旧4 imageのLCD 40byte buffer（0x0043DC99..0x0043DCC0）も抽出した。row内容は4 image間で異なり、0x89等の非ASCII codeを含む。GrandP #文字列はboot／play1／play3のrow 0で確認できる一方、play2のrow 0は主にcustom-glyph codeである。これらをMIDI part番号やPART操作後の画面ラベルへ読み替えない。旧4 imageのcapture条件とLCD転送時点が未記録であるため、2158Dの値とbuffer内容の因果関係は未確定。
+- E00Cは既存ROM解析（§21.24.52／§21.24.55）のとおりper-index lookup／判定入力候補であり、E240のmeter outputそのものではない。
+
+#### 5. archive inventoryの再確認と過去記述の訂正
+
+現在のprivate-data branch data/split-rom-dump-0x4000を再取得し、ram-dumps/manifest.json（blob SHA 3c0846068b89a8dceea341d0a89ef125341d5f61）とram-dumps/README.md（blob SHA c13fbab6a7402c68b3b3f8773fc94bc933e106af）を確認した。
+
+- manifestにはPART＋系列のbaseline-before-part-00.binとafter-part-plus-16/32/48/64/65.binの6 image、および旧boot-check.bin／play1-check.bin／play2-check.bin／play3-check.binが登録されている。
+- baseline-before-part-01.binはprivate-data branch内から取得できるが、現在のmanifestには登録されていない。READMEのsnapshot一覧にも含まれていない。
+- よって§21.24.57 subsection 4の「上記7 binary全てがmanifestに未掲載」という記述は、現在のarchive HEADには当てはまらない。現在の正確な状態は「7 image中6 imageがmanifest掲載、baseline-before-part-01のみ未掲載」である。過去のmanifest SHAを基にした記載は履歴として残し、本節を現行状態の訂正とする。
+- private-data archive自体は変更していない。
+
+#### 6. 今回の結論と残件
+
+- **確認済み:** 既存11 imageの0x0042158Eは全て0。0x0042158DはPART＋7点で0、旧4点で00/01/02/00。0x0042158FはPART＋系列だけで00/10/20/30/40/41と対応する。
+- **確認済み:** DE50..53は全11 imageでFF 00 00 00。E240／E282の各66 byteは全11 imageで全zero。
+- **確認済み:** E00C先頭16 byteはPART＋7 image群と旧4 image群で異なり、各群内では一定。用途の解釈は既存ROM reader／populate解析の範囲を超えない。
+- **未確認:** 旧4 imageの正確なcapture条件、PART＋／PART－単発操作直前・直後のRAM image、LCD実画面との同期、0x0042158FとMIDI part番号の対応、0始まり／1始まり。
+- **未確認:** 演奏中のE240／E282連続capture。次の実機測定では、短い時間間隔で両66-byte領域を複数回取得し、同一時点のMIDI発音／LCD表示／PART操作ログを付ける必要がある。
+- **結論:** 既存11 imageの横断再検証により、mode byteとselector byteを分離して記録し、旧4 imageのmode byte値とE00C群間差、archive manifestの現行登録状態を追加確認した。PART－の動的差分や演奏中meter更新を確定する新規実機データは得られていない。ROM／Native sourceおよびprivate-data archiveは変更していない。
