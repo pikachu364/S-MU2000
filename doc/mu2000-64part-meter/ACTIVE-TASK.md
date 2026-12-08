@@ -2,7 +2,7 @@
 
 最終更新: 2026-12-08  
 ソース解析基準: `4032712f56184d795e8d739036dd6b4915d524ab`  
-詳細根拠: [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.20～§21.21
+詳細根拠: [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.20～§21.21、§21.24.50～§21.24.57
 
 ## 2026-12-08 動的RAM照合の最新進捗
 
