@@ -1016,3 +1016,18 @@ private-data branchの`ram-dumps/chunks-0x4000/0x0C4000-0x0C7FFF.txt`を確認�
 - **未確認:** このchunkで確認できた範囲では、PART＋／PART－の値を計算して8Fへ直接storeするwriterはまだ特定できていない。9F→8Fは初期化／再同期経路の可能性が高いが、callerと実行契機は未確定。
 - 次は`0x000C50xx`のcaller、`0x000C4200`の境界判定分岐先、8Fのruntime writer候補を絞る。
 - ソースコード変更なし。
+
+
+## 1.30 0x0C8000–0x0D3FFFの追加writer／reader調査（2026-12-08）
+
+private-data branchの`0x0C8000-0x0CBFFF`、`0x0CC000-0x0CFFFF`、`0x0D0000-0x0D3FFF` chunkを調査。
+
+- **確認済み:** `0x000CFBAE`は`0x0042158F`へR0を書き込む。ただし同blockの`0x000CFAF6`でR14=0、`0x000CFAFA`でR0=0となり、先行して`0x0042158D`、`0x0042158E`、`0x0042159F`を0にしている。従ってこれは広範囲なselector state clear処理の一部と判断できる。
+- **確認済み:** `0x000CFDC8`は`0x0042158F`へR2=0をstore（JSR delay slot）。`0x000CFD42`～`0x000CFD4A`のreset pathとは別のzeroing entryが存在する。
+- **確認済み:** `0x000D0C24`で8Fを読み、66と比較。値が66なら`0x000D0C30`で`0x00421590`を読み、`0x000D0C32 MOV.B R2,@R4`で8Fへcopyする。これは既知の`0x000CF800`～`0x000CF80A`のfallbackと同様に、8F==66時に90を使う処理。
+- **確認済み:** `0x000D0C40` routineは引数R4をR14へ保持し、`0x000D0C50`でunsigned byte化、65より大きいかを比較。65以下の場合の分岐では`0x000D0C88`で8F pointerを取得し、`0x000D0C8A MOV.B R14,@R2`でR14を書き込む。R14が入力引数なので、呼出し元が渡す値次第で8Fを書き換えるwriter候補。ただしcallerと用途は未確認。
+- **reader:** `0x000CA240`～`0x000CA242`、`0x000CA590`～`0x000CA592`、`0x000CAE94`以降、`0x000CB184`以降などで8Fを読む。
+- `0x000D136C`は8F pointerを取得し、`0x000D138E`でbyte read。続く処理は8Fの値を64と比較し、selector関連データの処理に使用する。
+- **未解決:** `0x000D0C40`のcallerと引数の由来、PART＋／PART－のdispatchとの関係。今回の追加writer候補が実際にPART操作で呼ばれるかは未確認。
+- 次は`0x000D0C40` callerと、`0x000D3D1C` selector生成処理のcallerを照合する。
+- ソースコード変更なし。
