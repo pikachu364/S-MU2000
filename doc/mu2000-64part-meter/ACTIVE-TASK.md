@@ -1221,3 +1221,13 @@ private-data branchから6つの262,144-byte snapshotをbase64取得し、次の
 - したがって`0x00422028`／`0x001E1E84`はstub descriptor chainの有力候補。ただし同baseが121A6C callerのR4であること、descriptor+4が対象stubであることは未確認。
 - 現private-data treeに`0x001E1E84`のdumpなし。次に必要なdumpは`0x001E1E80-0x001E1F80`。
 - 詳細：[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md)。
+
+
+## 2026-12-08 追加進捗 Round 12 — descriptorのrecord layoutと継続条件
+
+- 16-byte descriptorは少なくとも`+0x00`前処理callback、`+0x04` callback、`+0x08`登録slot index、`+0x09` flags、`+0x0C`継続／終了flagを持つ。
+- `0x001221C8`はdescriptor+9 bit0=1の間、descriptor cursorを16 byte進めて走査。bit0=0で終了しcountをbase+0xD2へ保存。
+- `0x001220E8`はdescriptor+0をcall、`0x00121E48`で+4 callbackをbase+index*4へ登録。descriptor+12 bit7=1で終了、それ以外はcursor+16。
+- `0x00121D74`はdescriptor+9上位nibbleとbase+0xD2／A8／E4-E7を使うpre-dispatch gate。
+- generic dispatch機構は確認できたが、descriptor table `0x001E1E84`の中身が未取得でstubごとの順番・index・flagは未確定。
+- 詳細：[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md)。
