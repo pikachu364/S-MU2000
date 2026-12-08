@@ -1325,3 +1325,11 @@ private-data branchから6つの262,144-byte snapshotをbase64取得し、次の
 - 未確定：wrapperの最上位caller／実UIイベント、各object slotとdescriptor+4のstub pointer mapping。
 - 次は`0x0011569C`、`0x001156B4`、`0x00115658`、`0x0011568A`の実体・caller chain、および`0x001E1800-0x001E4E00`のROM data取得。
 - 詳細：[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md) Round 13。
+
+## 2026-12-08 追加進捗 Round 20 — family AのSR割込みマスク区間を確認
+
+- `0x0011569C`はSR.IMASK[7:4]をR4へ退避し、IMASKを`0xB`へ設定する。`0x001156B4`はR4下位4 bitをIMASKへ設定する。
+- family A wrapper（`124D50/124D7A/124DA4`）は処理前に元IMASKを保存し、`124DCE`と後段callback後に元のIMASKを復元する。従ってwork処理はIMASK=0xBの区間内。
+- family Bの`115658`は`42384`戻り値を2と比較して`42240`を条件呼出し、`11568A`は入力`-1`を0へ正規化して必要時`42240`を呼ぶ。family Aの割込みマスクhelperとは別物。
+- 影響：family A/Bを分離して追跡する根拠が増えた。`42384/42240`とhelper上位callerの製品上の意味は未確定。
+- 詳細：[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md) Round 14。
