@@ -1260,3 +1260,12 @@ private-data branchから6つの262,144-byte snapshotをbase64取得し、次の
 - 32/33のwork baseごとに別B8 object／BC descriptor chainがある可能性。B8/BC pointerの初期設定元は未特定。
 - 必要ROM範囲を個別4箇所から一括`0x001E1800-0x001E4900`へ整理。
 - 詳細：[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md)。
+
+
+## 2026-12-08 追加進捗 Round 16 — work baseからB8 callbackまで
+
+- `124D50`はR4=`00422028`を設定して`124DCE`を呼ぶ。`124DCE`はD7=2を設定し、`1223E0`をR4=baseで呼ぶ。
+- `1223E0`はD7==2かつ`12233A` return==1の場合、`1222FE`へ進む。`1222FE`は`long[base+B8]` objectの+4 callbackを呼び、R4=baseを渡す。
+- よってwork type32ではbase=`00422028`、B8 object=`001E485C`が上位caller chainで接続。type33は`124D7A`→同じ`124DCE`でbase=`00422278`、B8 object=`001E47F8`。
+- object32 +4/+8とobject33 +4/+8に4 stubが2×2で配置される仮説を記録。ただし実pointer未取得。
+- B8/BC pointer setterは未特定。詳細：[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md)。
