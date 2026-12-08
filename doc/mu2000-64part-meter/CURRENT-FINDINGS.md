@@ -589,3 +589,16 @@ private-data branch `data/split-rom-dump-0x4000` の分割listing `ram-dumps/0x0
 従って、このdispatch armに限れば式は `0xF0 + 16 * byte[0x0043DE52] + byte[0x0043DE50]`。既知の式を具体的な命令位置で裏付けた。
 
 **留保:** これは関数内の特定dispatch armの動作確認であり、PART＋／PART－操作時の実行を確認したものではない。6つの操作snapshotではDE50／DE52が不変なので、観測値`00/10/20/30/40/41`の直接の生成経路とはまだ結び付けられない。上位caller・dispatch条件・他writer／readerを引き続き調査する。ソースコード変更なし。
+
+
+## 1.26 0x0042158Fのreset storeと64／65／66境界reader（2026-12-08）
+
+分割listing `0x0CFC40-0x180.txt`、`0x0C4100-0x600.txt`、`0x0CF600-0x200.txt`から次を確認した。
+
+- **reset writer:** `0x000CFD42`でR14=0を用意し、`0x000CFD44`で`0x0042158F`を指す。続く`0x000CFD48 JSR @R2`のdelay slot `0x000CFD4A MOV.B R14,@R3`で`0x0042158F=0`をstoreする。
+- **境界reader:** `0x000C4202`付近で値を65と比較、`0x000C4244`付近で64と比較、`0x000C435A`付近で66と比較する。
+- **別byte reader:** `0x000CF600`は`0x0042158E`を読み、R11指示先へコピーする。8Eと8Fは区別して扱う。
+
+このため、8Fはselector生成先であるだけでなく、別処理で境界判定に利用され、初期化経路で0に戻されることも確認できた。64／65／66の比較が画面ラベルやwrap処理のどの条件に対応するか、reset blockのcallerは未確定。
+
+**訂正:** 会話中の先行説明に`0x000CFC3E`と誤記したが、listing上の正しいblock開始は`0x000CFD3E`、reset storeは`0x000CFD4A`。
