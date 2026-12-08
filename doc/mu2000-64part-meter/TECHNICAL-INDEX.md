@@ -31,7 +31,7 @@
 |---|---|---|---|
 | `0x000D16A0` | 32件走査、`0x0042158F` に応じた0／32 offset | 表示ラベル・物理セル・index基準 | [01 §20.47.5](01-display-and-meter-core.md) |
 | `0x000D1F04` | 64件走査、40byte表示領域の相対位置計算 | 相対位置とLCD物理セル・パート番号の対応 | [01 §21.16～§21.18](01-display-and-meter-core.md) |
-| `0x000C0B96` | 3 slotのactive／part assignment一致時、`2*R5`をslot+`0x0C`へstore。唯一の直接tail-call siteは`0x00132B48` | R6入力の製品上の意味、record baseの実体、上位caller | [01 §21.24.54、§21.24.60](01-display-and-meter-core.md) |
+| `0x000C0B96` | 3 slotのactive／part assignment一致時、`2*R5`をslot+`0x0C`へstore。唯一の直接tail-call siteは`0x00132B48` | R6=note velocityは強い推定だが未確定。record base／上位callerも未確定 | [01 §21.24.54、§21.24.60](01-display-and-meter-core.md) |
 | `0x000C0C18` | 3 slotのactive／part assignment一致時の`word[slot+0x0C]`最大値を選択し、`0x001294E8`へ渡す | meter候補値の単位・イベント種別 | [01 §20.47.9、§21.24.54、§21.24.60](01-display-and-meter-core.md) |
 | `0x001294E8` | index変換、64境界検査、レコード参照、clampと係数演算 | 戻り値の製品上の意味 | [01 §20.47.11](01-display-and-meter-core.md) |
 | `0x000D3ED4` | `0x0043DE50`／`0x0043DE52` を使い `0x0042158F` を生成 | 入力byteのwriter・操作条件・番号体系 | [01 §21.21、§21.24.47](01-display-and-meter-core.md) |
