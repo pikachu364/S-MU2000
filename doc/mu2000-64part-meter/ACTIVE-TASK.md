@@ -1189,3 +1189,11 @@ private-data branchから6つの262,144-byte snapshotをbase64取得し、次の
 - CFB8は`byte[base+0xF6]`を`0x000D0C40`へ、CFC0は`byte[base+0xF7]`を`0x000D0BA4`へ渡す。
 - これらの命令列だけでは共通selector、descriptor/table、選択条件、record base/index、上位callerは確定しない。
 - 詳細：[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md)。
+
+
+## 2026-12-08 追加進捗 Round 8 — 近接64-record loopを分離
+
+- `0x0012CF26..0x0012CF96`は`0x00428D64` base、stride `0x134`、64 records（index 0..63）を2件ずつ処理する別routine。loop counter R13は2ずつ進む。
+- このloopの間接JSR先は`0x00132150`と`0x00134644`。`0x0012CF96 RTS`で終了し、CF9A以降のstub群にはfall-throughしない。
+- よって`0x00428D64`は有力な別record table候補だが、dispatch stub群のbaseとは未同定。関連づけない。
+- 詳細：[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md)。
