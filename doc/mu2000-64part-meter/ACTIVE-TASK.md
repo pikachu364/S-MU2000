@@ -871,3 +871,36 @@ mode 3はtable-driven setterから設定され得るが、ユーザー操作と�
 
 - **次:** `0x000D3D1C`、`0x000F9EC4`、`0x000CA0EA`の上位callerを継続追跡。DE52参照のROM全域検索可能なlisting範囲を拡張する。record indexとPART操作の意味は実機前後RAM差分で照合する。
 - **状態:** record→DE writerの接続とDE50/51の別用途を静的確認。selector番号体系、DE52全writer、上位callerは未解決。ソースコード変更なし。
+
+
+## 2026-12-08 実機PART＋操作ラベル記録とsnapshot同一性確認
+
+**ユーザー実機での表示観測（ユーザー報告。ROM/RAMからの独立検証は未実施）**
+- 起動直後：Aポート01パート
+- PART＋ 16回：Bポート01パート
+- PART＋ 32回：Cポート01パート
+- PART＋ 48回：Dポート01パート
+- PART＋ 64回：A/D1
+- PART＋ 65回：A/D2
+- PART＋ 66回：元のAパートに戻る（先行するユーザー報告。今回のsnapshotは未提出）
+
+**受領snapshotの確認**
+- private-data branch: `data/split-rom-dump-0x4000`
+- `ram-dumps/baseline-before-part-00.bin`
+- `ram-dumps/after-part-plus-16.bin`
+- `ram-dumps/after-part-plus-32.bin`
+- `ram-dumps/after-part-plus-48.bin`
+- `ram-dumps/after-part-plus-64.bin`
+- `ram-dumps/after-part-plus-65.bin`
+- 6ファイルすべてサイズ262,144 bytes。Git blob SHAはいずれも `6b0e50c2e57d3c2ec8f7e5a2587ed7b12b17d12a`。従って、アップロードされた内容は6ファイル間でbyte-for-byte同一。
+- このため、今回のファイル群からPART＋操作に伴うRAM差分は得られない。表示ラベルの観測とRAM snapshotの内容は別々の証拠として扱う。
+- 原因（コピー手順、NVRAM保存タイミング、アップロード元の選択等）は未確定。現時点で特定の原因に断定しない。
+
+**次の作業**
+1. まずPART＋16回後の状態だけを再採取し、正常終了によるNVRAM保存後にコピーしたファイルを確認する。
+2. baselineと異なるblob SHAになることを確認してから32／48／64／65／66回の採取へ進む。
+3. 66回後のsnapshotも取得し、Aポート01への復帰をRAM側で照合する。
+4. 各snapshotについてファイルサイズ・blob SHA・対象offset・全差分範囲を記録する。
+5. 実機操作ラベルの観測からpart bankの製品上の意味は記録するが、内部selectorの番号体系はRAM差分とROM命令列の照合が済むまで確定しない。
+
+ソースコード変更なし。feature branch、PR、mergeへの操作なし。
