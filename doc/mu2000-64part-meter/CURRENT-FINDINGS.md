@@ -708,3 +708,14 @@ All six states show `0x0043E23A=00` and `0x0043E095=02`, matching the state-0 br
 **Assessment:** This is now a strong static-and-snapshot correlation for `0x000D0C40` being the runtime writer path associated with the observed selector state. It is not yet a proven execution trace: the snapshots are post-operation RAM states, and we have not directly observed execution of `0x0012CFBA` or read the record's F6 source byte during a PART operation. Keep the causal claim as a strong candidate, not an established fact.
 
 No static call link between `0x000D3D1C` and this path has been established; it may be a separate or indirectly dispatched route. Next investigate the `0x0012CF9A` dispatch record's base-pointer source and who writes its F6 field.
+
+## 2026-12-08 追加調査 — PART＋系列の実行時RAM差分とwriter候補
+
+- private-data branch `data/split-rom-dump-0x4000` の7 snapshot（baseline-before-part-00/01、after-part-plus-16/32/48/64/65）をbase64取得し、base `0x00400000`からbyte単位で抽出した。
+- `0x0042158F` は baseline両点で `00`、PART＋系列で `10/20/30/40/41`。suffixを10進値として読むと一致する。隣接 `0x0042158D`／`0x0042158E` は全点 `00`。
+- DE50..53は `FF 00 00 00`、DE53..76は36 byte全zero、E23Aは0。E240起点66 byteとE282起点66 byteも全zero。E00C起点64 byteは今回7点内で同一だが、旧boot/play 4点とは先頭16 byteが異なる。
+- `0x000D0C40..0x000D0C8E` の分岐再確認により、`0x0043E23A==0` も `0x000D0C88` へ合流し、`0x000D0C8A` がR14を `0x0042158F` へ直接storeすることを確認。過去の「状態1または55だけ」という説明を訂正。状態55の場合だけR14>=64でstoreをskipする。他の状態はwriterへ合流する。
+- 今回のRAMではE23A=0、8Fが16..65と変化するため、R14直接store経路は観測値に整合する有力候補。ただしCF044戻り値と関数到達を示す実行traceがなく、writer断定はしていない。
+- 既知のD3ED4式は、同時点のDE50=FF／DE52=00からは8F=EFを生成し、8DにもFFをstoreするため、今回の最終値8F=10..41／8D=00とは一致しない。後続上書きの可能性を残しつつ、今回の値変化はD0C8Aの方が説明しやすい。
+- PART－のsnapshotとLCD実表示記録は存在しない。8Fの数値対応は進んだが、製品上の0始まり／1始まりは未確定。E240／E282の動的値取得には演奏中の連続snapshotが必要。
+- 詳細根拠とsnapshot SHAは [01-display-and-meter-core.md §21.24.50](01-display-and-meter-core.md) に記録。ROM／Native sourceの変更なし。
