@@ -5183,3 +5183,64 @@ private-data branch `data/split-rom-dump-0x4000` の `ram-dumps/` から上記7 
 - 演奏中のE240／E282連続captureも別タスクとして残す。今回の選択snapshotで両領域がzeroだったことから、動的更新なしとは結論しない。
 
 ROM／Native sourceおよびprivate-data dump archiveは変更していない。
+
+### §21.24.58 `0x0012CF98`／`0x0012CFB8` dispatch entryのrecord field入力を逆算（2026-12-08）
+
+今回はprivate-data branchの`0x12C000-0x12FFFF`固定幅listing（blob SHA `12a0f92143a025d22c5ceae5f0bbbebe332a106e`）から、2つのdispatch armがrecord pointerからどのbyteを作るかを命令・delay slot単位で再計算した。
+
+#### A. `0x0012CF98` → `0x000CA0D0`
+
+命令列の順序は次のとおり。
+
+1. `0x12CF9C`でR0=`0xDE`、`0x12CF9E`で`byte[R4+0xDE]`をR3へ読む。`0x12CFA2`で一時stackへ保存する。
+2. `0x12CFA0`でR0=`0xDD`、`0x12CFA4`で`byte[R4+0xDD]`をR5へ読む。
+3. `0x12CFA8`でR3=`0xF6`、`0x12CFAA`でR3+=元のR4（record base）。`0x12CFAC`でstack保存値をR4へ戻し、`0x12CFAE`でR5+=record base+`0xF6`+`byte[record+0xDE]`とする。
+4. `0x12CFB0`でそのアドレスからbyteを読みR5へ格納する。従ってR5は`byte[record + 0xF6 + byte[record+0xDE] + byte[record+0xDD]]`。
+5. `0x12CFB2`／`0x12CFB4`は`0x000CA0D0`へのtail jump。R4は`byte[record+0xDE]`、R5は上記のlookup byteとなり、calleeはこれをDE50／DE51へ保存する（§21.24.47）。
+
+#### B. `0x0012CFB8` → `0x000D0C40`
+
+- `0x12CFB8`はPC相対定数`0x00F6`をR0へロードする。
+- `0x12CFBA`はcallee pointer `0x000D0C40`をR3へロードする。
+- `0x12CFBC JMP @R3`のdelay slot `0x12CFBE MOV.B @(R0,R4),R4`で、元のR4（record base）から`byte[record+0xF6]`を読み、R4へ置き換える。
+- 従って`0x000D0C40`の入口R4は、`byte[record+0xF6]`。後続の`0x000D0C8A`がこのR14由来byteを`0x0042158F`へstoreする候補経路（§21.24.50）と接続できる。
+
+#### C. 何が分かり、何が未解決か
+
+- **確認済み:** dispatch handlerはrecord pointerを入力とし、`+0xDE`、`+0xDD`、`+0xF6`のbyteを使う。特に`0x12CFBE`のdelay slotが`+0xF6` fieldを`0x000D0C40`の引数R4へ直接設定する。
+- **確認済み:** `0x12CF98` armでは`+0xDE`と`+0xDD`を読み、`+0xF6 + 値2個`の計算でlookup先を作る。R5のlookup結果を`0x000CA0D0`へ渡す。
+- **未確認:** これらのhandlerを選択する上位caller／descriptor、record base pointerの生成元、各fieldの製品上の意味、PART＋／PART－との直接対応。
+- `0x12CF98`が参照するrecordを、別途確認済みの`0x00428D64`（stride `0x134`）や`0x00421F7C`（stride `0x54`）と同一構造体だと決めない。ここで確定するのはR4をrecord baseとして相対fieldを読む式までである。
+
+**結論:** `0x000D0C40`の入力は単なる不明なR4ではなく、dispatch recordの`+0xF6` byteであることをdelay slotから特定した。上位callerとrecordの意味は未解決。ROM／Native source変更なし。
+
+
+### §21.24.59 `0x00421F7C` 84-byte-stride RAM blockのROM参照を全88 chunkで再照合（2026-12-08）
+
+PART＋5 snapshotで唯一の相関差分だった`0x00422357 = 0x00421F7C + 11*0x54 + 0x3F`について、private-data branchの`chunks-0x4000/manifest.json`が示す88個すべてのROM listing chunkを走査し、literal `0x00421F7C`参照と周辺処理を調べた。manifest blob SHAは`0c36b8659321c2315f925643c04c84226e6bbbc7`。参照が見つかったchunkは5つ。
+
+| chunk | blob SHA-1 | 主な確認範囲 |
+|---|---|---|
+| `0x0A8000-0x0ABFFF.txt` | `78c89218acea500bad837fe4f414e70bbcda5def` | `0x0AB232..0x0AB2E0` |
+| `0x11C000-0x11FFFF.txt` | `2966f7dea584d4812a10d194365246efc3da9392` | `0x11CFxx`、`0x11D4F6..0x11DBxx` |
+| `0x120000-0x123FFF.txt` | `f9c51cd63af4948af7ddd6336447f55b6af6b9e0` | `0x12257A..0x12258C` |
+| `0x124000-0x127FFF.txt` | `2f73da78ffbce8b5f27c35e7b145422f8960be9c` | `0x1257xx..0x125Fxx` |
+| `0x138000-0x13BFFF.txt` | `cc02e9cb799c2251a643e485b1b779f3974789ca` | `0x13ADCC..0x13AE76`、`0x13B09A..0x13B0DA` |
+
+#### 確認できたrecordアクセス例
+
+1. **`0x000AB232`系:** 入力byteが64以上のbranchでは64を減算し、残値が0または1の範囲に入った場合に`0x00421F7C + index*84`を作る。そこからword offset`0x46`、byte offsets`0x49`、`0x48`、`0x4B`、`0x4C`を読み、出力構造へコピーする。それ以外の値はzero outputへ進む。この経路でoffset`0x3F`を読む命令は確認していない。
+2. **`0x11D93C`のtable populate loop:** R11をindexとして`base + R11*84`を計算し、64 entryを反復する。複数fieldを初期化し、offset`0x3E`（62）へ値16を書き込む。隣のoffset`0x3F`（63）へのstoreはこのloopでは確認できない。条件成立時には`0x11DC34` helperを呼び、同helperはrecord+`0x4F`（79）へbyteを書き込む。
+3. **`0x11D4F6`／`0x11D5xx` helper群:** stride 84でrecordを選び、offset`0xDB`等の入力record fieldおよび`0x00422024`付近のlookupを使ってhelperへrecord pointer／valueを渡す。今回確認した命令列はrecord offset`0x3F`のwriterを示さない。
+4. **`0x13ADCC`／`0x13B09A`:** base pointerから先頭数byteやrecord間の同一fieldを読み、`0x0042DBCC`等の共有stateを更新する経路がある。ここでもoffset`0x3F`への直接storeは確認できない。
+5. `0x12257A`および`0x1257xx..0x125Fxx`にはbase pointerを使う追加reader／populate処理がある。今回抽出した命令範囲ではoffset`0x3F`を相関byteのwriterと確定できる命令はなかった。
+
+#### 今回の結論と留保
+
+- **確認済み:** ROM listing全88 chunkのうち、literal `0x00421F7C`参照は上表の5 chunkに存在する。RAM側の64×84-byte範囲では、baseline-before-part-00と比較して各PART＋snapshotの差分は`0x00422357`の1 byteだけである（§21.24.56）。
+- **確認済み:** 参照先はstride`0x54`で計算され、複数処理がrecord offsets`0x04`、`0x46`、`0x48`～`0x4F`、`0x50`以降などを扱う。少なくともoffset`0x3E`と`0x3F`は別field位置である。
+- **未確認:** `record[11]+0x3F` (`0x00422357`) の意味、writer、reader、更新タイミング。RAMでPART＋系列と相関した事実だけから、PART番号やselector値と命名しない。
+- **未確認:** base pointerをRAM／stack経由で受け取る関数が、literal参照一覧の5 chunk外に存在する可能性。literal検索は間接pointer propagationを網羅しない。
+- **次:** record+`0x3F`を書き込む関数のcaller／pointer propagationを追う。`0x11D93C` populate loopの全条件と`0x11DC34` helper呼出しも分けて追跡する。実機PART操作前後の新captureが得られれば、当該byteの更新タイミングと`0x0042158F`の更新を同じ差分で照合する。
+
+**結論:** `0x00422357`の所属record tableとROMの主要reader／populate処理を88 chunk走査で絞り、隣接offset`0x3E`の初期化storeとの区別まで進めた。offset`0x3F`のwriterは未特定のまま維持する。ROM／Native sourceとprivate-data dump本体は変更していない。
