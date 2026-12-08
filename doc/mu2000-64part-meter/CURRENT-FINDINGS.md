@@ -726,3 +726,11 @@ No static call link between `0x000D3D1C` and this path has been established; it 
 - 従って`0x000D0C40`のCF044戻り値==1 gateは `0x0043DAC0` が1または2以外のとき通る。
 - 保存済みbaseline 2点／PART＋5点の全7 snapshotで `0x0043DAC0=00`。writer条件と観測状態は強く整合するが、CF044の動的実行を直接記録したものではない。
 - `0x0043DAC0`のwriter、値の製品上の意味、dispatch entryの上位callerは未解決。
+
+## 2026-12-08 追加調査 — Firmware meter work/smoothingとE00C lookup
+
+- ROM listing `0x0D1F00-0x300` は `0x0043E240` をbaseとするR12=0..63の64件反復を持ち、`0x000C0C18`結果等をE240+indexに保存する。
+- `0x0043E282`はE240と同一indexの値を加算し1bit右shiftして書き戻す平均化先。`0x0D1570..0x0D1588`／`0x0D2076..0x0D2088`で確認。
+- `0x000D1348`はE282..E2C3の66byteを3byte/反復で初期化。64件ループと66byte領域を同一視しない。
+- E00Cは0D152C／1548／182C／2030／2044等からindex付きbyte lookupされ、work値や境界値比較に使われる。意味・単位・writerは未確定で、出力メーターbufferとは判断しない。
+- 既存11 snapshotでE240／E282各66byteはすべてzero。動的に更新されないという結論ではない。E00Cは旧4 snapshotと新7 snapshotで先頭16byteが異なり、採取条件の統一は未確認。
