@@ -1,6 +1,6 @@
 # 現在有効な調査結果
 
-最終照合日: 2026-12-07  
+最終照合日: 2026-12-08  
 ソース解析基準: `4032712f56184d795e8d739036dd6b4915d524ab`
 
 この文書は、過去の調査履歴を繰り返さず、現時点で有効な結論だけをまとめる。詳細な命令列・証拠・訂正履歴はリンク先を参照する。
@@ -784,3 +784,11 @@ No static call link between `0x000D3D1C` and this path has been established; it 
 - ROM listing全88 chunkを走査し、literal `0x00421F7C`参照が5 chunkに存在することを確認。`0x11D93C`の84-byte-stride populate loopはrecord offset`0x3E`へstoreするが、隣のoffset`0x3F`へのstoreはそのloop内で確認されない。`0x11DC34` helperはrecord+`0x4F`へstore。
 - PART＋系列で唯一変化した`0x00422357`は`0x00421F7C + 11*0x54 + 0x3F`。現時点でoffset`0x3F`のwriter／readerは未特定。`0x0042158F`との相関だけで用途を命名しない。
 - 詳細な命令列・chunk SHA・留保は[01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.58～§21.24.59。次はdispatch上位caller、record+`0xF6`のproducer、offset`0x3F` writer、`0x000C0C18`の入力word writerを追う。
+## 2026-12-08 追加調査 — 3-slot meter writer callerと入力field
+
+- ROM listing全88 chunkで`0x000C0B96`のliteral参照を検索し、直接tail-call siteは`0x00132B48`の1か所と確認した。間接関数ポインタ／dispatch経由まで不存在とした結果ではない。
+- handler `0x00132AA8`はrecord-like pointerをR14、元のR5をR12、元のR6をR13へ保持する。`record+0x2E`がnonzero、R5が`record+0x0F..+0x10`内、R6が`record+0x66..+0x67`内、さらに`record+0x132`がnonzeroの場合にmeter slot writerへ進む。
+- `0x00132B48`から`0x000C0B96`へtail-callする直前に、R4=`byte[record+0xEC]`、R5=元のR6を設定する。`0x000C0B96`はR5を2倍し、3つのactive slotのうちassignment `0x0041F788 + slot*0x841 + 1`がR4と一致するslotの`word[0x0042104E + slot*0x10 + 0x0C]`へ保存する。
+- `0x000C0C18`は同じpart assignmentの3 slotから`word[slot+0x0C]`最大値を選び、`0x001294E8`でmapping／record dataを使ってscaleし、E240+indexへ渡す（§21.24.54）。従ってslot writerからE240 work valueまでの静的データ経路を接続した。
+- **未確定:** 元R6はrecord`+0x66..+0x67`で範囲制限されるイベント強度候補だが、MIDI Note Velocityなのか別の内部level値かは未証明。`record+0xEC`と`0x00428D64` offset ECの同一性、`0x00132AA8`の上位caller／dispatchも未確定。
+- 詳細な命令列とSHAは[01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.60。次は`0x00132AA8`の上位caller／dispatchとR6の生成元、record pointerの実体を追う。
