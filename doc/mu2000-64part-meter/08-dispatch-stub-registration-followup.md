@@ -69,3 +69,23 @@
 | 上位callerとの関係 | 未特定 |
 
 現時点では完了条件未達。確認済みの命令列と未解決事項を分離して継続する。
+
+
+## 追加調査 Round 2 — 直前の64-record loopを命令列で分離
+
+追加根拠: `ram-dumps/chunks-0x4000/0x12C000-0x12FFFF.txt`（SHA `12a0f92143a025d22c5ceae5f0bbbebe332a106e`）。
+
+`0x0012CF26..0x0012CF96`のroutineは、次のrecord走査を行う。
+
+- `0x0012CF32`: R10=64。
+- `0x0012CF38`: R14=`0x00428D64`を初期baseとしてロード。
+- `0x0012CF2A`: R13=0。
+- `0x0012CF3C`／`0x0012CF60`: R4=R14として、それぞれR12=`0x00132150`、R11=`0x00134644`を間接JSR。
+- `0x0012CF5C`／`0x0012CF80`: literal stride `0x0134`をR3へロード。
+- `0x0012CF5E`／`0x0012CF84`: R14をstride `0x134`ずつ進める。
+- `0x0012CF82`: R13を2ずつ増やし、`0x0012CF88 CMP/GE R10,R2`で64に達するまで反復。
+
+従ってこのroutine自体は、base `0x00428D64`からstride `0x134`で64 records（index 0..63）を2 recordsずつ処理する。各record baseは `0x00428D64 + index*0x134`。ただしR13はrecord indexそのものではなく、2ずつ進むループカウンタ。
+
+**重要な分離:** このloopは `0x0012CF96 RTS`で終了し、次の `0x0012CF9A` helperへfall-throughしない。またloop内で間接JSRされる先は `0x00132150`／`0x00134644`であり、CFB8/CFC0/CFC8/CFCEを呼ぶ命令はこのloop内にない。したがって、`0x00428D64`／stride `0x134` は現時点でstub群のrecord baseと同定できない。**候補となる別routineのrecord table**として記録し、stub群への接続は未確認のままとする。
+
