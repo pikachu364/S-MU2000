@@ -217,3 +217,47 @@ RAM snapshot 7点でCPU address `0x00422028` のrecord fieldを読むと、全�
 
 このdumpで各descriptorの`+0x04` callback pointer、`+0x08` index、`+0x09` flagsを照合すれば、対象stubの登録順・選択候補を確定できる見込み。
 
+
+
+## 追加調査 Round 6 — 16-byte descriptor列の走査・継続条件
+
+同じ`0x120000-0x123FFF` listingで、descriptor cursorを使う別routineも確認した。
+
+### 1. `0x001220E8`：descriptor+0の前処理callbackと+4登録
+
+命令列の要点:
+
+- `0x001220EC..F0`: `descriptor=long[base+0xBC]`。
+- `0x001220F2..F4`: `long[descriptor+0]`をR2に読み、`JSR @R2`。
+- `0x00122114`: `0x00121E48`をBSR。ここでdescriptor+4のcallbackをdescriptor+8のindexでbase側のfunction slotへ登録する。
+- `0x00122118..22`: descriptor+12 byteのbit7を検査。bit7が1なら`base+0xC4=0x00121252`としてreturn。
+- bit7が0なら`0x00122130..36`でdescriptor cursor（base+BC）を16 byte進め、`base+0xF0`側のcount byteをincrement。
+
+したがってdescriptor recordは少なくとも+0x00（前処理関数）、+0x04（callback関数）、+0x08（登録slot index）、+0x09（flags）、+0x0C（継続／終了flagを含むbyte）を使う。
+
+### 2. `0x001221C8`：descriptor+9 bit0で配列を走査
+
+このroutineはR5=0から開始し、descriptor cursorを参照して次を繰り返す。
+
+- `base+0xC0`のlongword pointerからbyteを1つ読み、`base+0xA8+R5`へstore。
+- `base+0xC0` pointerを1 byte進める。
+- `descriptor=long[base+0xBC]`の`byte[descriptor+9]`を読む。
+- bit0が1ならdescriptor cursorを16 byte進めてloop継続。
+- bit0が0ならloopを終了し、R5を`base+0xD2`へstoreしてreturn。
+
+これにより、descriptor列の継続条件の一つは`descriptor+9 bit0`であり、16-byte descriptorを順に消費することが確認できる。
+
+### 3. `0x00121D74`との役割分担
+
+`0x00121D74`はdescriptor+9の上位nibbleを検査し、base+0xD2の値およびbase+0xA8/+0xE4/+0xE5/+0xE6/+0xE7の範囲条件でrecord fieldを更新するpre-dispatch gate。一方、`0x001221C8`はdescriptor+9のbit0を使ってdescriptor列の継続／終了を決める。両者は同じbyteの異なるbit領域を使う。
+
+### 4. stub選択に関する現時点の結論
+
+- callback実行位置：`0x00121A6C`の`JSR @R3`。R3=`long[descriptor+4]`、R4=record base。
+- 登録位置：`0x00121E48`。descriptor+4をdescriptor+8 indexに対応する`base+index*4` slotへstore。
+- descriptor cursor：`long[base+0xBC]`。複数routineがこれを16 byteずつ進める。
+- 継続条件：descriptor+9 bit0。別gateではdescriptor+9上位nibble、base+0xD2および他のfield値も判定。
+- 終了条件の一つ：descriptor+12 bit7。
+
+これでstub群を保持し得るdescriptorの形式と、generic dispatcherの選択・登録方式は命令列から確認できた。ただし、`0x001E1E84`のdescriptor内容が未取得のため、各recordの+4にCFB8/CFC0/CFC8/CFCEのどれが入るか、各stubの具体的な順番・index・flagsは未確定。
+
