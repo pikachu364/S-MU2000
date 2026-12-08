@@ -829,3 +829,10 @@ No static call link between `0x000D3D1C` and this path has been established; it 
 - `0x0012CFC8`／`0x0012CFCE`はそれぞれ`0x0012B6F8`／`0x0012B704`へtail-jumpするが、選択元と入力registerの生成元は未確定。
 - ROM listing 88 chunkのstub entry address文字列のliteral参照再走査では、別chunkからの一致は未検出。ただしword-pair table、relative-offset table、RAM上の動的pointer構築を否定する結果ではない。
 - 詳細な命令列と留保は[01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.64。stub登録／選択元、record base/index、PART操作との関係は継続調査。
+
+
+## Dispatch stub群（2026-12-08 Round 7）
+
+- 確認済み：CF98はRTS delay slot。CF9Aは別helper。CFB8→D0C40（入力`byte[base+0xF6]`）、CFC0→D0BA4（入力`byte[base+0xF7]`）、CFC8→12B6F8→5337E、CFCE→12B704→53208。
+- 未解決：stub登録table／descriptor、初期化・登録処理、selector条件、record base／index、上位caller、F6 fieldの製品上の意味。
+- ROM listing根拠と次の調査手順：[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md)。
