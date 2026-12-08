@@ -1031,3 +1031,45 @@ private-data branchの`0x0C8000-0x0CBFFF`、`0x0CC000-0x0CFFFF`、`0x0D0000-0x0D
 - **未解決:** `0x000D0C40`のcallerと引数の由来、PART＋／PART－のdispatchとの関係。今回の追加writer候補が実際にPART操作で呼ばれるかは未確認。
 - 次は`0x000D0C40` callerと、`0x000D3D1C` selector生成処理のcallerを照合する。
 - ソースコード変更なし。
+
+
+## 1.31 0x000D0C40の呼出し元・引数フィールドとRAM snapshot照合（2026-12-08）
+
+### 1段階目：呼出し元を特定
+
+private-data branchの`ram-dumps/chunks-0x4000/0x12C000-0x12FFFF.txt`で次を確認。
+
+- `0x0012CFBA`で`0x000D0C40`のliteral pointerをR3へloadし、`0x0012CFBC JMP @R3`でtail call。
+- delay slot `0x0012CFBE MOV.B @(R0,R4),R4`は、直前にR0へ設定された`0x00F6`を使う。従って`0x000D0C40`のR4入力値は呼出し元record base + `0xF6`から読み出したbyte。
+- このrecordの意味・base pointerの供給元は未特定。
+
+### 2段階目：writerのstate gateを解析
+
+`0x000D0C40` routine（`0x0D0000-0x0D3FFF.txt`）は、R4入力をR14に保持し、`0x000CF044`の戻り値が1であること、およびunsigned inputが65以下であることを要求する。
+
+- `0x0043E23A`の値が0なら、R5=2を`0x0043E095`へ書くdelay-slot pathを通り、8FへR14をstoreする。
+- state値1の場合は`0x0043DFF8`と`0x0043E0ED`を0にしてから同じstore pathへ進む。
+- state値55の場合は、さらにR14が64未満でなければ8Fへstoreしない。
+- 上記以外のstateでは65以下の入力値を8Fへstoreする。
+- `0x0043E23A`が0の分岐では、入力値0～65を受け入れる。
+
+### 3段階目：既存RAM snapshotと照合
+
+private-data branchから6つの262,144-byte snapshotをbase64取得し、次のbyteを実測。
+
+| 操作状態 | `0x0043E23A` | `0x0043E095` | `0x0043DFF8` | `0x0043E0ED` | `0x0042158F` |
+|---|---:|---:|---:|---:|---:|
+| 起動直後 | 00 | 02 | 00 | 00 | 00 |
+| PART＋16 | 00 | 02 | 00 | 00 | 10 |
+| PART＋32 | 00 | 02 | 00 | 00 | 20 |
+| PART＋48 | 00 | 02 | 00 | 00 | 30 |
+| PART＋64 | 00 | 02 | 00 | 00 | 40 |
+| PART＋65 | 00 | 02 | 00 | 00 | 41 |
+
+- **強い整合:** 全snapshotでstate byte 43E23A=00、補助byte 43E095=02。これはD0C40のstate==0 branchが示す状態と一致する。
+- 8Fの値はすべて0～65で、同routineのrange checkを通過可能。実機表示観測の64=A/D1、65=A/D2とも一致。
+- このコード経路がPART＋後のselector更新を担う有力候補となった。
+- **留保:** snapshotは事後RAM状態であり、実行traceではない。12CFBAのhandlerが各PART操作で実際に実行されたこと、F6 record fieldが毎回観測値と同値であることは未確認。従ってwriterの因果関係は強く示唆されるが、実行確認済みとはしない。
+- `0x000D3D1C` selector generation armとはまだ静的なcall linkを確認できていない。別経路／indirect dispatchの可能性を残す。
+- 次は`0x0012CF9A` dispatch routineのrecord base供給元と、F6 field writerを追う。`0x000D0C40`のcaller chainもさらに上流へ進む。
+- ソースコード変更なし。
