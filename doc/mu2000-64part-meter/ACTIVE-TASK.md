@@ -1100,4 +1100,12 @@ private-data branchから6つの262,144-byte snapshotをbase64取得し、次の
 - baseline 2点とPART＋5点の全7 snapshotで `0x0043DAC0=00`。静的条件とsnapshot値は整合するが、実行traceではない。
 - `0x0043DAC0` のwriterと製品上の状態名、dispatch entry `0x0012CFB8` への上位callerは未確定。今回、全90 ROM chunkの参照走査は未完了であり、未検出を全域不存在とは扱わない。
 
+## 2026-12-08 追加進捗 Round 3 — Firmware work/smoothing領域の再確認
+
+- `0x000D1F04`系は`0x0043E240`をbaseにindex 0..63を64件処理する。`0x000C0C18`戻り値等を同領域へindex付きでstoreする。
+- `0x0043E282`は同じindexの既存byteとE240側の値を加算し、1bit右shiftして保存する平均化先。別経路`0x0D1570..0x0D1588`にも同じ演算がある。
+- `0x000D1348`はR6を3ずつ増やし1反復3byteを0にするloopで、E282..E2C3の66byteを初期化する。64件走査と66byte領域長は区別する。
+- `0x0043E00C`は複数ルーチンでindex付きbyte lookupされ、E240 work値などと比較する更新判定に使われる。出力メーター値bufferとは確認できず、table値の意味・writerは未確定。
+- 既存boot/play4点とPART＋7点の計11 snapshotでE240/E282の各66byteは全てzero。これは採取時点の値だけを示し、演奏中の更新有無は連続captureが必要。
+
 
