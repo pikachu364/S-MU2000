@@ -654,3 +654,25 @@ private-data branchの`ram-dumps/chunks-0x4000/0x0C4000-0x0C7FFF.txt`を調査�
 - 8Fへのstoreとして、`0x000CFD4A`のzero reset、`0x000CF60C`および`0x000C50EA`の9F copyを確認。
 - これらは初期化／再同期に見える経路であり、PART＋／PART－操作に伴うruntime更新writerとはまだ確認できていない。
 - このchunkからはPART操作の値を計算して8Fへstoreする命令を特定できなかった。別chunkのcaller・dispatch経路を追う。
+
+
+## 1.30 0x0C8000–0x0D3FFFで確認した追加writer経路（2026-12-08）
+
+private-data branchの3 chunkを確認し、8Fへの追加storeを特定した。
+
+**zeroing／fallback**
+- `0x000CFBAE`: R0を8Fへstore。直前の`0x000CFAF6`でR14=0、`0x000CFAFA`でR0=0。さらに8D、8E、9Fなど複数fieldを連続してzeroingするため、selector state群のclear処理と判断できる。
+- `0x000CFDC8`: JSR delay slotでR2=0を8Fへstoreする別のreset entry。
+- `0x000D0C24`～`0x000D0C32`: 8Fを66と比較し、66の場合は90の値を8Fへcopyする。既知の`0x000CF800`～`0x000CF80A`と同種のfallback処理。
+
+**runtime writer候補**
+- `0x000D0C40` routineはR4をR14へ保持する。
+- `0x000D0C50`でR14をunsigned byte化し、`0x000D0C52`～`0x000D0C56`で65より大きい値を除外。
+- 65以下の分岐では`0x000D0C88`で8F pointerを取得し、`0x000D0C8A MOV.B R14,@R2`で引数値を8Fへstoreする。
+- これは9F copyやzero resetとは異なり、引数に応じて8Fを書き換える処理。PART操作のwriterである可能性があるが、caller・引数の由来・呼出し契機を確認するまでは確定しない。
+
+**追加reader**
+- `0x000CA240`、`0x000CA592`、`0x000CAE94`、`0x000CB184`などで8Fを参照。
+- `0x000D136C`で8F pointerを取得し、`0x000D138E`で値をread。後続処理で64との比較に使う。
+
+**次の焦点:** `0x000D0C40`のcallerと引数生成元を追い、PART＋／PART－操作のdispatchに繋がるか確認する。併せて`0x000D3D1C` selector生成routineのcallerも照合する。
