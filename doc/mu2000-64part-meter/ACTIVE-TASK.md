@@ -1316,3 +1316,12 @@ private-data branchから6つの262,144-byte snapshotをbase64取得し、次の
 - **未確定:** object+4/+8およびdescriptor+4の実pointer値が未取得のため、4 stubの登録slot mappingはまだ確定しない。selector table実byte、record baseの最上位caller、indexと実イベントの対応も未解決。
 - 必要dumpは`0x001E1800-0x001E4E00`。現行manifest/treeには対象範囲を含む連続extractがない。
 - 詳細：[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md) Round 12。
+
+## 2026-12-08 追加進捗 Round 19 — type32/33/34の2系統wrapperを照合
+
+- `0x00124D50/0x00124D7A/0x00124DA4`はwork base `00422028/00422278/00422150`を使い、共通`0x00124DCE`後に`0x001156B4`へ進む（base+F5=32/33/34）。
+- 別系統`0x00124EAA/0x00124ED6/0x00124F04`も同じwork baseとtype値を使うが、`0x00124F48`後に`0x0011568A`へ進む。前処理は`0x00115658`、family A側は`0x0011569C`。
+- よってtype32/33/34ごとの固定work areaはROM codeから独立した2系統で参照される。family A/Bの処理を同一dispatch pathと仮定せず、別々に追う。
+- 未確定：wrapperの最上位caller／実UIイベント、各object slotとdescriptor+4のstub pointer mapping。
+- 次は`0x0011569C`、`0x001156B4`、`0x00115658`、`0x0011568A`の実体・caller chain、および`0x001E1800-0x001E4E00`のROM data取得。
+- 詳細：[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md) Round 13。
