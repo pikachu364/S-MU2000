@@ -113,3 +113,31 @@ RAM snapshot file SHA:
 | after-part-plus-64.bin | `7e1b92704a1e14ca355841ada414acff77ea2dd4` |
 | after-part-plus-65.bin | `6c003a36709c9570a95633a4099fdeb10aa9ea63` |
 
+
+
+## 追加調査 Round 4 — RAM上の絶対pointer候補と既存descriptor資料の照合
+
+### 1. 7 RAM snapshot内のstub address検索
+
+baseline-before-part-00/01、after-part-plus-16/32/48/64/65の7ファイルをbase64 decodeし、次のentry addressについて32-bit big-endian、16-bit word順swap、32-bit little-endianの各byte列を全262,144 bytesから走査した。
+
+- `0x0012CF9A`、`0x0012CFB8`、`0x0012CFC0`、`0x0012CFC8`、`0x0012CFCE`
+- chain中継点 `0x0012B6F8`、`0x0012B704`
+
+7 snapshotすべてで一致位置なし。これは保存されたRAM imageにこれらの値が通常の32-bit absolute pointer形式で現れないという結果であり、runtime時の一時登録、別capture条件、relative/tagged形式の不存在を証明しない。
+
+### 2. 既存の0x001F系descriptor／table extractsとの照合
+
+以下の既存RAM dump extractsを調べ、stub entryのaddress文字列と、連続16-bit word pair `0012 CFB8`等（word順逆も含む）を検索したが一致しなかった。
+
+- `0x001F4100-0x200.txt` SHA `91c7f6d8905c9980208dd4540a263e6487eed1cc`
+- `0x001F41A0-0x20.txt` SHA `6a63122ce5df711cad799843df27bc933d20c5a5`
+- `0x001F41C0-0xA00.txt` SHA `e36afe33fe352fb12e2b05979d652023910d41bd`
+- `0x001F4728-0x20.txt` SHA `901a880900abb9433ffbe77df73154ffa404d8a4`
+- `0x001F4B00-0x200.txt` SHA `cd2ea48b4760d7d108e4ab664b1f967d948de135`
+- `0x001F4BB8-0x400.txt` SHA `fd44eaeb7fb358460b7a145876c0a2fb16dbd93c`
+
+既存資料§20.56の `0x001F41C0` 12-record callback tableは、`+0x04`に `0x0012D5C0`以降のcallbackを保持する別descriptorであり、今回のCF9A/CFB8/CFC0/CFC8/CFCEとは一致しない。これを今回のstub群の登録元とみなす根拠はない。
+
+**判定:** 既知の1F系descriptor extractsと保存RAM snapshotsから、対象stub群を保持するabsolute pointer tableは見つかっていない。次の焦点は、未調査のdescriptor領域・relative/tagged offset形式・table baseを動的に組み立てる共通dispatcher。
+
