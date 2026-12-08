@@ -939,13 +939,13 @@ descriptor `+0x0C` byteは、外側gateでbit 6が検査されるほか、この
 
 **callbackとの関係:** `0x001217B8`はBC descriptorを確かに読むが、読んでいるのはdescriptor `+0x0C`であり、descriptor `+0x04`のfunction pointerではない。routine内に`JSR @Rn`／`JMP @Rn`によるdescriptor callback実行はなく、object `+0x0C`もindexed byte sourceとして使われる。B8 objectの`+0x04`／`+0x08` callback slotを読む既知経路とも別である。
 
-### 3. `0x001218CC` — 固定tableから10組のbyte列を構築
+### 3. `0x001218CC` — 固定tableから40 byte列を構築
 
 命令範囲は`0x001218CC`～`0x0012195E`。R4=baseを受け、次の処理を行う。
 
 1. `byte[base+0xDB]`をunsigned indexとして読み、`index * 0x22`（34 byte）を計算する。
 2. 固定data table base `0x00410F61`にoffsetを加え、そこから`+0x18`および`+0x02`の2つのbyte streamを参照する。
-3. loop counterを0から9まで進め、10回の反復で各streamからbyteを読み、`0x0042DA64` scratch bufferの9 byte目以降へ配置する。読み出したbyte値をR14へ累積する。
+3. loop counterを0から9まで進め、10回の反復で2つのstreamから各2 byteずつ（計40 byte）読み、`0x0042DA64` scratch bufferの9 byte目以降へ配置する。読み出したbyte値をR14へ累積する。
 4. 最後に`0x00121962`を呼び、生成したbufferの終端／長さ情報を確定してreturnする。
 
 このroutineは`base+0xBC`や`base+0xB8`を読まず、descriptor列・object callback slotを参照しない。`0x00410F61`は命令上byte列を読む固定data tableであって、関数pointer tableではない。動的callback呼出しもない。
@@ -994,4 +994,4 @@ descriptor `+0x0C` byteは、外側gateでbit 6が検査されるほか、この
 - type32／33 wrapperの後段には`0x0011568A`→VBR-4 pointerの別indirect dispatchがあるが、対象stubとの対応は未確認。
 - `0x001217B8`が参照するobject `+0x0C` data table pointerの実値・table内容、`0x001216D8`のR4=0 callsiteの上位caller、`0x0011568A`が最終的にjumpするVBR pointer実値、B8/BC実データとstub address mappingは未解決。
 
-次は、(1) `0x001E1800-0x001E4E00`のROM extract取得後にB8 object／BC descriptorの実pointerを照合、(2) type32/33 wrapperより上位でR8を設定するcallerを追跡、(3) VBR-4の実pointerとstub群を照合する。
+次は、(1) `0x001E1800-0x001E4E00`のROM extract取得後にB8 object／BC descriptorの実pointerとobject `+0x0C` data table内容を照合、(2) `0x001216D8`のR4=0 callsiteの上位callerを追跡、(3) VBR-4の実pointerとstub群を照合する。
