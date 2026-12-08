@@ -5424,3 +5424,48 @@ private-data branch `data/split-rom-dump-0x4000`のROM listing 88 chunkを対象
 - **次の焦点:** `0x0012CFB8`自体への静的callsite探索ではなく、dispatch stub群（`0x0012CF98`、`0x0012CFB8`、`0x0012CFC0`、`0x0012CFC8`、`0x0012CFCE`）を登録・選択するtableまたはdescriptor生成元を追う。根拠が得られるまでは同一callerと仮定しない。
 
 **結論:** dispatch stubの引数式を`base+0xF6`へ訂正し、誤った節参照を修正対象として明示した。上位callerは依然未特定。ROM／Native sourceとprivate-data dump本体は変更していない。
+
+
+
+### §21.24.64 dispatch stub群の実体・record field offset・静的参照再走査（2026-12-08）
+
+ROM listing `ram-dumps/chunks-0x4000/0x12C000-0x12FFFF.txt`（blob SHA `12a0f92143a025d22c5ceae5f0bbbebe332a106e`）の`0x12CF90..0x12CFE0`を命令単位で再確認し、stub群の直前コードと全ROM listing上の直接literal参照を照合した。
+
+#### 1. `0x0012CF98`の位置づけを訂正
+
+- `0x0012CF96`は`RTS`。SHの遅延スロットである次命令`0x0012CF98 MOV.L @R15+,R14`は、return成立時に実行されるレジスタ復元命令。
+- 従って`0x0012CF98`は独立したdispatch stub entryではない。§21.24.63およびCURRENT-FINDINGSにある「`0x12CF98 arm`」という扱いは誤りとして訂正する。
+- 次の`0x0012CF9A`から別処理が始まる。ここは`ADD #-4,R15`でstack領域を確保し、R4をrecord baseとして扱う処理である。
+
+#### 2. `0x0012CF9A` helperが読むrecord field
+
+命令列から次を確認した。
+
+- `0x0012CF9C..0x0012CFA4`: R4+0xDEのbyteをR3へ読み、R4+0xDDのbyteをR5へ読む。R3の値はstackへ一時保存。
+- `0x0012CFA8`: literal `0x00F6`をR3へロード。
+- `0x0012CFAA`: R3へbase R4を加算し、`base+0xF6` addressを作る。
+- `0x0012CFAE`: stackからR4へ先ほどの`base+0xDE` byteを戻す。
+- `0x0012CFB0`: `base+0xF6+byte[base+0xDE]` addressからbyteをR5へ読む。
+- `0x0012CFB2..0x0012CFB4`: `0x000CA0D0`へtail-jumpする。従ってこのhelperはR4=record baseを保ちつつ、R5に`byte[base+0xF6+byte[base+0xDE]]`を渡す。
+
+このhelperがどの上位callerから呼ばれ、record baseがどこで生成されるか、`+0xDD/+0xDE/+0xF6`が製品上何を表すかは未確定。隣接していることだけで、後続stub群と同一dispatch経路とはみなさない。
+
+#### 3. writer stubのoffsetとtarget
+
+- `0x0012CFB8`: R0=`0xF6`、R3=`0x000D0C40`、JMP @R3、delay slotで`R4=byte[base_R4+0xF6]`。
+- `0x0012CFC0`: R0=`0xF7`、R3=`0x000D0BA4`、JMP @R3、delay slotで`R4=byte[base_R4+0xF7]`。
+- `0x0012CFC8`: `0x0012B6F8`へtail-jump。
+- `0x0012CFCE`: `0x0012B704`へtail-jump。
+
+従ってF6/F7の読み出し先とtarget routineの対応は命令列で確定する。一方、CFC8/CFCEがどのrecord fieldを引数にするかは、この2 entryの命令列にはfield loadがないため、上位から渡されたregister状態を追う必要がある。
+
+#### 4. ROM全体の直接literal参照探索
+
+private-data branch `data/split-rom-dump-0x4000`のROM listing 88 chunkを対象に、stub entry address文字列（`0x0012CF98`、`0x0012CFB8`、`0x0012CFC0`、`0x0012CFC8`、`0x0012CFCE`）を含むliteral参照を再走査した。今回の文字列一致では、これらのentryを値として指す別chunkのliteral参照は検出できなかった。これは直接JSR/JMP参照や通常のPC-relative literal形式の候補を絞る結果であり、word pair table、relative-offset table、RAM上で組み立てるfunction pointer、別形式のdescriptorまで不存在と証明するものではない。
+
+- **確認済み:** `0x12CF98`はRTS delay slotであり、独立entryではない。
+- **確認済み:** `0x12CF9A` helperはrecord+DD/DE/F6を読み、CA0D0へtail-jumpする。`0x12CFB8`と`0x12CFC0`はそれぞれrecord+F6/F7 byteを別writerへ渡す。
+- **未確認:** stub群の登録・選択table／descriptor、各entryを選択する条件、record baseの生成元、record index、上位caller、F6 fieldの製品上の意味、PART＋／PART－との実行時接続。
+- **次の調査:** literal addressだけでなく、big-endian 32-bit pointerのword pair、relative-offset table、共通dispatcherのindex計算、初期化時のRAM table構築を調べる。静的に閉じない場合は実機traceでstub entry時のPC/R4、record base、操作イベントを同時記録する。
+
+**結論:** stub群の見かけ上のentryのうちCF98を誤分類していた点を訂正し、CF9A helperとF6/F7 writer stubのfield読出し式を分離して記録した。登録・選択元は依然未解決。ROM／Native sourceおよびprivate-data dump本体は変更していない。
