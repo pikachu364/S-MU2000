@@ -776,3 +776,11 @@ No static call link between `0x000D3D1C` and this path has been established; it 
 - **判定:** 64／65はA/D入力等の追加表示selectorである可能性がある。ただし実機画面写真と操作ログがなく、PART＋操作との因果関係やMIDI part番号との対応は未確定。`0x0042158F`の0始まり／1始まりも引き続き保留。
 - **archive metadata:** private-data branch内には上記7 binaryが存在するが、同branchの`ram-dumps/manifest.json`と`README.md`には掲載されていない。private-data archiveは変更していない。
 - 詳細なbyte列・snapshotごとの表示内容・留保事項は[01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.57。
+
+## 2026-12-08 追加調査 — selector dispatch record fieldと84-byte record table
+
+- `0x12CFB8`のJMP delay slotは`byte[record+0xF6]`をR4へ読み込み、`0x000D0C40`へtail-callする。従ってwriter候補`0x000D0C8A`に届く値の直近入力fieldはdispatch recordの`+0xF6`である。
+- `0x12CF98` armは`byte[record+0xDE]`をR4、`byte[record+0xDD]`と`record+0xF6+byte[record+0xDE]`の合計addressから読み出したbyteをR5として`0x000CA0D0`へ渡す。上位caller、record base、fieldの製品上の意味は未確定。
+- ROM listing全88 chunkを走査し、literal `0x00421F7C`参照が5 chunkに存在することを確認。`0x11D93C`の84-byte-stride populate loopはrecord offset`0x3E`へstoreするが、隣のoffset`0x3F`へのstoreはそのloop内で確認されない。`0x11DC34` helperはrecord+`0x4F`へstore。
+- PART＋系列で唯一変化した`0x00422357`は`0x00421F7C + 11*0x54 + 0x3F`。現時点でoffset`0x3F`のwriter／readerは未特定。`0x0042158F`との相関だけで用途を命名しない。
+- 詳細な命令列・chunk SHA・留保は[01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.58～§21.24.59。次はdispatch上位caller、record+`0xF6`のproducer、offset`0x3F` writer、`0x000C0C18`の入力word writerを追う。
