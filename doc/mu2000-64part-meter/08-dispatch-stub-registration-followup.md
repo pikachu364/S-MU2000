@@ -141,3 +141,79 @@ baseline-before-part-00/01、after-part-plus-16/32/48/64/65の7ファイルをba
 
 **判定:** 既知の1F系descriptor extractsと保存RAM snapshotsから、対象stub群を保持するabsolute pointer tableは見つかっていない。次の焦点は、未調査のdescriptor領域・relative/tagged offset形式・table baseを動的に組み立てる共通dispatcher。
 
+
+
+## 追加調査 Round 5 — `work+0xBC` descriptor cursorの発見
+
+### 1. 共通dispatch経路
+
+ROM listing `0x00120000-0x123FFF`（private-data chunk SHA `<chunk 0x120000-0x123FFF>`）で、次の命令列を確認した。
+
+**`0x00121A6C` dispatch routine**
+
+```asm
+121A6C  2FE6  MOV.L   R14,@-R15
+121A6E  6E43  MOV     R4,R14          ; R14=record base
+121A70  9017  MOV.W   @(46,PC),R0     ; = 00D2
+121A74  06EC  MOV.B   @(R0,R14),R6   ; R6=byte[base+0xD2]
+121A76  70EE  ADD     #-18,R0        ; 00D2 -> 00C0
+121A7C  D30B  MOV.L   @(44,PC),R3    ; = 0012F57C
+121A7E  05EE  MOV.L   @(R0,R14),R5  ; R5=long[base+0xC0]
+121A80  430B  JSR     @R3             ; call 0012F57C
+121A82  34EC  ADD     R14,R4          ; delay: R4=base+0xA8
+121A84  900E  MOV.W   @(28,PC),R0     ; = 00BC
+121A86  02EE  MOV.L   @(R0,R14),R2  ; R2=long[base+0xBC]
+121A88  5321  MOV.L   @(4,R2),R3    ; R3=long[descriptor+4]
+121A8A  430B  JSR     @R3             ; call selected descriptor callback
+121A8C  64E3  MOV     R14,R4          ; delay: callback receives record base
+121A8E  900A  MOV.W   @(20,PC),R0     ; = 00F2
+121A92  05EC  MOV.B   @(R0,R14),R5
+121A94  D306  MOV.L   @(24,PC),R3    ; = 000ACC8C
+121A98  04EC  MOV.B   @(R0,R14),R4  ; R0 decremented to 00F1
+121A9A  432B  JMP     @R3
+```
+
+従って、descriptor callbackは `*(long *)(base+0xBC) + 0x04` から取得され、`JSR @R3`される。delay slotでR4=record baseが渡る。CFB8のように`base+0xF6`を読むstubと呼出し規約が整合する。ただし、現時点ではdescriptor+4の実値がCFB8等のどれかは未確認。
+
+### 2. descriptor cursorの更新と登録処理
+
+- `0x00121E48`: `descriptor=long[base+0xBC]`を読み、`callback=long[descriptor+4]`を`0x00120144`と比較。異なる場合は`index=byte[descriptor+8]`を取り、`long[base+index*4]=callback`を書き込む。
+- `0x00122038..0x0012203E`: `long[base+0xBC]`を読み、+16して同じフィールドへstore。
+- `0x00122130..0x00122136`: 同様に`long[base+0xBC]`を+16してstore。
+
+これは、base+0xBCが単なる固定descriptor pointerではなく、16-byte単位で進むdescriptor cursorとして使われることを示す。descriptorの少なくとも`+0x04`はcallback address、`+0x08`はcallback登録先indexとして読まれる。descriptor`+0x09`は別routine `0x00121D74`でflag byteとして参照される。
+
+### 3. pre-dispatch gate
+
+`0x00121ED0` wrapperは `0x00121D74` をBSRした後、R4を保持して `0x00121A6C`へBRAする。
+
+`0x00121D74`は、まず`byte[base+0xD2]`を検査する。値が1でない場合はdescriptor=`long[base+0xBC]`の`byte[descriptor+9]`を読み、上位nibbleを4-bit右シフトして0かどうかを判定し、base+0xA8/+0xE4/+0xE5/+0xE6/+0xE7の値から計算した範囲条件でrecord内byteを更新する。値が1の場合もbase+0xA8/+0xE4/+0xE6の比較を行う。
+
+このroutineはdescriptor flagとrecord fieldを使うpre-dispatch条件処理と見られるが、どの条件でCFB8/CFC0/CFC8/CFCEの各entryを選ぶかはdescriptor実データがないため未確定。
+
+### 4. RAM snapshot上の有力候補baseとdescriptor address
+
+RAM snapshot 7点でCPU address `0x00422028` のrecord fieldを読むと、全て次の値で一致した。
+
+| field | value | 命令上の候補用途 |
+|---|---:|---|
+| `base+0xBC` | `0x001E1E84` | descriptor cursor pointer |
+| `base+0xC0` | `0x00422025` | pointer/working field（用途未確定） |
+| `base+0xDD` | `0x00` | 12CF9A helperが読むfield |
+| `base+0xDE` | `0x00` | 12CF9A helperが読むfield |
+| `base+0xF6` | `0x00` | CFB8が読むfield |
+| `base+0xF7` | `0x00` | CFC0が読むfield |
+
+`0x0012CF9A`はR4=baseとして+0xDE/+0xDDを読み、`0x0012CFB8`／`0x0012CFC0`は同じR4=baseから+0xF6/+0xF7を読む。これと`0x00121A6C`のdescriptor callback calling conventionは整合する。
+
+**重要な未確認点:** `0x00422028`が実際に`0x00121A6C`／`0x00121ED0`へ渡るrecord baseであること、および`0x001E1E84`のdescriptor+4が対象stubのいずれかであることは、まだ命令列・descriptor dataの連続した証拠で結べていない。現時点では有力候補として記録する。
+
+### 5. 必要な追加dump
+
+現在のprivate-data branchには`0x001E1E84`を含むdump extractがなく、recursive treeにも同範囲のファイルは存在しない。descriptor内容を確定するには、少なくとも次の範囲が必要。
+
+- CPU address `0x001E1E80-0x001E1F80`（推奨。16-byte descriptorを複数件含む）
+- 可能なら`0x001E1E84`から次のpointer cursorが進む範囲（複数descriptor分）
+
+このdumpで各descriptorの`+0x04` callback pointer、`+0x08` index、`+0x09` flagsを照合すれば、対象stubの登録順・選択候補を確定できる見込み。
+
