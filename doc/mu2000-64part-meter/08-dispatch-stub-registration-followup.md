@@ -754,3 +754,36 @@ RAM snapshotと20-byte strideの照合で、選択済みobjectは引き続き次
 1. `0x0011569C`、`0x001156B4`、`0x00115658`、`0x0011568A`の実体と、それぞれの上位callerを追う。
 2. `0x001E1800-0x001E4E00`のROM dataを取得し、type32/33 object slotsとdescriptor chainの実pointerを照合する。
 3. family A/Bを別々に扱い、対象stubの登録先と実行条件を確定する。
+
+
+## 追加調査 Round 14 — wrapper前後のSR割込みマスク操作を確認（2026-12-08）
+
+根拠listing: `ram-dumps/chunks-0x4000/0x114000-0x117FFF.txt`（private-data branch `data/split-rom-dump-0x4000`）。
+
+### 1. family Aの`0x0011569C`／`0x001156B4`はSR IMASK操作
+
+`0x0011569C`の命令列:
+
+- `STC SR,R0`でSRを読み、右へ4 bitシフトして`& 0x0F`。現在のSR.IMASK[7:4]をR4へ退避する。
+- SRを再読し`AND #0xFF0F`でIMASK fieldをクリア。
+- `OR #0xB0`後に`LDC R0,SR`。IMASKを`0xB`へ設定する。
+- R4に退避した元のIMASK値を返してreturn。
+
+`0x001156B4`はR4の下位4 bitを左へ4 bitシフトし、SRのIMASK[7:4]を置換する。従ってこれは任意のIMASK値を設定／復元するhelper。
+
+family A wrapper `0x00124D50/0x00124D7A/0x00124DA4`は、処理開始時に`0x0011569C`を呼び、その戻り値（元IMASK）をstackへ保存する。`0x00124DCE`と後段`0x001156B4`より前に行う処理を含め、wrapperの最後に保存した値をR4で渡してIMASKを復元する。
+
+**命令列からの結論:** family Aはwork-base初期化・selector/object処理・後段callbackを、SR.IMASK=0xBに設定した区間内で実行し、終了時に元のIMASKへ戻す構造。これは単なる一般callback wrapperではなく、割込みマスクを伴う保護区間である。
+
+### 2. family Bの`0x00115658`／`0x0011568A`は別の前後処理
+
+- `0x00115658`は`0x00042384`を呼び、その戻り値をwordで読み、2との大小比較を行う。比較結果に応じて`0x00042240`を呼ぶか、R0=`-1`を返す。
+- `0x0011568A`はR4入力が`-1`ならR4=0としてreturnし、それ以外は`0x00042240`を呼んで結果をR4へ受け取る。
+- family B wrapper `0x00124EAA/0x00124ED6/0x00124F04`は、前者をwork処理前に呼び、`0x00124F48`後に後者を呼ぶ。
+- この2 helperはfamily AのSR.IMASK save/set/restore helperとは異なる。両familyを同じ同期・排他機構と解釈しない。
+
+### 3. stub追跡への影響
+
+- family Aの`0x00124DCE`経路は、少なくともwrapper単位で割込みマスク区間に包まれている。登録・dispatch中のRAM table更新と割込みの関係を調べる際の重要な条件となる。
+- family Bは`0x00115658`の戻り値gateと`0x0011568A`の`-1`正規化／後処理を持つ。`0x00124F48`内のB8+8 callback反復と合わせて、別の制御フローとしてcaller chainを追う。
+- これらhelperの上位callerと、0x42384／0x42240の製品上の意味は未確定。命令列だけで機能名を付けない。
