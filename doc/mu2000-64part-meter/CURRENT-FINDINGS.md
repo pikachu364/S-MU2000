@@ -615,3 +615,19 @@ private-data branchの`0x0CF500-0x100.txt`、`0x0CF600-0x200.txt`、`0x0CF700-0x
 - 6 snapshotを再取得して21590も確認。00/16/32/48/64/65の全状態で`0x00421590=00`。8Fは`00/10/20/30/40/41`（hex）＝0/16/32/48/64/65（decimal）。全観測値は有効範囲内でfallbackは発生していない。
 - 64／65が範囲内末尾の2値、66が範囲外境界という点は、実機表示観測と整合する。ただしPART＋66回目のwrap実装やUI上の意味は未確認。routineの呼出し契機も未特定。
 - 次はこのnormalization routineと`0x000CFD3E` reset blockのcallerを追跡。66回目snapshotで8F／90を検証する。
+
+
+## 1.28 0x0042158Fの初期値sourceは0x0042159F（2026-12-08）
+
+`0x000CF5D8` routineの命令列から、初期化時に次のcopyが行われる。
+
+- `0x000CF600`～`0x000CF606`: `0x0042158E`を`0x0042158D`へcopy。
+- `0x000CF608`: `0x0042159F`のpointerを取得。
+- `0x000CF60A`: 9Fのbyteをread。
+- `0x000CF60C MOV.B R0,@R10`: R10が保持する`0x0042158F`へstore。
+
+従ってこのroutineの初期段階では`8F = 9F`となる。
+
+6つのPART操作snapshotを再検査すると、9Fは全状態で00のまま。一方8Fは00/10/20/30/40/41（hex）へ変化している。今回の採取状態ではPART操作による8Fの変化は9Fへ反映されていない。
+
+**解釈:** 9Fは初期値／fallback元の候補、8Fはruntime selector stateの候補。ただし9Fの正式な役割・writer・NVRAM保存時の扱いは未確認。PART操作が8Fへ直接storeするwriterも未特定。
