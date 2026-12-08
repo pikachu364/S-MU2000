@@ -836,3 +836,13 @@ No static call link between `0x000D3D1C` and this path has been established; it 
 - 確認済み：CF98はRTS delay slot。CF9Aは別helper。CFB8→D0C40（入力`byte[base+0xF6]`）、CFC0→D0BA4（入力`byte[base+0xF7]`）、CFC8→12B6F8→5337E、CFCE→12B704→53208。
 - 未解決：stub登録table／descriptor、初期化・登録処理、selector条件、record base／index、上位caller、F6 fieldの製品上の意味。
 - ROM listing根拠と次の調査手順：[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md)。
+
+
+## Dispatch stub群：descriptor経由の有力選択機構（2026-12-08）
+
+- `0x00121A6C`は`long[base+0xBC]`のdescriptor+4をcallbackとして実行し、R4=baseを渡す。
+- `0x001220E8`はdescriptor+0をcallし、`0x00121E48`でdescriptor+4をdescriptor+8 indexに対応する`base+index*4` slotへ登録。descriptor+12 bit7が終了条件、descriptor+9 bit0は16-byte cursor走査の継続条件。
+- `0x00121ED0 → 0x00121D74 → 0x00121A6C`はpre-dispatch gateからcallback実行へのchain。
+- 7 RAM snapshotsで候補base `0x00422028`の`+0xBC`は`0x001E1E84`。descriptor strideは命令列上0x10。
+- ただし`0x00422028`がこれらdispatcherへ渡るR4であること、descriptor+4が対象stubのいずれかであることは未確認。必要なROM extractは`0x001E1E80-0x001E1F80`。
+- 詳細：[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md)。
