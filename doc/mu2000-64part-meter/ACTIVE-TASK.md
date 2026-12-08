@@ -2,7 +2,7 @@
 
 最終更新: 2026-12-08  
 ソース解析基準: `4032712f56184d795e8d739036dd6b4915d524ab`  
-詳細根拠: [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.20～§21.21、§21.24.50～§21.24.57
+詳細根拠: [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.20～§21.21、§21.24.50～§21.24.59
 
 ## 2026-12-08 動的RAM照合の最新進捗
 
@@ -12,6 +12,8 @@
 - `0x0043E240`／`0x0043E282` の動的な非ゼロ更新は今回の選択操作snapshotでは観測されていない。演奏中の連続captureが必要。
 - `0x0043DC99`／`0x0043DCC1`／`0x0043DCE9` の40byteは各snapshot内で完全一致。`0x0042158F=0x40/0x41` 時にrow 1へ`A/D1/A/D2`が現れるが、MIDI part番号への対応は未証明。
 - private-data branch内に存在する7 snapshotは`ram-dumps/manifest.json`に未掲載。archive metadataの不一致として記録し、private-data側は変更していない。
+- `0x0012CFB8` dispatchのdelay slotから、`0x000D0C40`へ渡されるR4はrecord `+0xF6` byteと特定。`0x0012CF98` armはrecord `+0xDE/+0xDD/+0xF6`から`0x000CA0D0`のR4/R5を生成する（§21.24.58）。上位callerとrecord baseは未確定。
+- private-dataのROM listing全88 chunkを`0x00421F7C` literalで走査。参照は5 chunkにあり、populate loopはoffset `0x3E`へstoreするが、隣の`0x3F` writerは今回の範囲では未確認（§21.24.59）。
 - LCD表示用40byte bufferを追加抽出。`0x0042158F=0x40` と同じsnapshot内で `A/D1`、`0x41` と同じsnapshot内で `A/D2` の文字列を確認した（詳細: [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.57）。ただしLCD実画面写真・PART操作ログ・PART－前後snapshotは未取得で、MIDI part番号との対応および0始まり／1始まりは未確定。
 
 
@@ -33,12 +35,14 @@ RAM snapshotでは `0x0042158F=0x10/0x20/0x30/0x40/0x41` が観測された。`0
 
 ## 次に行う手順
 
-1. `0x0012CFB8` dispatch entryの上位caller、レコード基点、indexを追い、`0x000D0C40` に渡るR14の生成元を確定する。
-2. `0x000CF044` の戻り値が1になる条件を追い、PART＋操作と `0x000D0C8A` の到達条件を照合する。
-3. PART－の直前・直後RAM snapshotを取得し、LCD実画面（写真または表示文字列）と同時記録する。PART＋も可能なら単発操作の前後ペアを取得する。特に`0x0042158F=0x40/0x41`と`A/D1/A/D2`の関係がどの操作・画面状態で生じるかを確認する。
-4. 演奏中に `0x0043E240..0x0043E281` と `0x0043E282..0x0043E2C3` を短い間隔で連続取得し、メーター値の更新・平滑化を確認する。
-5. `0x0043E00C` の旧4 snapshotと新7 snapshotで異なる先頭16 byteについて、採取条件・生成元を確認する。
-6. LCD実表示・writerの命令列・PART＋／PART－の単発操作前後RAM差分がそろった段階で、0始まり／1始まりを判定する。§21.24.57に記録した`A/D1/A/D2`表示は追加項目候補として扱い、MIDI part番号と同一視しない。
+1. `0x0012CF98`／`0x0012CFB8` handlerを選択する上位caller／descriptorを追い、record base pointerとindexの生成元を確定する。
+2. record `+0xF6` writerを逆引きし、`0x000D0C40`へ渡る値がどのPART操作で生成されるかを照合する。
+3. `0x00421F7C` record tableのoffset `0x3F` writer／readerを追い、`record[11]+0x3F`とPART＋系列差分をつなぐ。
+4. `0x000C0C18`の3候補word（record+`0x0C`）のwriterと上位callerを追い、E240 meter work valueの更新イベントを特定する。
+5. PART－の直前・直後RAM snapshotを取得し、LCD実画面（写真または表示文字列）と同時記録する。PART＋も可能なら単発操作の前後ペアを取得する。
+6. 演奏中に `0x0043E240..0x0043E281` と `0x0043E282..0x0043E2C3` を短い間隔で連続取得し、メーター値の更新・平滑化を確認する。
+7. `0x0043E00C` の旧4 snapshotと新7 snapshotで異なる先頭16 byteについて、採取条件・生成元を確認する。
+8. LCD実表示・writerの命令列・PART＋／PART－の単発操作前後RAM差分がそろった段階で、0始まり／1始まりを判定する。§21.24.57に記録した`A/D1/A/D2`表示は追加項目候補として扱い、MIDI part番号と同一視しない。
 
 ## 完了条件
 
