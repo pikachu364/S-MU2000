@@ -4616,3 +4616,52 @@ private-dataの `ram-dumps/0x0D0B80-0x700.txt`（Git blob SHA `81e773d7b073e2a8d
 4. `0x0043E00C` の旧4 snapshotと新7 snapshotの内容差について、採取条件またはsnapshot生成元を確認する。現状では用途を推定しない。
 
 参照snapshotはprivate-data branch内に保持し、public docsにはハッシュと抽出結果のみを記録した。ROM／Native sourceの変更は行っていない。
+
+
+### §21.24.51 `0x000CF044` gateの内部readerと `0x0043DAC0`（2026-12-08）
+
+`0x000D0C40` が `0x0042158F` へstoreする前提条件である `0x000CF044` を、wrapper内部とcalleeの2段に分けて再確認した。
+
+#### 参照した命令列
+
+| ファイル | 対象範囲 | Git blob SHA-1 |
+|---|---|---|
+| `ram-dumps/0x000CF000-0x200.txt` | `0x000CF044..0x000CF06E` | `e128b80f7ba8483789362b4b566dab7d6442e335` |
+| `ram-dumps/0x00143B00-0x200.txt` | `0x00143B82..0x00143B88` | `c69263a41133f84a49a5cec2ed4457eb0b3e95bd` |
+| `ram-dumps/0x0D0B80-0x700.txt` | caller `0x000D0C40..0x000D0C8A` | `81e773d7b073e2a8df3763bc48e9025ab7e5fe92` |
+
+#### 1. `0x00143B82` は `0x0043DAC0` のbyte reader
+
+- `0x00143B82`: `MOV.L @(28,PC),R2` がRAM address `0x0043DAC0` のpointerをR2へロードする。
+- `0x00143B84`: `RTS`。
+- `0x00143B86`: `MOV.B @R2,R0`。これは直前のRTSのdelay slotにあるため、return直前に `byte[0x0043DAC0]` をR0へ読み込んで呼び出し元へ返す。
+- したがって `0x000CF044` が呼ぶ `0x00143B82` の戻り値は、RAM `0x0043DAC0` のunsigned byteである。
+
+#### 2. `0x000CF044` の値変換
+
+calleeから戻ったR0に対し、`0x000CF044` はunsigned byte化して0、1、2と比較する。SH-2のRTS delay slotも含めると、返却値は次のとおり。
+
+| `byte[0x0043DAC0]` | `0x000CF044` の戻り値 |
+|---:|---:|
+| `0` | `1` |
+| `1` | `2` |
+| `2` | `3` |
+| `3..255` | `1` |
+
+よって `0x000D0C40` の `CMP/EQ #1,R0` gateは、`0x0043DAC0` が `1`または`2`以外である場合に通過する。`0x0043DAC0=0` のときも通過する。
+
+#### 3. 保存RAM snapshotとの照合
+
+base `0x00400000`で取得済みのbaseline 2点とPART＋5点は、全7点で `0x0043DAC0=00`。`0x0043DAC1`も全7点で`00`。従って保存済みsnapshot時点のbyte値をcalleeeへ渡した場合、`0x000CF044` の戻り値は1となり、`0x000D0C40` の戻り値条件と整合する。
+
+ただしsnapshotは実行traceではない。`0x000D0C40` 呼び出し時に `0x0043DAC0` が0だったこと、calleeがその時点で実行されたこと、PART操作ごとにwriterが発火したことまでは直接観測していない。
+
+#### 4. 更新された判定と残件
+
+- **確認済み:** `0x00143B82` は `0x0043DAC0` のbyte reader。
+- **確認済み:** `0x000CF044` は `DAC0==0`または`DAC0>=3`で1、`DAC0==1`で2、`DAC0==2`で3を返す。
+- **確認済み:** 保存済みPART＋snapshotでは `0x0043DAC0=00`。従って `0x000D0C40` の戻り値1 gateを満たす状態と一致する。
+- **未確認:** `0x0043DAC0` の全writer、状態値0/1/2/3の製品上の意味、RAM captureとCF044実行時点の同期。
+- **未確認:** `0x0012CFB8` dispatch stubの上位callerと、record base pointerの生成元。以前の直接literal-reference探索では上位callerを特定できていない。今回、ROM全90 chunkの参照検索は完了していないため、全域でcaller参照が存在しないとは結論しない。
+
+次は `0x0043DAC0` のwriterと、`0x0012CFB8` の入力record base / offset `+0xF6` byteの生成元を限定範囲から逆参照する。
