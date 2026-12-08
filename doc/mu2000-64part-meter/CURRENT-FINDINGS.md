@@ -751,3 +751,19 @@ No static call link between `0x000D3D1C` and this path has been established; it 
 - `0x000CDD14`がE00C baseとcommand `0x0008000B`を`0x0012558C`へ渡し、decode結果の`0x001258D0` handlerが64件をpopulate。map=`byte[0x001F528C+index]`が64未満なら`byte[0x00428D6F + map*0x134]`をE00C+indexへcopy、64以上なら0。
 - E00C+64/+65へは別の補助2byteをstoreする。`0x00125D96`はE00C起点66byteをclear。
 - E00Cはmeter outputではなく、per-index lookup/condition inputとして0D15/17/1F processingから参照される。フィールドの製品上の名称・単位は未確定。
+
+## 2026-12-08 追調 — DAC0の呼び出し条件訂正と構造RAM比較
+
+### BC3EC / DAC0訂正
+- `0x000BC3EC`はR4=0x10を0x7Fにし、その他をそのまま返す。`0x000BDD74` callerはその戻り値をDAC0へ渡さず`0x0041C1B5`へstoreする。
+- 次の`0x00143B7C` callのdelay slotがR4=0なので、DAC0は明示的に0へclearされる。その直後にgetterで読む。従って以前の§21.24.53説明「BC3EC戻り値がDAC0に設定」は誤り。
+
+### DAC0 writers
+- `0x0012CD3C/0x0012CD42`はDAC0=0、`0x0012CD48`はDAC0=1を設定するtail-call wrapper。
+- 0x120xxxおよび0x11EFxxのcallersは`0x004226D5`をgateにし、record+0xF6の値にも依存。7 RAM snapshotsではflag=1、DAC0=0。
+
+### RAM structure実測
+- 7 snapshots各262,144 bytes。`0x00421F7C` 64×84byte rangeの差分はPART＋5枚で各1byte、全て`0x00422357`。値はbaseline00 0x30、after plus16 0x00、plus32 0xD0、plus48 0xA0、plus64 0x70、plus65 0x40。writer／意味は未確定。
+- `0x00428D64` 64×0x134byte rangeはPART＋5枚でbaseline00と完全一致。baseline01のみ59byte差。offsetEDはrecord index、offsetECはmapping value。
+- offset0x12Eはscaling formulaが使うnumeric byteだが、実測値の意味は未確定。`word[0x004226BE]`は全7で0、`byte[0x004226C6]`も0、`byte[0x004226D5]`は1。
+- E00C+64/+65 source bytesは`0x00421F7C+0x0B`および`+0x54+0x0B`。両方ともsnapshot上0。
