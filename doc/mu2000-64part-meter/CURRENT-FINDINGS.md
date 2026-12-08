@@ -802,3 +802,12 @@ No static call link between `0x000D3D1C` and this path has been established; it 
 - E00C先頭16 byteはPART＋7 image群では6E 6E 2F 2F 2D 35 34 28 34 33 34 20 37 37 30 30、旧4 image群では全て64。各群内では一定。
 - archive metadataの現行状態を再確認。manifestはPART＋のbaseline00＋5 post imageと旧4 imageを含み、baseline-before-part-01.binのみ未掲載。§21.24.57の「7 image全て未掲載」は旧manifestに基づく記述であり、現行状態では訂正する。
 - 詳細な実測値・ハッシュ・留保は[01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.61。新規実機captureは行っておらず、PART－前後差分と演奏中E240／E282の連続測定は未完了。
+
+
+## 2026-12-08 追補 — selector writerの条件分岐を確定
+
+- ROM listing `0x0D0000-0x0D3FFF`で`0x000D0C40`入口を再確認。DAC0 helper `0x000CF044`の戻り値が1、R14 byte値が65以下、`0x0043E23A` state条件を満たす場合に`0x000D0C8A`がR14を`0x0042158F`へstoreする。
+- state=55ではR14<64が追加条件。state=0／1では補助RAM byteを更新してからselector storeへ進む。
+- PART＋snapshotのselector値10/20/30/40/41はstore可能範囲内だが、保存imageは実行traceではない。操作時にこのroutineが呼ばれたことやPART－のcallerは未確認。
+- mode byte `0x0042158D`への別store routineとselector byte `0x0042158F`へのwriterを区別する。
+- 命令列・留保・blob SHAは[01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.62。
