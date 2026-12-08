@@ -17,18 +17,30 @@ MU2000の16／32／64パートメーター表示について、実機仕様・RA
 
 | 文書 | 役割 | 読むタイミング |
 |---|---|---|
-| [AI-START-HERE.md](AI-START-HERE.md) | ChatGPT向けの最小入口・調査ルール | 毎回最初 |
-| [ACTIVE-TASK.md](ACTIVE-TASK.md) | 現在の最優先作業・調査手順・完了条件 | 毎回 |
-| [CURRENT-FINDINGS.md](CURRENT-FINDINGS.md) | 現在有効な事実・推定・未解決事項 | 毎回 |
-| [TECHNICAL-INDEX.md](TECHNICAL-INDEX.md) | アドレス・関数・構造・資料の索引 | 対象を探すとき |
-| [00-current-status.md](00-current-status.md) | 旧入口との互換用案内 | 通常は不要 |
-| [01-section-map.md](01-section-map.md) | 原本の節番号と分割先の対応表 | 節の所在確認・監査時 |
-| [01-display-and-meter-core.md](01-display-and-meter-core.md) | 表示モード、メーター本体、Native/Firmware経路 | メーター本体の調査時 |
-| [02-lcd-cgram-pipeline.md](02-lcd-cgram-pipeline.md) | LCD転送、表示バッファ、CGRAM | LCD表示経路の調査時 |
+| [AI-START-HERE.md](AI-START-HERE.md) | ChatGPT向けの最小入口。調査目的、固定前提、厳守事項、読み込み順を定義 | 毎回最初 |
+| [ACTIVE-TASK.md](ACTIVE-TASK.md) | 現在の最優先作業、調査手順、完了条件 | 毎回 |
+| [CURRENT-FINDINGS.md](CURRENT-FINDINGS.md) | 現在有効な結論、確認済み事項、推定、未解決事項 | 毎回 |
+| [TECHNICAL-INDEX.md](TECHNICAL-INDEX.md) | アドレス・関数・構造・関連資料の索引 | 対象や参照先を探すとき |
+| [00-current-status.md](00-current-status.md) | 旧入口との互換用案内。新しい入口文書へ誘導 | 通常は不要 |
+| [01-section-map.md](01-section-map.md) | 統合調査記録の節番号と分割先の対応表 | 節の所在確認・監査時 |
+| [01-display-and-meter-core.md](01-display-and-meter-core.md) | 表示モード、メーター本体、Native/Firmwareの音量・表示経路 | メーター本体・表示値の調査時 |
+| [02-lcd-cgram-pipeline.md](02-lcd-cgram-pipeline.md) | LCD転送、表示バッファ、CGRAM | LCD表示・文字パターン経路の調査時 |
 | [03-firmware-state-and-tables.md](03-firmware-state-and-tables.md) | 周辺Firmware状態・テーブル | 関連状態や共通処理の調査時 |
-| [04-voice-records.md](04-voice-records.md) | Voiceレコード配置・初期化・読み書き | Voiceレコード調査時 |
-| [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) | 実機PLG通信と仮想ボードのピーク取得経路 | プラグインボードの音量情報調査時 |\n| [06-body-plugin-signal-path.md](06-body-plugin-signal-path.md) | 本体・PLG間の制御MIDI／音声ストリーム経路 | 本体とボードの信号経路調査時 |
+| [04-voice-records.md](04-voice-records.md) | Voiceレコードの配置・初期化・読み書き | Voiceレコード調査時 |
+| [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) | 実機PLG通信とS-MU2000仮想ボードの音量取得・表示経路 | PLGの音量情報取得方式を比較するとき |
+| [06-body-plugin-signal-path.md](06-body-plugin-signal-path.md) | MU本体とPLG間の制御SysEx、演奏MIDI、SWP30経由の音声信号経路 | 本体・ボード間の信号経路や実機配線を調べるとき |
+| [07-plugin-board-volume-rom-followup.md](07-plugin-board-volume-rom-followup.md) | 実機PLGのイベント値から本体LCDパート表示値へ至るFirmware処理のROMダンプ照合・継続記録 | PLG PartAssign、slot record、イベント値writerの解析を再開するとき |
+| [08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md) | Firmwareの間接dispatcher、descriptor列、callback登録・選択機構と、関連stub群の調査記録 | 07で追跡するwriter／stubの登録元・呼び出し経路を調べるとき |
 | [統合調査記録](../mu2000-64part-meter-investigation.md) | 原文・調査履歴・訂正履歴 | 根拠の原文確認時 |
+
+### 05～08の関係
+
+- **05**は、実機PLGの通信とS-MU2000仮想ボードの音量取得・表示方式を整理する資料。
+- **06**は、本体とPLGの間にある制御MIDI・演奏MIDI・音声ストリームを区別し、実機の論理的な信号接続と仮想ボード実装との差を整理する資料。
+- **07**は、実機PLGのPartAssignに関連するイベント値が、本体Firmwareのパート表示値へ渡る処理をROMダンプで追跡する継続調査メモ。05の音量経路を補足するが、PLG音声波形の実測ピークを示す資料ではない。
+- **08**は、07で扱う処理に関係する間接呼び出し・descriptor・callback登録機構を掘り下げる調査メモ。descriptor実データとstubごとの登録先など、未確認事項を含むため、候補と確定事項を区別して読む。
+
+06の音声信号経路と、07／08のFirmware上のイベント値・callback経路は、関連はあるものの同一の処理経路ではない。PLGのMELI音声振幅をCPUが直接測定していることの証明として、07／08のイベント値処理を扱わないこと。
 
 ## 原本と結論の優先順位
 
@@ -58,4 +70,5 @@ MU2000の16／32／64パートメーター表示について、実機仕様・RA
 - [x] LCD/CGRAM関連節、周辺Firmware節、Voiceレコード節を分割
 - [x] 原文節番号・訂正履歴を保持
 - [x] ChatGPT向けの段階読み込み入口・作業・結論・索引を分離
+- [x] 本体・PLG間の信号経路資料と、PLGイベント値／dispatch stubの継続調査資料を追加
 - [ ] 今後の調査で新しい節・結論が増えた場合、ACTIVE-TASK／CURRENT-FINDINGS／TECHNICAL-INDEX／節マップを同期更新
