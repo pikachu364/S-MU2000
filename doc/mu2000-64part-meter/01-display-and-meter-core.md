@@ -5393,3 +5393,34 @@ private-data branch `data/split-rom-dump-0x4000`のROM listing 88 chunkを対象
 - `0x000D0BA4`付近の別routineは`0x0042158D`（mode byte）へstoreする経路であり、selector writer `0x000D0C8A`とは区別する。mode byteとselector byteのwriterを同一視しない。
 
 **結論:** selector候補writer `0x000D0C8A`の直接storeだけでなく、入口`0x000D0C40`のgateとstate分岐を命令単位で確認した。PART＋観測値の範囲とは整合するが、PART＋／PART－操作との動的caller接続とLCD上の番号対応は未確定。ROM／Native sourceおよびprivate-data dump本体は変更していない。
+
+
+### §21.24.63 dispatch stub `0x0012CFB8`のdelay-slot読出し式と参照節番号を訂正（2026-12-08）
+
+§21.23.2の`0x0012CFB8` dispatch stubをROM listing `ram-dumps/chunks-0x4000/0x12C000-0x12FFFF.txt`（blob SHA `12a0f92143a025d22c5ceae5f0bbbebe332a106e`）で再読した。これにより、旧記述にあるoffset式の表記と、§21.24.62の参照節番号を訂正する。
+
+#### 1. 実際の命令列と引数生成
+
+- `0x0012CFB8`: `MOV.W @(30,PC),R0`。literalは`0x00F6`。
+- `0x0012CFBA`: `MOV.L @(108,PC),R3`。literalは`0x000D0C40`。
+- `0x0012CFBC`: `JMP @R3`。
+- delay slot `0x0012CFBE`: `MOV.B @(R0,R4),R4`。
+
+従って、dispatch entryに入った時点のR4をbase pointerとすると、writer入口へ渡るR4は`byte[base + 0xF6]`である。**indexをさらに加算する命令はこのstub内にはない。**
+
+#### 2. 旧記述の訂正
+
+- §21.23.2にある`[R4 + 0x00F6 + R4]`という表記は誤り。正しくは`[base_R4 + 0x00F6]`からbyteを読み、delay slotでR4へ渡す。
+- §21.24.62の「§21.24.58で確認した`0x0012CFB8 → 0x000D0C40`経路」という参照も誤り。該当するdispatch解析は§21.23.2。
+- 隣接stubには`0x0012CFC0 → 0x000D0BA4`（offset`0xF7`）など別entryも並ぶ。これらが共通のdispatch tableや同じcallerから選択されるかは、現時点では確定していない。
+
+#### 3. 上位caller探索の結果と限界
+
+同じ`0x12C000-0x12FFFF` listing内では、`0x0012CFB8`を直接指すJSR／JMP命令は見つからなかった。既存の全体listing調査でも静的なliteral参照は未発見と記録されているが、ROM全域の間接dispatch table／動的function pointer登録を網羅的に解決したわけではない。
+
+- **確認済み:** stubのwriter targetは`0x000D0C40`、引数R4は`byte[base+0xF6]`。
+- **確認済み:** `0x0012CFB8`直前の`0x0012CF26..0x0012CF96`は64件・stride`0x134`の別routineとして`RTS`で終了する。隣接していることだけでは、その64件走査がstubを呼ぶとはいえない。
+- **未確認:** stubへの上位caller、base pointerの生成元、`base+0xF6` fieldの製品上の意味、PART＋／PART－との対応。
+- **次の焦点:** `0x0012CFB8`自体への静的callsite探索ではなく、dispatch stub群（`0x0012CF98`、`0x0012CFB8`、`0x0012CFC0`、`0x0012CFC8`、`0x0012CFCE`）を登録・選択するtableまたはdescriptor生成元を追う。根拠が得られるまでは同一callerと仮定しない。
+
+**結論:** dispatch stubの引数式を`base+0xF6`へ訂正し、誤った節参照を修正対象として明示した。上位callerは依然未特定。ROM／Native sourceとprivate-data dump本体は変更していない。
