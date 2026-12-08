@@ -1341,3 +1341,12 @@ private-data branchから6つの262,144-byte snapshotをbase64取得し、次の
 - family Bの`0x00115658`は`0x42384`の結果を比較し、条件に応じて`0x42240`を呼ぶか-1を返す。`0x0011568A`は-1を0へ正規化し、それ以外で`0x42240`を呼ぶ。
 - family AはSR.IMASKを0xBへ設定して元値復元、family BはSR状態とVBR由来dispatchを利用する。CPU状態/vector管理との関係を持つが、VBR entryの意味は未確定。
 - 詳細：[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md) Round 15。
+
+## 2026-12-08 追加進捗 Round 22 — helperの直接callerを複数確認
+
+- family B helper pairのcallerを確認。`0x001251C0`はwork base `0x00422028`／type32、`0x00125244`は`0x00422278`／type33を使い、`0x001223E0`→`0x001216D8`後に`0x0011568A`へ進む。
+- `0x001250A4`も同じfamily B helper pairを使うが、R14をwork record baseにする別経路。`0x001080DC`はbyte==16条件で`0x00115658`→`0x000CF044`→戻り値別処理→`0x0011568A`。
+- family Aでは`0x0011DB08`がIMASK save/set/restoreを使い、`0x0013B216`等をloop内で呼ぶ。`0x0013AE96`も入力を1..2にclampして`0x0011DF10`を2回呼び、IMASKを復元する。
+- 重要：両helper pairとも複数routineで共有される汎用CPU状態helperであり、利用だけでは対象stub群との直結を証明しない。
+- 次は`0x001216D8`、`0x001219C4`、`0x001213F8`、`0x0013B216`、`0x0011DF10`を追い、対象stubへ到達する経路を絞る。
+- 詳細：[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md) Round 16。
