@@ -1204,3 +1204,10 @@ private-data branchから6つの262,144-byte snapshotをbase64取得し、次の
 - `0x00428D64 + index*0x134` の64 recordsについて、RAM snapshot 7点を比較。全件の`+0xF6`／`+0xF7`は全snapshotで`0x00`。
 - よってこの64-record tableをCFB8/CFC0のselector byte sourceとする根拠は弱い。CF26 loopのrecord tableであることとstub群のrecord baseであることを分離する。
 - 詳細・snapshot SHA：[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md)。
+
+
+## 2026-12-08 追加進捗 Round 10 — RAM absolute pointer search
+
+- 7 RAM snapshotsで対象stub 5 entryとCFC8/CFCEの中継点2件を、32-bit BE／word-swap／LE形式で走査。一致なし。
+- 既存の0x001F系dump extractsも検索したが、対象stub addressの連続word pairは未検出。`0x001F41C0`の既知12 callback tableは`0x0012D5C0`系を指す別descriptor。
+- dynamic registrationやrelative/tagged descriptorは未調査。詳細：[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md)。
