@@ -676,3 +676,35 @@ private-data branchの3 chunkを確認し、8Fへの追加storeを特定した�
 - `0x000D136C`で8F pointerを取得し、`0x000D138E`で値をread。後続処理で64との比較に使う。
 
 **次の焦点:** `0x000D0C40`のcallerと引数生成元を追い、PART＋／PART－操作のdispatchに繋がるか確認する。併せて`0x000D3D1C` selector生成routineのcallerも照合する。
+
+
+## 1.31 0x000D0C40のcallsite・入力field・snapshot cross-check（2026-12-08）
+
+### Callsite
+`0x0012CFBA` loads the `0x000D0C40` pointer and tail-jumps via R3. Its delay-slot instruction `0x0012CFBE MOV.B @(R0,R4),R4` loads the byte at record-base + `0x00F6` into R4. Therefore the writer candidate receives a byte sourced from a record field at offset F6. The record's meaning and base-pointer origin remain unknown.
+
+### Conditional writer behavior
+`0x000D0C40` first calls `0x000CF044` and proceeds only if its return value is 1. It also rejects unsigned input values greater than 65.
+
+- When `0x0043E23A` is 0, the branch sets `0x0043E095` to 2 and stores R14 (the input value) to `0x0042158F`.
+- When the state byte is 1, it clears `0x0043DFF8` and `0x0043E0ED`, then reaches the same store path.
+- When the state byte is 55, it additionally rejects values 64 and 65.
+- Other state values reach the store path for inputs through 65.
+
+### Snapshot cross-check
+The six saved RAM snapshots were decoded and checked at the above addresses:
+
+| State | `0x0043E23A` | `0x0043E095` | `0x0043DFF8` | `0x0043E0ED` | `0x0042158F` |
+|---|---:|---:|---:|---:|---:|
+| baseline | 00 | 02 | 00 | 00 | 00 |
+| +16 | 00 | 02 | 00 | 00 | 10 |
+| +32 | 00 | 02 | 00 | 00 | 20 |
+| +48 | 00 | 02 | 00 | 00 | 30 |
+| +64 | 00 | 02 | 00 | 00 | 40 |
+| +65 | 00 | 02 | 00 | 00 | 41 |
+
+All six states show `0x0043E23A=00` and `0x0043E095=02`, matching the state-0 branch's side effect. The selector values are all within the D0C40 range check (0–65), and the 64/65 values match the observed A/D1 and A/D2 display states.
+
+**Assessment:** This is now a strong static-and-snapshot correlation for `0x000D0C40` being the runtime writer path associated with the observed selector state. It is not yet a proven execution trace: the snapshots are post-operation RAM states, and we have not directly observed execution of `0x0012CFBA` or read the record's F6 source byte during a PART operation. Keep the causal claim as a strong candidate, not an established fact.
+
+No static call link between `0x000D3D1C` and this path has been established; it may be a separate or indirectly dispatched route. Next investigate the `0x0012CF9A` dispatch record's base-pointer source and who writes its F6 field.
