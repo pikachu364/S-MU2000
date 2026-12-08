@@ -631,3 +631,26 @@ private-data branchの`0x0CF500-0x100.txt`、`0x0CF600-0x200.txt`、`0x0CF700-0x
 6つのPART操作snapshotを再検査すると、9Fは全状態で00のまま。一方8Fは00/10/20/30/40/41（hex）へ変化している。今回の採取状態ではPART操作による8Fの変化は9Fへ反映されていない。
 
 **解釈:** 9Fは初期値／fallback元の候補、8Fはruntime selector stateの候補。ただし9Fの正式な役割・writer・NVRAM保存時の扱いは未確認。PART操作が8Fへ直接storeするwriterも未特定。
+
+
+## 1.29 0x0C4000–0x0C7FFFで追加確認した0x0042158F参照（2026-12-08）
+
+private-data branchの`ram-dumps/chunks-0x4000/0x0C4000-0x0C7FFF.txt`を調査。
+
+**追加の9F→8F writer**
+- `0x000C50E4`: `0x0042159F`のpointerを取得。
+- `0x000C50E6`: 9Fをbyte read。
+- `0x000C50E8`: `0x0042158F`のpointerを取得。
+- `0x000C50EA MOV.B R0,@R2`: 9Fの値を8Fへstore。
+- 同じblockの`0x000C50DC`～`0x000C50E2`では8Eを8Dへcopyしている。これは`0x000CF5D8`で確認した初期化処理と同型のfield copy。
+- `0x000C50A8`～`0x000C5104`では複数の状態fieldも更新される。routine callerおよび実行条件は未確認。
+
+**追加reader**
+- `0x000C6D80`で8F pointerを取得し、`0x000C6D9A`で値をreadしてstack上へ保存。
+- `0x000C7A34`で8F pointerを取得し、`0x000C7A38`でbyte read。値を8bit左シフトして定数と加算し、後続処理用のwordを組み立てる。
+- したがって8Fは境界比較だけでなく、少なくともこれらの処理でも入力値として参照される。
+
+**現時点の結論と留保**
+- 8Fへのstoreとして、`0x000CFD4A`のzero reset、`0x000CF60C`および`0x000C50EA`の9F copyを確認。
+- これらは初期化／再同期に見える経路であり、PART＋／PART－操作に伴うruntime更新writerとはまだ確認できていない。
+- このchunkからはPART操作の値を計算して8Fへstoreする命令を特定できなかった。別chunkのcaller・dispatch経路を追う。
