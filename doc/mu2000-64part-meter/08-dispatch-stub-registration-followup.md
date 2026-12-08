@@ -819,3 +819,42 @@ family A wrapper `0x00124D50/0x00124D7A/0x00124DA4`は、処理開始時に`0x00
 - family AはSR.IMASKを明示的に0xBへ設定して元値へ戻す。
 - family BはSR.IMASKを参照し、VBR由来のpointerへ分岐するhelperを前後に持つ。
 - 両familyはCPU状態／vector dispatchとの関係を持つ可能性が高く、stub登録・callback選択だけでなく、割込み／例外コンテキストとの関係も別途検証対象とする。
+
+
+## 追加調査 Round 16 — wrapper helperの実callerを複数箇所で確認（2026-12-08）
+
+今回、`0x0011569C/0x001156B4`および`0x00115658/0x0011568A`の直接callerを、ROM listingのPC-relative literalまで追って確認した。検索対象はprivate-data branch `data/split-rom-dump-0x4000`の各0x4000-byte chunk。
+
+### 1. family B helperのcaller群
+
+| caller routine / address | helper sequence | 確認できる処理上の特徴 |
+|---|---|---|
+| `0x001080DC` | `0x00115658` → `0x000CF044` → branch別処理 → `0x0011568A` | 入力byteが16のときだけ処理。`0x000CF044`の戻り値1/2/3で後続routine群を切替。 |
+| `0x001082xx`（entryはlistingで要再確定） | `0x00115658` → `0x0012EA3A` → `0x0011568A` | R14由来byteをcallbackへ渡し、前後helperで囲む。 |
+| `0x001250A4` | `0x00115658` → `0x00121034` → work record構築 → `0x001223E0` → `0x00121E6A` → object+8 callback反復 → `0x001219C4`／`0x001213F8` → tail `0x0011568A` | record baseはR14。`base+F5=32`ではなく、別のcaller supplied work recordを初期化する経路。 |
+| `0x001251C0` | `0x00115658` → type32 work base `0x00422028` → `0x001223E0` → `0x001216D8` → tail `0x0011568A` | `base+F5=32`を設定し、type32 work baseを直接使う。 |
+| `0x00125244` | `0x00115658` → type33 work base `0x00422278` → `0x001223E0` → `0x001216D8` → `0x0011568A` | `base+F5=33`を設定し、type33 work baseを直接使う。 |
+| `0x0012DB08` | `0x0011569C` → `0x0013B216` → loop → tail `0x001156B4` | `0x00421F79`のbyte gateがnonzeroの場合に実行。R4 byteを保存し、複数のroutineをloop内で呼ぶ。 |
+| `0x0013AE96` | `0x0011569C` → `0x0011DF10`（R4=0/1の2回）→ global byte update → `0x001156B4` | 入力を1..2にclampし、`0x0042DBCD`へ書き込む。 |
+
+注：`0x001080DC`はlisting上の明確なentry。`0x001082xx`の関数開始境界は前後のdata/literal混在のため、開始addressを確定せず参照位置として記録する。
+
+### 2. type32/33の実work-base callerを追加確認
+
+- `0x001251C0`は`0x00115658`の戻り値を保存し、`0x00422028+0xF5`へ32を書き、`0x001223E0`と`0x001216D8`を呼び、保存値をR4に戻して`0x0011568A`へtail-jumpする。
+- `0x00125244`は同型で、work base=`0x00422278`、type=33を使う。
+- これは前述Round 13の`0x00124EAA/0x00124ED6` wrapper familyとは別に、同じtype32/33 work areaへ到達する実callerがあることを示す。
+- `0x001250A4`も同じhelper pairを使うが、R14をwork record baseとしてselector/object dispatchを実行する別形態。`0x001223E0`の共通呼出しだけで同じtype familyとは判定しない。
+
+### 3. family A helperの実caller
+
+- `0x0011DB08`は`0x00421F79`のbyteを検査し、nonzeroなら`0x0011569C`を呼ぶ。続いて`0x0013B216`、`0x0011CFC4`、`0x0011D4F6`、`0x0011D388`等をloop内で呼び、終了時に保存していたIMASKを`0x001156B4`へ渡して復元する。
+- `0x0013AE96`は入力値を1..2へclampした後、`0x0011569C`を呼び、`0x0011DF10`をR4=0とR4=1で呼ぶ。最後にglobal byteを更新してから`0x001156B4`でIMASKを復元する。
+- よってfamily AのSRマスク区間はtype32/33 wrapperに限定されず、別の状態更新・loop routineにも使われている。family A helper自体を特定のstub dispatcher専用とみなさない。
+
+### 4. 現時点の結論と次の追跡点
+
+- family A helper pairはSR.IMASKのsave/set/restore primitiveとして複数callerに共有される。
+- family B helper pairはVBR dispatch前後処理として複数callerに共有される。`0x001251C0/0x00125244`はtype32/33 work areaを使う実例。
+- したがってhelper利用だけではstub群との直接関係を証明できない。stub mappingを確定するには、`0x001223E0`後のobject/descriptor callback pointerと、`0x001216D8`の実処理、または`0x001E1800-0x001E4E00`のdata dumpが必要。
+- 次は`0x001216D8`、`0x001219C4`、`0x001213F8`、`0x0013B216`、`0x0011DF10`を追い、どの経路が対象stub群へ到達するかを調べる。
