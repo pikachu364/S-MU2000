@@ -811,3 +811,11 @@ No static call link between `0x000D3D1C` and this path has been established; it 
 - PART＋snapshotのselector値10/20/30/40/41はstore可能範囲内だが、保存imageは実行traceではない。操作時にこのroutineが呼ばれたことやPART－のcallerは未確認。
 - mode byte `0x0042158D`への別store routineとselector byte `0x0042158F`へのwriterを区別する。
 - 命令列・留保・blob SHAは[01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.62。
+
+
+## 2026-12-08 追補 — dispatch stub引数式の再検証・訂正
+
+- `0x0012CFB8`の命令列はR0=`0xF6`、R3=`0x000D0C40`、`JMP @R3`、delay slot=`MOV.B @(R0,R4),R4`。入口R4は`byte[base_R4+0xF6]`であり、indexを追加する式ではない。
+- §21.23.2の旧表記`[R4+0xF6+R4]`を訂正。§21.24.62の誤った節参照も§21.23.2へ訂正した。
+- stub群の登録元／選択元、上位caller、base pointer生成元、PART操作との関係は未確定。隣接する64件走査routineとの接続も未証明。
+- 詳細・命令列・blob SHAは[01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.63。
