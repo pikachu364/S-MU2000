@@ -495,3 +495,16 @@ bit7が1のselectorは次のlookup levelへ進むtag、bit7が0のselectorはfin
 
 **必要ROM extractを統合:** `0x001E1800-0x001E4E00`。この範囲なら、BC descriptor chains（1E1850/1E1E84）、B8 object records（1E47F8/1E485C）、object table、3-level selector tables（1E494C/1E49CC/1E4DCC）をまとめて確認できる。
 
+
+
+### 6. snapshot上のlookup input values
+
+7 RAM snapshot全てで、lookup入力fieldは次の値だった。
+
+| work base | F5 | F2 (level 1 index) | DB (level 2 offset) | DD (level 3 offset) | DE (CF9A helper field) | D7 |
+|---|---:|---:|---:|---:|---:|---:|
+| `0x00422028` | 32 | 0 | 0 | 0 | 0 | 2 |
+| `0x00422278` | 33 | 0 | 15 | 0 | 32 | 2 |
+
+従ってtype32/33はlevel1で同じindex 0を使い、level2でDB offsetが0／15に分かれる。最終object index 29／24を返す実table bytesは未取得なので、どのlevelでfinal selectorが決まるかはまだ未確定。
+
