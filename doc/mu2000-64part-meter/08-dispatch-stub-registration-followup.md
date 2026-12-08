@@ -89,3 +89,27 @@
 
 **重要な分離:** このloopは `0x0012CF96 RTS`で終了し、次の `0x0012CF9A` helperへfall-throughしない。またloop内で間接JSRされる先は `0x00132150`／`0x00134644`であり、CFB8/CFC0/CFC8/CFCEを呼ぶ命令はこのloop内にない。したがって、`0x00428D64`／stride `0x134` は現時点でstub群のrecord baseと同定できない。**候補となる別routineのrecord table**として記録し、stub群への接続は未確認のままとする。
 
+
+
+## 追加調査 Round 3 — 候補record領域のRAM field snapshot照合
+
+対象: private-data branch `data/split-rom-dump-0x4000/ram-dumps` の7 RAM snapshot（baseline-before-part-00、baseline-before-part-01、PART+ 16/32/48/64/65）。
+
+snapshotは262,144 bytesで、RAM address `0x00400000`をoffset 0とする対応を、既知差分byte `0x00422357`（baseline00で`0x30`、baseline01で`0x90`）との照合で確認した。この対応で、仮候補record table `0x00428D64`（offset `0x28D64`）、stride `0x134`、64 recordsを抽出した。
+
+7 snapshot全てで、64 recordsそれぞれの `+0xF6` byteと `+0xF7` byteは全件 `0x00`。また `+0xDD` の非zero値はindex 1=29、2=65、4=51、9=69、10=80、11=76、`+0xDE` の非zero値はindex 4=56で、7 snapshot間で同じだった。
+
+**判定:** `0x00428D64 + index*0x134` はCF26 loopが処理する64-record領域として確定するが、この領域のF6/F7は現存7 snapshotでは全件0。従って、これをCFB8/CFC0のselector byte供給元と結び付ける根拠は弱く、現時点ではstub群のrecord baseと同定しない。capture時点の値であるため、別時点・別record base・実行中の一時値まで否定するものではない。
+
+RAM snapshot file SHA:
+
+| Snapshot | Blob SHA |
+|---|---|
+| baseline-before-part-00.bin | `6b0e50c2e57d3c2ec8f7e5a2587ed7b12b17d12a` |
+| baseline-before-part-01.bin | `9b046050b38119252300756fe3abbd5de400861c` |
+| after-part-plus-16.bin | `c73b91d17c9164749698651400c56e6627e077e3` |
+| after-part-plus-32.bin | `aed3fbf81d6ad869580a7cd7ae9faf86c3c43587` |
+| after-part-plus-48.bin | `abdf387ccecfdcc7ef0770199a6de3c352dded14` |
+| after-part-plus-64.bin | `7e1b92704a1e14ca355841ada414acff77ea2dd4` |
+| after-part-plus-65.bin | `6c003a36709c9570a95633a4099fdeb10aa9ea63` |
+
