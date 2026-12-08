@@ -1108,4 +1108,23 @@ private-data branchから6つの262,144-byte snapshotをbase64取得し、次の
 - `0x0043E00C`は複数ルーチンでindex付きbyte lookupされ、E240 work値などと比較する更新判定に使われる。出力メーター値bufferとは確認できず、table値の意味・writerは未確定。
 - 既存boot/play4点とPART＋7点の計11 snapshotでE240/E282の各66byteは全てzero。これは採取時点の値だけを示し、演奏中の更新有無は連続captureが必要。
 
+## 2026-12-08 追加進捗 Round 1 — DAC0 shared stateを切り分け
+
+- 88 ROM chunksの直接参照検索で`0x0043DAC0` literalの読み書きは`0x140000-0x143FFF`内の`0x143AA4/AD8/AFC/B7C/B82`に集中。`0x143B7C`はsetter、`0x143B82`はgetter。
+- `0x000BDD74`は`0x000BC3EC`戻り値でDAC0をsetし、getterで読み直して0/1/2でhandlerを分岐する。複数の0B/0C control routineと`0x0012CD3C`群もgetter/setterを参照。
+- DAC0は複数Firmware制御経路で共有されるstate/status byteとして扱う。`0x0042158F` selectorそのものと混同しない。製品上のstate名は未確定。
+
+## 2026-12-08 追加進捗 Round 2 — E240 meter work値の生成を追跡
+
+- `0x000C0C18`は3候補slotを走査し、active flagがありpart assignmentが入力R4と一致する候補の`word[slot+12]`最大値をR14へ保持する。
+- `0x001294E8`はpart mappingと`0x00428D64 + map*0x134`の構造値、`word[0x004226BE]`との差から0..128を得て、候補最大値へ掛け8bit右shiftしてbyteを返す。part mapが64以上なら0。
+- `0x0D1FEE/0D2006`からR4=indexでhelperを呼び、戻り値をE240+indexへstore。従ってE240はpart別scaled meter work value。
+- E282はE240同一index値との平均化先。物理単位／LCD目盛りへの変換は未確定。11 snapshotで全zeroなのは採取時点の静的状態のみ。
+
+## 2026-12-08 追加進捗 Round 3 — E00C tableのpopulate/clearを特定
+
+- `0x000CDD14`はR4=E00C、R5=`0x0008000B`で`0x0012558C`をcall。command decodeで`0x001258D0`へbranch。
+- `0x001258D0`は64 indexについて`0x001F528C[index]`を読み、mapped index<64なら`0x00428D6F + mapped_index*0x134`のbyteをE00C+indexへcopy、mapped index>=64なら0をstore。E00C+64/+65には別の補助2byteをstore。
+- `0x00125D96`はE00C起点66byteのclear handler。
+- E00Cはmeter outputではなく、per-index lookup/config byteと2補助byteを持ち、0D15/17/1F系meter updateの閾値・更新判定へ使われる。製品上のフィールド名は未確定。
 
