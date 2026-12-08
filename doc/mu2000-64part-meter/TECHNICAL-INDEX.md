@@ -134,3 +134,5 @@ ROM/RAMの実体はprivate-dataリポジトリに置く。調査時は対象ア�
 | `0x0043DE50..0x0043DE76` | snapshotでDE50..53=`FF 00 00 00`、DE53..76は全zero | [01 §21.24.50](01-display-and-meter-core.md) |
 | `0x0043E00C` | 新7 snapshot内では64 byte不変。旧4 snapshotと先頭16 byteが異なり、用途未確定 | [01 §21.24.50](01-display-and-meter-core.md) |
 | `0x0043E240`／`0x0043E282` | 各66 byteがPART＋snapshot全点でzero。演奏中の動的更新は未検証 | [01 §21.24.50](01-display-and-meter-core.md) |
+
+| `0x0043DAC0` | `0x00143B82` がbyte readし、`0x000CF044` が戻り値1/2/3へ変換。保存済み7 snapshotは全点0 | [01 §21.24.51](01-display-and-meter-core.md) |
