@@ -856,3 +856,11 @@ No static call link between `0x000D3D1C` and this path has been established; it 
 - CFB8→D0C40→`0x0042158F`（0..65 selector-state入力）、CFC0→D0BA4→`0x0042158D`（0..2 display mode値）。F6はselector-state更新経路へ渡すfield。
 - どのdescriptor slotに各stubが格納されるかは未確定。必要ROM extracts：`0x001E1E80-0x001E1F80`、`0x001E4850-0x001E48A0`。
 - 詳細：[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md)。
+
+
+## work base別descriptor pointer（2026-12-08）
+
+- `124D50/124D7A/124DA4`はbase `00422028/00422278/00422150`を共通`124DCE`で初期化し、+F5に32/33/34を設定。
+- snapshot 7点でbase `00422028`はB8=`001E485C`／BC=`001E1E84`、base `00422278`はB8=`001E47F8`／BC=`001E1850`、base `00422150`はB8/BC=0。
+- work base 32/33ごとに異なるobject／descriptor chainがある。stubの具体的登録先は未確定。
+- 詳細：[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md)。
