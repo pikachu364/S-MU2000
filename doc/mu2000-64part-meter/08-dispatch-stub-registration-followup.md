@@ -353,3 +353,30 @@ caller側`0x001223E0`は`byte[base+0xD7]`を読み、値2のbranch（`0x00122446
 
 この2範囲を元の4 MiB program ROMから抽出すれば、CFB8/CFC0/CFC8/CFCEの登録位置を直接照合できる。
 
+
+
+## 追加調査 Round 9 — 3つのwork baseとdescriptor pointerの対応
+
+ROM listing `0x00124D50..0x00124DCA`で、同じ初期化routine`0x00124DCE`を3つのwork baseに適用するwrapperを確認した。
+
+| wrapper | work base | 初期化前に設定する`base+0xF5` | RAM snapshotでのB8 object | BC descriptor cursor |
+|---|---:|---:|---:|---:|
+| `0x00124D50` | `0x00422028` | `0x20` (32) | `0x001E485C` | `0x001E1E84` |
+| `0x00124D7A` | `0x00422278` | `0x21` (33) | `0x001E47F8` | `0x001E1850` |
+| `0x00124DA4` | `0x00422150` | `0x22` (34) | `0x00000000` | `0x00000000` |
+
+7 RAM snapshot全てでこの対応は同じ。各work baseの`+0xC4`は`0x00121E6A`（first two initialized structures）、D7はfirst twoとも2。base`0x00422278`では`+0xDE=32`、base`0x00422028`では`+0xDE=0`。
+
+`0x00124DCE`はR4=work base、R5=wrapperから渡されたinputを受け、`0x00121034`でwork領域をclearした後、D4/D5/D7/D8/DA-DF等を初期化し、`0x001F4BB8` tableから`base+0xB4` object pointerを設定する。B8/BC pointerの最終設定元はこのroutine内では確認できていない。
+
+**解釈:** 32/33/34という3つのwork typeごとに別のB8 object／BC descriptor chainが割り当てられている可能性が高い。今回のstub群は少なくともwork base`0x00422028`または`0x00422278`のどちらか、あるいは両方のdispatch objectに登録される可能性がある。第三base`0x00422150`は現在のsnapshotでは未初期化。
+
+従って、descriptor内容を取得する際は次の4範囲をまとめて確認する必要がある。
+
+- `0x001E1850`（base 00422278のBC cursor）
+- `0x001E1E84`（base 00422028のBC cursor）
+- `0x001E47F8`（base 00422278のB8 object）
+- `0x001E485C`（base 00422028のB8 object）
+
+元ROMから`0x001E1800-0x001E4900`を一括抽出すれば4箇所を含む。
+
