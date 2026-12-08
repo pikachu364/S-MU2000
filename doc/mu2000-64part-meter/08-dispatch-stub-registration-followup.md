@@ -935,7 +935,7 @@ work baseは通常のtype32／33 wrapperからは次のように渡される。
 
 descriptor `+0x0C` byteは、外側gateでbit 6が検査されるほか、このroutine内ではbit 7と下位6 bitが使われる。bit 7がclearの間はdescriptor cursorを16 byte進めて次recordを処理し、bit 7がsetになるとrecord列の通常loopを終える。下位6 bitは`&0x3F`後にbyte処理loopの上限として使用される。従ってこのbyteは少なくともcount相当fieldと制御flagを兼ねるが、製品上のfield名・各bitの意味までは未確定。
 
-またR8はこのroutine内で保存・参照される一方、`0x001216D8`および確認したtype32／33 wrapperでは設定されない。R8の値によって、object+`0x0C` tableからbyteを読むか、0 byteを選ぶ処理が分かれる。従ってR8は上位callerから引き継ぐcontext／mode入力と考えられるが、具体的な意味と設定元は未確認として残す。
+`0x001217F0`の`TST R7,R7`に続くopcode `0x0829`はSH命令形式から`MOVT R8`、後段の`0x0B29`は`MOVT R11`と読める（listingでは未decodeの`.word`表記）。前者でR8はobject+`0x0C`から得たdata table pointerのNULL判定結果になる。R8が0（pointer non-NULL）の場合はtableからbyteを読み、R8が非0（pointer NULL）の場合は0 byteを選ぶ。従ってR8は外部引数ではなくroutine内で生成する一時flagであり、上位callerのR8設定元を追う必要はない。後半のfallback loopでも`0x0012185E`のNULL判定後に`MOVT R11`を使い、同様にtable参照／zero fillを切り替える。
 
 **callbackとの関係:** `0x001217B8`はBC descriptorを確かに読むが、読んでいるのはdescriptor `+0x0C`であり、descriptor `+0x04`のfunction pointerではない。routine内に`JSR @Rn`／`JMP @Rn`によるdescriptor callback実行はなく、object `+0x0C`もindexed byte sourceとして使われる。B8 objectの`+0x04`／`+0x08` callback slotを読む既知経路とも別である。
 
