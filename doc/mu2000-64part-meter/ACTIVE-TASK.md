@@ -952,3 +952,16 @@ mode 3はtable-driven setterから設定され得るが、ユーザー操作と�
 4. 64→65で変わるbyteと16/32/48段階で変わるbyteを区分し、表示状態・selector・その他RAM更新を分離する。
 
 ソースコード変更なし。調査文書のみ更新。
+
+
+## 1.25 0x0042158F writer命令列を分割ROM listingで再確認（2026-12-08）
+
+- private-data branch `data/split-rom-dump-0x4000` の `ram-dumps/0x0D3C00-0x500.txt`（および重複範囲の `0x0D3E80-0x120.txt`）を取得し、`0x000D3D1C`関数内のselector生成処理を命令単位で再確認した。
+- **確認済み:** `0x000D3D42`でR14に`0x0043DE50`のpointer、`0x000D3D54`でR4に`0x0043DE52`のpointerを設定する。
+- **確認済み:** dispatch内の`0x000D3EC0`以降でR1へDE52 byteを読み込み、`SHLL2`を2回実行して16倍し、DE50 byteを加え、定数`0x00F0`を加算する。
+- **確認済み:** `0x000D3ED0`で書き込み先`0x0042158F`を取得し、delay slotの`0x000D3ED4 MOV.B R1,@R2`で計算値をbyte storeする。続く`0x000D3ED8`／`0x000D3EDA`はDE50 byteを`0x0042158D`へstoreする。
+- よってこのdispatch armでの式は `byte[0x0042158F] = 0xF0 + 16 * byte[0x0043DE52] + byte[0x0043DE50]`。既存§1.22の式を命令列の具体的なload／shift／add／store位置で再確認した。
+- **重要な留保:** この命令列はselector生成関数内の特定dispatch armであり、PART＋操作ごとに必ず実行されるとは未確認。6 snapshotではDE50／DE52が不変のため、今回の実測値`00/10/20/30/40/41`をこの関数の入力値から直接説明できたわけではない。
+- **未解決:** `0x000D3D1C`の上位callerとdispatch選択条件、PART＋／PART－からこのarmへの到達有無、他の`0x0042158F` writer／reader、66回後のsnapshot。
+- 次は`0x000D3D1C`の上位caller／dispatch tableと`0x0042158F`の他の参照を調べ、PART操作経路との接続を確認する。
+- ソースコード変更なし。
