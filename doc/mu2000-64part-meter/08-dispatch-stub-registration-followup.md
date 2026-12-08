@@ -992,6 +992,6 @@ descriptor `+0x0C` byteは、外側gateでbit 6が検査されるほか、この
 - `0x001218CC`は`base+0xDB`で選ぶ固定data tableのbyte列を10回転記する処理。BC descriptorおよびB8 object callbackとは独立している。
 - 両routineは`0x00121962`を共通呼出し、scratch bufferの終端／長さ情報をR0で返す。`0x001219C4` callback-array dispatcherへは直接接続しない。
 - type32／33 wrapperの後段には`0x0011568A`→VBR-4 pointerの別indirect dispatchがあるが、対象stubとの対応は未確認。
-- `0x001217B8`のR8入力の生成元、`0x001216D8`のR4=0 callsiteの上位caller、`0x0011568A`が最終的にjumpするVBR pointer実値、B8/BC実データとstub address mappingは未解決。
+- `0x001217B8`が参照するobject `+0x0C` data table pointerの実値・table内容、`0x001216D8`のR4=0 callsiteの上位caller、`0x0011568A`が最終的にjumpするVBR pointer実値、B8/BC実データとstub address mappingは未解決。
 
 次は、(1) `0x001E1800-0x001E4E00`のROM extract取得後にB8 object／BC descriptorの実pointerを照合、(2) type32/33 wrapperより上位でR8を設定するcallerを追跡、(3) VBR-4の実pointerとstub群を照合する。
