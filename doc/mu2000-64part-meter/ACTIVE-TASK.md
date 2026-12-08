@@ -1290,3 +1290,11 @@ private-data branchから6つの262,144-byte snapshotをbase64取得し、次の
 - ただしrepositoryには個別extract `ram-dumps/0x001E4400-0x240.txt`（blob SHA `0dd853514aefb0ffdfb29e8a8a96b48649b5ab0c`）が存在し、1E領域の資料が皆無というわけではない。
 - 現在見つからないのはdescriptor `0x1E1E80-0x1E1F80`とB8 object `0x1E4850-0x1E48A0`。この2範囲を同じROM dump元からextractする必要がある。
 - 詳細：[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md)。
+
+
+## 2026-12-08 追加進捗 Round 16 — stub body再確認
+
+- `12CF98`はR4=baseから+DE/+DD/+F6を読み、値を合成して`0CA0D0`へtail-jump。ただしentry先頭はstack restoreで通常prologueではなくcaller境界未確定。
+- `12CFB8`は`base+F6` byteをR4に渡し`0D0C40`へtail-jump。`12CFC0`は`base+F7` byteをR4に渡し`0D0BA4`へtail-jump。
+- `12CFC8 → 12B6F8 → 5337E`、`12CFCE → 12B704 → 53208`。後者はR0 byteと`0040C36E`のword比較・更新。両者は現時点でrecord base field dispatcherと断定できない。
+- 詳細：[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md)。
