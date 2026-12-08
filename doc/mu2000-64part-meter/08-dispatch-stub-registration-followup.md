@@ -526,3 +526,84 @@ bit7が1のselectorは次のlookup levelへ進むtag、bit7が0のselectorはfin
 
 従って、descriptor pointer候補`0x001E1E84`とB8 object候補`0x001E485C`を検証するには、元のROM imageまたは同じdump生成元から、これら2範囲のaddress extractを追加する必要がある。
 
+
+
+## 追加調査 Round 10 — 対象stub群の実体とtail targetを再確認
+
+`0x12C000-0x12FFFF` listing（private-data chunk `0x12C000-0x12FFFF.txt`）から対象entryを再取得した。
+
+### `0x0012CF98`周辺
+
+```asm
+12CF96  000B  RTS
+12CF98  6EF6  MOV.L   @R15+,R14
+12CF9A  7FFC  ADD     #-4,R15
+12CF9C  901B  MOV.W   @(54,PC),R0   ; 00DE
+12CF9E  034C  MOV.B   @(R0,R4),R3
+12CFA0  901A  MOV.W   @(52,PC),R0   ; 00DD
+12CFA2  2F30  MOV.B   R3,@R15
+12CFA4  054C  MOV.B   @(R0,R4),R5
+12CFA6  655C  EXTU.B  R5,R5
+12CFA8  9317  MOV.W   @(46,PC),R3   ; 00F6
+12CFAA  334C  ADD     R4,R3
+12CFAC  64F0  MOV.B   @R15,R4
+12CFAE  353C  ADD     R3,R5
+12CFB0  6550  MOV.B   @R5,R5
+12CFB2  D31C  MOV.L   @(112,PC),R3  ; 000CA0D0
+12CFB4  432B  JMP     @R3
+12CFB6  7F04  ADD     #4,R15
+```
+
+ここではR4をbase pointerとして、`byte[base+0xDE]`、`byte[base+0xDD]`、`byte[base+0xF6]`を読む。`R5 = byte[base+0xDD] + byte[base+0xF6] + byte[base+0xDE]`相当の加算値を作って`0x000CA0D0`へtail-jumpする（実際の式は命令上、DD byteをstackに退避し、DEをunsigned拡張してF6加算後、stack上のDDをR4へ戻す構成）。
+
+ただし`0x12CF98`の先頭は`MOV.L @R15+,R14`であり、独立した通常prologueの先頭ではない。entry boundaryと呼出し規約はcaller側をさらに確認する必要がある。
+
+### `0x0012CFB8`／`0x0012CFC0`
+
+```asm
+12CFB8  900F  MOV.W   @(30,PC),R0   ; 00F6
+12CFBA  D31B  MOV.L   @(108,PC),R3 ; 000D0C40
+12CFBC  432B  JMP     @R3
+12CFBE  044C  MOV.B   @(R0,R4),R4  ; delay: R4=byte[base+F6]
+
+12CFC0  900C  MOV.W   @(24,PC),R0  ; 00F7
+12CFC2  D31A  MOV.L   @(104,PC),R3 ; 000D0BA4
+12CFC4  432B  JMP     @R3
+12CFC6  044C  MOV.B   @(R0,R4),R4  ; delay: R4=byte[base+F7]
+```
+
+この2つは明確なtail-dispatch stubで、record baseをR4に受け、field値をdelay slotでR4へロードして下流関数へ渡す。
+
+### `0x0012CFC8`／`0x0012CFCE`
+
+```asm
+12CFC8  D319  MOV.L   @(100,PC),R3 ; 0012B6F8
+12CFCA  432B  JMP     @R3
+12CFCC  0009  NOP
+12CFCE  D319  MOV.L   @(100,PC),R3 ; 0012B704
+12CFD0  432B  JMP     @R3
+12CFD2  0009  NOP
+```
+
+それぞれの中継先はさらにtail-jumpする。
+
+- `0x0012B6F8 → 0x0005337E`
+- `0x0012B704 → 0x00053208`
+
+`0x00053208`は`0x0040C36E`のwordを読み、R0入力byteと比較し、異なる場合は値をstoreして`0x00053A68`へ処理を渡す。
+`0x0005337E`は初期化／描画・hardware register更新を含む長いroutineで、冒頭から`0x00064898`、`0x000423E8`、`0x00053A68`等を呼び、複数の`0x0080xxxx` hardware addressへwordを書き込む。
+
+この2stubはR4=record baseやbase+F6/F7を読む命令を持たず、上記のB8/BC descriptor経由のrecord callbackとは別の可能性がある。descriptor table実値がないため、これらが同一dispatch群に登録されるかは未確定。
+
+### 現時点でのstubごとの確定度
+
+| stub | 確認できた処理 | record base/field |
+|---|---|---|
+| `12CF98` | DD/DE/F6から値を合成し`0CA0D0`へtail-jump | R4=base、+DD/+DE/+F6 |
+| `12CFB8` | `0D0C40`へtail-jump | R4=base+F6 byte |
+| `12CFC0` | `0D0BA4`へtail-jump | R4=base+F7 byte |
+| `12CFC8` | `12B6F8 → 5337E`へtail-jump | record base未確認 |
+| `12CFCE` | `12B704 → 53208`へtail-jump | R0入力、`0040C36E`比較・更新。record base未確認 |
+
+したがって、CFB8のF6 selector-state経路とCFC0のF7 display-mode経路は別々の下流処理に接続される。CFC8/CFCEは現段階で同じrecord field dispatchと断定しない。
+
