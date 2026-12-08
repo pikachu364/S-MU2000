@@ -31,8 +31,8 @@
 |---|---|---|---|
 | `0x000D16A0` | 32件走査、`0x0042158F` に応じた0／32 offset | 表示ラベル・物理セル・index基準 | [01 §20.47.5](01-display-and-meter-core.md) |
 | `0x000D1F04` | 64件走査、40byte表示領域の相対位置計算 | 相対位置とLCD物理セル・パート番号の対応 | [01 §21.16～§21.18](01-display-and-meter-core.md) |
-| `0x000C0B96` | 候補レコードword +0x0Cへのwriter | 入力の上位呼び出し元・値の意味 | [01 §21.11～§21.13](01-display-and-meter-core.md) |
-| `0x000C0C18` | 3候補レコードの値を比較し最大値を保持 | 値が音量値かどうか | [01 §20.47.9](01-display-and-meter-core.md) |
+| `0x000C0B96` | 3 slotのactive／part assignment一致時、`2*R5`をslot+`0x0C`へstore。唯一の直接tail-call siteは`0x00132B48` | R6入力の製品上の意味、record baseの実体、上位caller | [01 §21.24.54、§21.24.60](01-display-and-meter-core.md) |
+| `0x000C0C18` | 3 slotのactive／part assignment一致時の`word[slot+0x0C]`最大値を選択し、`0x001294E8`へ渡す | meter候補値の単位・イベント種別 | [01 §20.47.9、§21.24.54、§21.24.60](01-display-and-meter-core.md) |
 | `0x001294E8` | index変換、64境界検査、レコード参照、clampと係数演算 | 戻り値の製品上の意味 | [01 §20.47.11](01-display-and-meter-core.md) |
 | `0x000D3ED4` | `0x0043DE50`／`0x0043DE52` を使い `0x0042158F` を生成 | 入力byteのwriter・操作条件・番号体系 | [01 §21.21、§21.24.47](01-display-and-meter-core.md) |
 | `0x000CA0D0` | R4→`0x0043DE50`、R5→`0x0043DE51`、条件付きでR5→`0x0043DE53+R4` | 上位caller・record fieldの意味・PART操作との対応 | [01 §21.21、§21.24.47](01-display-and-meter-core.md) |
@@ -40,6 +40,7 @@
 | `0x000D0C40` 系 | 条件付きwriter経路。`0x12CFB8` delay slotからrecord+`0xF6` byteをR4へ渡す | handlerを選ぶ上位caller、record baseの生成元、操作との対応 | [01 §21.24.50、§21.24.58](01-display-and-meter-core.md) |
 | `0x0012CF98` | record+`0xDE/+0xDD/+0xF6`からR4/R5を生成し`0x000CA0D0`へtail-call | 上位caller、record fieldの意味 | [01 §21.24.58](01-display-and-meter-core.md) |
 | `0x0012CFB8` | record+`0xF6`をR4へ読み`0x000D0C40`へtail-call | 上位caller、record baseの生成元 | [01 §21.24.58](01-display-and-meter-core.md) |
+| `0x00132AA8` | record+`0x0F/+0x10`と`+0x66/+0x67`の範囲gate後、record+`0xEC`と元R6を`0x000C0B96`へ渡すhandler | 上位caller／dispatch、R6の製品上の意味、record baseの実体 | [01 §21.24.60](01-display-and-meter-core.md) |
 | `0x000D2A96`／`0x000D2B12` | index64／65補助値の計算 | 出力値・表示項目の意味 | [01 §21.19](01-display-and-meter-core.md) |
 
 ## 4. Native Engine・LCD
