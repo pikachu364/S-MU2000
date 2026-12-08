@@ -4718,3 +4718,265 @@ base `0x00400000`で取得済みのbaseline 2点とPART＋5点は、全7点で `
 1. `0x0043E240`／`0x0043E282` のwriter呼び出し条件（`0x000C0C18`などへの上位caller）を追い、どのイベントでindex値が非zeroになるかを調べる。
 2. `0x0043E00C` の直接writer／初期化元を絞り、先頭16byteが異なる2 snapshot群の採取条件を確認する。
 3. 実機演奏中の `0x0043E240..0x0043E2C3` を短い間隔で連続採取し、64 indexの更新と平均化を確認する。
+
+### §21.24.53 `0x0043DAC0` の共有state用途とFirmware writer／reader接続（2026-12-08）
+
+
+
+private-data branch `data/split-rom-dump-0x4000` のROM分割listing 88チャンクを対象に、`0x0043DAC0` address literalと、そのgetter/setter関数 `0x00143B82`／`0x00143B7C` の直接参照を検索した。
+
+
+
+#### 参照listing
+
+
+
+| ファイル | Git blob SHA-1 |
+
+|---|---|
+
+| `ram-dumps/chunks-0x4000/0x140000-0x143FFF.txt` | `75177d50c107b2bae6340a58560cd3e5290439fd` |
+
+| `ram-dumps/chunks-0x4000/0x0BC000-0x0BFFFF.txt` | `cfc4669517fe14250e0dc1ed452abebbf3d64597` |
+
+| `ram-dumps/chunks-0x4000/0x0C0000-0x0C3FFF.txt` | `3eb51e508fc67e8b5fcfc74e72cc184704086f38` |
+
+| `ram-dumps/chunks-0x4000/0x0CC000-0x0CFFFF.txt` | `8d1c209557d845e8064c04f507614e39f740771b` |
+
+| `ram-dumps/chunks-0x4000/0x12C000-0x12FFFF.txt` | `12a0f92143a025d22c5ceae5f0bbbebe332a106e` |
+
+
+
+#### 1. getter／setter本体
+
+
+
+- `0x00143B7C`はliteral poolから `0x0043DAC0` のpointerをロードし、RTS delay slotの `MOV.B R4,@R3` によりR4のbyteをDAC0へ書くsetter。
+
+- `0x00143B82`は同addressのpointerをロードし、RTS delay slotの `MOV.B @R2,R0` でDAC0を読み、R0で返すgetter。
+
+- `0x00143AA4..0x00143AAA`と`0x00143AD6..0x00143ADC`はDAC0へ0を書き込むclear path。`0x00143AFC`はDAC0を読み、値0／1／2で異なるhandlerへ分岐する。
+
+
+
+#### 2. caller側の用途
+
+
+
+- `0x000BDD74..0x000BDD90`では`0x000BC3EC`の戻り値をsetterへ渡し、その直後にgetterで読み直す。読んだstateが0/1なら`0x000B9B62`、2なら`0x000B9B74`へ分岐する。その後に別のUI／制御処理を続ける。
+
+- `0x000BE320`、`0x000BE384`、`0x000BE42C`、`0x000BE4B8`、`0x000BF224`はDAC0 getterを利用し、0／1／2等のstate条件で処理を分岐する。
+
+- `0x000C01CA`、`0x000C032A`、`0x000C04F2`、`0x000C05A4`、`0x000C103C`でもgetterを呼び、戻り値2などを条件にして処理経路を選ぶ。
+
+- `0x0012CD3C`、`0x0012CD42`、`0x0012CD48`、`0x0012CD5C`からはsetterへtail-callする経路があり、delay slotで0または1をR4へ設定する。
+
+- 全88 ROM chunkの直接参照検索では、DAC0 address literalのロードは `0x140000-0x143FFF` のchunkに集中した。一方、getter／setter function addressの直接参照は上記の複数chunkに存在する。これは対象branch上の分割listingでの直接参照結果であり、function pointer経由などを含めた実行経路完全証明ではない。
+
+
+
+#### 3. selector gateとの関係
+
+
+
+- `0x000CF044`はDAC0を返す`0x00143B82`の結果を0／1／2と比較し、DAC0=0または3以上なら1、DAC0=1なら2、DAC0=2なら3を返す。
+
+- `0x000D0C40`はCF044の戻り値が1であることをwriter実行条件とする。従ってDAC0=0のsnapshotはこのgateを満たす。
+
+- baseline-before-part-00/01とPART＋5点の全7 snapshotでは `0x0043DAC0=00`。これはgate条件と整合するが、関数実行時の値を記録したtraceではない。
+
+
+
+#### 判定
+
+
+
+**更新:** `0x0043DAC0`はPART selector値そのものではなく、複数Firmware制御routineがsetter／getter経由で共有するstate/status byteとして扱うのが妥当。製品上のstate名、0/1/2/その他の意味、上位イベントの意味付けはまだ確定しない。`0x0042158F`とは分離して追跡する。
+
+
+
+#### 次の確認
+
+
+
+1. `0x000BC3EC`と`0x000B9B62`／`0x000B9B74`の役割を追い、DAC0へ設定される値の生成条件とstate名を特定する。
+
+2. `0x0012CD3C`等のsetter tail-callの上位callerを追い、state遷移を起こすイベントを確認する。
+
+
+
+---
+
+
+
+### §21.24.54 Firmware meter値の生成元 `0x000C0C18` とE240へのstore（2026-12-08）
+
+
+
+ROM listing `0x000C0C00-0x180.txt`、`0x0D14E0-0x200.txt`、`0x0D16F0-0x300.txt`、`0x0D1F00-0x300.txt`、および`0x128000-0x12BFFF` chunkを照合し、E240値を作るhelperの入力を追った。
+
+
+
+#### 参照listing
+
+
+
+| ファイル／chunk | Git blob SHA-1 |
+
+|---|---|
+
+| `ram-dumps/0x0C0C00-0x180.txt` | `ced20f439eaee2902b96342b77b68f5744f44897` |
+
+| `ram-dumps/0x0D14E0-0x200.txt` | `08a6cef158bbb986cb4aaaaaea6a34cd50380fd6` |
+
+| `ram-dumps/0x0D16F0-0x300.txt` | `7fbb099e84773a0dfe7356a46b4d8fcf9c271d59` |
+
+| `ram-dumps/0x0D1F00-0x300.txt` | `b1ec8ea076a98e587187fc59116fdbab6ca7d2d5` |
+
+| `ram-dumps/chunks-0x4000/0x128000-0x12BFFF.txt` | `209f785aa6fe64c91ae5ccff1924d43594358e2f` |
+
+
+
+#### 1. `0x000C0C18`の3候補スキャン
+
+
+
+- R4は対象パートindexとして使用される。関数はR5=`0x0042104E`、R7=`0x0041F788`をbaseとして、R12=3の3候補を走査する。
+
+- 各候補で `byte[R5+2]` が0でないことを確認し、`byte[R7+1]` と入力R4が一致した場合に `word[R5+12]` を取得する。
+
+- R5は候補ごとに16byte進み、R7は候補ごとに`0x841`進む。取得したwordがそれまでのR14より大きい場合、R14を更新する。従ってこのhelperは3候補中、対象パートに一致する候補の最大word値を選ぶ。
+
+- loop終了後、`0x001294E8`を呼び、delay slotで最大値R14をR5へ渡す。
+
+
+
+#### 2. `0x001294E8`によるスケーリング
+
+
+
+- 入力パートindexを`0x001F528C + part`のbyte tableで変換する。mapped indexが64以上ならR0=0でreturnする。
+
+- 有効indexでは`0x00428D64 + mapped_index * 0x134`を構造体baseとして`0x0012C7FC`を呼ぶ。
+
+- その後、構造体base+`0x12E`のbyteと `word[0x004226BE]` の差を計算し、符号・範囲を処理して0..128にclampする。
+
+- clamp済み値にR5の最大候補wordを乗算し、結果を8bit右シフトしてR0で返す。従ってE240へ保存されるのは候補wordの単純copyではなく、part mappingと構造体の基準値を使ったscaled byteである。
+
+- `0x0012C7FC`内部の具体的な意味、raw wordの単位、最終値が実機LCDでどの目盛りに対応するかは未確定。
+
+
+
+#### 3. E240側store caller
+
+
+
+- `0x000D1F04`系の64件反復では、`0x0D1FF2`／`0x0D2006`から`0x000C0C18`を呼び、JSR delay slotの`MOV R12,R4`により現在indexを入力する。戻り値R0は、退避していた`0x0043E240 + index`のaddressへbyte storeされる（`0x0D1FFA`／`0x0D200E`）。
+
+- 別処理の`0x0D17DE`／`0x0D17F4`でも同helperを使い、delay slotの`ADD R10,R4`を含むindex計算後のpartを入力する。戻り値は同じくE240側へstoreされる。
+
+- 従って `0x0043E240` はFirmware側で3候補中の最大値を選び、パート構造情報に基づくscaleをかけたbyte値を格納するwork領域として説明できる。前節までの「用途未確定」から一歩進んだが、値の物理単位と製品上の名称はまだ断定しない。
+
+
+
+#### 4. E282平均化との関係
+
+
+
+- `0x0D1570..0x0D1588`および`0x0D2076..0x0D2088`は、E240+indexとE282+indexのbyteを読み、和を1bit右shiftしてE282側へstoreする。
+
+- E282はE240由来のscaled byteを過去値と混ぜる平滑化先であり、E240と同じ生成値を保持する領域ではない。
+
+- 既存11 snapshotではE240/E282各66byteが全て0だった。これは保存時点で非zero値がなかったことを示すだけで、3候補scanやmeter callerが実行されなかったとは証明しない。動的検証は引き続き演奏中の連続captureが必要。
+
+
+
+**暫定結論:** Firmware meter値の生成は `0x000C0C18`（3候補中の最大値選択）→`0x001294E8`（part構造値との相対差を0..128へclampしscale）→E240+index store→E282平均化、という具体的な処理列で追える。実音量単位とLCDの表示段階は未確定。
+
+
+
+---
+
+
+
+### §21.24.55 `0x0043E00C` lookupのpopulate／clear経路（2026-12-08）
+
+
+
+88 chunk全域参照検索で確認した`0x0043E00C`の直参照は、reader群に加えて`0x000CDD14`から`0x0012558C`へ渡すpopulate入口が見つかった。これをhandlerまで追跡した。
+
+
+
+#### 参照listing
+
+
+
+| ファイル／chunk | Git blob SHA-1 |
+
+|---|---|
+
+| `ram-dumps/chunks-0x4000/0x0CC000-0x0CFFFF.txt` | `8d1c209557d845e8064c04f507614e39f740771b` |
+
+| `ram-dumps/chunks-0x4000/0x124000-0x127FFF.txt` | `2f73da78ffbce8b5f27c35e7b145422f8960be9c` |
+
+| `ram-dumps/0x0D14E0-0x200.txt` | `08a6cef158bbb986cb4aaaaaea6a34cd50380fd6` |
+
+
+
+#### 1. populate呼び出しの引数
+
+
+
+- `0x000CDD10`はR5へ定数`0x0008000B`をロード、`0x000CDD12`はR0=R8、`0x000CDD14`はR4へ`0x0043E00C`のpointerをロードする。
+
+- `0x000CDD16..0x000CDD18`は`0x0012558C`を呼ぶ。従ってこのcallでE00Cはdestination/base pointerとして渡される。
+
+
+
+#### 2. `0x0012558C`のcommand decode
+
+
+
+- R5=`0x0008000B`から上位16bitの`0x08`を取り出し、下位7bitの`0x0B`を別に取り出す。
+
+- dispatch比較でgroup 8、sub-id 11に一致し、`0x0012558C`内のbranchは`0x001258D0`へ進む。
+
+
+
+#### 3. `0x001258D0`の64byte table populate
+
+
+
+- R4のbase pointer（このcallerではE00C）を保ち、R6=0から63までloopする。
+
+- `0x001F528C + index`からmapped indexを読む。値が64以上ならdestinationへ0をstoreする。
+
+- mapped indexが64未満なら`0x00428D6F + mapped_index * 0x134`からbyteを読み、E00C+indexへstoreする。
+
+- 続けてE00C+64／E00C+65へ、`0x00421F7C`を起点とした別2byteをstoreする。従ってこのhandlerは64件のlookup値に加えて2つの補助byteをpopulatingする。
+
+
+
+#### 4. clear handler
+
+
+
+- `0x0012558C`の別branch `0x00125D96`は、R4+0..63を2byteずつ0にし、その後R4+64／R4+65も0にする。E00C起点66byteのclear pathとして確認できる。
+
+- これはE240/E282のmeter output領域とは別の制御／lookup領域。E00C値をmeter出力そのものとみなす説明は訂正する。
+
+
+
+#### 5. meter processingとの関係
+
+
+
+- `0x000D152C`／`0x000D1548`／`0x000D182C`／`0x000D2030`／`0x000D2044`などはE00Cをindex付きで読み、E240側work値や境界比較と組み合わせて更新可否を判定する。
+
+- 従って現在支持される説明は、E00Cが64件のper-index設定／lookup byteと2個の補助byteを持ち、Firmware meter updateの判定入力として使われるというもの。構造体byte offset 0x6Fの製品名・単位・設定画面との対応は未確定。
+
+- 新7 snapshot内のE00C先頭16byteは `6E 6E 2F 2F 2D 35 34 28 34 33 34 20 37 37 30 30`、残り48byteは`64`。旧boot/play 4 snapshotの64byte全て`64`とは異なる。今回判明したpopulate pathはこのような採取群差を説明し得るが、各snapshotで当該routineが実行されたと証明するものではない。
+
+
+
+**結論:** E00CはFirmware側per-index lookup／判定領域であり、`0x000CDD14 → 0x0012558C → 0x001258D0`にpopulate、`0x00125D96`に66byte clear pathがある。値はpart構造tableから転記される。製品上の名称と全writer網羅は引き続き未確定。
