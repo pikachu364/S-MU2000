@@ -139,3 +139,8 @@ ROM/RAMの実体はprivate-dataリポジトリに置く。調査時は対象ア�
 | `0x0043E240` | Firmware側64件処理のindex付きwork値領域。製品上の値の意味は未確定 | [01 §21.24.38–39、§21.24.52](01-display-and-meter-core.md) |
 | `0x0043E282` | E240同一index値との平均化先。66byte初期化、64件走査とは区別 | [01 §21.24.39、§21.24.52](01-display-and-meter-core.md) |
 | `0x0043E00C` | 複数処理でindex付きbyte lookupされ、値比較・更新判定に使う。単位・writer未確定 | [01 §21.24.52](01-display-and-meter-core.md) |
+
+| `0x0043DAC0` | shared Firmware state/status byte。setter `0x00143B7C`、getter `0x00143B82`; product label unknown | [01 §21.24.53](01-display-and-meter-core.md) |
+| `0x0043E240` | part別scaled meter work value。`0x000C0C18`が3候補maxを選び、`0x001294E8`がpart構造値でscale | [01 §21.24.54](01-display-and-meter-core.md) |
+| `0x0043E282` | E240値との平均化先 | [01 §21.24.52、§21.24.54](01-display-and-meter-core.md) |
+| `0x0043E00C` | 64 index lookup＋2補助byte。`0x000CDD14 → 0x0012558C → 0x001258D0` population、`0x00125D96` clear | [01 §21.24.55](01-display-and-meter-core.md) |
