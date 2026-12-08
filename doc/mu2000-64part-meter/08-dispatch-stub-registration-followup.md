@@ -426,3 +426,72 @@ callbackのR4は`0x00422028`。
 
 `0x00124DCE`は`0x00121034`でwork領域をclearし、`base+0xB4`を`0x001F4BB8` tableから設定するが、同routine内でB8／BC pointerを直接設定する命令は確認できない。snapshotではB8／BCともnonzeroなので、後続処理または別の初期化経路による設定が必要。setterは未特定。
 
+
+
+## 追加調査 Round 11 — `0x0012233A`の多段lookupと20-byte object index確定
+
+これは今回のstub群の登録・選択元を追う上での主要な命令列。
+
+### 1. B4 type descriptorの実データ
+
+RAM snapshotで両work baseの`base+0xB4`は`0x001E4600`。private-data extract `ram-dumps/0x001E4400-0x240.txt`（SHA `0dd853514aefb0ffdfb29e8a8a96b48649b5ab0c`）の`0x001E4600`以降を32-bit big-endianで読むと次のpointer tableが得られる。
+
+| B4 object offset | pointer | 12233Aでの用途 |
+|---|---:|---|
+| `+0x08` | `0x001E4618` | 最終object table |
+| `+0x0C` | `0x001E494C` | selector level 1 table |
+| `+0x10` | `0x001E49CC` | selector level 2 table |
+| `+0x14` | `0x001E4DCC` | selector level 3 table |
+
+### 2. selectorの多段lookup
+
+`0x0012233A`は`base+0xB4`のtype descriptorから上記table pointersを取得し、次の順でselectorを解決する。
+
+1. **Level 1:** `selector1 = byte[0x001E494C + byte[base+0xF2]]`。値`0xFF`ならno-selection。bit7=0ならこのselectorがfinal object index。bit7=1なら次levelへ。
+2. **Level 2:** `selector2 = byte[0x001E49CC + ((selector1 & 0x7F) << 7) + byte[base+0xDB]]`。値`0xFF`ならno-selection。bit7=0ならfinal object index。bit7=1なら次levelへ。
+3. **Level 3:** `selector3 = byte[0x001E4DCC + ((selector2 & 0x7F) << 7) + byte[base+0xDD]]`。値`0xFF`ならno-selection。それ以外はfinal object index。
+4. **Object select:** `base+B8 = 0x001E4618 + finalIndex*0x14`。
+5. **Descriptor link:** `base+BC = long[base+B8+0]`。
+
+bit7が1のselectorは次のlookup levelへ進むtag、bit7が0のselectorはfinal indexとして使われる。各levelの`0xFF`はno-selection。
+
+### 3. object indexをsnapshotと命令列から確定
+
+`0x0012233A`のpointer arithmeticは、selector indexに20 byte（`0x14`）を掛けてobject table baseへ加算する。RAM snapshotのB8 pointerを照合すると:
+
+| work base | B4 type descriptor | object table base | B8 object pointer | index |
+|---|---:|---:|---:|---:|
+| `0x00422028` (F5=32) | `0x001E4600` | `0x001E4618` | `0x001E485C` | **29** |
+| `0x00422278` (F5=33) | `0x001E4600` | `0x001E4618` | `0x001E47F8` | **24** |
+
+検算:
+
+- `0x001E485C - 0x001E4618 = 0x244 = 29 * 0x14`
+- `0x001E47F8 - 0x001E4618 = 0x1E0 = 24 * 0x14`
+
+これは推測ではなく、命令列のstrideとsnapshot pointerから得たobject index。
+
+### 4. selected objectの構造とcallback経路
+
+選択された20-byte objectは少なくとも次のfieldを持つ。
+
+| object offset | 用途／参照箇所 |
+|---|---|
+| `+0x00` | BC descriptor cursor pointer。12233Aがbase+BCへコピー |
+| `+0x04` | callback pointer。1222FEが取得してJSR |
+| `+0x08` | second callback pointer。124F48が取得して最大4回呼ぶ |
+| `+0x10` | 12D5C0系等が読むbyte property |
+| `+0x11` | 12226Aが読むbyte property |
+
+従ってB8 objectとBC descriptor cursorは別々の独立tableではなく、**selectorが20-byte objectを選び、そのobject+0からBC descriptor chainを設定する親子構造**。
+
+- B8 object+4は`0x001222FE`から呼ばれる。
+- B8 object+8は`0x00124F48`から呼ばれる。
+- object+0が指すBC descriptor chainは、`0x00121A6C`／`0x00121E48`等から処理される。
+
+### 5. 対象stub群への結び付け状況
+
+選択object index 29（`0x001E485C`）とindex 24（`0x001E47F8`）までは確定。対象stubがこれらobjectの+4/+8に配置される2×2仮説は依然有力だが、+4/+8の実pointer valuesは現在のROM extractに含まれず未確認。また、object+0から始まるBC descriptor chain内に対象stubがある可能性も残る。
+
+**必要ROM extractを統合:** `0x001E1800-0x001E4E00`。この範囲なら、BC descriptor chains（1E1850/1E1E84）、B8 object records（1E47F8/1E485C）、object table、3-level selector tables（1E494C/1E49CC/1E4DCC）をまとめて確認できる。
+
