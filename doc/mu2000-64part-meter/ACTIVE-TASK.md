@@ -1231,3 +1231,13 @@ private-data branchから6つの262,144-byte snapshotをbase64取得し、次の
 - `0x00121D74`はdescriptor+9上位nibbleとbase+0xD2／A8／E4-E7を使うpre-dispatch gate。
 - generic dispatch機構は確認できたが、descriptor table `0x001E1E84`の中身が未取得でstubごとの順番・index・flagは未確定。
 - 詳細：[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md)。
+
+
+## 2026-12-08 追加進捗 Round 13 — descriptor二段callbackモデル
+
+- `0x001220E8`はdescriptor+0をcallし、`0x00121E48`でdescriptor+4 callbackをdescriptor+8 indexのslotへ登録。descriptor+12 bit7=1で終了、0ならcursor+16。
+- `0x00121A6C`はdescriptor+4を`JSR @R3`し、R4=baseを渡す。`0x00121ED0`→`0x00121D74`→`0x00121A6C`のpre-dispatch chainも確認。
+- RAM snapshotの候補work base `0x00422028`では`long[base+BC]=0x001E1E84`が7点で一致。最有力候補はbase=00422028、descriptor cursor=001E1E84、stride=0x10。
+- ただしR4=00422028のcaller chainとdescriptor+4実値は未確認。descriptor dataのdumpが必要。
+- program ROMは0x000000-0x3FFFFFだが、現在のsplit listingは0x15FFFFまで。必要extract：`0x001E1E80-0x001E1F80`。
+- 詳細：[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md)。
