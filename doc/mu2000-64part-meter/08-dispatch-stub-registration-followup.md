@@ -995,3 +995,110 @@ descriptor `+0x0C` byteは、外側gateでbit 6が検査されるほか、この
 - `0x001217B8`が参照するobject `+0x0C` data table pointerの実値・table内容、`0x001216D8`のR4=0 callsiteの上位caller、`0x0011568A`が最終的にjumpするVBR pointer実値、B8/BC実データとstub address mappingは未解決。
 
 次は、(1) `0x001E1800-0x001E4E00`のROM extract取得後にB8 object／BC descriptorの実pointerとobject `+0x0C` data table内容を照合、(2) `0x001216D8`のR4=0 callsiteの上位callerを追跡、(3) VBR-4の実pointerとstub群を照合する。
+
+## 追加調査 Round 19 — type32／33のB8実体・BC callback列とstub群への間接経路（2026-12-08）
+
+### 0. Round 18への訂正
+
+Round 18では`0x001E1800-0x001E4E00`の実data extractが未取得と記録したが、これは誤り。`ram-dumps/chunks-0x4000/`だけを見ていたためで、private-data branchの`ram-dumps/0x001E1800-0x3600.txt`としてroot直下に存在する。以後のdata照合はこのextractを根拠とする。
+
+- file SHA: `ebe0202fa81714d403d73608f3c3790fc2bd8d61`
+- address span: `0x001E1800`～`0x001E4DFF`
+- big-endian 16-bit listingを隣接wordで結合し、32-bit pointer／fieldを解釈。
+
+### 1. type32／33で選択されるB8 objectの実体
+
+既存Round 17のB4 selector解析で得たobject table base `0x001E4618`、stride `0x14`と、extract内のpointerを照合すると、選択objectは次のとおり。
+
+| type | object index | B8 object address | `+0x00` BC chain head | `+0x04` callback | `+0x08` second callback | `+0x0C` data table ptr |
+|---|---:|---:|---:|---:|---:|---:|
+| 32 (`base=0x00422028`) | 29 | `0x001E485C` | `0x001E1E74` | `0x0012261A` | `0x00121E94` | `0x00000000` |
+| 33 (`base=0x00422278`) | 24 | `0x001E47F8` | `0x001E1840` | `0x00122A7C` | `0x00121E94` | `0x00000000` |
+
+index検算: `(0x001E485C-0x001E4618)/0x14=29`、`(0x001E47F8-0x001E4618)/0x14=24`。この実dataにより、Round 18の`0x001217B8`についてのobject+`0x0C`解釈も確定した。type32/33ではdata table pointerがNULLなので、同routine内の`MOVT R8` null flag経由でtable byteではなくzero-fill側を通る。したがってtype32/33の同routineの実入力dataは主として`base+0xC0` stream pointerに依存する。
+
+### 2. type32／33のobject `+0x04` callbackと`base+0xC0`の設定
+
+`0x001223E0`のselector後に`0x001222FE`が呼ばれるcaseでは、`0x001222FE`は`long[base+0xB8]` objectを取り、object `+0x04`をfunction pointerとして`JSR @R14`する。今回のselected objectの場合:
+
+- type32: `0x0012261A`。global state、`base+0xF5`、`base+0xD8`等を検査し、条件成立時に`long[base+0xC0]=0x00422024`を設定してsuccessを返す。今回のtype32 `0x001217B8`が読むinput streamの供給元となる。
+- type33: `0x00122A7C`。`base+0xDB`を`0x001F528C`で引き、選択値が64未満の場合、`long[base+0xC0]=0x00428DDC + selector*0x134`を設定する。加えてbase+DB/E8/D5/E7を更新してsuccessを返す。
+
+両function自身に動的function-pointer callはない。いずれも対象stub `0x0012CF98`／`0x0012CFB8`／`0x0012CFC0`／`0x0012CFC8`／`0x0012CFCE`を直接参照しない。したがって`0x001217B8`の`base+0xC0`はcallback pointerではなく、byte stream/data source pointer。
+
+### 3. type32／33のobject `+0x08`とBC descriptor chain
+
+両selected objectの`+0x08`は共通して`0x00121E94`。このwrapperは`R6=0x00120144`、`R5=0x00121EBC`を用意して`0x00121F68`へ進む。`0x00121EBC`は`0x00121E48`（descriptor callback registration）と`0x00121C2E`を実行し、最後は`0x00121A54`経由で固定helper `0x0012F57C`へtail-jumpする。`0x00121E48`はcurrent descriptor `+0x04` pointerをdescriptor `+0x08` slotに応じてbase内callback slot tableへ登録する。ここは`0x001217B8`／`0x001218CC`とは別のBC descriptor後段管理経路。
+
+object `+0x00`を起点にした実descriptor dataの先頭部分は次のとおり（各recordは16 byte）。
+
+**type32 chain (`0x001E1E74`):**
+
+| descriptor | `+0x00` | `+0x04` callback candidate | `+0x08` | `+0x0C` control |
+|---|---:|---:|---:|---:|
+| `0x001E1E74` | `0x00120144` | `0x0011D584` | `0x00000001` | `0xC0000000` |
+| `0x001E1E84` | `0x001208FC` | `0x0012090E` | `0x0000007F` | `0x40000000` |
+| `0x001E1E94` | `0x00120144` | `0x00120916` | `0x0100344C` | `0x00000000` |
+| `0x001E1EA4` | `0x00120144` | `0x0012091E` | `0x02000428` | `0x00000000` |
+| `0x001E1EB4` | `0x00120144` | `0x00120926` | `0x03000178` | `0x00000000` |
+| `0x001E1EC4` | `0x00120144` | `0x0012092E` | `0x04000001` | `0x00000000` |
+| `0x001E1ED4` | `0x00120144` | `0x00120936` | `0x0500344C` | `0x00000000` |
+| `0x001E1EE4` | `0x00120144` | `0x0012093E` | `0x06000E36` | `0x00000000` |
+
+**type33 chain (`0x001E1840`):**
+
+| descriptor | `+0x00` | `+0x04` callback candidate | `+0x08` | `+0x0C` control |
+|---|---:|---:|---:|---:|
+| `0x001E1840` | `0x00120144` | `0x00120144` (sentinel) | `0x0000007F` | `0x40000000` |
+| `0x001E1850` | `0x00120144` | `0x00120144` (sentinel) | `0x0000007F` | `0x80000000` |
+| `0x001E1860` | `0x00120144` | `0x00120BA0` | `0x0000007F` | `0x80000000` |
+| `0x001E1870` | `0x00120144` | `0x00120C26` | `0x0000007F` | `0x80000000` |
+| `0x001E1880` | `0x00120144` | `0x00120BF8` | `0x0000007F` | `0x80000000` |
+| `0x001E1890` | `0x00120144` | `0x00120144` (sentinel) | `0x0000007F` | `0x40000000` |
+
+上表はextract上のchain先頭からのrecord並びであり、実行時に`base+0xBC`が常に先頭recordを指すという意味ではない。`0x00121F68`等がcursorを進めるため、snapshot時点のcurrent descriptorとobject内のinitial pointerは区別する。
+
+### 4. BC descriptor callback実行後のtype32／33別経路
+
+descriptor `+0x04`のcallbackは`0x001217B8`が実行するのではない。隣接するBC management／callback経路の中で実行される。今回確認したselected chainのhandlerについて:
+
+- **type32 head `0x0011D584`:** table `0x00422024`／`0x00421F7C`を参照し、`0x0011D4EE`を呼ぶ。`0x0011D4EE`は`0x0011DF10`へ間接tail-jumpする。今回確認した範囲では対象CF stub群を呼ぶ記録はない。
+- **type32続きの`0x0012090E`等:** 小さなwrapperでR4=3、R5=descriptor IDを設定して`0x000ACC8C`へtail-jumpする。`0x000ACC8C`のcase 3は`0x000AD11E`へ進み、最後に`0x0004B946`へtail-jumpする。
+- **type33 `0x00120BA0`:** 固定call `0x0012CD3C`、`0x000C643E`、`0x001315F6`の後、`0x000BF886`へtail-jumpする。
+- **type33 `0x00120BF8`:** 条件成立時に`0x00131A70`、`0x0012C6D8`を呼び、`0x0012C744`へtail-jumpする。
+- **type33 `0x00120C26`:** 条件成立時に`0x001316AE`へtail-jumpする。
+
+これらtype33の固定calleeを確認した範囲では、対象CF stub groupへの直接branch／literal pointerは見つからない。`0x0012C6D8`／`0x0012C744`は`0x00428D64`の64-entry/`0x134`-stride record群を走査して`0x0012C61A`／`0x0012C632`を呼ぶ処理であり、対象CF stub群を呼ぶ命令は確認できなかった。
+
+### 5. 対象stub群への間接接続で残る一点 — `0x00162BC8`
+
+type32のdescriptor wrapper `0x0012090E`等からの経路は、単に固定handlerへ終わるだけではない。実際に次のindirect dispatchへつながる。
+
+`0x0012090E`等 → `0x000ACC8C`（R4=3のcase）→ `0x000AD11E` → `0x0004B946`。
+
+`0x0004B946`はR4をunsigned indexとして、pointer table `0x00162BBC + R4*4`からlongwordを読み、その値へ`JMP @R3`する。type32 wrapperで用意されるR4=3では、着地点はtable entry `0x00162BC8`。従って、**type32 BC descriptor callback列から、table entry `0x00162BC8`経由の間接dispatchが存在する**ことまでは確認できた。
+
+しかし、今回提供されたRAM dumpは`0x00000000-0x0015FFFF`までで、`0x00162BBC`／`0x00162BC8`を含まない。従ってentry実値が`0x0012CF98`等の対象stubを指すかは、このsnapshotからは確定できない。これは今後の最優先確認点。
+
+同じdump範囲`0x00000000-0x0015FFFF`をbig-endian aligned 32-bit pointerとして走査した結果、次の対象stub addressを指す静的pointer entryは見つからなかった。
+
+- `0x0012CF98`
+- `0x0012CFB8`
+- `0x0012CFC0`
+- `0x0012CFC8`
+- `0x0012CFCE`
+
+ただしこれは、dump範囲内のstatic 32-bit pointer参照がないという意味に限る。範囲外table `0x00162BC8`やruntime-generated pointerを否定する証拠ではない。
+
+### 6. `0x001219C4`との関係、および今回の結論
+
+- `0x001217B8`はdescriptor `+0x0C`を読むdata/count routineで、descriptor `+0x04` callbackは実行しない。今回のtype32/33 objectではobject `+0x0C` data pointerはNULLなのでzero-fill側を通る。
+- `0x001218CC`は固定tableから40 byteをscratchへ組み立てるroutineで、BC descriptor／B8 callback pointerを参照しない。
+- 両routineは`0x00121962`でscratch length/check byteを確定する。`0x001219C4` callback-array dispatcherへの直接callはない。
+- `0x001219C4`は別branchのcallback-array executor。`0x00121E48`は別のBC管理経路でdescriptor+4 callback pointerをbase内slotへ登録するが、今回の`0x001216D8`→`0x001217B8/0x001218CC`から`0x001219C4`へ渡すdirect connectionはまだ確認できない。
+- type32/33のselected B8 object+4/+8 callback pointerは`0x0012261A`／`0x00122A7C`／`0x00121E94`であり、対象stub群そのものではない。type33 descriptor callbackも固定handler群で、今回追った範囲にCF groupへのdirect linkはない。
+- type32 BC callback wrapperには`0x0004B946`→`0x00162BC8`というindirect dispatchがある。entry `0x00162BC8`の実値が欠けているため、対象stub群への最終接続は未確定。type32/33 wrapper末尾の`0x0011568A`→`0x00042240`→VBR-4 pointerも別個の未解決indirect path。
+
+### 7. 次に必要なdump
+
+優先して取得・照合すべき範囲は`0x00162BBC`を含むmemory/ROM extract（最低`0x00162BBC`～`0x00162C00`）。その値が対象CF stub群を指すか確認する。並行して`VBR-4` pointerの実値もsnapshotから採取する。これら2つのindirect targetが確定すれば、type32 descriptor callback pathとtype32/33 wrapper末尾pathのstub接続を分離して判定できる。
