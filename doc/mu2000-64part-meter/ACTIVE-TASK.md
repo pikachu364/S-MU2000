@@ -1128,3 +1128,20 @@ private-data branchから6つの262,144-byte snapshotをbase64取得し、次の
 - `0x00125D96`はE00C起点66byteのclear handler。
 - E00Cはmeter outputではなく、per-index lookup/config byteと2補助byteを持ち、0D15/17/1F系meter updateの閾値・更新判定へ使われる。製品上のフィールド名は未確定。
 
+## 2026-12-08 追調 Round 1 — BC3EC／DAC0接続を命令単位で訂正
+
+- `0x000BC3EC`は入力R4=`0x10`のみ`0x7F`へ置換し、その他は入力値を返す。
+- `0x000BDD76` callerのdelay slotでR0をR4へcopyするが、R0は`0x0041C1B5`へstoreされる。続くDAC0 setter callのdelay slotでR4=0が設定されるため、DAC0はclearされる。BC3EC returnはDAC0に設定されない。§21.24.53の記述を訂正。
+
+## 2026-12-08 追調 Round 2 — DAC0 clear/set callerとflag
+
+- `0x0012CD3C`／`0x0012CD42`はR4=0でDAC0 clear、`0x0012CD48`はR4=1でDAC0 set。
+- clear caller `0x00120B0A/0x00120BB2/0x00120BDA`、set caller `0x00111EF1C/0x0011EF50`を確認。各経路は`0x004226D5`およびrecord+0xF6条件でgateされる。
+- 7 RAM snapshots全て`0x004226D5=1`、DAC0=0であり、flag==0を必要とするclear/set callerは保存時点でskip条件に該当。
+
+## 2026-12-08 追調 Round 3 — structure RAM差分
+
+- 64×84-byte `0x00421F7C` range: baseline-before-part-01は6 byte差、PART＋各snapshotは1 byte差のみ。全PART＋で変化する唯一のbyteは`0x00422357`（baseline00=`0x30`、+16=`0x00`、+32=`0xD0`、+48=`0xA0`、+64=`0x70`、+65=`0x40`）。writerと意味は未確定。
+- 64×0x134-byte `0x00428D64` range: 5 PART＋ snapshotsはbaseline00と完全一致。baseline01のみ59 byte差。offset ECはmapping byte、EDは0..63 record index。offset12Eはscaling pathで使用されるbyte。
+- `0x00130D54..88`は64 recordsのEDにindexを、ECに`0x001F524C+index`由来のbyteをstore。`0x00130D3E..52`は`0x004226C6`からlookup `0x001E6798`を引いて`0x004226BE`を生成する。
+- `0x001258D0` trailing pairは`0x00421F7C+0x0B`と`+0x54+0x0B`をE00C+64/65へcopy（offset0x0B）。
