@@ -873,3 +873,13 @@ No static call link between `0x000D3D1C` and this path has been established; it 
 - type32 B8 object=`001E485C`; its +4/+8 and type33 object's +4/+8 are candidate slots for the four target stubs (2×2 hypothesis, unverified).
 - B8/BC pointer initialization source and actual callback pointer values remain unknown.
 - 詳細：[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md)。
+
+
+## selector table／object index（2026-12-08）
+
+- B4 type descriptor `001E4600` points to object table `001E4618` and three selector tables `001E494C/001E49CC/001E4DCC`.
+- `12233A` performs F2→DB→DD multi-level lookup (`0xFF`=no selection, bit7=1=continue, bit7=0=final selector), then `B8=001E4618+index*0x14` and `BC=long[object+0]`.
+- Base `00422028` selects object `001E485C`, index 29; base `00422278` selects object `001E47F8`, index 24. Both confirmed by instruction stride and seven RAM snapshots.
+- Object layout: +0 BC descriptor pointer, +4 callback, +8 second callback, +10/+11 properties. Actual target stub slots still need ROM data.
+- Required extract: `0x001E1800-0x001E4E00`.
+- 詳細：[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md)。
