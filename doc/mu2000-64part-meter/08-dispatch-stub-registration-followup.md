@@ -708,3 +708,49 @@ RAM snapshotと20-byte strideの照合で、選択済みobjectは引き続き次
 ### 7. dump coverage
 
 現行private-data branchのmanifest/treeには`0x001E1850`、`0x001E1E84`、`0x001E47F8`、`0x001E485C`およびselector table領域を含む連続extractがない。既存の`0x001E4400-0x001E4640` extractだけではobject table index 24/29の実体とselector tablesを読めない。次に必要な元ROM extractは`0x001E1800-0x001E4E00`。これが得られればdescriptor、object slots、selector tablesを同時に照合できる。
+
+## 追加調査 Round 13 — type32/33 work baseを使う2系統のwrapperを追加確認（2026-12-08）
+
+根拠listing: private-data branch `data/split-rom-dump-0x4000`。
+
+- `ram-dumps/chunks-0x4000/0x124000-0x127FFF.txt` — blob SHA `2f73da78ffbce8b5f27c35e7b145422f8960be9c`
+- `ram-dumps/chunks-0x4000/0x120000-0x123FFF.txt` — blob SHA `f9c51cd63af4948af7ddd6336447f55b6af6b9e0`
+
+### 1. type32/33/34 work baseの固定値を2系統で照合
+
+`0x00124D50`、`0x00124D7A`、`0x00124DA4`の3 wrapperは、共通初期化routine `0x00124DCE`を呼び、それぞれ次のwork baseとtype値を使う。
+
+| wrapper | work base | base+F5へ設定 | 後段 |
+|---|---:|---:|---|
+| `0x00124D50` | `0x00422028` | 32 | `0x00124DCE` → `0x001156B4` |
+| `0x00124D7A` | `0x00422278` | 33 | `0x00124DCE` → `0x001156B4` |
+| `0x00124DA4` | `0x00422150` | 34 | `0x00124DCE` → `0x001156B4` |
+
+今回、別系統のwrapperも同じwork base/type pairを使うことを確認した。
+
+| wrapper | work base | base+F5へ設定 | 後段 |
+|---|---:|---:|---|
+| `0x00124EAA` | `0x00422028` | 32 | `0x00124F48` → `0x0011568A` |
+| `0x00124ED6` | `0x00422278` | 33 | `0x00124F48` → `0x0011568A` |
+| `0x00124F04` | `0x00422150` | 34 | `0x00124F48` → `0x0011568A` |
+
+したがって、type32/33/34ごとに固定work baseを共有するwrapper familyが少なくとも2系統ある。これはbase `0x00422028`／`0x00422278`が実際のROM codeから参照されることの独立した裏付けである。
+
+### 2. 2系統の初期化・callback経路は別routine
+
+- family A（`124D50/124D7A/124DA4`）は、先に`0x0011569C`を呼び、type値をbase+F5へ設定し、`0x00124DCE`を実行した後、`0x001156B4`を呼ぶ。
+- family B（`124EAA/124ED6/124F04`）は、先に`0x00115658`を呼び、type値をbase+F5へ設定し、`0x00124F48`を実行した後、`0x0011568A`を呼ぶ。
+- `0x00124DCE`はselector/object/descriptor初期化を行う既知経路。family Bの`0x00124F48`もB8 object+8 callbackを使うが、family Aのobject+4およびBC descriptor dispatchと同一の実処理とはみなさない。
+
+### 3. 今回の結果の意味と限界
+
+- type32/33のwork baseがそれぞれ`0x00422028`／`0x00422278`であることは、複数のwrapperから命令列上確認できる。
+- 既存snapshotでは両baseのB8 object pointerとBC descriptor pointerも確認済み。したがって、これらは偶然一致したRAM候補ではなく、ROMのwrapperが明示的に扱うwork areaである。
+- ただし、wrapperの上位callerがどのUI操作・イベントから起動されるか、また各B8 object slot／BC descriptor+4に対象stubのどれが入るかは依然未確定。
+- `0x00124DCE`／`0x00124F48`を呼ぶwrapperが2系統あることから、stub群全体を一つのdispatch pathと仮定せず、family A/Bを分けてcallerとtable dataを追う。
+
+### 4. 次の調査対象
+
+1. `0x0011569C`、`0x001156B4`、`0x00115658`、`0x0011568A`の実体と、それぞれの上位callerを追う。
+2. `0x001E1800-0x001E4E00`のROM dataを取得し、type32/33 object slotsとdescriptor chainの実pointerを照合する。
+3. family A/Bを別々に扱い、対象stubの登録先と実行条件を確定する。
