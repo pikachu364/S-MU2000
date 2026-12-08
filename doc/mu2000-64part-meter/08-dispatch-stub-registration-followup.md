@@ -147,7 +147,7 @@ baseline-before-part-00/01、after-part-plus-16/32/48/64/65の7ファイルをba
 
 ### 1. 共通dispatch経路
 
-ROM listing `0x00120000-0x123FFF`（private-data chunk SHA `<chunk 0x120000-0x123FFF>`）で、次の命令列を確認した。
+ROM listing `0x00120000-0x123FFF`（private-data chunk SHA `f9c51cd63af4948af7ddd6336447f55b6af6b9e0`）で、次の命令列を確認した。
 
 **`0x00121A6C` dispatch routine**
 
