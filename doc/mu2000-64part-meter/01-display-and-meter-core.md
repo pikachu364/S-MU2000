@@ -5469,3 +5469,8 @@ private-data branch `data/split-rom-dump-0x4000`のROM listing 88 chunkを対象
 - **次の調査:** literal addressだけでなく、big-endian 32-bit pointerのword pair、relative-offset table、共通dispatcherのindex計算、初期化時のRAM table構築を調べる。静的に閉じない場合は実機traceでstub entry時のPC/R4、record base、操作イベントを同時記録する。
 
 **結論:** stub群の見かけ上のentryのうちCF98を誤分類していた点を訂正し、CF9A helperとF6/F7 writer stubのfield読出し式を分離して記録した。登録・選択元は依然未解決。ROM／Native sourceおよびprivate-data dump本体は変更していない。
+
+
+#### 5. big-endian pointer word-pair候補の追加確認
+
+stub entryの32-bit addressがbig-endianの2 wordとして連続格納されるケースも考慮し、ROM listing 88 chunkについて、opcode word列の連続pair `0012 CFB8`、`0012 CFC0`、`0012 CFC8`、`0012 CFCE`、`0012 CF98`を同一chunk内で走査したが一致はなかった。従って通常の連続32-bit absolute pointer tableも今回の検索条件では見つかっていない。ただし、word順序の異なるtable、relative offset、bit field化されたindex、RAM構築table、chunk境界をまたぐ格納形式は未検査または未確定であり、descriptor不在の証明ではない。
