@@ -734,3 +734,20 @@ No static call link between `0x000D3D1C` and this path has been established; it 
 - `0x000D1348`はE282..E2C3の66byteを3byte/反復で初期化。64件ループと66byte領域を同一視しない。
 - E00Cは0D152C／1548／182C／2030／2044等からindex付きbyte lookupされ、work値や境界値比較に使われる。意味・単位・writerは未確定で、出力メーターbufferとは判断しない。
 - 既存11 snapshotでE240／E282各66byteはすべてzero。動的に更新されないという結論ではない。E00Cは旧4 snapshotと新7 snapshotで先頭16byteが異なり、採取条件の統一は未確認。
+
+## 2026-12-08 追加調査 — DAC0 shared state、E240 generation、E00C lookup population
+
+### DAC0
+- `0x00143B7C` setterはR4を`0x0043DAC0`へbyte store。`0x00143B82` getterはDAC0をR0で返す。ROM 88 chunksの直接参照調査でDAC0 literalは`0x140000-0x143FFF`内に集中し、初期化時のzero storeと0/1/2 state branchを確認。
+- `0x000BDD74`は`0x000BC3EC`戻り値でDAC0を更新し、getterで読み直してstate 0/1/2に応じhandlerを分ける。別0B/0C routineもgetterを呼ぶ。従ってDAC0は共有status/state byteと考え、2158F selectorと分離する。
+- baseline/PART＋7 snapshotではDAC0=00。CF044戻り値1 gateとの整合はあるが、実機での関数実行traceではない。
+
+### E240
+- `0x000C0C18`は3 slotを走査し、slot+2 active flag、`0x0041F788 + slot*0x841 +1`のpart assignmentが入力partに一致する候補の`0x0042104E + slot*16 +12` word最大値を選択。
+- `0x001294E8`は`0x001F528C+part`でpart mappingを行い、64未満のmapped indexについて構造体`0x00428D64 + mapped_index*0x134`のoffset0x12E byteと`word[0x004226BE]`の差を0..128へclampし、候補最大値を掛けて8bit右shiftして返す。mapped index>=64なら0。
+- `0x0D1FEE/0D2006`等のcallerは現在indexをR4で渡し、戻り値をE240+indexへstore。E240はpart別のscaled meter work valueであり、raw peakそのものとは限らない。
+
+### E00C
+- `0x000CDD14`がE00C baseとcommand `0x0008000B`を`0x0012558C`へ渡し、decode結果の`0x001258D0` handlerが64件をpopulate。map=`byte[0x001F528C+index]`が64未満なら`byte[0x00428D6F + map*0x134]`をE00C+indexへcopy、64以上なら0。
+- E00C+64/+65へは別の補助2byteをstoreする。`0x00125D96`はE00C起点66byteをclear。
+- E00Cはmeter outputではなく、per-index lookup/condition inputとして0D15/17/1F processingから参照される。フィールドの製品上の名称・単位は未確定。
