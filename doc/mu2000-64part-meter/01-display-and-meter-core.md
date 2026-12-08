@@ -4763,7 +4763,7 @@ private-data branch `data/split-rom-dump-0x4000` のROM分割listing 88チャン
 
 
 
-- `0x000BDD74..0x000BDD90`では`0x000BC3EC`の戻り値をsetterへ渡し、その直後にgetterで読み直す。読んだstateが0/1なら`0x000B9B62`、2なら`0x000B9B74`へ分岐する。その後に別のUI／制御処理を続ける。
+- `0x000BDD74..0x000BDD90`では、`0x000BC3EC`の戻り値を`0x0041C1B5`へbyte storeし（`0x0BDD7E`）、DAC0 setter `0x00143B7C`のJSR delay slot `0x0BDD82 MOV #0,R4`で**DAC0を0へクリア**している。続く`0x00143B82` getterの返値で0/1なら`0x000B9B62`、2なら`0x000B9B74`へ分岐する。従ってBC3EC戻り値はDAC0へ渡されず、`0x0041C1B5`側へ保存される。
 
 - `0x000BE320`、`0x000BE384`、`0x000BE42C`、`0x000BE4B8`、`0x000BF224`はDAC0 getterを利用し、0／1／2等のstate条件で処理を分岐する。
 
@@ -4980,3 +4980,153 @@ ROM listing `0x000C0C00-0x180.txt`、`0x0D14E0-0x200.txt`、`0x0D16F0-0x300.txt`
 
 
 **結論:** E00CはFirmware側per-index lookup／判定領域であり、`0x000CDD14 → 0x0012558C → 0x001258D0`にpopulate、`0x00125D96`に66byte clear pathがある。値はpart構造tableから転記される。製品上の名称と全writer網羅は引き続き未確定。
+
+
+
+
+
+### §21.24.56 DAC0呼び出し条件の訂正／RAM構造体の実測照合（2026-12-08）
+
+
+
+この節は§21.24.53の呼び出し関係を命令単位で再確認し、DAC0が0へclear／1へsetされるcall-siteと、`0x00421F7C`／`0x00428D64`のRAM実データを7 snapshotsで比較した結果を記録する。
+
+
+
+#### A. §21.24.53の訂正 — BC3EC戻り値はDAC0ではなく41C1B5へ
+
+
+
+ROM chunk `0x0BC000-0x0BFFFF`（SHA `cfc4669517fe14250e0dc1ed452abebbf3d64597`）の命令を再読した。
+
+
+
+- `0x000BC3EC`は入力R4をbyteとして扱い、R4=`0x10`ならR14=`0x7F`、それ以外はR14=R4とする。その後R14をR0へ返す。従ってこのhelperの確認済み変換は「part-like code 0x10を0x7Fへ置換、その他はidentity」である。製品上の意味は未確定。
+
+- `0x000BDD76 JSR @R3`のdelay slot `0x000BDD78 MOV R0,R4`はhelper戻り値をR4へコピーするが、その後`0x000BDD7E MOV.B R0,@R2`が`0x0041C1B5`へ戻り値を保存する。
+
+- 続く`0x000BDD80 JSR @R3`のdelay slotは`0x000BDD82 MOV #0,R4`。callee `0x00143B7C`はこのR4を`0x0043DAC0`へbyte storeするため、このcallはDAC0を0にclearする。
+
+- その直後の`0x000BDD86`はgetter `0x00143B82`を呼び、戻り値を調べる。0または1は`0x000B9B62`、2は`0x000B9B74`へ分岐する。静的な連続実行では直前にDAC0を0へclearしているため通常は0が返るはずだが、getterまでの間に割込み等で別writerが介在する可能性は実行traceなしには判定できない。
+
+- `0x000B9B62`と`0x000B9B74`はいずれも`0x0041C1B4`を確認し、その状態に応じて`0x0043DBB8`へ0または1を書き込む処理。状態byteの製品上名称は未確定。
+
+
+
+**訂正:** §21.24.53にあった「BC3ECの戻り値をDAC0 setterへ渡す」という記述は誤り。正しくは、戻り値は`0x0041C1B5`へ保存され、DAC0 setterへ渡す値は0。
+
+
+
+#### B. DAC0の具体的なclear/set call-siteとgating
+
+
+
+ROM chunk `0x120000-0x123FFF`（SHA `f9c51cd63af4948af7ddd6336447f55b6af6b9e0`）、`0x11C000-0x11FFFF`（SHA `2966f7dea584d4812a10d194365246efc3da9392`）、`0x12C000-0x12FFFF`（SHA `12a0f92143a025d22c5ceae5f0bbbebe332a106e`）を照合。
+
+
+
+- `0x0012CD3C`と`0x0012CD42`はsetter `0x00143B7C`へtail-callし、各JMPのdelay slotでR4=0を設定する。どちらもDAC0 clear。
+
+- `0x0012CD48`は同setterへtail-callし、delay slotでR4=1を設定する。これはDAC0へ1をset。
+
+- clear call-siteとして、`0x00120B0A`から`0x0012CD42`、`0x00120BB2`と`0x00120BDA`から`0x0012CD3C`を確認。
+
+- set call-siteとして、`0x0011EF1C`と`0x0011EF50`から`0x0012CD48`を確認。両経路は`0x004226D5`が0であり、かつ入力レコードの`+0xF6` byte条件を満たす場合に進む。
+
+- clear call-site `0x00120AF0`／`0x00120BA0`／`0x00120BD0`も`0x004226D5`の条件確認を行い、非zeroの場合はclear処理をskipする。`0x00120BA0`にはrecord+`0xF6`のnonzero条件もある。
+
+- 7 RAM snapshotsすべてで`0x004226D5=1`、`0x0043DAC0=0`。従って上記のflag==0を要するcall-site群は、その保存時点では条件不成立。DAC0=0と整合するが、実行頻度・時間順を示すものではない。
+
+
+
+#### C. 7 RAM snapshotsでのstructure table比較
+
+
+
+比較対象は`ram-dumps/`の以下7 binary。各fileは262,144 bytes、RAM base `0x00400000`。
+
+
+
+| RAM snapshot | Git blob SHA-1 |
+
+|---|---|
+
+| `baseline-before-part-00.bin` | `6b0e50c2e57d3c2ec8f7e5a2587ed7b12b17d12a` |
+
+| `baseline-before-part-01.bin` | `9b046050b38119252300756fe3abbd5de400861c` |
+
+| `after-part-plus-16.bin` | `c73b91d17c9164749698651400c56e6627e077e3` |
+
+| `after-part-plus-32.bin` | `aed3fbf81d6ad869580a7cd7ae9faf86c3c43587` |
+
+| `after-part-plus-48.bin` | `abdf387ccecfdcc7ef0770199a6de3c352dded14` |
+
+| `after-part-plus-64.bin` | `7e1b92704a1e14ca355841ada414acff77ea2dd4` |
+
+| `after-part-plus-65.bin` | `6c003a36709c9570a95633a4099fdeb10aa9ea63` |
+
+
+
+**`0x00421F7C` 84-byte-stride data block:**
+
+
+
+- 64×84-byte range (`0x1500` bytes) was compared byte-for-byte against baseline-before-part-00.
+
+- baseline-before-part-01 differs in 6 bytes. Each of the five PART＋ snapshots differs in exactly one byte, at absolute address `0x00422357` (base-relative offset `0x3DB`; record index 11, record offset `0x3F`).
+
+- byte at `0x00422357`: baseline-before-part-00=`0x30`; baseline-before-part-01=`0x90`; after-PART＋16=`0x00`; +32=`0xD0`; +48=`0xA0`; +64=`0x70`; +65=`0x40`.
+
+- This is a strong PART＋-correlated byte candidate within the 84-byte-stride block. Direct absolute literal `0x00422357` was not found in the 88 ROM chunks, so its writer must be located through base-pointer/offset computation or another code/data bank. Do not assign a field name yet.
+
+
+
+**`0x00428D64` 0x134-byte-stride structure table:**
+
+
+
+- Code at `0x00130D54..0x00130D88` sets a 64-entry array of 0x134-byte records: each record's byte offset `0xED` is written with loop index 0..63; offset `0xEC` is written from `0x001F524C + index`.
+
+- In baseline-before-part-00 and all five PART＋ snapshots, offset `0xED` equals record index. Offset `0xEC` begins `09,00,01,02,...` with specific mapped entries (full 64-byte mapping remains in snapshot itself; product meaning not known).
+
+- 64×0x134-byte range (`0x4D00` bytes) is byte-for-byte identical between baseline-before-part-00 and all five PART＋ snapshots. baseline-before-part-01 differs in 59 bytes from baseline-before-part-00; this remains a capture-group difference, not attributable to a specific operation.
+
+- Per-record byte offset `0x12E`, used by `0x001294E8`/related scaling logic, has baseline-before-part-00 values for records0..15: `34 6F 6F 30 30 2E 36 35 29 35 35 21 38 38 31 31`; records16..63 are `65`. It is identical across all five PART＋ captures. This byte is processed as a numeric unsigned byte by ROM code; the ASCII-like byte pattern is not enough to name its product meaning.
+
+
+
+**Global scaling/gating bytes:**
+
+
+
+- Across all seven snapshots: `word[0x004226BE]=0x0000`, `byte[0x004226C6]=0x00`, `byte[0x004226D5]=0x01`, `byte[0x0041C1B4]=0`, `byte[0x0041C1B5]=0`, and `byte[0x0043DAC0]=0`.
+
+- `0x00130D3E..0x00130D52` computes `127 - byte[0x004226C6]`, indexes lookup table `0x001E6798`, and writes the result as a word to `0x004226BE`. Since `0x001E6798` is outside the present `0x000000..0x15FFFF` chunk listing range, its table contents are not verified in this pass.
+
+- The `0x001294E8` scaling path subtracts `word[0x004226BE]` from the per-record offset-`0x12E` byte before clamping. In these seven captures that global baseline is zero.
+
+
+
+#### D. Corrected auxiliary bytes for E00C
+
+
+
+- `0x001258D0` populates E00C+0..63 from mapped part-record bytes as described in §21.24.55.
+
+- Its trailing pair store at `0x00125930..0x00125940` reads `[0x00421F7C+0x0B]` and `[0x00421F7C+0x54+0x0B]` and writes them to E00C+64 and E00C+65. It uses offset `0x0B` (not offset `0x04`).
+
+- In the seven saved snapshots, E00C+64/+65 are both zero, matching the two source bytes at the capture time. No runtime invocation trace was saved.
+
+
+
+#### 判定／次の調査
+
+
+
+1. `0x00422357` is now the best PART＋-correlated candidate within `0x00421F7C`; trace the 84-byte record access code to identify writer and semantics.
+
+2. Trace the producer of `0x004226D5` and the exact record+`0xF6` condition for DAC0 clear/set handlers.
+
+3. Find the bank/dump containing lookup data at `0x001E6798` and confirm the conversion producing `0x004226BE`.
+
+4. Preserve runtime capture requirement: none of these static RAM snapshots proves the exact timing or execution of the firmware routines.
