@@ -122,3 +122,15 @@ ROM/RAMの実体はprivate-dataリポジトリに置く。調査時は対象ア�
 
 | `0x0012CFB2` → `0x000CA0D0` | record byte計算後のR4/R5をDE50/DE51/DE53 writerへtail-callで渡す | record意味・上位caller・PART操作対応 | [01 §21.24.49](01-display-and-meter-core.md) |
 | `0x000D3F46..0x000D3F74` | DE51/DE50を参照し、DE50 index tableからE2C9を更新する別処理 | blockの上位caller・DE5Cの意味 | [01 §21.24.49](01-display-and-meter-core.md) |
+
+## 2026-12-08 RAM動的照合の索引追加
+
+| 対象 | 今回確認した内容 | 詳細 |
+|---|---|---|
+| `0x0042158F` | PART＋snapshotで `00/10/20/30/40/41` の値列を確認。LCD番号の基準は未確定 | [01 §21.24.50](01-display-and-meter-core.md) |
+| `0x0042158D`／`0x0042158E` | PART＋snapshotの7点でともに `00` | [01 §21.24.50](01-display-and-meter-core.md) |
+| `0x000D0C40`／`0x000D0C8A` | E23A状態とR14の条件に従う2158F writer候補。状態0もstoreへ合流 | [01 §21.24.50](01-display-and-meter-core.md) |
+| `0x0043E23A` | PART＋系列snapshotで全点 `00`。D0C40の状態分岐byte | [01 §21.24.50](01-display-and-meter-core.md) |
+| `0x0043DE50..0x0043DE76` | snapshotでDE50..53=`FF 00 00 00`、DE53..76は全zero | [01 §21.24.50](01-display-and-meter-core.md) |
+| `0x0043E00C` | 新7 snapshot内では64 byte不変。旧4 snapshotと先頭16 byteが異なり、用途未確定 | [01 §21.24.50](01-display-and-meter-core.md) |
+| `0x0043E240`／`0x0043E282` | 各66 byteがPART＋snapshot全点でzero。演奏中の動的更新は未検証 | [01 §21.24.50](01-display-and-meter-core.md) |
