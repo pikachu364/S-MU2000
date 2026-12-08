@@ -1153,3 +1153,12 @@ private-data branchから6つの262,144-byte snapshotをbase64取得し、次の
 - 64×0x134-byte `0x00428D64` range: 5 PART＋ snapshotsはbaseline00と完全一致。baseline01のみ59 byte差。offset ECはmapping byte、EDは0..63 record index。offset12Eはscaling pathで使用されるbyte。
 - `0x00130D54..88`は64 recordsのEDにindexを、ECに`0x001F524C+index`由来のbyteをstore。`0x00130D3E..52`は`0x004226C6`からlookup `0x001E6798`を引いて`0x004226BE`を生成する。
 - `0x001258D0` trailing pairは`0x00421F7C+0x0B`と`+0x54+0x0B`をE00C+64/65へcopy（offset0x0B）。
+
+
+## 2026-12-08 追加進捗 Round 4 — selector writerのgate／state条件
+
+- private-data ROM listing `0x0D0000-0x0D3FFF.txt`（SHA `f95559f2f0a4a7fb7a00bac6e4a6281c5f03f5c7`）で`0x000D0C40`入口と`0x000D0C8A` storeを命令単位で再確認。
+- `0x000D0C40`は`0x000CF044`戻り値が1であること、R14 byteが65以下であることを要求。さらに`0x0043E23A`を読み、state=0／1／55で補助処理・範囲条件が分岐する。state=55はR14<64の場合のみselector store。
+- 共通store命令は`0x000D0C8A MOV.B R14,@R2`、R2は`0x0042158F`。PART＋snapshotの10/20/30/40/41は値域上このwriterと矛盾しないが、実行traceではない。
+- mode byte `0x0042158D` writerとは別経路。PART＋／PART－のcaller chain、LCD番号との対応、state byteの製品上の意味は未確定。
+- 詳細は[01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.62。ROM／Native sourceとprivate-data dump本体は未変更。
