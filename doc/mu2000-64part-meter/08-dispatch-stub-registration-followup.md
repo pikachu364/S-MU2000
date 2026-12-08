@@ -615,3 +615,96 @@ bit7が1のselectorは次のlookup levelへ進むtag、bit7が0のselectorはfin
 
 このnegative resultは、直接callsiteがないという既知状況と整合する。stub addressがdescriptor/object内にbinary pointerとして保持されている場合、listing全文のaddress文字列検索では参照が見えない可能性がある。従って引き続き、descriptor data（1E1E84付近）とB8 object（1E485C付近）の実バイト取得が必要。
 
+
+## 追加調査 Round 12 — selector object選択・B8/BC設定・callback実行条件をROM命令列で再確認（2026-12-08）
+
+### 1. `0x0012233A`：selector tableから20-byte objectを選択
+
+元listing `ram-dumps/0x00000000-0x160000.txt`（blob SHA `9286e2818a866fe1d2b27b58c2a677453c295d6a`）の`0x0012233A-0x001223DC`を再取得した。命令列上、type descriptor=`long[base+0xB4]`からselector table pointerを読み、3段階でindexを解決する。
+
+- Level 1 table pointer：`long[type_descriptor+0x0C]`。index inputは`byte[base+0xF2]`。値`0xFF`はno-selection、bit7=0ならfinal index、bit7=1なら次levelへ進む。
+- Level 2 table pointer：`long[type_descriptor+0x10]`。offsetは`((selector1 & 0x7F) << 7) + byte[base+0xDB]`。値`0xFF`はno-selection、bit7=0ならfinal index、bit7=1なら次levelへ進む。
+- Level 3 table pointer：`long[type_descriptor+0x14]`。offsetは`((selector2 & 0x7F) << 7) + byte[base+0xDD]`。値`0xFF`はno-selection、それ以外はfinal index。
+- Object table pointer：`long[type_descriptor+0x08]`。selected object addressは`object_table + final_index * 0x14`。
+
+### 2. 選択結果をwork baseへ設定する命令列
+
+`0x001223B0-0x001223D2`で、上記selected object addressを次のように設定する。
+
+```asm
+1223B0  MOV.L   @(R0,R4),R3       ; type descriptor
+1223B4  MOV     R5,R2             ; final selector index
+1223B8  MOV.L   @(8,R3),R3        ; object table base
+1223BC  SHLL2   R5
+1223BE  ADD     R2,R5
+1223C0  SHLL2   R5                ; index * 0x14
+1223C2  ADD     R3,R5
+1223C4  MOV.L   R5,@(R0,R4)       ; base+0xB8 = selected object
+1223C6  MOV.L   @(R0,R4),R3
+1223C8  MOV.L   @R3,R2            ; selected object+0
+1223CA  ADD     #4,R0
+1223CC  MOV.L   R2,@(R0,R4)       ; base+0xBC = object[0]
+1223CE  MOV.L   @(R0,R4),R3
+1223D0  TST     R3,R3
+1223D2  BF      1223DA            ; non-nullならreturn 1
+```
+
+したがって、B8 objectとBC descriptor cursorは独立に任意設定されるのではなく、selectorで選ばれた20-byte objectの`+0x00`がwork baseの`+0xBC`へ連結される。`+0x04`と`+0x08`は別のcallback slotとして別routineから参照される。
+
+RAM snapshotと20-byte strideの照合で、選択済みobjectは引き続き次のとおり。
+- type32 / base `0x00422028`：object `0x001E485C`、index 29
+- type33 / base `0x00422278`：object `0x001E47F8`、index 24
+
+ただし、selector tableの実byteとobject `+0x04/+0x08`の実pointer値はdump未取得のため、各stubへのmappingは未確定。
+
+### 3. B8 object `+0x04` callbackの実行条件
+
+`0x001223E0`のD7分岐で、`base+0xD7 == 2`の経路は`0x00122446`へ進む。ここで`base+0xC4`へ`0x00121252`を設定し、`0x0012233A`を呼ぶ。戻り値が1の場合だけ`0x001222FE`を呼ぶ。
+
+`0x001222FE`の命令列は次のとおり。
+- `R14 = long[base+0xB8]`
+- `R14 = long[object+0x04]`
+- nullならskip
+- non-nullなら`JSR @R14`。callerから渡された`R4=base`をcallbackが受け取る。
+
+よってobject+4 callbackの実行条件は、少なくとも`D7==2`、selectorが有効なobjectを選択して`0x0012233A`が1を返すこと、object+4 pointerがnon-nullであること。callback slotの実値が対象stubのどれかは未確認。
+
+### 4. B8 object `+0x08` callbackの別実行経路
+
+`0x00124F48`はwork baseを受け、work領域初期化後に`long[base+0xB8]`からobject pointerを取得し、`long[object+0x08]`をcallbackとして読む。
+
+- object+8 callbackがnull、または`0x00121252`なら呼び出さない。
+- それ以外は`JSR @R13`し、delay slotで`R4=base`を渡す。
+- callback後は`base+0xC4`を読み、nullまたは`0x00121252`ならloop終了。それ以外はcounterを増やし、最大4回までcallbackを呼ぶ。
+- type32 wrapper `0x00124EAA`とtype33 wrapper `0x00124ED6`が、この`0x00124F48`経路を呼ぶ。
+
+したがってobject+8はobject+4とは別の実行経路・条件を持つ。ここもobject slotの実pointerが未取得であり、CFC8/CFCE等への割当ては断定しない。
+
+### 5. BC descriptor chainの登録・実行との接続
+
+既存命令列と今回のselector選択を接続すると、確認できる構造は次のとおり。
+
+1. `0x00124DCE`がwork baseを初期化し、type descriptorを`base+0xB4`へ設定する。
+2. `0x001223E0`から`0x0012233A`が呼ばれ、selector tableに従って20-byte objectを選択し、`base+0xB8`と`base+0xBC`を設定する。
+3. `0x0012217C`は`0x00122146`の戻り値に応じてdescriptor処理routine（`0x001221C8`または`0x00122200`）へ進む。
+4. `0x001220E8`は`long[base+0xBC]`のdescriptor+0 callbackを呼び、その後`0x00121E48`でdescriptor+4 callbackをdescriptor+8 indexに従って`long[base+index*4]`へ登録する。
+5. `0x00121A6C`はdescriptor+4を`JSR`し、R4=record baseを渡す。descriptor列の走査は16-byte strideとdescriptor flagに従う。
+
+このため、今回の登録／選択機構には少なくとも二層ある。
+- selector table → 20-byte object → B8 `+4/+8` callback slots
+- selected object `+0` → BC 16-byte descriptor chain → descriptor `+4` callback registration／dispatch
+
+両層を混同しない。対象stubがB8 object slotにあるか、BC descriptor+4にあるか、複数層に分かれているかは実pointer値の照合が必要。
+
+### 6. 今回の追加確認で残った未解決事項
+
+- selector table `0x001E494C`／`0x001E49CC`／`0x001E4DCC`の実byte（final indexを生成する実データ）。
+- object `0x001E47F8`／`0x001E485C`の`+0x00/+0x04/+0x08`実pointer値。
+- descriptor `0x001E1850`／`0x001E1E84`から始まる16-byte record列の実データ。
+- `0x0012CFB8`／`0x0012CFC0`／`0x0012CFC8`／`0x0012CFCE`のどれが、どのobject slotまたはdescriptor+4に登録されるか。
+- `0x0012CF9A` helperおよび`0x0012CFB8`のrecord baseを供給する最上位caller、record indexと実イベントの対応。
+- `base+0xF6`の命令上の意味は`0x0042158F` selector-state更新入力。PART＋／PART－操作そのものとの対応、selectorの0始まり／1始まりは未確定。
+
+### 7. dump coverage
+
+現行private-data branchのmanifest/treeには`0x001E1850`、`0x001E1E84`、`0x001E47F8`、`0x001E485C`およびselector table領域を含む連続extractがない。既存の`0x001E4400-0x001E4640` extractだけではobject table index 24/29の実体とselector tablesを読めない。次に必要な元ROM extractは`0x001E1800-0x001E4E00`。これが得られればdescriptor、object slots、selector tablesを同時に照合できる。
