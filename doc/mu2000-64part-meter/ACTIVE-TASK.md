@@ -14,7 +14,7 @@
 - private-data branch内に存在する7 snapshotは`ram-dumps/manifest.json`に未掲載。archive metadataの不一致として記録し、private-data側は変更していない。
 - `0x0012CFB8` dispatchのdelay slotから、`0x000D0C40`へ渡されるR4はrecord `+0xF6` byteと特定。`0x0012CF98` armはrecord `+0xDE/+0xDD/+0xF6`から`0x000CA0D0`のR4/R5を生成する（§21.24.58）。上位callerとrecord baseは未確定。
 - private-dataのROM listing全88 chunkを`0x00421F7C` literalで走査。参照は5 chunkにあり、populate loopはoffset `0x3E`へstoreするが、隣の`0x3F` writerは今回の範囲では未確認（§21.24.59）。
-- `0x000C0B96`の直接tail-call siteは88 chunk中`0x00132B48`のみ。上位handlerは`record+0xEC`をR4、元のR6をR5として渡し、R6は`record+0x66..+0x67`の範囲に制限される。R5は`2*R5`としてslot+0x0Cへ保存される。イベント強度候補だがMIDI velocityとの同一性は未確定（§21.24.60）。
+- `0x000C0B96`の直接tail-call siteは88 chunk中`0x00132B48`のみ。handlerは`record+0xEC`をR4、元のR6をR5として渡し、R6を`record+0x66..+0x67`の範囲で制限する。R5は`2*R5`としてslot+0x0Cへ保存される。R5=note number／R6=note velocityという強い推定は既存05 §3.6～§3.7とも整合するが、上位caller未確認のため未確定（§21.24.60）。
 - LCD表示用40byte bufferを追加抽出。`0x0042158F=0x40` と同じsnapshot内で `A/D1`、`0x41` と同じsnapshot内で `A/D2` の文字列を確認した（詳細: [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.57）。ただしLCD実画面写真・PART操作ログ・PART－前後snapshotは未取得で、MIDI part番号との対応および0始まり／1始まりは未確定。
 
 
