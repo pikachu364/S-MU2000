@@ -5280,7 +5280,10 @@ private-data branch `data/split-rom-dump-0x4000`のROM listing 88 chunkを対象
 
 - **確認済み:** `0x000C0B96`の直接tail-call siteはROM listing上`0x00132B48`。そのcaller handlerは`record+0xEC`をR4、元のR6をR5として渡す。
 - **確認済み:** 元のR6はrecord`+0x66..+0x67`の2 byte範囲で制限されたうえで、slot値に使われる。これはmeter候補のイベント強度・level値である可能性を支持する。
-- **未確定:** 元のR6がMIDI Note Velocityそのものか、別のevent intensity／内部level値か。上位callerとrecord fieldの意味がまだ特定されていないため、ベロシティとは断定しない。
+- **強い推定:** R5はnote number、R6はnote velocityに相当する値である可能性が高い。R5はrecord`+0x0F/+0x10`の範囲と比較され、R6は`+0x66/+0x67`の範囲で制限され、0ならslot writerへ進まない。この組み合わせはnote number／velocityの引数契約と整合する。既存の[05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.6～§3.7にも同じ推定を記録済み。
+- **未確定:** `0x00132AA8`への上位caller／descriptor登録元が見つかっておらず、R5/R6の引数契約とrecord fieldの製品上の定義は最終確定していない。従ってnote velocityは強い推定であり確認済みの事実としては扱わない。
+- 近接する`0x00132B68`はCC番号64／66／84／120／123／124／125を個別分岐する別処理である。handler群がMIDI event処理を含む裏付けにはなるが、今回の`0x00132AA8`のR6を単独でvelocityと証明するものではない。
+- slot `+0x0C` wordは既存調査で`0x000C3410`により周期的に8ずつ減衰することを確認済み（[05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.5）。writer入力を2倍して保持し、後段で最大値集約・減衰する構造は、実音声波形の瞬時peakよりもnote/event activityのpeak-hold型値と整合する。ただしMELI音声振幅の検波経路が別に存在しないとは結論しない。
 - **未確定:** `byte[record+0xEC]`が`0x00428D64`のoffset`0xEC`と同一構造・同じpart mapping tableであること。offset値が一致するだけではrecord baseの同一性を証明しない。
 - **未確定:** `0x00132AA8`へ入る最上位caller／dispatch、入力R5/R6の生成元、`0x00422357`（`0x00421F7C` record[11]+0x3F）のwriter／reader。
 
