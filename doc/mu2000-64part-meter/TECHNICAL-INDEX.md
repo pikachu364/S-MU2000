@@ -11,6 +11,7 @@
 | `0x0042159F` | `0x0042158F` の保存値候補 | 保存・復元経路を確認。用途の全体像は未確定 | [01 §21.20](01-display-and-meter-core.md) |
 | `0x00421C40–0x00421C47` | 状態領域候補 | スナップショット値と更新経路の一部を確認。各byteの意味は未確定 | [01 §20.53～§20.54](01-display-and-meter-core.md) |
 | `0x00421F08` | 関連状態byte候補 | スナップショットと参照経路の一部を確認。意味は未確定 | [01 §20.53～§20.54](01-display-and-meter-core.md) |
+| `0x00421F7C–0x0042347B` | 64×84-byte strideのrecord block。ROM reader/populate参照を5 chunkで確認 | record fieldの意味、offset`0x3F`のwriter／reader | [01 §21.24.56、§21.24.59](01-display-and-meter-core.md) |
 | `0x004226BC`／`0x004226BE` | 状態・差分計算に使われる値 | 値の確認と参照を確認。製品上の意味は未確定 | [01 §20.56、§20.47.11](01-display-and-meter-core.md) |
 | `0x0043DE50–0x0043DE52` | `0x0042158F`／モード値の生成入力 | writer候補・初期化候補を確認。各byteの意味は未確定 | [01 §21.21、§21.24.47](01-display-and-meter-core.md) |
 | `0x0043E23A` | 条件付きwriterが参照する状態 | 条件の一部。製品上の意味は未確定 | [01 §21.21](01-display-and-meter-core.md) |
@@ -36,7 +37,9 @@
 | `0x000D3ED4` | `0x0043DE50`／`0x0043DE52` を使い `0x0042158F` を生成 | 入力byteのwriter・操作条件・番号体系 | [01 §21.21、§21.24.47](01-display-and-meter-core.md) |
 | `0x000CA0D0` | R4→`0x0043DE50`、R5→`0x0043DE51`、条件付きでR5→`0x0043DE53+R4` | 上位caller・record fieldの意味・PART操作との対応 | [01 §21.21、§21.24.47](01-display-and-meter-core.md) |
 | `0x000FA104` | R14を`0x0043DE52`へstore | R14の生成元・上位caller・値の意味 | [01 §21.21、§21.24.47](01-display-and-meter-core.md) |
-| `0x000D0C40` 系 | 条件付きwriter経路 | dispatch元、状態条件、操作との対応 | [01 §21.21](01-display-and-meter-core.md) |
+| `0x000D0C40` 系 | 条件付きwriter経路。`0x12CFB8` delay slotからrecord+`0xF6` byteをR4へ渡す | handlerを選ぶ上位caller、record baseの生成元、操作との対応 | [01 §21.24.50、§21.24.58](01-display-and-meter-core.md) |
+| `0x0012CF98` | record+`0xDE/+0xDD/+0xF6`からR4/R5を生成し`0x000CA0D0`へtail-call | 上位caller、record fieldの意味 | [01 §21.24.58](01-display-and-meter-core.md) |
+| `0x0012CFB8` | record+`0xF6`をR4へ読み`0x000D0C40`へtail-call | 上位caller、record baseの生成元 | [01 §21.24.58](01-display-and-meter-core.md) |
 | `0x000D2A96`／`0x000D2B12` | index64／65補助値の計算 | 出力値・表示項目の意味 | [01 §21.19](01-display-and-meter-core.md) |
 
 ## 4. Native Engine・LCD
@@ -148,5 +151,5 @@ ROM/RAMの実体はprivate-dataリポジトリに置く。調査時は対象ア�
 
 | `0x0041C1B5` | `0x000BC3EC`のpart-like変換値を保存するRAM byte。DAC0そのものではない | [01 §21.24.56](01-display-and-meter-core.md) |
 | `0x004226D5` | DAC0 clear/set系制御callersのgate byte。7 snapshotsでは`0x01` | [01 §21.24.56](01-display-and-meter-core.md) |
-| `0x00422357` | `0x00421F7C`内、PART＋snapshotで相関して変化したbyte。意味／writerは未確定 | [01 §21.24.56](01-display-and-meter-core.md) |
+| `0x00422357` | `0x00421F7C + 11*0x54 + 0x3F`。PART＋snapshotで相関して変化した唯一のbyte。writer／reader未特定 | [01 §21.24.56、§21.24.59](01-display-and-meter-core.md) |
 | `0x00428D64` | 64 records × 0x134-byte structure。offset EC=mapping、ED=index、12E=scaling input | [01 §21.24.56](01-display-and-meter-core.md) |
