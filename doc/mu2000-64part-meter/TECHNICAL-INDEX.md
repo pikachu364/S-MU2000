@@ -144,3 +144,8 @@ ROM/RAMの実体はprivate-dataリポジトリに置く。調査時は対象ア�
 | `0x0043E240` | part別scaled meter work value。`0x000C0C18`が3候補maxを選び、`0x001294E8`がpart構造値でscale | [01 §21.24.54](01-display-and-meter-core.md) |
 | `0x0043E282` | E240値との平均化先 | [01 §21.24.52、§21.24.54](01-display-and-meter-core.md) |
 | `0x0043E00C` | 64 index lookup＋2補助byte。`0x000CDD14 → 0x0012558C → 0x001258D0` population、`0x00125D96` clear | [01 §21.24.55](01-display-and-meter-core.md) |
+
+| `0x0041C1B5` | `0x000BC3EC`のpart-like変換値を保存するRAM byte。DAC0そのものではない | [01 §21.24.56](01-display-and-meter-core.md) |
+| `0x004226D5` | DAC0 clear/set系制御callersのgate byte。7 snapshotsでは`0x01` | [01 §21.24.56](01-display-and-meter-core.md) |
+| `0x00422357` | `0x00421F7C`内、PART＋snapshotで相関して変化したbyte。意味／writerは未確定 | [01 §21.24.56](01-display-and-meter-core.md) |
+| `0x00428D64` | 64 records × 0x134-byte structure。offset EC=mapping、ED=index、12E=scaling input | [01 §21.24.56](01-display-and-meter-core.md) |
