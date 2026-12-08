@@ -787,3 +787,35 @@ family A wrapper `0x00124D50/0x00124D7A/0x00124DA4`は、処理開始時に`0x00
 - family Aの`0x00124DCE`経路は、少なくともwrapper単位で割込みマスク区間に包まれている。登録・dispatch中のRAM table更新と割込みの関係を調べる際の重要な条件となる。
 - family Bは`0x00115658`の戻り値gateと`0x0011568A`の`-1`正規化／後処理を持つ。`0x00124F48`内のB8+8 callback反復と合わせて、別の制御フローとしてcaller chainを追う。
 - これらhelperの上位callerと、0x42384／0x42240の製品上の意味は未確定。命令列だけで機能名を付けない。
+
+
+## 追加調査 Round 15 — family B helperのVBR経由dispatchを確認（2026-12-08）
+
+根拠listing: private-data branch `data/split-rom-dump-0x4000`。
+- `ram-dumps/chunks-0x4000/0x040000-0x043FFF.txt` — blob SHA `7c5a4f43c8a279cf7466f9462821438d64b96034`
+- `ram-dumps/chunks-0x4000/0x114000-0x117FFF.txt` — blob SHAはRound 14参照。
+
+### 1. `0x00042384`はSRとVBRを参照するdispatch routine
+
+命令列で確認できる処理:
+- `STC SR,R0`後に`TST #0xF0,R0`を実行し、SRのIMASK fieldが0かどうかで分岐。
+- 一方の経路は`STC VBR,R1`後にR1へ`-8`を加えてlongwordを読み、もう一方はVBRへ`-4`を加えてlongwordを読む。
+- 前者は読み出したpointerへ`JMP`し、delay slot側でstackからR1を復元。もう一方も同様にVBR由来pointerへ間接jumpする。
+- したがって、SR.IMASK状態に応じてVBR近傍のvector pointerを選択し、間接dispatchする構造である。VBR領域の正確なvector名・製品上の役割は未確定。
+
+### 2. `0x00042240`はVBR-4 pointerへのindirect dispatch
+
+`0x00042240`はSRをstackへ退避し、VBRを読み、VBR-4のlongwordをfunction pointerとして読み出して`JMP @R1`する。`0x00042384`の一部経路と同じVBR-4 entryを利用する。
+
+### 3. family B wrapperの前後処理の再解釈
+
+- `0x00115658`は`0x00042384`を呼び、その結果を2と比較し、条件によって`0x00042240`を呼ぶかR0=-1を返す。
+- `0x0011568A`は入力R4=-1なら0へ正規化し、それ以外は`0x00042240`を呼ぶ。
+- よってfamily B（`124EAA/124ED6/124F04`）は、単純な値チェックだけでなく、SR状態とVBR経由の低レベルdispatchを含む前後処理を持つ。
+- ただし、これが割込みenable/disable、例外処理、または別のvector管理のどれに相当するかは、VBR周辺の実データと上位callerを確認するまで断定しない。
+
+### 4. 調査上の扱い
+
+- family AはSR.IMASKを明示的に0xBへ設定して元値へ戻す。
+- family BはSR.IMASKを参照し、VBR由来のpointerへ分岐するhelperを前後に持つ。
+- 両familyはCPU状態／vector dispatchとの関係を持つ可能性が高く、stub登録・callback選択だけでなく、割込み／例外コンテキストとの関係も別途検証対象とする。
