@@ -846,3 +846,13 @@ No static call link between `0x000D3D1C` and this path has been established; it 
 - 7 RAM snapshotsで候補base `0x00422028`の`+0xBC`は`0x001E1E84`。descriptor strideは命令列上0x10。
 - ただし`0x00422028`がこれらdispatcherへ渡るR4であること、descriptor+4が対象stubのいずれかであることは未確認。必要なROM extractは`0x001E1E80-0x001E1F80`。
 - 詳細：[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md)。
+
+
+## Dispatch stub群：B8 object経由の候補経路とF6/F7下流（2026-12-08）
+
+- `0x001222FE`は`long[base+0xB8]` objectの`+4`をcallbackとして実行。`0x001223E0`のD7==2 branch、`0x0012233A` return==1、callback non-nullが条件。
+- `0x00124F48`は同じB8 objectの`+8` callbackを最大4回実行。
+- RAM snapshotの候補base `0x00422028`は+B8=`0x001E485C`、+BC=`0x001E1E84`、D7=2。B8 objectとBC descriptor cursorは別経路。
+- CFB8→D0C40→`0x0042158F`（0..65 selector-state入力）、CFC0→D0BA4→`0x0042158D`（0..2 display mode値）。F6はselector-state更新経路へ渡すfield。
+- どのdescriptor slotに各stubが格納されるかは未確定。必要ROM extracts：`0x001E1E80-0x001E1F80`、`0x001E4850-0x001E48A0`。
+- 詳細：[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md)。
