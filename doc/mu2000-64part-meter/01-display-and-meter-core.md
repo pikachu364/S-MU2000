@@ -5358,3 +5358,38 @@ private-data branch `data/split-rom-dump-0x4000`のROM listing 88 chunkを対象
 - **未確認:** 旧4 imageの正確なcapture条件、PART＋／PART－単発操作直前・直後のRAM image、LCD実画面との同期、0x0042158FとMIDI part番号の対応、0始まり／1始まり。
 - **未確認:** 演奏中のE240／E282連続capture。次の実機測定では、短い時間間隔で両66-byte領域を複数回取得し、同一時点のMIDI発音／LCD表示／PART操作ログを付ける必要がある。
 - **結論:** 既存11 imageの横断再検証により、mode byteとselector byteを分離して記録し、旧4 imageのmode byte値とE00C群間差、archive manifestの現行登録状態を追加確認した。PART－の動的差分や演奏中meter更新を確定する新規実機データは得られていない。ROM／Native sourceおよびprivate-data archiveは変更していない。
+
+
+
+### §21.24.62 `0x0042158F` direct writer `0x000D0C8A`の条件分岐を命令単位で整理（2026-12-08）
+
+§21.24.60／§21.24.61で残していたselector byteのwriter候補について、private-data branch `data/split-rom-dump-0x4000`のROM listing `ram-dumps/chunks-0x4000/0x0D0000-0x0D3FFF.txt`（blob SHA `f95559f2f0a4a7fb7a00bac6e4a6281c5f03f5c7`）から、`0x000D0C40`入口とstore周辺を再読した。
+
+#### 1. `0x000D0C40`入口の入力とselector store
+
+- `0x000D0C40`はR14をstackへ退避し、`0x000CF044`をcallする。戻り値R0が1以外なら`0x000D0C8C`へ進み、selector storeを行わない。
+- 戻り値が1の場合、R14をunsigned byteとして扱い、値が65より大きければstoreを行わずreturnする。従ってこの入口のstore対象値は0..65。
+- `0x0043E23A`を読み、値0／1／55を個別分岐する。それ以外の値は共通storeへ進む。
+- state=0の枝は`0x0043E095`へbyte値2をstoreしてから共通storeへ進む。
+- state=1の枝は`0x0043DFF8`と`0x0043E0ED`へ0をstoreし、`0x0043E095`へ2をstoreしてから共通storeへ進む。
+- state=55の枝はR14が64以上ならstoreをskipし、64未満なら共通storeへ進む。
+- 共通storeは`0x000D0C88`で`0x0042158F`のpointerを取得し、delay slot `0x000D0C8A MOV.B R14,@R2`でR14の下位byteを保存する。
+
+#### 2. `0x000CF044` gateとの接続
+
+`0x000CF044`の戻り値は`0x0043DAC0`の状態に依存する（§21.24.52／§21.24.53）。戻り値1はDAC0が1または2以外である条件に相当する。従って`0x000D0C40`のselector storeには、少なくとも次のgateがある。
+
+1. DAC0由来のhelper戻り値が1である。
+2. R14のunsigned byte値が65以下である。
+3. `0x0043E23A`の値に応じた枝がstoreを許可する。state=55ではR14<64が追加条件。
+
+#### 3. PART＋系列との整合性と解釈限界
+
+- **確認済み:** `0x000D0C8A`は`0x0042158F`への直接byte store命令であり、store値はR14。入口`0x000D0C40`ではR14が引数として保持される。
+- **確認済み:** この経路は単純な無条件setterではない。DAC0 gate、R14の上限、`0x0043E23A` stateによってstore可否が変わる。
+- **整合:** §21.24.61のPART＋snapshotで観測した`0x0042158F=0x10/0x20/0x30/0x40/0x41`は0..65のstore範囲内であり、このwriter候補が値を保存することと矛盾しない。
+- **未確認:** 保存RAM imageだけでは`0x000D0C40`が各PART＋操作時に実行されたこと、R14がLCD表示値と同じ番号であること、PART－が同じ入口を逆方向値で呼ぶことは証明できない。
+- **未確認:** `0x000D0C40`を呼ぶ上位caller／dispatch descriptorの製品上の意味。§21.24.58で確認した`0x0012CFB8 → 0x000D0C40`経路はrecord`+0xF6` byteをR4へ渡す別dispatch経路であり、ここでのR14引数との同一性はcallsiteごとに追う必要がある。
+- `0x000D0BA4`付近の別routineは`0x0042158D`（mode byte）へstoreする経路であり、selector writer `0x000D0C8A`とは区別する。mode byteとselector byteのwriterを同一視しない。
+
+**結論:** selector候補writer `0x000D0C8A`の直接storeだけでなく、入口`0x000D0C40`のgateとstate分岐を命令単位で確認した。PART＋観測値の範囲とは整合するが、PART＋／PART－操作との動的caller接続とLCD上の番号対応は未確定。ROM／Native sourceおよびprivate-data dump本体は変更していない。
