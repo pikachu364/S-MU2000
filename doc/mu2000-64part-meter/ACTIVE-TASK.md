@@ -1082,3 +1082,13 @@ private-data branchから6つの262,144-byte snapshotをbase64取得し、次の
 - `0x000D3D1C` selector generation armとはまだ静的なcall linkを確認できていない。別経路／indirect dispatchの可能性を残す。
 - 次は`0x0012CF9A` dispatch routineのrecord base供給元と、F6 field writerを追う。`0x000D0C40`のcaller chainもさらに上流へ進む。
 - ソースコード変更なし。
+## 2026-12-08 追加進捗 Round 1 — RAM資料の収録範囲監査
+
+- `data/split-rom-dump-0x4000` のrecursive Git treeで `ram-dumps/` 以下の全pathを確認した。
+- RAM binaryは11点。構成は `baseline-before-part-00/01.bin`、`after-part-plus-16/32/48/64/65.bin`、既存の `boot-check.bin`、`play1-check.bin`、`play2-check.bin`、`play3-check.bin`。
+- tree内にPART－を示すsnapshot名（`part-minus`等）は見つからなかった。従ってPART－の値変化は現在の保管データから直接検証できない。
+- PART＋系列は5点の事後状態snapshotだが、各snapshotが単発操作直後の厳密な前後ペアか、LCD表示を撮影した同時刻かはファイル名・README・treeだけでは確定できない。
+- `baseline-before-part-00.bin` と `baseline-before-part-01.bin` は対象selector byteは同じだがRAM全体で1,709 byte異なる。別スナップショットとして扱い、完全同条件のbaselineとは断定しない。
+- RAM READMEはsnapshot採取条件を記録していない。今回のツリー監査ではPART－データの不在とファイル構成を確認したが、実機操作の再現・追加captureは行っていない。
+
+次の段階は、`0x0012CFB8` のdispatch上位到達元と `0x000CF044` の戻り値条件を命令列から追う。
