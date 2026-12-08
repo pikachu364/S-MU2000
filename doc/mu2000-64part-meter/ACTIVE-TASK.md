@@ -1211,3 +1211,13 @@ private-data branchから6つの262,144-byte snapshotをbase64取得し、次の
 - 7 RAM snapshotsで対象stub 5 entryとCFC8/CFCEの中継点2件を、32-bit BE／word-swap／LE形式で走査。一致なし。
 - 既存の0x001F系dump extractsも検索したが、対象stub addressの連続word pairは未検出。`0x001F41C0`の既知12 callback tableは`0x0012D5C0`系を指す別descriptor。
 - dynamic registrationやrelative/tagged descriptorは未調査。詳細：[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md)。
+
+
+## 2026-12-08 追加進捗 Round 11 — `base+0xBC` descriptor cursor候補
+
+- `0x00121A6C`は`long[base+0xBC]`をdescriptor pointerとして読み、`long[descriptor+4]`をcallback addressとして`JSR @R3`。delay slotでR4=record baseを渡す。
+- `0x00121E48`はdescriptor+4のcallbackとdescriptor+8のindexを読み、`long[base+index*4]`へcallback pointerを登録する。`0x00122038`／`0x00122130`はbase+BC cursorを16 byte進める。
+- 7 RAM snapshotsの`0x00422028+0xBC`は全て`0x001E1E84`。同baseの+F6/+F7/+DD/+DEは現snapshotでは0。
+- したがって`0x00422028`／`0x001E1E84`はstub descriptor chainの有力候補。ただし同baseが121A6C callerのR4であること、descriptor+4が対象stubであることは未確認。
+- 現private-data treeに`0x001E1E84`のdumpなし。次に必要なdumpは`0x001E1E80-0x001E1F80`。
+- 詳細：[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md)。
