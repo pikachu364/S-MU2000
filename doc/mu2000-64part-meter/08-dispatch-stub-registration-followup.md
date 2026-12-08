@@ -261,3 +261,38 @@ RAM snapshot 7点でCPU address `0x00422028` のrecord fieldを読むと、全�
 
 これでstub群を保持し得るdescriptorの形式と、generic dispatcherの選択・登録方式は命令列から確認できた。ただし、`0x001E1E84`のdescriptor内容が未取得のため、各recordの+4にCFB8/CFC0/CFC8/CFCEのどれが入るか、各stubの具体的な順番・index・flagsは未確定。
 
+
+
+## 統合整理 Round 7 — descriptor+0／+4の二段callbackモデル
+
+追加確認した`0x001220E8`と`0x00121A6C`を接続すると、descriptor recordの二段callbackモデルが成立する。
+
+1. `0x001220E8`は`long[base+0xBC]`からdescriptor pointerを読み、`long[descriptor+0]`を`JSR @R2`する。
+2. descriptor+0 callbackから戻った後、`0x00121E48`を呼び、descriptor+4 callback pointerをdescriptor+8 indexで`long[base+index*4]`へ登録する。
+3. descriptor+12 bit7が1なら処理終了。0ならdescriptor cursorを16 byte進めて次entryへ進む。
+4. 別経路の`0x00121ED0`は`0x00121D74`のpre-dispatch gate後に`0x00121A6C`へBRA。
+5. `0x00121A6C`は同じ`long[base+0xBC]` descriptorの`+0x04`を読み、callbackとして`JSR @R3`。R4にはbaseを渡す。
+
+このため、descriptor+0は前処理／状態処理callback、descriptor+4はrecord baseを受け取る実処理callbackという役割分担が有力。descriptor+0に`0x00121ED0`等のwrapper、descriptor+4にCFB8/CFC0/CFC8/CFCEのstubが入る構成は命令列と整合するが、実データ未取得のためまだ仮説。
+
+### 有力候補recordとtable address
+
+RAM snapshot上の`0x00422028`は、既存20.53/20.54資料で+DD/+DE等を書き込むwork baseとして扱われている。同じ7 snapshot全てで`long[0x00422028+0xBC]=0x001E1E84`。またCF9A helperが読む+DD/+DEと、CFB8/CFC0が読む+F6/+F7は同じbase相対fieldである。
+
+従って、現時点の最有力候補は:
+
+- record base候補: `0x00422028`
+- descriptor cursor初期値候補: `0x001E1E84`
+- descriptor stride: `0x10`
+- callback field: descriptor `+0x04`
+- callback slot index field: descriptor `+0x08`
+- callback flags: descriptor `+0x09`、`+0x0C`
+
+ただし、R4=`0x00422028`が実際に`0x001220E8`／`0x00121A6C`へ渡るcaller chain、および`0x001E1E84`の各descriptor内容は未確認。したがってこの組合せは「最有力候補」であって完了条件上の確定事項ではない。
+
+### ROM dump範囲の制約
+
+`doc/dump/hardware.md`のCPU memory mapではprogram ROMは`0x000000-0x3FFFFF`。一方、private-data branchのsplit listingは`0x000000-0x15FFFF`までで、`0x001E1E84`を含まない。これはRAM snapshotの不足ではなく、現在のROM listing coverageの不足。
+
+次に必要なのは元の4 MiB program ROMからの`0x001E1E80-0x001E1F80` extract。これによりdescriptor+0/+4/+8/+9/+0Cの実値を読める。
+
