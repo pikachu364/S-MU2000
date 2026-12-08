@@ -1305,3 +1305,14 @@ private-data branchから6つの262,144-byte snapshotをbase64取得し、次の
 - 元listing全文で対象5 address（12CF98/12CFB8/12CFC0/12CFC8/12CFCE）の文字列を検索。定義行以外のliteral参照は検出なし。
 - pointer tableがbinary data領域にある場合、listing文字列検索でxrefが出ない可能性がある。次の焦点は1E1E84 descriptor列と1E485C B8 objectの実データ。
 - 詳細：[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md)。
+
+## 2026-12-08 追加進捗 Round 18 — selector→object→callback chainを命令列で接続
+
+- `0x0012233A`の3段selector lookupを再確認。type descriptor `base+0xB4`の`+0x0C/+0x10/+0x14`が3 selector table、`+0x08`が20-byte object table base。selector inputは`base+0xF2/+0xDB/+0xDD`。
+- `0x001223B0-0x001223D2`でselected objectを`base+0xB8`へ、selected object `+0`を`base+0xBC`へ設定する命令列を確認。object indexはtype32=29、type33=24でsnapshot pointerとstride `0x14`が一致。
+- `0x001223E0`の`D7==2` pathはselector成功後に`0x001222FE`を呼び、object+4 callbackがnon-nullならR4=baseでJSRする。
+- 別経路`0x00124F48`はobject+8 callbackをnon-nullかつ`!=0x00121252`の場合に呼び、`base+0xC4`の継続条件で最大4回まで反復する。
+- BC descriptor chainはB8 object+0から設定される別層。`0x001220E8`のdescriptor+0 callback、`0x00121E48`のdescriptor+4/index登録、`0x00121A6C`のdescriptor+4 dispatchを区別する。
+- **未確定:** object+4/+8およびdescriptor+4の実pointer値が未取得のため、4 stubの登録slot mappingはまだ確定しない。selector table実byte、record baseの最上位caller、indexと実イベントの対応も未解決。
+- 必要dumpは`0x001E1800-0x001E4E00`。現行manifest/treeには対象範囲を含む連続extractがない。
+- 詳細：[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md) Round 12。
