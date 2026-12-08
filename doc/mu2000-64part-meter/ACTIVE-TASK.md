@@ -1136,7 +1136,7 @@ private-data branchから6つの262,144-byte snapshotをbase64取得し、次の
 ## 2026-12-08 追調 Round 2 — DAC0 clear/set callerとflag
 
 - `0x0012CD3C`／`0x0012CD42`はR4=0でDAC0 clear、`0x0012CD48`はR4=1でDAC0 set。
-- clear caller `0x00120B0A/0x00120BB2/0x00120BDA`、set caller `0x00111EF1C/0x0011EF50`を確認。各経路は`0x004226D5`およびrecord+0xF6条件でgateされる。
+- clear caller `0x00120B0A/0x00120BB2/0x00120BDA`、set caller `0x0011EF1C/0x0011EF50`を確認。各経路は`0x004226D5`およびrecord+0xF6条件でgateされる。
 - 7 RAM snapshots全て`0x004226D5=1`、DAC0=0であり、flag==0を必要とするclear/set callerは保存時点でskip条件に該当。
 
 ## 2026-12-08 追調 Round 3 — structure RAM差分
