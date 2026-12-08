@@ -1282,3 +1282,11 @@ private-data branchから6つの262,144-byte snapshotをbase64取得し、次の
 
 
 - 7 RAM snapshotsのlookup inputs: base `00422028` は F5=32/F2=0/DB=0/DD=0/DE=0/D7=2、base `00422278` は F5=33/F2=0/DB=15/DD=0/DE=32/D7=2。table bytesがないためfinal selectorがlevel1/2/3のどこで決まるかは未確定。
+
+
+## 2026-12-08 追加進捗 Round 15 — ROM coverage再確認
+
+- `ram-dumps/0x00000000-0x160000.txt`（24,087,035 bytes）を全文取得し、`1E1E84`／`1E485C`などの対象文字列を検索。該当なし。
+- ただしrepositoryには個別extract `ram-dumps/0x001E4400-0x240.txt`（blob SHA `0dd853514aefb0ffdfb29e8a8a96b48649b5ab0c`）が存在し、1E領域の資料が皆無というわけではない。
+- 現在見つからないのはdescriptor `0x1E1E80-0x1E1F80`とB8 object `0x1E4850-0x1E48A0`。この2範囲を同じROM dump元からextractする必要がある。
+- 詳細：[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md)。
