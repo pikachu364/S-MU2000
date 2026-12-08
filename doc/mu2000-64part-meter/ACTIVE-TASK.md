@@ -1241,3 +1241,13 @@ private-data branchから6つの262,144-byte snapshotをbase64取得し、次の
 - ただしR4=00422028のcaller chainとdescriptor+4実値は未確認。descriptor dataのdumpが必要。
 - program ROMは0x000000-0x3FFFFFだが、現在のsplit listingは0x15FFFFまで。必要extract：`0x001E1E80-0x001E1F80`。
 - 詳細：[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md)。
+
+
+## 2026-12-08 追加進捗 Round 14 — B8 object dispatcherとF6/F7下流
+
+- `0x001222FE`は`long[base+0xB8]` objectの`+4` callbackを呼ぶ。`0x001223E0`経由でD7==2、`0x0012233A` return==1、callback non-nullの条件がある。
+- `0x00124F48`は同じB8 objectの`+8` callbackを最大4回呼ぶ。
+- RAM snapshot 7点でbase候補`0x00422028`の+B8=`0x001E485C`、+BC=`0x001E1E84`、D7=2が一致。B8 objectとBC descriptor cursorは別系統として扱う。
+- `CFB8 → D0C40 → 0x0042158F`は0..65のselector-state入力、`CFC0 → D0BA4 → 0x0042158D`は0..2の16/32/64 display mode入力。F6の下流役割はselector update経路と確認。
+- ただしCFB8等がB8 object+4/+8またはBC descriptor+4のどこに入るか未確定。必要dump：`0x001E1E80-0x001E1F80`、`0x001E4850-0x001E48A0`。
+- 詳細：[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md)。
