@@ -1269,3 +1269,13 @@ private-data branchから6つの262,144-byte snapshotをbase64取得し、次の
 - よってwork type32ではbase=`00422028`、B8 object=`001E485C`が上位caller chainで接続。type33は`124D7A`→同じ`124DCE`でbase=`00422278`、B8 object=`001E47F8`。
 - object32 +4/+8とobject33 +4/+8に4 stubが2×2で配置される仮説を記録。ただし実pointer未取得。
 - B8/BC pointer setterは未特定。詳細：[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md)。
+
+
+## 2026-12-08 追加進捗 Round 17 — 多段selectorとobject index確定
+
+- `0x0012233A`はB4 type descriptorの3 table (`+0x0C/+0x10/+0x14`)を使い、F2→DB→DDの3段lookup。`0xFF`はno-selection、bit7=1は次level、bit7=0はfinal index。
+- final object tableは`0x001E4618`、stride `0x14`。`base+B8=table+index*0x14`、`base+BC=long[object+0]`。
+- work base `00422028`はB8 object `001E485C`→index 29。work base `00422278`はB8 object `001E47F8`→index 24。命令列strideとsnapshot pointerから算術的に確定。
+- selected object layout: +0 BC descriptor pointer、+4 callback、+8 second callback、+10/+11 property bytes。対象stubの実際のslotはROM data未取得。
+- 必要ROM extractを`0x001E1800-0x001E4E00`に統合。
+- 詳細：[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md)。
