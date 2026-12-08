@@ -1197,3 +1197,10 @@ private-data branchから6つの262,144-byte snapshotをbase64取得し、次の
 - このloopの間接JSR先は`0x00132150`と`0x00134644`。`0x0012CF96 RTS`で終了し、CF9A以降のstub群にはfall-throughしない。
 - よって`0x00428D64`は有力な別record table候補だが、dispatch stub群のbaseとは未同定。関連づけない。
 - 詳細：[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md)。
+
+
+## 2026-12-08 追加進捗 Round 9 — candidate record F6/F7 RAM照合
+
+- `0x00428D64 + index*0x134` の64 recordsについて、RAM snapshot 7点を比較。全件の`+0xF6`／`+0xF7`は全snapshotで`0x00`。
+- よってこの64-record tableをCFB8/CFC0のselector byte sourceとする根拠は弱い。CF26 loopのrecord tableであることとstub群のrecord baseであることを分離する。
+- 詳細・snapshot SHA：[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md)。
