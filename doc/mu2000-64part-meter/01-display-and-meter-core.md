@@ -3153,7 +3153,7 @@ ROM位置 `0x0012CF98` 以降にある処理では、引数R4が指すレコー�
 
 #### 21.23.2 `0x000D0C40` への到達
 
-続く別entry `0x0012CFB8` では、引数R4を使い、`[R4 + 0x00F6 + R4]` のbyteをR4へ読み込む。続いて `0x0012CFBA` でリテラル `0x000D0C40` をロードし、`0x0012CFBC` の `JMP @R3` で制御を移す。遅延スロットは `MOV.B @(R0,R4),R4`。
+続く別entry `0x0012CFB8` では、引数R4を使い、`[base_R4 + 0x00F6]` のbyteをR4へ読み込む（delay slotの `MOV.B @(R0,R4),R4`）。続いて `0x0012CFBA` でリテラル `0x000D0C40` をロードし、`0x0012CFBC` の `JMP @R3` で制御を移す。遅延スロットは `MOV.B @(R0,R4),R4`。
 
 これにより、§21.21.3で入口R4の生成元が未解決だった `0x000D0C40` について、少なくともこのdispatch経路では、直前にレコード領域とindex由来のbyteから入口R4が作られることを確認した。ただし、dispatch entry `0x0012CFB8` 自体の上位呼び出し元、R4が指す領域の由来、indexの意味は未解決。
 
@@ -5389,7 +5389,7 @@ private-data branch `data/split-rom-dump-0x4000`のROM listing 88 chunkを対象
 - **確認済み:** この経路は単純な無条件setterではない。DAC0 gate、R14の上限、`0x0043E23A` stateによってstore可否が変わる。
 - **整合:** §21.24.61のPART＋snapshotで観測した`0x0042158F=0x10/0x20/0x30/0x40/0x41`は0..65のstore範囲内であり、このwriter候補が値を保存することと矛盾しない。
 - **未確認:** 保存RAM imageだけでは`0x000D0C40`が各PART＋操作時に実行されたこと、R14がLCD表示値と同じ番号であること、PART－が同じ入口を逆方向値で呼ぶことは証明できない。
-- **未確認:** `0x000D0C40`を呼ぶ上位caller／dispatch descriptorの製品上の意味。§21.24.58で確認した`0x0012CFB8 → 0x000D0C40`経路はrecord`+0xF6` byteをR4へ渡す別dispatch経路であり、ここでのR14引数との同一性はcallsiteごとに追う必要がある。
+- **未確認:** `0x000D0C40`を呼ぶ上位caller／dispatch descriptorの製品上の意味。§21.23.2で確認した`0x0012CFB8 → 0x000D0C40`経路はrecord`+0xF6` byteをR4へ渡す別dispatch経路であり、ここでのR14引数との同一性はcallsiteごとに追う必要がある。
 - `0x000D0BA4`付近の別routineは`0x0042158D`（mode byte）へstoreする経路であり、selector writer `0x000D0C8A`とは区別する。mode byteとselector byteのwriterを同一視しない。
 
 **結論:** selector候補writer `0x000D0C8A`の直接storeだけでなく、入口`0x000D0C40`のgateとstate分岐を命令単位で確認した。PART＋観測値の範囲とは整合するが、PART＋／PART－操作との動的caller接続とLCD上の番号対応は未確定。ROM／Native sourceおよびprivate-data dump本体は変更していない。
