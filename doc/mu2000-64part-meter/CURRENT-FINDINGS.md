@@ -490,3 +490,39 @@ private-dataのROM disassemblyを関数入口から終端branchまで再照合�
 - **限定付き確認:** 今回走査した4 listingではDE52参照として既知のdecrement/clear経路と`0x000CA0A2`のpointer loadを確認。走査範囲外を含む全ROM網羅ではない。
 - **未解決:** `0x000D3D1C`／`0x000F9EC4`／`0x000CA0EA`の上位caller、DE52全writer、recordの意味、PART操作との対応。
 - 詳細：[01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.49。ソースコード変更なし。
+
+
+## 2026-12-08 実機PART＋操作表示とsnapshot照合の追加記録
+
+### ユーザー実機での表示観測
+以下はユーザーから報告された実機操作結果であり、表示ラベルの観測として記録する。ROM/RAMの内部表現との対応は未検証。
+
+| PART＋回数 | 実機表示 |
+|---:|---|
+| 起動直後／0回 | Aポート01パート |
+| 16回 | Bポート01パート |
+| 32回 | Cポート01パート |
+| 48回 | Dポート01パート |
+| 64回 | A/D1 |
+| 65回 | A/D2 |
+| 66回 | 元のAパート |
+
+### snapshotの同一性
+private-data branch `data/split-rom-dump-0x4000` から次の6ファイルを確認した。
+
+- `ram-dumps/baseline-before-part-00.bin`
+- `ram-dumps/after-part-plus-16.bin`
+- `ram-dumps/after-part-plus-32.bin`
+- `ram-dumps/after-part-plus-48.bin`
+- `ram-dumps/after-part-plus-64.bin`
+- `ram-dumps/after-part-plus-65.bin`
+
+全ファイルは262,144 bytesで、Git blob SHAはすべて `6b0e50c2e57d3c2ec8f7e5a2587ed7b12b17d12a`。このSHA一致により、6ファイルはbyte-for-byte同一と確認した。
+
+**判定:** 今回のsnapshot群はPART＋操作前後のRAM差分を含んでいない。従って、0x0042158D／0x0042158E／0x0042158Fや0x0043DE50以降の変化、およびselectorの0始まり／1始まりは、このデータから判定できない。
+
+### 未解決・次の確認
+- 16回後snapshotを、PART＋16回操作→MU2000正常終了→NVRAMコピーの順で再採取し、baselineと異なることを最初に確認する。
+- その後に32／48／64／65／66回後を同じ条件で採取する。
+- 66回後のファイルはまだ受領していない。
+- 同一SHAになった原因は未特定。保存タイミングまたはコピー元の問題などを候補とするが、現時点では推測に留める。
