@@ -1162,3 +1162,11 @@ private-data branchから6つの262,144-byte snapshotをbase64取得し、次の
 - 共通store命令は`0x000D0C8A MOV.B R14,@R2`、R2は`0x0042158F`。PART＋snapshotの10/20/30/40/41は値域上このwriterと矛盾しないが、実行traceではない。
 - mode byte `0x0042158D` writerとは別経路。PART＋／PART－のcaller chain、LCD番号との対応、state byteの製品上の意味は未確定。
 - 詳細は[01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.62。ROM／Native sourceとprivate-data dump本体は未変更。
+
+
+## 2026-12-08 追加進捗 Round 5 — dispatch引数式を再確認・旧記述を訂正
+
+- listing `0x12C000-0x12FFFF`（SHA `12a0f92143a025d22c5ceae5f0bbbebe332a106e`）で`0x0012CFB8`を再確認。delay slot `MOV.B @(R0,R4),R4`、R0=`0xF6`のため、入口R4は`byte[base+0xF6]`。
+- 旧§21.23.2の`[R4+0xF6+R4]`は誤記として訂正。§21.24.62内の参照節番号も§21.23.2に修正し、詳細な訂正記録を§21.24.63へ追加。
+- `0x0012CFB8`の上位callerやdispatch stub群の登録元は未特定。隣接する`0x0012CF26..96`の64件走査routineはRTSで終了し、stub群との接続を示す根拠は未確認。
+- 次はstub群のdescriptor/table登録・選択元を追う。PART＋／PART－との接続は依然未確認。
