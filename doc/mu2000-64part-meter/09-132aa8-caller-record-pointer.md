@@ -1185,3 +1185,59 @@ private-data branch `data/split-rom-dump-0x4000` のRAM snapshotを取得し、R
 4. `baseline-before-part-01.bin`はmanifest未掲載のため、採取条件と原本管理状態を確認してから証拠の重みを判断する。
 
 **記録範囲:** docs branchのみ更新。private-data snapshot原本は変更しない。
+
+
+
+
+## 2026-12-09 Round 38 — dispatcher caller objectの初期化元とbuffer pointerを確認
+
+### 38.1 2つのobject baseを設定する処理
+
+private-data listing `ram-dumps/chunks-0x4000/0x12C000-0x12FFFF.txt`（blob SHA-1 `12a0f92143a025d22c5ceae5f0bbbebe332a106e`）で、`0x0012C96C-0x0012C994`を確認した。
+
+- `0x0012C96C`でR9=84を設定し、`0x0012CE04`を呼ぶ。
+- 次にR5=`0x00422450`、R4=`0x00422420`を設定して`0x0012CA6A`を呼ぶ。
+- 続いてR5=`0x00422578`、R4=`0x00422438`を設定して同じ`0x0012CA6A`を呼ぶ。
+- 後続でbyte `0x00422545`を0、`0x0042266D`を1に設定し、`0x0012E980`へtail-jumpする。
+
+このsetup pathは、dispatcher caller内で使われる2 object baseと、それぞれに対応する別buffer pointerを設定する。
+
+### 38.2 `0x0012CA6A` initializerのfield書き込み
+
+`0x0012CA6A-0x0012CA80`:
+
+- R6=0を設定。
+- object base+0、+2、+4、+8、+10、+12へzeroを書き込む。
+- `MOV.B R6,@(18,R4)`でobject+decimal18=`+0x12`をzeroにする。
+- `0x0012CA7E RTS`のdelay slot `0x0012CA80 MOV.L R5,@(20,R4)`でobject+decimal20=`+0x14`へbuffer pointerをlongword storeする。
+
+従って確認済みの初期化対応は次のとおり。
+
+| object base | +0x14 buffer pointer |
+|---|---|
+| `0x00422420` | `0x00422450` |
+| `0x00422438` | `0x00422578` |
+
+両object baseの差は`0x18` byte。object+0x14はbuffer pointer fieldであり、selector byteではない。selector sourceは引き続きobject+0x0E。initializerは+0x12をzeroにするが、+0x0Eはこのhelper内では書かない。
+
+### 38.3 共通handlerとの接続
+
+- `0x0012CB08`と`0x0012CB14`は、それぞれR4 input byteをstack経由でR5へ移し、object base `0x00422420`／`0x00422438`をR4へ設定してcommon body `0x0012CB20`へbranchする。
+- `0x0012CB3A MOV R4,R14`でobject baseをR14へ保持する。
+- 共通body内の`0x0012CCBC`が`0x00130ADC`を呼ぶ。selector sourceはobject+0x0E、part-list index high byteはobject+0x12、callback input bytesはobject+0x0F／+0x10。
+- object+0x14 pointerは同じhandler内で`MOV.L @(20,R14),R4`（例:`0x0012CC50`）として読み出される。したがって+0x14はbuffer pointerとして使われることを、initializerとreaderの両方から確認できる。
+
+### 38.4 判定と次の調査
+
+- **確認済み:** `0x0012C96C` setup pathが2 objectを初期化するhelperへ渡すbase/buffer pair。
+- **確認済み:** `0x0012CA6A`はobject+0x12をzero初期化し、object+0x14へbuffer pointerを設定。
+- **確認済み:** `0x0012CB08`／`0x0012CB14`はそれぞれのobject baseをcommon handlerへ渡す。
+- **未解決:** `0x0012CB08`／`0x0012CB14`への上位caller／登録元、object+0x0Eの全writer、object+0x12の後続writer、global gate `0x010730D4`。
+
+**次の作業:**
+1. `0x0012CB08`／`0x0012CB14`を呼ぶinterrupt／callback／table経路を追い、両objectの選択条件を確定する。
+2. object+0x0Eを更新する入力経路と、object+0x12をzero以外へ変更するwriterを探す。
+3. `0x00422450`／`0x00422578` bufferのreader/writerを追い、part-list indexの構成元を調べる。
+4. `0x010730D4`のsetterとRAM snapshot外のmemory regionを確認する。
+
+**記録範囲:** docs branchのみ更新。private-data dump／snapshotとsource codeは変更しない。
