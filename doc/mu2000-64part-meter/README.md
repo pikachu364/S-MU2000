@@ -32,6 +32,7 @@ MU2000の16／32／64パートメーター表示について、実機仕様・RA
 | [07-plugin-board-volume-rom-followup.md](07-plugin-board-volume-rom-followup.md) | 実機PLGのイベント値から本体LCDパート表示値へ至るFirmware処理のROMダンプ照合・継続記録 | PLG PartAssign、slot record、イベント値writerの解析を再開するとき |
 | [08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md) | Firmwareの間接dispatcher、descriptor列、callback登録・選択機構と、関連stub群の調査記録 | 07で追跡するwriter／stubの登録元・呼び出し経路を調べるとき |
 | [09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md) | `0x00132AA8` handlerの引数・meter入力経路と、`0x00428D64`基点の64件record配列候補の同定。上位caller／dispatch登録元は未解決 | AA8のR4/R5/R6、record pointer、note eventとmeter値の関係を調べるとき |
+- [12-record-d7-counter-lifecycle.md](12-record-d7-counter-lifecycle.md) | record `+0xD7`のincrement/decrement、node `+0x20` pointer、`+0x131` writer gateとの関係とsnapshot照合 | record lifecycleとmeter sourceの更新条件を調べるとき |
 - [11-record-meter-writer-and-snapshot.md](11-record-meter-writer-and-snapshot.md) | 64件part recordの`+0x131` writer／clear、`+0xD7` gate、6 RAM snapshotの全件照合とmapping table未取得範囲 | record meter sourceとwriter条件を調べるとき |
 - [10-native-b-side-meter-path.md](10-native-b-side-meter-path.md) | B側Native／Firmware fallbackの音量記録、64パートslot集計、draw_meter()の16要素境界と必要な変更箇所 | B側不動原因とC++側の変更範囲を確認するとき |
 | [統合調査記録](../mu2000-64part-meter-investigation.md) | 原文・調査履歴・訂正履歴 | 根拠の原文確認時 |
