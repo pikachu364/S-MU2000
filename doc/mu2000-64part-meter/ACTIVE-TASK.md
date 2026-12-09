@@ -4,6 +4,18 @@
 ソース解析基準: `4032712f56184d795e8d739036dd6b4915d524ab`  
 詳細根拠: [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.20～§21.21、§21.24.50～§21.24.65、[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md)
 
+## 2026-12-09 Round 26 — selector生成式の訂正（Round 25を補正）
+
+**重要:** `0x0012CCBC` callerは `R5=7` を設定するが、`0x0012CCD4 AND R0,R5`で上書きする。実selectorは `(byte[object+0x14] >> 4) & 7` であり、0～7の8 slotを選ぶ。slot 7（`0x001F55A0`）はobject+0x14の上位nibbleが `0x7` または `0xF` の場合のみ選択される。Round 25の「このcallerのselectorは7」という記述は撤回する。
+
+- 同callerのR4は `(byte[object+0x18] << 4) + (byte[object+0x14] & 0x0F)` で構成され、dispatcherのpart-list indexになる。
+- R6=`byte[object+0x15]`、R7=`byte[object+0x16]`。dispatcherはcallbackへR5=entry R6、R6=entry R7として渡す。
+- dispatcher `0x00130ADC`、callback table base `0x001F5584`、64-record pointer計算 `0x00428D64 + part_index*0x134` はRound 25の命令列確認を維持。
+- **A20接続は未確定:** table[0..7]の実値がない。slot 7の実値と `0x00134BE6`の16-byte table baseとのaddress重複も未解決。
+- 詳細根拠: [09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md) §10、§11、§35。
+
+**次の作業:** 8-entry callback tableのraw dump／memory mapを取得し、object+0x14のwriterとtable初期化・pointer storeを追う。A20入口のR4/R5/R6を実行時に照合する。
+
 ## 2026-12-09 Round 25 — 64-part callback table経路を発見（A20照合待ち）
 
 **重要な新発見:** `0x00130ADC`はselector-indexed callback dispatcher。part record内pointerではなく、`long[0x001F5584 + R9*4]`を取得してindirect JSRする。
