@@ -930,3 +930,12 @@ No static call link between `0x000D3D1C` and this path has been established; it 
 ## 2026-12-09 追加訂正 — `0x00130ADC` callback selectorの実生成式（09 Round 35）
 
 `0x0012CCBC` callerは一度R5=7を設定するが、`0x0012CCD4 AND R0,R5`で `R5=(byte[object+0x0E] >> 4) & 7` に更新する。よってselectorは固定7ではなく0～7。slot 7 address `0x001F55A0`は上位nibbleが `0x7` または `0xF` の場合に選択される。同callerのpart-list indexは `(byte[object+0x12] << 4) + (byte[object+0x0E] & 0x0F)`、callback引数はR5=`byte[object+0x0F]`、R6=`byte[object+0x10]`。8 slotの実target、table初期化元、A20接続は未確定。詳細: [09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md) §35。
+
+
+## 2026-12-09 Round 36 — selector callsite gateとobject baseを追加確認
+
+- SH listing displacementは10進数。selector sourceはobject+`0x0E`、callback引数は+`0x0F`／+`0x10`、part-list index high byteは+`0x12`。
+- `0x0012CC9E-0x0012CCA6`はobject+`0x0E`が`0xF0`以上ならdispatcher callをskipする。従って既知callsiteでselector 7となる実到達値は`0x70-0x7F`（mask単体の`0xF`上位nibbleはgateで除外）。
+- object+`0x12`は4未満に制限され、part-list index式の結果は0～63。
+- object baseは`0x00422420`または`0x00422438`。selector source RAM addressは`0x0042242E`または`0x00422446`。
+- object fieldのwriter、RAM snapshot値、callback table実値、A20接続は未解決。詳細：[09 §36](09-132aa8-caller-record-pointer.md)。
