@@ -2,7 +2,7 @@
 
 最終更新: 2026-12-09  
 ソース解析基準: `4032712f56184d795e8d739036dd6b4915d524ab`  
-詳細根拠: [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.20～§21.21、§21.24.50～§21.24.65、[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md)
+詳細根拠: [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.20～§21.21、§21.24.50～§21.24.67、[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md)
 
 ## 2026-12-09 Round 41 — 32／64パートFirmware表示位置とNative拡張境界
 
