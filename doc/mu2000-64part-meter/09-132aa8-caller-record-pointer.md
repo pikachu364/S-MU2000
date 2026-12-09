@@ -466,13 +466,13 @@ listing `0x144000-0x147FFF`:
 
 listing `0x150000-0x153FFF`:
 
-- `0x0015187E MOV.L @(20,R13),R0`でobject+0x14のlongwordを読む。
+- `0x0015187E MOV.L @(20,R13),R0`でobject+0x0Eのlongwordを読む。
 - `0x00151880-0x00151884`で値が12未満か検査。
 - `0x00151886-0x0015188E`でindexを2倍し、table base `0x00151894`から16-bit entryを読み、`BRAF`する。
 - table entryは`0x00151894-0x001518AA`の12 word。大部分は同じoffset `0x003E`、最後のentryは`0x001A`で、branch targetは同一の`0x151xxx` routine内へ戻る。
 - このroutineの後続処理は`0x0015515C`、`0x00153EB6`、`0x00152698`等のhelperを呼ぶ。A20/AA8や64件part-record arrayへの接続は今回の範囲で確認できない。
 
-object+0x14をselectorにするdispatchであることは命令上確認できるが、objectの種類・fieldの意味は未確定。A20登録tableと同一視しない。
+object+0x0Eをselectorにするdispatchであることは命令上確認できるが、objectの種類・fieldの意味は未確定。A20登録tableと同一視しない。
 
 ### 9.6 その他のBRAF/BSRF検出と誤検出への留保
 
@@ -486,7 +486,7 @@ object+0x14をselectorにするdispatchであることは命令上確認でき�
 **確認済み**
 - `0x001364F0`に24-entry、`0x00144018`に66-entryの16-bit relative-offset dispatchがある。
 - `0x00145F86`にはlongword tableを用いたrelative branchがある。
-- `0x0015188E`にはobject+0x14由来selectorを用いる12-entry dispatchがある。
+- `0x0015188E`にはobject+0x0E由来selectorを用いる12-entry dispatchがある。
 - 上記で確認したbranch targetはそれぞれのlocal routine内にあり、A20/AA8へ到達する接続は確認できない。
 
 **未解決**
@@ -989,33 +989,33 @@ Round 25では `0x0012CCBE MOV #7,R5` を根拠にselector=7としていたが�
 ```asm
 12CCBC  MOV.L   [literal],R3       ; 0x00130ADC
 12CCBE  MOV     #7,R5
-12CCCA  MOV.B   @R13,R0            ; R13 = object + 0x14
+12CCCA  MOV.B   @R13,R0            ; R13 = object + 0x0E
 12CCCC  MOV.B   R0,@R15            ; 元byteを一時保存
 12CCCE  EXTU.B  R0,R0
 12CCD0  SHLR2   R0
-12CCD2  SHLR2   R0                ; R0 = byte[object+0x14] >> 4
+12CCD2  SHLR2   R0                ; R0 = byte[object+0x0E] >> 4
 12CCD4  AND     R0,R5              ; R5 = 7 & high_nibble
-12CCD8  MOV.B   @(18,R14),R4       ; byte[object+0x18]
+12CCD8  MOV.B   @(18,R14),R4       ; byte[object+0x12]
 12CCDA  EXTU.B  R4,R4
-12CCDC  MOV.B   @R15,R0            ; byte[object+0x14]を復元
+12CCDC  MOV.B   @R15,R0            ; byte[object+0x0E]を復元
 12CCDE  SHLL2   R4
-12CCE0  SHLL2   R4                ; R4 = byte[object+0x18] << 4
-12CCE2  AND     #15,R0             ; low_nibble = byte[object+0x14] & 0x0F
+12CCE0  SHLL2   R4                ; R4 = byte[object+0x12] << 4
+12CCE2  AND     #15,R0             ; low_nibble = byte[object+0x0E] & 0x0F
 12CCE4  JSR     @R3                ; 0x00130ADC
 12CCE6  ADD     R0,R4              ; delay slot
 ```
 
 従ってdispatcher entry時のselector（R5）は固定7ではなく、
 
-`selector = (byte[object+0x14] >> 4) & 7`
+`selector = (byte[object+0x0E] >> 4) & 7`
 
 となる。上位nibbleの値0～15はselector 0～7へ折り畳まれる。selector 7となるのは上位nibbleが `0x7` または `0xF` の場合。slot 7を常時選択するというRound 25の説明は撤回する。
 
 同じcallerでdispatcher entry R4は、
 
-`part_list_index = (byte[object+0x18] << 4) + (byte[object+0x14] & 0x0F)`
+`part_list_index = (byte[object+0x12] << 4) + (byte[object+0x0E] & 0x0F)`
 
-として構成される。R6=`byte[object+0x15]`、R7=`byte[object+0x16]`。R4はdelay slot `0x0012CCE6`でlow nibbleを加算して完成する。
+として構成される。R6=`byte[object+0x0F]`、R7=`byte[object+0x10]`。R4はdelay slot `0x0012CCE6`でlow nibbleを加算して完成する。
 
 ### 35.3 dispatcher側への伝搬とcallback table範囲
 
@@ -1026,7 +1026,7 @@ Round 25では `0x0012CCBE MOV #7,R5` を根拠にselector=7としていたが�
 - table interval候補: `[0x001F5584, 0x001F55A4)`（8 × 4 bytes）
 - slot 7 address: `0x001F55A0`。これは上位nibbleが `0x7` または `0xF` のときだけ選択される。
 
-dispatcherはR12 low byteをpart-list indexとして `0x0043EAC0 + index*9` の9-byte listを走査し、list内のpart indexからR4=`0x00428D64 + part_index*0x134`を作る。callback呼び出しではR5=dispatcher entry R6、R6=dispatcher entry R7となる。今回のcallerに限ればR5=`byte[object+0x15]`、R6=`byte[object+0x16]`がcallbackへ渡る。
+dispatcherはR12 low byteをpart-list indexとして `0x0043EAC0 + index*9` の9-byte listを走査し、list内のpart indexからR4=`0x00428D64 + part_index*0x134`を作る。callback呼び出しではR5=dispatcher entry R6、R6=dispatcher entry R7となる。今回のcallerに限ればR5=`byte[object+0x0F]`、R6=`byte[object+0x10]`がcallbackへ渡る。
 
 ### 35.4 A20仮説への影響とaddress重複の留保
 
@@ -1038,13 +1038,13 @@ dispatcherはR12 low byteをpart-list indexとして `0x0043EAC0 + index*9` の9
 ### 35.5 判定と次の調査
 
 **確認済み**
-- callerの初期値R5=7は `0x0012CCD4`で上書きされ、selectorは `(byte[object+0x14] >> 4) & 7`。
+- callerの初期値R5=7は `0x0012CCD4`で上書きされ、selectorは `(byte[object+0x0E] >> 4) & 7`。
 - dispatcherが参照するcallback slotはselector 0～7の8-entry範囲。
-- 同じcallerのpart-list indexは `(byte[object+0x18] << 4) + (byte[object+0x14] & 0x0F)`。
-- callbackへ渡るR5/R6は、caller側のobject+0x15／+0x16由来byte。
+- 同じcallerのpart-list indexは `(byte[object+0x12] << 4) + (byte[object+0x0E] & 0x0F)`。
+- callbackへ渡るR5/R6は、caller側のobject+0x0F／+0x16由来byte。
 
 **未解決**
-- object+0x14の上位nibbleを生成／更新するwriterと、その実行時値分布。
+- object+0x0Eの上位nibbleを生成／更新するwriterと、その実行時値分布。
 - `0x001F5584-0x001F55A3`の実データ、8 callback target、memory region／bank／overlay。
 - 8 slotのうちどれがA20/A14/A2A等を指すか、各selectorの製品上のevent意味。
 - callback tableの初期化元・RAM pointer store・relocation／copy経路。
@@ -1052,7 +1052,7 @@ dispatcherはR12 low byteをpart-list indexとして `0x0043EAC0 + index*9` の9
 
 **次の作業**
 1. `0x001F5584-0x001F5600`のraw dumpとmemory map／bank情報を取得し、8 slotすべてのlongwordを読む。
-2. caller object+0x14のwriter／初期化元を逆引きし、上位nibbleとselector 0～7の到達条件を特定する。
+2. caller object+0x0Eのwriter／初期化元を逆引きし、上位nibbleとselector 0～7の到達条件を特定する。
 3. caller objectの生成元を追い、+0x14/+0x15/+0x16/+0x18のfield writerとpart-list index生成を接続する。
 4. `0x001F5584`の全reader/writer、startup initializer、RAM copy／relocationを調べる。直接literalだけでなくcomputed address storeを対象にする。
 5. slot targetがA20の場合、entry R4/R5/R6とrecord indexを同時に照合する。異なる場合は実targetを追跡する。
