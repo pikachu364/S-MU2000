@@ -783,3 +783,39 @@ private-dataの`ram-dumps/chunks-0x4000/0x130000-0x133FFF.txt`を対象に、`@(
 **次の調査:** `0x00134BE6` caller側のobject base生成と、`0x00132068`／`0x00133BB8`のrecord baseを接続するcaller・pointer provenanceを追う。あわせて`0x001F5584-0x001F5600`の実dump／memory mapが得られればcallback slot問題を優先解決する。
 
 **記録範囲:** docs branchのみ更新。private-data dumpは変更・転載しない。
+
+
+## 16. 追加調査 Round 31 — `0x00134BE6` callersのobject引数を確定
+
+### 16.1 4 callerの関数entryと引数追跡
+
+4 callsiteを含む関数のprologueまで遡り、`0x00134BE6`の戻り値を`+0x24`へ保存するobject pointerが、全4箇所で関数entryの第2引数R5由来であることを確認した。
+
+| callsite | 関数entryでの引数保持 | `0x00134BE6`呼び出し時の保存先 | 戻り値保存 |
+|---|---|---|---|
+| `0x00132444` | `0x001322CC`でR5→R14 | R14 | `0x0013244C`: R14+0x24 |
+| `0x00132CF4` | `0x00132C04`でR5→R13 | R13 | `0x00132CFC`: R13+0x24 |
+| `0x001332F8` | `0x001330EC`でR5→R13 | R13 | `0x00133300`: R13+0x24 |
+| `0x00133AA4` | `0x001339E4`でR5→R14 | R14 | `0x00133AAC`: R14+0x24 |
+
+よって4箇所すべてで、`0x00134BE6`は関数第2引数として渡されたobject pointerをR4に受け、戻り値R0は同じobject pointerの`+0x24`へ格納される。呼び出し時のR4は選択された別record pointer（R11/R10/R9等）であり、R5はそのrecordのbyte `+6`。
+
+### 16.2 linked-list readerとの構造上の整合
+
+`0x001322CC` entryはR5をR14へ保持する。近傍の`0x00132238`ではR14+0x24を次node pointerとして読み、nullでなければ同じnode検査を繰り返す。
+
+同じ周辺コードには、`0x001322A2`で別nodeの`+0x24`を読み次へ進むloopもある。Round29で確認した`0x00133BB8`／`0x00133D02`のnode traversalともアクセス形態は一致する。
+
+したがって、4 callerが第2引数objectの`+0x24`に`0x00134BE6`の戻り値を格納することは確定し、そのfieldがlinked-list系のnext pointerとして使われるobject familyに属する可能性は高まった。ただし、4 callerの全objectが同じnode typeであることや、戻り値が常にnext pointerとして扱われることまでは未確定。field意味の断定は避ける。
+
+### 16.3 Round 31の判定
+
+- **確認済み:** 4 callerすべてで、保存先objectは関数entryの第2引数R5由来。
+- **確認済み:** `0x00134BE6`呼び出し時のR4は選択record pointer、R5はrecord由来byte。
+- **確認済み:** `0x00132238`等ではobject/node `+0x24`をnext pointerとして読み、連結走査する。
+- **有力な見立て:** 4 callerの保存先object `+0x24`も、同じlinked-node系のlink fieldである可能性が高い。
+- **未確定:** callerごとの第2引数objectの型同一性、`0x00134BE6`の返却値の意味、A20/AA8 callback chainとの接続。
+
+**次の調査:** `0x00134BE6`に渡すR4 pointer（selected record）の生成元と、R5 objectの生成・管理元をcaller chainで追う。さらに`0x001322CC`を呼ぶ上位callerを調べ、node listのroot ownerを特定する。
+
+**記録範囲:** docs branchのみ更新。private-data dumpは変更・転載しない。
