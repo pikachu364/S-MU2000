@@ -40,7 +40,8 @@
 - §8 LCD配置と既存メーター描画の対応
 - §9～§14 Firmwareのパート処理、64件ループ、PLAYモード別ディスパッチ、32パート表示の位置計算
 - §20.47～§20.50 64パート本体、LCD転送接点、32パート位置計算、0x0042158F／0x00421590の関連処理
-- §21.1～§21.21 Native Engine・Firmware・LCD間のメーター経路、16パート制限、40byte表示バッファとLCD DDRAM位置の対応、候補レコードwriterの呼び出し元、動的dispatch未特定と前段状態処理、64件走査終端・補助index・表示位置端点の訂正、index64／65の補助値計算経路、32／64パートbuffer indexとLCD物理位置の接続
+- §21.1～§21.21 Native Engine・Firmware・LCD間のメーター経路、16パート制限、40byte表示バッファとLCD DDRAM位置の対応、候補レコードwriterの呼び出し元、動的dispatch未特定と前段状態処理、64件走査終端・補助index・表示位置端点の訂正、index64／65の補助値計算経路
+- §21.24.50～§21.24.67 Native 16要素制限、ROM側64件表示、32／64パートbuffer indexとLCD物理位置の接続、32／64パートbuffer indexとLCD物理位置の接続
 
 ### B. LCD・CGRAM・表示データ生成
 
