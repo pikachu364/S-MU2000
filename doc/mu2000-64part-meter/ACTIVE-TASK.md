@@ -1,8 +1,18 @@
 # 現在の作業 — 64パートメーター調査
 
-最終更新: 2026-12-08  
+最終更新: 2026-12-09  
 ソース解析基準: `4032712f56184d795e8d739036dd6b4915d524ab`  
 詳細根拠: [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.20～§21.21、§21.24.50～§21.24.61
+
+## 2026-12-09 Round 20 — 次の最優先作業
+
+**Round 19で残った `0x00162BC8` の実値確認を継続する。**
+
+- Round 19で、type32 BC descriptor callback列 → `0x0004B946` → pointer table `0x00162BBC + R4*4` の間接dispatchを確認。R4=3のため対象entryは `0x00162BC8`。
+- 指定private-data branch `data/split-rom-dump-0x4000` のfull listingは `[0x000000, 0x160000)`、最終chunkは `0x15C000-0x15FFFF`。今回必要な `0x00162BBC-0x00162C00` は収録範囲外であり、実値はまだ取得できていない。
+- したがって対象stubとの接続は未確定。dumpが存在しないことを実機上のaddress不存在と解釈しない。
+- 次の入力: `0x00162BBC-0x00162C00` を含む追加dump。取得後、big-endian longwordとして `0x00162BC8` を読み、Round 19で列挙したstub群と照合する。
+- 詳細記録: [08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md)「追加調査 Round 20」。
 
 ## 2026-12-08 動的RAM照合の最新進捗
 
@@ -19,7 +29,7 @@
 - LCD表示用40byte bufferを追加抽出。`0x0042158F=0x40` と同じsnapshot内で `A/D1`、`0x41` と同じsnapshot内で `A/D2` の文字列を確認した（詳細: [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.57）。ただしLCD実画面写真・PART操作ログ・PART－前後snapshotは未取得で、MIDI part番号との対応および0始まり／1始まりは未確定。
 
 
-## 最優先タスク
+## 既存タスク（0x0042158F・Round 20完了後に再開）
 
 **PART＋系列で観測された `0x0042158F` の値を生成する実際のwriter経路を特定し、LCD表示番号との対応を確認する。**
 
