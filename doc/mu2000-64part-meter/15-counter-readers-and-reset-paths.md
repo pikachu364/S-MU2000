@@ -78,6 +78,22 @@ Git blob SHA-1: `573aa057fa790cb2969a2e49d59309809ef535b1`
 
 `0x0012F594`はrecord`+0xF0`と`+0xF4`のlongwordをzeroにするlist-head clear helperである。命令列上、`+0xD6/+0xD7`はclearしない。
 
+
+## 8. D7 decrementを含むcommon node cleanup caller
+
+ROM listing xref scan（`0x00120000-0x00147FFF`内の該当chunks）で、`0x0012ED88`へのdirect callerを4箇所確認した。
+
+| caller site | caller routine | 命令列上の接続 |
+|---|---|---|
+| `0x0012EF2A` | `0x0012EEEA` | part recordのnode listを走査し、nodeごとに`0x0012ED88`を呼ぶ |
+| `0x001325DA` | `0x00132590` | node listを走査し、条件一致したnodeで`0x0012F564`の後に`0x0012ED88`を呼ぶ |
+| `0x00133D24` | `0x00133CDE` | node listを走査し、条件一致したnodeで`0x0012F564`の後に`0x0012ED88`を呼ぶ |
+| `0x00133DCA` | `0x00133D7C` | node cleanup処理の終端で`0x0012ED88`へtail-jumpする |
+
+`0x0012ED88`本体は順に`0x0012F5FC`（node`+0x07`→record`+0xD6`／global count）と`0x0012F61C`（node`+0x06`→record`+0xD7`）を呼び、その後list unlinkへ進む。従ってこのcommon cleanup pathでは両counterのdecrementが対になっている。
+
+一方、`0x00132150`はvisible sequenceで`0x0012F5FC`と`0x0012F452`を呼ぶ別pathであり、`0x0012ED88`を通らない。従ってすべてのcleanup pathが必ずD7をdecrementするとはまだ断定しない。node flagがどの条件で残るか、特殊cleanup pathの意図を追う必要がある。
+
 ## 7. counter explicit clearの監査状況
 
 今回確認した`0x0012F594`、`0x00132150)、`0x001319EC)、`0x00132950)の命令列では、record`+0xD6/+0xD7`への明示的zero storeを確認できていない。`0x00132950`とreset sequenceはglobal`0x0042DBC4`をzero化するが、record counterのzero化とは別である。
