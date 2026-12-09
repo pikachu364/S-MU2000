@@ -286,3 +286,13 @@ Address表記注意：chunk `0x014000-0x017FFF`は`0x14000-0x17FFF`であり、t
 | `0x00132950` | 64 record／128 node pool初期化、global`0x0042DBC4`をzero化。caller`0x00131792`／`0x0013180E` | record`+0xD6/+0xD7`の間接初期化writer | [14 §3](14-counter-reset-and-first-registration.md)、[15 §4](15-counter-readers-and-reset-paths.md) |
 | `0x0042DBC4` | registration`0x0012F634`／de-registration`0x0012F5FC`で増減、initializer/resetでzero化 | ROM全域の全writer/reader、実行時aggregate整合 | [14 §1、§4](14-counter-reset-and-first-registration.md)、[15 §3、§4](15-counter-readers-and-reset-paths.md) |
 
+
+
+## 12. per-record cleanupとcounter clear監査（Round 52）
+
+| 対象 | 確認できたこと | 未確定事項 | 詳細 |
+|---|---|---|---|
+| `0x00132150` | record`+0xF0`のnode listを走査し、node`+0x06`がnonzeroなら`0x0012F5FC`→`0x0012F452`をcall | D7 decrementを別pathが担当する条件、caller state | [15 §6](15-counter-readers-and-reset-paths.md) |
+| `0x0012F594` | record`+0xF0/+0xF4` list headをzero clear | D6/D7 counterとの関係はなし。全caller条件 | [15 §6](15-counter-readers-and-reset-paths.md) |
+| record`+0xD6/+0xD7` explicit clear | 確認済みinitializer/cleanupの命令列でzero store未発見。6 snapshotでは全点zero | 初期RAM clear、indirect reset、他reset pathのどれがzero化するか | [15 §7](15-counter-readers-and-reset-paths.md) |
+
