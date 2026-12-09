@@ -5820,6 +5820,7 @@ Private-data READMEのfront-panel label（A-port 01、B-port 01、C-port 01、D-
 - 元Firmwareの16-mode表示処理は、64-entry record sourceをlocal bufferへ展開し、R12で16件ずつbank選択して16byte accumulatorへ供給する。従って「16モードだからpart source自体が16件だけ」という解釈は誤り。
 - 0x000C0BDAの3-slot candidate lookupがpart index0～15に限定されることと、64-entry record sourceの範囲は別の処理である。B bank以降はrecord fallback pathで値を供給する。
 - C++ Native側のm_fw_meter[16]／Native meter slot制限とは別経路。Native値をFirmwareへ接続する設計では、record+0x131のsource、mapping table、16byte accumulator、smooth array、ROM lookup、40byte LCD bufferを区別する必要がある。
+- 6つのPART+ snapshot（baseline-before-part-00、after-part-plus-16／32／48／64／65）で64件すべてのrecord+0x131 byteを調べた結果、全384観測値が0。従ってfallback writer/reader経路は命令列で確定したが、これらsnapshotでは非zero sourceを観測できず、実際のメーター値としての動作は未検証。
 
 **未解決:** mapping table 0x001F528Cの実値、record field+0x131の製品上の意味、0x000C0BDAが1を返すA-bank pathの全条件、0x0043E240への他writer。
 
