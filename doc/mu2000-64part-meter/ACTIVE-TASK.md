@@ -15,6 +15,7 @@
 - 独立した別routine `0x00130DCA-0x00130E04`も`0x00428D64`から64件を`0x134` strideで走査し、各record pointerを`0x00130E08`へ渡す。`0x00130E08`はrecord+ED／+2E等を相対アクセスする。AA8 callerではないが、同領域が共有record schemaである根拠を補強。
 - 全88 ROM chunkの直接参照／standard big-endian absolute word-pair検索では、AA8/A20への外部static xrefを特定できず。確認できるAA8への直接branchは`0x00132A26`→`0x00132AA8`。dynamic callback／descriptor／relative tableの候補を追う。
 - 追加でwrapper候補A14/A16/A20とbody AA8を対象に、ROM全88 chunkの標準big-endian 32-bit pairを再走査。該当pairはCC wrapper A2Aのみ（0x12F940、0x1306F4、0x130834の3箇所）。A14/A16/A20/AA8のpairはなし。A2Aの既知callerで手法の検出感度を確認したが、A20登録元は依然dynamic／relative／RAM構築候補。
+- low-word候補`2A14/2A16/2A20/2A2A/2AA8`も88 chunk再走査。A14/A16の一致なし。A20/AA8の一致は`MOV.B R2,@R10`／`TST R10,R10`の命令wordとして解読され、relative table dataと判定できる項目なし（詳細09 §5.3）。
 - **未解決:** A20/AA8の上位caller・登録table、callerがR4へ設定する実値とindex、R5/R6の生成元、note number／velocityの実行時証明。
 - **次の作業:** dispatcherのcallback table初期化・RAM pointer store・relative offset・index計算を追跡。実行時traceを利用できる場合はA20入口のPC/R4/R5/R6とrecord fieldを同時取得し、R4が`0x00428D64 + index*0x134`であることを確認する。
 - 詳細記録: [09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md)。既存のslot→E240経路: [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.54／§21.24.60。
