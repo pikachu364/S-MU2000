@@ -63,6 +63,14 @@
 - §20.63～§20.68 Voiceレコードの初期化・配置・番号・読み書き・呼び出し元
 - §20.69は全体ステータスの履歴基準。§21.1～§21.21で表示・メーター経路の追加解析を記録。現在有効な結論は `CURRENT-FINDINGS.md`、現行タスクは `ACTIVE-TASK.md` を正とする
 
+## 2026-12-09 Round 46 追記
+
+16-mode fallback pathを追跡し、0x001291BEが64件recordの+0x131 byteをlocal bufferへ展開し、0x000D151Cが選択part値を0x0043E240へ供給する経路を [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.72 に追加。part index16～63は0x000C0BDAの3-slot候補検索を通らずrecord fallbackへ進む。現行結論は [CURRENT-FINDINGS.md](CURRENT-FINDINGS.md)、次の作業は [ACTIVE-TASK.md](ACTIVE-TASK.md) Round 46を参照。
+
+## 2026-12-09 Round 45 追記
+
+0x0043E240のstep update条件、0x0043E00C gate、step +8／上限127、0x0042158FからのR12 bank offsetを [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.71 に追加。現行結論は [CURRENT-FINDINGS.md](CURRENT-FINDINGS.md) §2.3、次の作業は [ACTIVE-TASK.md](ACTIVE-TASK.md) Round 45を参照。
+
 ## 2026-12-09 Round 44 追記
 
 16-mode loopの0x0043E240入力16byteと0x0043E282平滑化16byteの関係、0x0043E098 lookup index、PART+ snapshotの値を [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.70 に追加。現行結論は [CURRENT-FINDINGS.md](CURRENT-FINDINGS.md) §2.3、次の作業は [ACTIVE-TASK.md](ACTIVE-TASK.md) Round 44を参照。
