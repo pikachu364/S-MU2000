@@ -225,3 +225,15 @@ Address表記注意：chunk `0x014000-0x017FFF`は`0x14000-0x17FFF`であり、t
 | `0x0013AF72` | D4へ1をstoreし`0x00132068`を呼ぶsetter | caller `0x0011330C`／`0x001391BC`の到達条件 | [09 §39](09-132aa8-caller-record-pointer.md) |
 | `0x0013AF98` | D4 byteをR0へ返すgetter | caller側の製品上の判定意味 | [09 §39](09-132aa8-caller-record-pointer.md) |
 | `0x0013ADA4` | D4を0へclearするshared-state reset path | caller `0x00131786`の起動条件 | [09 §39](09-132aa8-caller-record-pointer.md) |
+
+## 4. S-MU2000 C++ Native meter
+
+| ファイル／関数 | 確認できたこと | 制限・変更候補 | 詳細 |
+|---|---|---|---|
+| src/xg/native_driver.h rcv_part() | port*16+channelを64 partのRAM +0x04と照合。既定B入力は内部index16～31 | 実行時の再割当はRAM値を確認 | [10 §1](10-native-b-side-meter-path.md) |
+| src/xg/native_driver.h fill_meter() | Native slotを走査し、partごとの最大meter値をdstへ出力 | n=16呼び出しではpart16～63を除外 | [10 §2.1](10-native-b-side-meter-path.md) |
+| src/mu2000.cpp native_midi() | Native受理Note Onはm_nqへenqueueし、Firmware fallback meter記録を通らない | Native/Firmwareの分岐後を別々に確認 | [10 §2](10-native-b-side-meter-path.md) |
+| src/mu2000.cpp Firmware fallback | part<16の場合だけm_fw_meter／m_fw_meter_atを更新 | 64要素化と保持・合成ループの拡張 | [10 §2.2](10-native-b-side-meter-path.md) |
+| src/mu2000.cpp draw_meter() | smooth index0～15を8列×左右2値としてLCDへ描画 | mode/bank→LCD cell写像、Firmware所有権 | [10 §3～§4](10-native-b-side-meter-path.md) |
+| src/mu2000.h meter state | Native値・smooth・LCD cell・Firmware meter値は16要素、Firmware note countは64要素 | 論理meter配列とLCD ownership配列を分離 | [10 §2.3～§4](10-native-b-side-meter-path.md) |
+
