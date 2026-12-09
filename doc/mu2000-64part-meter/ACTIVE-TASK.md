@@ -4,6 +4,17 @@
 ソース解析基準: `4032712f56184d795e8d739036dd6b4915d524ab`  
 詳細根拠: [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.20～§21.21、§21.24.50～§21.24.72、[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md)
 
+## 2026-12-10 Round 48 — record +0x131 writerと6 snapshotのgate値を照合
+
+- `0x001291BE`の64-entry map readerが読むsourceは `0x00428D64 + map*0x134 + 0x131`。
+- writer routine `0x0012924A`を確認。record `+0xD7` がzeroなら `+0x131` をzero store。nonzeroなら `0x0012C7FC`、record `+0x12E`、`0x004226BE)、record `+0xF0` が指すobjectを使って値を計算し、`+0x131`へbyte storeする。
+- `0x001292D4`はstride `0x134`で64 recordすべての`+0x131`をclearする。
+- 6 RAM snapshotを64件全て再走査。全384 record observationsで`+0xD7` nonzero数=0、`+0x131` nonzero数=0。PART+保存状態ではwriterのnonzero gate branchは観測されていない。
+- `0x001F528C` raw bytesは現行archiveにない。listingは`0x160000)で終了し、RAM snapshotは`0x00400000-0x0043FFFF`なのでtable実値は未取得。
+- 詳細：[11-record-meter-writer-and-snapshot.md](11-record-meter-writer-and-snapshot.md)。
+
+**次:** `+0xD7` writer、`+0xF0` pointer設定元、writer/clear routineの全callerとdispatch登録元を追う。mapping table実値と発音中traceは別途必要。ソース変更は行わない。
+
 ## 2026-12-10 Round 47 — B側Native／Firmware meter経路を固定commitで再確認
 
 **結論:** 通常割当のB入力が内部index 16～31へ解決される場合、Native受理Note Onはfill_meter(...,16)のpart上限で集計対象外となり、Firmware fallback Note Onもpart < 16条件でm_fw_meterへ記録されない。さらにm_meter_lv／m_meter_smoothとdraw_meter()も0～15しか扱わない。B側不動はC++ meter pipeline全体の16要素境界で説明できる。
