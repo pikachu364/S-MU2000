@@ -4,6 +4,16 @@
 ソース解析基準: `4032712f56184d795e8d739036dd6b4915d524ab`  
 詳細根拠: [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.20～§21.21、§21.24.50～§21.24.65、[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md)
 
+## 2026-12-09 Round 27 — 11 RAM snapshotでdispatcher caller objectを照合
+
+**新しい観測:** object base `0x00422420`の+0Eは11 snapshotすべてF5で、callerの`<0xF0` gateを通らない。object base `0x00422438`も10 snapshotでF5だが、未掲載snapshot `baseline-before-part-01.bin`だけBFとなり、selector=3／part-list index=15／callback引数候補R5=79、R6=00を算出できる。
+
+- このsnapshotでは+0E< F0、+0x12<4のlocal gateは通過する。ただしglobal byte `0x010730D4`はsnapshot範囲外であり、dispatcher実行は未証明。
+- `baseline-before-part-01.bin`はblob SHA `9b046050b38119252300756fe3abbd5de400861c`で取得できたが、現行README／manifestに未掲載。正式なPART+6 snapshot seriesと分けて扱う。
+- 詳細根拠・11 snapshotのSHA・抽出値：[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md) §37。
+
+**次の作業:** object base生成元と+0E/+0x12 writer、global gate `0x010730D4`、callback slot 3（`0x001F5590`）を含む8-entry tableの実値を追う。
+
 ## 2026-12-09 Round 26 — selector生成式の訂正（Round 25を補正）
 
 **重要:** `0x0012CCBC` callerは `R5=7` を設定するが、`0x0012CCD4 AND R0,R5`で上書きする。実selectorは `(byte[object+0x0E] >> 4) & 7` であり、0～7の8 slotを選ぶ。mask式単体では上位nibble `0x7`／`0xF`だが、直前の `byte[object+0x0E] < 0xF0` gateにより、このcallsiteでslot 7が選ばれるのはbyte値 `0x70-0x7F` の場合のみ。Round 25の「このcallerのselectorは7」という記述は撤回する。
