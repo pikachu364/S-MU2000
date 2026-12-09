@@ -4,7 +4,7 @@
 - 対象ブランチ：feature/mu2000-64part-meter
 - 調査対象の基準コミット：4032712f56184d795e8d739036dd6b4915d524ab
 - 文書の状態：調査中。実装仕様書ではない
-- 最終更新：2026-12-09（§21.24.70追記。32／64パート表示buffer indexとLCD物理位置を接続）
+- 最終更新：2026-12-09（§21.24.71追記。32／64パート表示buffer indexとLCD物理位置を接続）
 
 ## 目的
 
@@ -9079,3 +9079,16 @@ Round 41で残した16パート表示の調査として、Private ROM chunk `0x0
 - PART+ snapshot 6点では0x0043E240+0～15、0x0043E282+0～15が全て0、0x0043E098+0～65が全て1。0x0043E2CBの変化は16byte平滑化配列の直接範囲外。
 - これらのFirmware RAM配列はC++側m_meter_lv／m_meter_smoothとは別物。Native値の供給先は、Firmware writer・lookup gate・ROM table・LCD bufferの所有権を確認するまで決めない。
 - 製品ソース、ROM dump、RAM snapshotは変更していない。解析文書のみ更新。
+
+
+
+### §21.24.71 16モードの0x0043E240 accumulator更新条件（2026-12-09）
+
+16-mode routineの0x000D152C-0x000D156Eを追跡し、0x0043E240の条件付き更新を確認した。詳細版は [01-display-and-meter-core.md](mu2000-64part-meter/01-display-and-meter-core.md) §21.24.71。
+
+- gate byteは0x0043E00C + R12 + R11から読む。R11=R14、R14=0～15。
+- gateが8以下ならstep updateをskip。gateが8より大きく、current=0x0043E240[R8]がgate-4以上の場合、currentに8を加算し、127でclampする。
+- その後、0x0043E240[R8]と0x0043E282[R8]を平均し、後者へ書き戻す。
+- 0x0042158Fが00／10／20／30ならR12=0／16／32／48。64以上のspecial branchはR12=R14。lookup gate indexはR14+R12。
+- 6つのPART+ snapshotでは先頭16byteのcurrent／smoothed値は全て0。非ゼロ条件の実機挙動は未検証。
+- gate byteの生成元・製品上の意味、非ゼロ時の実機動作は未解決。製品ソースとdumpは変更していない。
