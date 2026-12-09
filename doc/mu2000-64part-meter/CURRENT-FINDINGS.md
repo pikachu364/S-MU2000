@@ -883,3 +883,11 @@ No static call link between `0x000D3D1C` and this path has been established; it 
 - Object layout: +0 BC descriptor pointer, +4 callback, +8 second callback, +10/+11 properties. Actual target stub slots still need ROM data.
 - Required extract: `0x001E1800-0x001E4E00`.
 - 詳細：[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md)。
+
+
+## 2026-12-09 Round 20 — `0x00162BC8` entry value remains unavailable
+
+- Round 19で確認したtype32 BC callback列からのindirect dispatchは、`0x0004B946`が`0x00162BBC + R4*4`を参照し、R4=3で`0x00162BC8`へ到達する構造まで。
+- 指定private-data branchのfull listing／固定chunkの収録上限は`0x160000`未満（最終chunk `0x15C000-0x15FFFF`）。`0x00162BBC-0x00162C00`は現行archive内に含まれず、entry実値は取得不能。
+- **維持する結論:** 間接dispatchの存在は確認済み、`0x00162BC8`の格納値および対象stubへの最終接続は未確認。
+- 詳細・archive識別情報・必要な追加入力：[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md)「追加調査 Round 20」。
