@@ -319,3 +319,14 @@ Address表記注意：chunk `0x014000-0x017FFF`は`0x14000-0x17FFF`であり、t
 | `0x00132150` | D6-only partial cleanup path。node+6/D7はvisible sequenceで残る | indirect helperによるnode+6変更有無 | [16 §2](16-d6-d7-distinct-lifetimes.md) |
 | `0x0012ED88` | D6→D7のfull cleanup後node unlink | 全callerとnode種別 | [16 §3](16-d6-d7-distinct-lifetimes.md) |
 
+
+
+## 15. D7>D6 cleanup selection（Round 55）
+
+| 対象 | 確認できたこと | 未確定事項 | 詳細 |
+|---|---|---|---|
+| `0x0012F0EE` | 64 recordを逆走査し、D7>D6のrecordで`0x0012EFB8`を呼ぶ | 比較条件の製品上の意味、候補の優先順位 | [17 §1](17-d7-d6-cleanup-selection.md) |
+| `0x0012EFB8` | record`+0xF0` node listを走査し、node`+0x8F/+0x06/+0x07`等を使い候補選択・mark | node fieldの意味、選択条件の完全な解釈 | [17 §2](17-d7-d6-cleanup-selection.md) |
+| `0x0012EF4E` | node`+0x83/+0x84`を使う関連entry traversalと`+0x8F` mark、`+0x73`参照 | chain構造・rank fieldの意味 | [17 §2](17-d7-d6-cleanup-selection.md) |
+| `0x0012EECC`／`0x0012EEEA` | sweep resultをnode pool traversalと`0x0012F452`→`0x0012ED88` cleanupへ接続 | 実演奏中の実行条件、node-chainの意味 | [17 §3](17-d7-d6-cleanup-selection.md) |
+| D7>D6 | partial cleanup後にD7/node lifetimeだけが残る状態を後段cleanupで回収する構造と整合 | D7 zero transition、`+0x131` clear timing | [16](16-d6-d7-distinct-lifetimes.md)、[17](17-d7-d6-cleanup-selection.md) |
