@@ -12,9 +12,11 @@
 - R6=0ではmeter writerを通らず、R4/R5/R6を保持して`0x00132A34`へ分岐する。R5=note number、R6=note velocityという解釈を強く支持するが、まだ推定として扱う。
 - sibling CC handler `0x00132A2A`のcaller `0x0012F8D0`はR4=record pointer、R5=CC番号84、R6=record由来byteで呼び出す。共通event-handler規約を補強するが、AA8の直接callerではない。
 - record baseの最有力候補はRAM `0x00428D64 + index*0x134`。ROM `0x00130D54-0x00130D88`が64 recordの+EC mapping／+ED indexをpopulateし、AA8は+ECを読む。さらに`0x001294E8`も同じrecord配列をscaleに使う。
-- 追加確認: RAM `0x00424364 + i*0x94 + 0x20`の90 pointer fieldは、PART＋ snapshot 7枚すべてで`0x00428D64 + part_index*0x134`へ一致。ROM `0x00132798-0x001327C4`は0x94 strideを作り、`0x0012F5FC`へdescriptorを渡す。同helperはdescriptor+0x20をpart record pointerとして読む。これにより0x134 recordは0x94 descriptor層から実際に参照されると確認。
+- 訂正を伴う追加確認: `0x00424364`は90-entry descriptor tableではなく128-slot／stride`0x94`のlinked-list node pool。node`+0x20`がowner pointer、`+0x24`がnext link。ROM `0x0012F5A0`はR4 owner／R5 nodeを受け、ownerをnode+0x20へstoreし、owner record+F0/F4でlist head/tailを扱う。
+- AA8内のcase branch（record+7==0、record+5!=1）では、`0x00132B22-0x00132B26`が元R4を保ったまま`0x00132C04`へ渡す。C04はR14に保存し、`0x00132CA8-0x00132CB4`で`0x0012ECE0`へ同じR4を渡す。ECE0は`0x0012F5A0`を呼び、delay slotで保存済みowner R4を渡す。従ってAA8 R4がnode ownerへ記録される具体的なデータフローを確認。
+- 7 RAM snapshots（各SHAは09 §4.4参照）のnode pool全128 slotについて`0x00424364+i*0x94+0x20`を抽出。全128 longwordが`0x00428D64+index*0x134`の有効part-record baseに一致。分布はindex0:40、1:4、2:4、3:8、4:22、5:20、8:5、9:4、10:9、14:8、15:4。よってAA8 R4のrecord family同定は強く裏付けられたが、A20上位callerとentry時index生成は未解決。
 - 独立した別routine `0x00130DCA-0x00130E04`も`0x00428D64`から64件を`0x134` strideで走査し、各record pointerを`0x00130E08`へ渡す。`0x00130E08`はrecord+ED／+2E等を相対アクセスする。AA8 callerではないが、同領域が共有record schemaである根拠を補強。
-- 全88 ROM chunkの直接参照／standard big-endian absolute word-pair検索では、AA8/A20への外部static xrefを特定できず。確認できるAA8への直接branchは`0x00132A26`→`0x00132AA8`。dynamic callback／descriptor／relative tableの候補を追う。
+- 全88 ROM chunkの直接参照／standard big-endian absolute word-pair検索では、AA8/A20への外部static xrefを特定できず。確認できるAA8への直接branchは`0x00132A26`→`0x00132AA8`。AA8内部からpart recordをnode ownerへ渡すbranchは確認できたが、A20を選ぶ最上位dispatcherは未解決。
 - 追加でwrapper候補A14/A16/A20とbody AA8を対象に、ROM全88 chunkの標準big-endian 32-bit pairを再走査。該当pairはCC wrapper A2Aのみ（0x12F940、0x1306F4、0x130834の3箇所）。A14/A16/A20/AA8のpairはなし。A2Aの既知callerで手法の検出感度を確認したが、A20登録元は依然dynamic／relative／RAM構築候補。
 - low-word候補`2A14/2A16/2A20/2A2A/2AA8`も88 chunk再走査。A14/A16の一致なし。A20/AA8の一致は`MOV.B R2,@R10`／`TST R10,R10`の命令wordとして解読され、relative table dataと判定できる項目なし（詳細09 §5.3）。
 - **未解決:** A20/AA8の上位caller・登録table、callerがR4へ設定する実値とindex、R5/R6の生成元、note number／velocityの実行時証明。
