@@ -1502,3 +1502,12 @@ private-data branchから6つの262,144-byte snapshotをbase64取得し、次の
 - Round29のlinked-list next pointer readerと整合するが、`0x00134BE6`の4 caller側objectと同一structかは未証明。
 - 次はpointer provenanceを追い、4 caller objectと`0x00424364` record群の関係を調べる。
 - 詳細：[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md) Round 30。
+
+
+## 2026-12-09 追加進捗 Round 31 — 4 callerの第2引数object
+
+- `0x00134BE6`を呼ぶ4関数のprologueを確認。全4箇所で保存先object pointerは関数entryの第2引数R5由来。
+- 保存先registerはcallsiteごとにR14またはR13へ退避されるが、4箇所すべて同じくそのobjectの`+0x24`へ戻り値R0をstoreする。
+- `0x00132238`等でobject/node `+0x24`をnext pointerとして読むlinked traversalを確認。4 caller側fieldも同系統のlink fieldである可能性が高いが、同一型・同一意味は未確定。
+- 次は`0x001322CC`の上位callerと、`0x00134BE6`に渡されるR4 selected record／R5 owner objectの生成元を追跡。
+- 詳細：[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md) Round 31。
