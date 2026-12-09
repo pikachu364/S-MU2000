@@ -65,6 +65,25 @@ Git blob SHA-1: `573aa057fa790cb2969a2e49d59309809ef535b1`
 
 `0x0012D210`および`0x0012D274`はrecord `+0xD6`をoffsetとして参照する。ただしこのroutine群は複数record fieldを別のbuffer／structureへコピーする処理の一部に見える。counterの値を条件判定するreaderとしては分類せず、field転送経路の可能性として保留する。
 
+
+## 6. per-record cleanup: 0x00132150とlist head clear
+
+`0x00132150`はrecord pointerをR4で受け、record `+0xF0`からnode listを取得する。nodeは`+0x24` linkで辿る。各nodeについて`node+0x06`を確認し、nonzeroの場合に`0x0012F5FC`を呼んでから`0x0012F452`を呼ぶ。その後、record側の`+0xEA)等をclearする。
+
+重要な注意:
+
+- このroutineの見えている命令列は`0x0012F5FC`（node`+0x07`／record`+0xD6)／global count側）を呼ぶが、`0x0012F61C`（node`+0x06`／record`+0xD7)を直接呼んでいない。
+- 従ってこのcleanup pathだけでは`+0xD7` counterのdecrementは証明できない。別cleanup path`0x0012ED88`は両方のde-registration routineを呼ぶ。
+- direct callersとして`0x0012CF3A`（64 record loop）、`0x00130678`、`0x00130694`、`0x001321D8)、`0x00134420`、`0x001344B8)、`0x001344D0`を確認。これらのcaller contextはpart stateの更新／cleanupを含むが、各callsiteの上位状態条件は未解決。
+
+`0x0012F594`はrecord`+0xF0`と`+0xF4`のlongwordをzeroにするlist-head clear helperである。命令列上、`+0xD6/+0xD7`はclearしない。
+
+## 7. counter explicit clearの監査状況
+
+今回確認した`0x0012F594`、`0x00132150)、`0x001319EC)、`0x00132950)の命令列では、record`+0xD6/+0xD7`への明示的zero storeを確認できていない。`0x00132950`とreset sequenceはglobal`0x0042DBC4`をzero化するが、record counterのzero化とは別である。
+
+現行snapshotでは全64 recordの`+0xD6/+0xD7`がzeroであるため、保存状態は整合している。ただし、初期RAM clear、間接処理、または別reset pathのいずれがcounterをzeroにするかは未解決。global aggregateとper-record`+0xD6`の実行時整合性もtraceで確認する必要がある。
+
 ## 6. 次の調査
 
 1. `0x0012F0EE`が呼ぶ`0x0012EFB8`とfallback`0x0012F038`の戻り値意味、`0x0012EECC`の上位callerを追う。
