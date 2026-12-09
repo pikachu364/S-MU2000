@@ -403,3 +403,102 @@ descriptor strideは `0x10`。
 5. 実行時traceが利用可能な場合、A20入口PCとR4/R5/R6を同時取得する。
 
 **記録範囲:** docs branchの文書だけを更新する。ROM listing・RAM snapshot・source codeは変更しない。
+
+
+## 9. 追加調査 Round 24 — ROM後半のrelative branch dispatcher候補を分類（2026-12-09）
+
+### 9.1 調査範囲と方法
+
+対象はprivate-data branch `data/split-rom-dump-0x4000` の連続listingのうち、前回の上限より後ろの11 chunk:
+
+- `0x134000-0x137FFF`
+- `0x138000-0x13BFFF`
+- `0x13C000-0x13FFFF`
+- `0x140000-0x143FFF`
+- `0x144000-0x147FFF`
+- `0x148000-0x14BFFF`
+- `0x14C000-0x14FFFF`
+- `0x150000-0x153FFF`
+- `0x154000-0x157FFF`
+- `0x158000-0x15BFFF`
+- `0x15C000-0x15FFFF`
+
+各listingの`BRAF`／`BSRF`行と前後命令を確認。これはROM全体ではなく、既存連続listingの後半部分だけを追加した調査である。
+
+### 9.2 `0x001364F0` — 24-entry relative-offset dispatch
+
+listing `0x134000-0x137FFF`:
+
+- `0x001364B4`付近でR14=R4を保存し、R5/R6由来値をstackへ退避。helper `0x00134DC4`を呼び、R0を取得する。
+- R0をbyte selectorとして`0x001364E4-0x001364E6`で24未満か検査。
+- `0x001364E8 SHLL R0`でword-table indexへ変換。
+- `0x001364EC MOVA`でtable base `0x001364FC`を取得。
+- `0x001364EE MOV.W @(R0,R1),R0`、`0x001364F0 BRAF R0`でrelative branch。
+- tableは`0x001364FC-0x0013652A`の24 word。branch先は`0x0013652C`以降の同一routine内のlocal handler群（default path `0x001365D4`を含む）。
+
+この箇所はcomputed dispatchとして確実だが、table-selected targetは同一の`0x136xxx`領域内にある。A20/AA8へ到達する経路はこの命令列から確認できず、A20 dispatcherとは分類しない。selectorの製品上の意味も未確定。
+
+### 9.3 `0x00144018` — 66-entry relative-offset dispatch
+
+listing `0x144000-0x147FFF`:
+
+- routine entry付近の`0x00144004`でR4 byteをR0へzero-extend。
+- `0x00144006-0x0014400A`でselectorが66未満か検査。
+- `0x00144010-0x00144018`でselectorを2倍し、table base `0x00144024`から16-bit offsetを読み、`BRAF`する。
+- tableは`0x00144024-0x001440A6`の66 word。
+- 確認したtable targetは`0x0014417C`以降の`0x144xxx`内local handler。handler群は`0x002B16xx`～`0x002B34xx`等のデータ領域を扱い、`0x00144Bxx`～`0x001454xx`等のhelperを呼ぶ。
+- table dispatch後の命令列はlocal handler内で処理を完結する形であり、このtableから`0x00132A20`／`0x00132AA8`へ直接branchするtargetは確認できない。
+
+これはselector byteを使う規模の大きいdispatcherだが、66種類のlocal処理分岐として確認できるにとどまる。MIDI eventやpart handlerであるという製品上の意味付けは、上位callerとデータ構造を確認するまで保留する。A20選択dispatcherの証拠として扱わない。
+
+### 9.4 `0x00145F86` — longword tableを使うrelative branch
+
+listing `0x144000-0x147FFF`:
+
+- `0x00145F7E MOVA`でtable近傍`0x0014610C`を取得。
+- R5を2 bit shiftし、table baseから逆方向へ4-byte entryを選択。
+- `0x00145F84 MOV.L @R0,R0`でlongwordを取得し、`0x00145F86 BRAF R0`でrelative branch。
+- 周辺命令はbit shift／normalization／roundingに関係する演算列であり、event selectorやpart-record callbackを扱う証拠は見つからない。
+
+従って、これはrelative branch形式の比較対象として記録するが、A20 dispatcher候補からは現段階で除外する。関数の厳密な製品上の役割は未確定。
+
+### 9.5 `0x0015188E` — object fieldを使う12-entry dispatch
+
+listing `0x150000-0x153FFF`:
+
+- `0x0015187E MOV.L @(20,R13),R0`でobject+0x14のlongwordを読む。
+- `0x00151880-0x00151884`で値が12未満か検査。
+- `0x00151886-0x0015188E`でindexを2倍し、table base `0x00151894`から16-bit entryを読み、`BRAF`する。
+- table entryは`0x00151894-0x001518AA`の12 word。大部分は同じoffset `0x003E`、最後のentryは`0x001A`で、branch targetは同一の`0x151xxx` routine内へ戻る。
+- このroutineの後続処理は`0x0015515C`、`0x00153EB6`、`0x00152698`等のhelperを呼ぶ。A20/AA8や64件part-record arrayへの接続は今回の範囲で確認できない。
+
+object+0x14をselectorにするdispatchであることは命令上確認できるが、objectの種類・fieldの意味は未確定。A20登録tableと同一視しない。
+
+### 9.6 その他のBRAF/BSRF検出と誤検出への留保
+
+- `0x0013F092`、`0x00141446`、`0x0014175A`、`0x0014177A`、`0x00141E06`、`0x00141E1E`、`0x0014267E`等にもopcode上の`BSRF/BRAF`表記がある。
+- ただし、周囲が`.word`列や不自然な命令列となる箇所があり、コードとしての境界・実行可能性を確認せずにdispatcherと数えない。
+- `0x00134C9C`、`0x00136B5C`等の`BSRF R1`は、直後にFPU opcode相当のwordが続くなど、listingのdecode alignment／data混在の疑いがある。個別に実行経路を確認するまでdispatcher候補から除外する。
+- 今回の範囲では、A20/AA8のaddressをbranch targetとするrelative tableは特定できなかった。これは後半11 chunkの調査結果であり、ROM全域の不存在証明ではない。
+
+### 9.7 Round 24の判定
+
+**確認済み**
+- `0x001364F0`に24-entry、`0x00144018`に66-entryの16-bit relative-offset dispatchがある。
+- `0x00145F86`にはlongword tableを用いたrelative branchがある。
+- `0x0015188E`にはobject+0x14由来selectorを用いる12-entry dispatchがある。
+- 上記で確認したbranch targetはそれぞれのlocal routine内にあり、A20/AA8へ到達する接続は確認できない。
+
+**未解決**
+- A20を選ぶevent dispatcher／callback table／登録処理。
+- selectorと64件part-record indexの関係。
+- A20入口のR4/R5/R6を構成する命令と、runtimeでの実値。
+
+**次の調査**
+1. 既知A2A caller群（`0x0012F8D0`、`0x001305EC`、`0x0013061C`、`0x00130630`、`0x00130660`、`0x00130760/0x00130768`）のcaller側へ戻り、共通のrecord/event traversalとselector構築を追う。
+2. `0x00132A14`／`0x00132A20`／`0x00132A2A`近傍のwrapper群を参照するtable pointer store、RAM descriptor生成、relative-offset計算を探す。単純な絶対アドレス／low-word検索だけには戻らない。
+3. 64-record initializer `0x00132950`以外のstartup routineとevent registration routineを対象に、`0x00428D64` record familyを使うloopおよびrecord fieldへのstoreを追う。
+4. `0x160000`以降の連続ROM listingが取得できる場合、同じBRAF/BSRF／table／pointer-store調査を拡張する。
+5. 実機traceが利用可能ならA20入口PC、R4/R5/R6、selector、record indexを同時captureする。
+
+**記録範囲:** docs branchの文書だけを更新する。ROM listing・RAM snapshot・source codeは変更しない。
