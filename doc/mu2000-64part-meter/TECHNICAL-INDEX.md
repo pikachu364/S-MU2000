@@ -274,3 +274,15 @@ Address表記注意：chunk `0x014000-0x017FFF`は`0x14000-0x17FFF`であり、t
 | `0x00133BA8` | node setup`0x00133B68`の末尾からcommon registrationへtail-jump。複数node loopから呼ばれる | 上位callerとnode種別 | [13 §4](13-record-counter-registration-callers.md) |
 | `0x0012F5FC`／`0x0012F61C` | node flags`+0x07/+0x06`に対応してrecord`+0xD6/+0xD7`をdecrement | 全cleanup pathと実行時counter値 | [12 §3](12-record-d7-counter-lifecycle.md)、[13 §5](13-record-counter-registration-callers.md) |
 
+
+
+## 11. counter readerとreset path（Round 51）
+
+| 対象 | 確認できたこと | 未確定事項 | 詳細 |
+|---|---|---|---|
+| `0x0012F0EE` | record index63→0を逆走査し`+0xD7/+0xD6`をread、条件に応じ`0x0012EFB8`をcall | 比較条件の製品上の意味、fallbackの戻り値 | [15 §1](15-counter-readers-and-reset-paths.md) |
+| `0x0012EECC`／`0x0012EEEA` | `0x0012F0EE`のnonnegative resultをnode list cleanupへ接続 | 上位callerとcleanup選択の意味 | [15 §2](15-counter-readers-and-reset-paths.md) |
+| `0x0013207E–0x0013214C` | node flags/global counterをzero化し、`0x001292D4`で64 recordの`+0x131`をclear | reset pathの上位caller・起動条件 | [15 §3](15-counter-readers-and-reset-paths.md) |
+| `0x00132950` | 64 record／128 node pool初期化、global`0x0042DBC4`をzero化。caller`0x00131792`／`0x0013180E` | record`+0xD6/+0xD7`の間接初期化writer | [14 §3](14-counter-reset-and-first-registration.md)、[15 §4](15-counter-readers-and-reset-paths.md) |
+| `0x0042DBC4` | registration`0x0012F634`／de-registration`0x0012F5FC`で増減、initializer/resetでzero化 | ROM全域の全writer/reader、実行時aggregate整合 | [14 §1、§4](14-counter-reset-and-first-registration.md)、[15 §3、§4](15-counter-readers-and-reset-paths.md) |
+
