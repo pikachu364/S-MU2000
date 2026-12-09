@@ -1520,3 +1520,12 @@ private-data branchから6つの262,144-byte snapshotをbase64取得し、次の
 - `0x001322CC`はentry R5をR14へ保持し、`0x00132444`で`0x00134BE6`戻り値をR14+0x24へstore。
 - したがってRound31の第2引数objectは`0x00132AA8` entry R5までcaller chainを遡れた。さらに上位callerとlist rootは未確定。
 - 次は`0x00132AA8`のcaller xrefを探し、entry R4/R5の生成元および`+0x24` linked traversalのrootを追う。
+
+
+## 2026-12-09 追加進捗 Round 33 — `0x00132AA8`の上位参照検索
+
+- private dump listingの`0x000000-0x017FFF`と`0x100000-0x15FFFF`を検索したが、`0x00132AA8`を指す明示的xref候補は見つからなかった。
+- `0x00132A20`近傍の`BRA 0x00132AA8`は内部branchであり、上位callerとは区別する。
+- **未走査:** `0x018000-0x0FFFFF`。computed dispatch／table経由の参照も未除外。
+- 次は未走査範囲を検索し、必要に応じて`0x00132A20`の上位callerとdispatch tableを追う。
+- 詳細：[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md) Round 33。
