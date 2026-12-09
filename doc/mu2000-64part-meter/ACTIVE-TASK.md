@@ -4,6 +4,17 @@
 ソース解析基準: `4032712f56184d795e8d739036dd6b4915d524ab`  
 詳細根拠: [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.20～§21.21、§21.24.50～§21.24.65、[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md)
 
+## 2026-12-09 Round 41 — 32／64パートFirmware表示位置とNative拡張境界
+
+**今回の確定:** 元MU2000 ROMの32／64パート表示処理は、40byte表示buffer indexをLCD位置テーブルへ接続できる。32モードは選択されたpart groupを2行目1～17列、64モードはpart index32～63を1行目1～17列、0～31を2行目1～17列へ配置する。
+
+- ROM chunk `0x0D0000-0x0D3FFF` SHA `f95559f2f0a4a7fb7a00bac6e4a6281c5f03f5c7`。32 mode `0x000D16A0`、64 mode `0x000D1F04`。
+- LCD position table `0x001D02BC` dump SHA `d2a17878bb4fb6fdf4144400342a35e17660b992`。buffer index0～16→row1 col1～17、17～33→row2 col1～17。
+- 既存§21.16の境界不一致メモは§21.18と今回のテーブル照合で解消。A/B/C/D表示ラベルと内部indexの対応、16モード、buffer34～39は引き続き未解決。
+- 元MU2000 ROM Firmwareには64件表示処理がある。16件制限はS-MU2000 C++ Native／fallback meter側に限定する。
+- **次:** C++ Native値をFirmware bufferへ供給する場合の表示mode/bank選択、既存Firmware値との合成・描画所有権を調べる。16モードのROM表示経路とbuffer34～39のwriter/readerも追う。
+- 詳細：[01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.67。
+
 ## 2026-12-09 Round 40 — receive queue・buffer parser・gate semantics
 
 - object 0x00422420／0x00422438の+0x0Eは、それぞれ4KB receive ring buffer 0x00408412／0x00409820から読んだbyteを0x0012CB20へ渡して更新される。selectorは固定値ではなく受信byte依存。
