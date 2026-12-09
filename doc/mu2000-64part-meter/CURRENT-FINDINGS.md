@@ -791,7 +791,7 @@ No static call link between `0x000D3D1C` and this path has been established; it 
 - sibling CC handler `0x00132A2A`のcaller `0x0012F8D0`はR4=record pointer、R5=CC番号84、R6=record由来byteとしてindirect JMPする。このhandler familyの共通規約がR4=record、R5=event number、R6=event valueであることを補強する。ただしAA8自体へのcallerではない。
 - meter入力の静的経路は元R6 → 3-slot peak-hold word(+0x0C) → `0x000C0C18`の最大値 → `0x001294E8`のmapping／scale → `0x0043E240+index`。R6はnote velocity／event intensityに相当する候補byte。
 - record arrayは`0x00428D64 + index*0x134`。ROM `0x00130D54-0x00130D88`が+EC mapping／+ED indexを64件populateし、AA8は+ECを読む。`0x001294E8`も同じarrayの+12Eをscale inputとして参照する。
-- pointer owner chainを訂正・追加確認。`0x00424364`は128-slot／stride`0x94`のlinked-list node poolであり、descriptor arrayではない。node+0x20=owner pointer、node+0x24=next link。AA8の特定branchで元R4がC04→ECE0→F5A0へ保持され、F5A0がnode+0x20へownerとしてstoreする。7 RAM snapshotsのnode 128 slotすべてのowner pointerが`0x00428D64 + index*0x134`に一致した。
+- pointer owner chainを訂正・追加確認。`0x00424364`は128-slot／stride`0x94`のlinked-list node poolであり、descriptor arrayではない。node+0x20=list header/owner pointer、node+0x24=next link。AA8の特定branchで元R4がC04→ECE0→F5A0へ保持され、F5A0がnode+0x20へlist header/owner pointerとしてstoreする。7 RAM snapshotsのnode 128 slotすべてのowner pointerが`0x00428D64 + index*0x134`に一致した。
 - ROM `0x00132950-0x001329B6`は64件の`0x00428D64` recordをstride`0x134`でper-record helper `0x001319EC`へ渡した後、`0x00424364`から128 nodeをstride`0x94`で初期化し、free-index ring `0x0012EBC4`を準備する。2構造は独立したarray/poolとして確認。
 - **判定:** AA8入口R4が64-entry part record arrayの要素を指すことは、命令上のowner-pointer経路と7 snapshot実測で強く裏付けられた。一方、A20を選ぶ上位callerとAA8入口で具体的indexを設定するdispatcherは未解決。
 - **強い推定:** R5=note number、R6=note velocity。R6=0が別処理へ送られ、非zeroだけがmeter peak-holdへ進む構造と、R5/R6それぞれのrecord内範囲検査に基づく。製品上の意味は実行時trace未取得のため未確定。
