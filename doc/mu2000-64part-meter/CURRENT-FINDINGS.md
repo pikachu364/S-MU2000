@@ -49,7 +49,7 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 - `0x001D02BC`の40byte位置テーブルと照合済み。buffer0～16はLCD 1行目1～17列、buffer17～33は2行目1～17列。32モードは選択した32件を2行目へ、64モードは32件ずつ上下2行へ配置する。
 - index64／65の補助処理は64件のMIDIパート走査とは別ルーチンであり、66パートを意味しない。
 
-LCD物理位置への写像は確認済み。16モードの`0x000D136A`は16回処理し、buffer index0～8（1行目1～9列）と17～25（2行目1～9列）を条件付きで比較・更新する。2つのROM lookup tableは`selector*17+slot`で参照され、base差`0x121=17*17`から各17×17構成が推定されるが、実データdumpは未収録。RAM snapshotでは`0x0043E098-0x0043E197`が6状態間で不変、`0x0043E282-0x0043E301`は+0x49だけがPART+状態と相関して変化した。実際のtable内容、R5 indirect mapの意味、画面上の各値の対応は未解決。GUIのA/B/C/Dラベルと内部indexの完全対応、`0x0042158F`の操作上の意味も未解決。詳細: [01-display-and-meter-core.md](01-display-and-meter-core.md) §20.47、§21.16～§21.19、§21.24.67～§21.24.70。
+LCD物理位置への写像は確認済み。16モードの`0x000D136A`は16回処理し、buffer index0～8（1行目1～9列）と17～25（2行目1～9列）を条件付きで比較・更新する。2つのROM lookup tableは`selector*17+slot`で参照され、base差`0x121=17*17`から各17×17構成が推定されるが、実データdumpは未収録。RAM snapshotでは`0x0043E098-0x0043E197`が6状態間で不変、`0x0043E282-0x0043E301`は+0x49だけがPART+状態と相関して変化した。実際のtable内容、R5 indirect mapの意味、画面上の各値の対応は未解決。GUIのA/B/C/Dラベルと内部indexの完全対応、`0x0042158F`の操作上の意味も未解決。詳細: [01-display-and-meter-core.md](01-display-and-meter-core.md) §20.47、§21.16～§21.19、§21.24.67～§21.24.71。
 
 ### 1.5 Firmware側の64件レコード
 
@@ -106,7 +106,7 @@ LCD物理位置への写像は確認済み。16モードの`0x000D136A`は16回�
 
 ### 2.3 音量データの全経路
 
-`0x0043E240` へのPLG PartAssign経由のwriter、`0x0043E282` の初期化・平均化、`0x0043E00C` の条件参照は確認済み。さらに16-mode routine `0x000D136A`内ではR13=`0x0043E240`、R8=R14=0～15として、`0x0043E240+index`と`0x0043E282+index`を平均し、後者へ書き戻す（§21.24.70）。PART+ snapshot 6点では両配列の先頭16byteが全て0、`0x0043E098`の先頭66byteが全て1。未解決はslot record `0x000C0B96` の上位callerでR6へ渡す値の意味（note velocityか別event intensityか）、`0x0043E00C` のfield意味、`0x0043E240` の全writer／reader、`0x0043E098` lookup gateの意味、`0x00428D64` の各fieldとメーター値の意味、MELI音声振幅がCPU表示値に含まれるか。既存snapshot 4点は全てslot status／PartAssign／slot +12／`0x0043E240`／`0x0043E282` が0で、inactive slot状態のため非ゼロwriter検証には使えない（05 §3.5）。
+`0x0043E240` へのPLG PartAssign経由のwriter、`0x0043E282` の初期化・平均化、`0x0043E00C` の条件参照は確認済み。16-mode routine `0x000D136A`では、R12は`0x0042158F<64`なら`floor(value/16)*16`、64以上ならR14。lookup gateは`0x0043E098+(R14+R12)`を参照する。`0x0043E240+index`はgate byteに基づき条件付きで8ずつ増加し127でclamp、その後`0x0043E282+index`との平均を後者へ書き戻す（§21.24.70～§21.24.71）。PART+ snapshot 6点では両配列の先頭16byteが全て0、`0x0043E098`の先頭66byteが全て1。非ゼロ入力時のstep updateはsnapshotで未検証。未解決はslot record `0x000C0B96` の上位callerでR6へ渡す値の意味（note velocityか別event intensityか）、`0x0043E00C` のfield意味・生成元、`0x0043E240` の全writer／reader、`0x0043E098` lookup gateの製品上の意味、`0x00428D64` の各fieldとメーター値の意味、MELI音声振幅がCPU表示値に含まれるか。既存snapshot 4点は全てslot status／PartAssign／slot +12／`0x0043E240`／`0x0043E282` が0で、inactive slot状態のため非ゼロwriter検証には使えない（05 §3.5）。
 
 ### 2.4 旧記録との基準コミット表記の不一致
 
