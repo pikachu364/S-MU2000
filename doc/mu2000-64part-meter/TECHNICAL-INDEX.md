@@ -212,3 +212,8 @@ Address表記注意：chunk `0x014000-0x017FFF`は`0x14000-0x17FFF`であり、t
 | `0x0012CA6A` | object+0x12をzero初期化し、RTS delay slotでobject+0x14へbuffer pointerをstore | object+0x0E／+0x12の後続writer | [09 §38](09-132aa8-caller-record-pointer.md) |
 | `0x00422420`／`0x00422438` | object base。各+0x14に`0x00422450`／`0x00422578` buffer pointerを保持 | 上位caller／登録元、selector sourceの更新元 | [09 §38](09-132aa8-caller-record-pointer.md) |
 | `0x00422450`／`0x00422578` | 2 objectの+0x14から参照されるbuffer address | buffer reader/writer、part-list indexとの関係 | [09 §38](09-132aa8-caller-record-pointer.md) |
+
+| `0x010730D4` | shared byte。setter `0x0013AF72`、getter `0x0013AF98`、clear `0x0013ADA4`。`0x0012CCB2`はzeroでcallback dispatchをskip | D4の製品上の意味、各callerの条件・実行時値 | [09 §39](09-132aa8-caller-record-pointer.md) |
+| `0x0013AF72` | D4へ1をstoreし`0x00132068`を呼ぶsetter | caller `0x0011330C`／`0x001391BC`の到達条件 | [09 §39](09-132aa8-caller-record-pointer.md) |
+| `0x0013AF98` | D4 byteをR0へ返すgetter | caller側の製品上の判定意味 | [09 §39](09-132aa8-caller-record-pointer.md) |
+| `0x0013ADA4` | D4を0へclearするshared-state reset path | caller `0x00131786`の起動条件 | [09 §39](09-132aa8-caller-record-pointer.md) |
