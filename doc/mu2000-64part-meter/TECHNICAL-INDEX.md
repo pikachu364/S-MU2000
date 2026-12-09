@@ -237,3 +237,16 @@ Address表記注意：chunk `0x014000-0x017FFF`は`0x14000-0x17FFF`であり、t
 | src/mu2000.cpp draw_meter() | smooth index0～15を8列×左右2値としてLCDへ描画 | mode/bank→LCD cell写像、Firmware所有権 | [10 §3～§4](10-native-b-side-meter-path.md) |
 | src/mu2000.h meter state | Native値・smooth・LCD cell・Firmware meter値は16要素、Firmware note countは64要素 | 論理meter配列とLCD ownership配列を分離 | [10 §2.3～§4](10-native-b-side-meter-path.md) |
 
+
+
+## 8. 64件record meter source（Round 48）
+
+| 対象 | 確認できたこと | 未確定事項 | 詳細 |
+|---|---|---|---|
+| `0x00428D64 + index*0x134 + 0xD7` | `0x0012924A`が`+0x131` writerのgateとしてread。6 PART+ snapshotの64件すべてzero | gate byteのwriter・製品上の意味・nonzero条件 | [11 §2、§4](11-record-meter-writer-and-snapshot.md) |
+| `0x00428D64 + index*0x134 + 0x12E` | `0x0012924A`の算出式でhelper戻り値へ加算されるbyte。6 snapshotで64件すべてnonzero | scale inputの意味・単位 | [11 §2、§4](11-record-meter-writer-and-snapshot.md) |
+| `0x00428D64 + index*0x134 + 0x131` | `0x001291BE`がmapping経由で読む64件source byte。`0x0012924A`が条件付きwrite、`0x001292D4`が64件clear | 値の製品上の意味、演奏中の非zero値 | [11 §1～§4](11-record-meter-writer-and-snapshot.md) |
+| `0x0012924A` | `+0xD7` gate、`0x0012C7FC`、`+0x12E`、`0x004226BE`、`+0xF0` pointer objectを使い`+0x131`を計算・store | 全caller／dispatch登録元、gateとpointerの生成元 | [11 §2、§6](11-record-meter-writer-and-snapshot.md) |
+| `0x001292D4` | 64件recordの`+0x131`をstride`0x134`でzero clear | 全caller・実行条件 | [11 §3、§6](11-record-meter-writer-and-snapshot.md) |
+| `0x001F528C` | `0x001291BE`等が64 entryを参照するmapping table base | raw bytes・map順・実際のpart対応。現行dump archiveにraw bytesなし | [11 §1、§5](11-record-meter-writer-and-snapshot.md) |
+
