@@ -113,6 +113,15 @@ LCD物理位置への写像は確認済み。16モードの`0x000D136A`は16回�
 - 詳細：[15-counter-readers-and-reset-paths.md](15-counter-readers-and-reset-paths.md) §8。
 
 
+
+### 1.5.7 D6/D7の異なるlifecycle phase（Round 54）
+
+- registrationはD6/D7とnode +7/+6を同時setするが、partial cleanup`0x00132150`はD6/global countだけをdecrementしnode +7をclearする。visible sequenceではD7 decrement`0x0012F61C`を呼ばず、node +6/D7は残る。
+- full cleanup`0x0012ED88`は両de-registration routineを呼び、両counterを解除してからnode unlinkする。
+- D6は先に解除され得るphase count、D7はnode lifetime countという区別が有力。ただし製品上の意味は未確定。meter source`+0x131`のgateはD7。
+- 詳細：[16-d6-d7-distinct-lifetimes.md](16-d6-d7-distinct-lifetimes.md)。
+
+
 ### 1.6 40byte表示バッファとLCD転送
 
 40byte表示バッファindexとLCD DDRAMアドレスの対応を確認済み。これは転送位置の対応であり、各セルの表示内容・パート番号・メーター値の意味がすべて確定したことを意味しない。詳細: [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.8、LCD/CGRAM詳細は [02-lcd-cgram-pipeline.md](02-lcd-cgram-pipeline.md)。
