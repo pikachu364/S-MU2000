@@ -1102,3 +1102,36 @@ type32のdescriptor wrapper `0x0012090E`等からの経路は、単に固定hand
 ### 7. 次に必要なdump
 
 優先して取得・照合すべき範囲は`0x00162BBC`を含むmemory/ROM extract（最低`0x00162BBC`～`0x00162C00`）。その値が対象CF stub群を指すか確認する。並行して`VBR-4` pointerの実値もsnapshotから採取する。これら2つのindirect targetが確定すれば、type32 descriptor callback pathとtype32/33 wrapper末尾pathのstub接続を分離して判定できる。
+
+
+## 追加調査 Round 20 — `0x00162BC8` 実値取得可否の確認（2026-12-09）
+
+### 1. Round 19の未解決点を再確認
+
+Round 19で確定したのは、type32 BC descriptor callback列から `0x0004B946` に入り、index 3によりpointer table `0x00162BBC + 3*4 = 0x00162BC8` を参照して間接jumpする構造までである。entry `0x00162BC8` の格納値そのものは未取得であり、対象stubへの最終接続は未確定のまま。
+
+### 2. 指定private-data branchの収録範囲を確認
+
+確認先:
+
+- repository: `pikachu364/S-MU2000-private-data`
+- branch: `data/split-rom-dump-0x4000`
+- archive guide: `ram-dumps/README.md`
+- chunk index: `ram-dumps/chunks-0x4000/README.md`
+- chunk manifest: `ram-dumps/chunks-0x4000/manifest.json`
+- full listing: `ram-dumps/0x00000000-0x160000.txt`（Git blob SHA-1 `9286e2818a866fe1d2b27b58c2a677453c295d6a`）
+
+manifest上の固定chunkは半開区間 `[0x000000, 0x160000)` までで、最終chunkは `0x15C000-0x15FFFF.txt`。従って今回の対象 `0x00162BBC-0x00162C00` は既存full listingおよび固定chunk群の収録範囲外である。指定branchの `ram-dumps/` に、当該範囲を含む別のaddress extractも確認できなかった。
+
+### 3. 今回の判定
+
+- **確認済み:** 現在指定されているprivate-data branchの既存listing／chunkだけでは、`0x00162BC8` の実値を読み出せない。
+- **未取得:** `0x00162BBC-0x00162C00` の実データ。従ってpointer value、endiannessを適用した値、stub候補との一致はいずれも未判定。
+- **変更なし:** private-data原本、Firmware／Native source、既存dumpは変更していない。
+- **注意:** listingの終端が `0x160000` であることは、address `0x162BC8` が実機上に存在しないことを意味しない。単に現在の提供archiveにその範囲が含まれていない。
+
+### 4. 次に必要な入力と解析手順
+
+`0x00162BBC-0x00162C00` を含む追加dump（少なくとも当該範囲、可能なら前後を含む）をprivate-data branchへ追加する。取得後はbig-endian longwordとして `0x00162BC8` を読み、`0x0012CF98`／`0x0012CFB8`／`0x0012CFC0`／`0x0012CFC8`／`0x0012CFCE` および既知のcalleeと照合する。table全体のentry境界と隣接indexも確認し、index 3だけの偶然一致を避ける。
+
+この追加dumpが得られるまでは、Round 19の「間接dispatch構造までは確認、最終stub接続は未確定」を維持する。
