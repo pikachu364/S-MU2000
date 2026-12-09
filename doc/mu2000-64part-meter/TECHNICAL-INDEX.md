@@ -167,3 +167,13 @@ ROM/RAMの実体はprivate-dataリポジトリに置く。調査時は対象ア�
 | 対象 | 確認できたこと | 未解決事項 | 詳細 |
 |---|---|---|---|
 | `0x00162BBC-0x00162C00` | Round 19のdispatch式から、R4=3で参照するentryは `0x00162BC8` と確定 | 指定private-data archiveのlisting/chunk範囲外。entry実値・対象stubへの接続は未確認 | [08 Round 20](08-dispatch-stub-registration-followup.md) |
+
+
+## Dispatch table bounds（2026-12-09 Round 21）
+
+| Routine | Table base | Valid index | Entry size | Table interval | Status |
+|---|---:|---:|---:|---|---|
+| `0x0004B946` | `0x00162BBC` | 0–20 | 4 byte | `[0x00162BBC, 0x00162C10)` | 命令列で境界確認。entry実値未取得 |
+| `0x0004B964` | `0x00162C10` | 0–6 | 4 byte | `[0x00162C10, 0x00162C2C)` | 次table baseとindex上限を命令列で確認 |
+
+Type32 BC callback wrapperはR4=3を渡すため、対象entryは`0x00162BC8`。次の必要dumpは前者table全体の84 byte（`0x00162BBC-0x00162C0F`）。詳細：[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md)。
