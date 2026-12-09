@@ -969,3 +969,93 @@ private-data repositoryの次のbranch treeを確認した。
 4. 0x0043FB28+0x24に保存された0x00134BE6返却pointerのreaderを追い、16-byte record table側の用途を確認する。
 
 **記録範囲:** docs branchのみ更新。source code、private-data ROM/RAM dump、実機状態は変更していない。
+
+
+## 2026-12-09 Round 35 — callback selectorの実生成式をcaller命令列で確定（Round 25の補正）
+
+### 35.1 対象listingと再確認範囲
+
+- caller listing: private-data `ram-dumps/chunks-0x4000/0x12C000-0x12FFFF.txt`
+  - blob SHA-1: `12a0f92143a025d22c5ceae5f0bbbebe332a106e`
+  - 確認範囲: `0x0012CCB0-0x0012CCFA`
+- dispatcher listing: private-data `ram-dumps/chunks-0x4000/0x130000-0x133FFF.txt`
+  - blob SHA-1: `436c6e5362f8f020417e1376afea522169ad33d3`
+  - 確認範囲: `0x00130AEE-0x00130B84`
+
+### 35.2 `0x0012CCBC` callerのR5は固定7ではない
+
+Round 25では `0x0012CCBE MOV #7,R5` を根拠にselector=7としていたが、同じcallsite内でR5が上書きされることを見落としていた。次の命令列を連続して確認した。
+
+```asm
+12CCBC  MOV.L   [literal],R3       ; 0x00130ADC
+12CCBE  MOV     #7,R5
+12CCCA  MOV.B   @R13,R0            ; R13 = object + 0x14
+12CCCC  MOV.B   R0,@R15            ; 元byteを一時保存
+12CCCE  EXTU.B  R0,R0
+12CCD0  SHLR2   R0
+12CCD2  SHLR2   R0                ; R0 = byte[object+0x14] >> 4
+12CCD4  AND     R0,R5              ; R5 = 7 & high_nibble
+12CCD8  MOV.B   @(18,R14),R4       ; byte[object+0x18]
+12CCDA  EXTU.B  R4,R4
+12CCDC  MOV.B   @R15,R0            ; byte[object+0x14]を復元
+12CCDE  SHLL2   R4
+12CCE0  SHLL2   R4                ; R4 = byte[object+0x18] << 4
+12CCE2  AND     #15,R0             ; low_nibble = byte[object+0x14] & 0x0F
+12CCE4  JSR     @R3                ; 0x00130ADC
+12CCE6  ADD     R0,R4              ; delay slot
+```
+
+従ってdispatcher entry時のselector（R5）は固定7ではなく、
+
+`selector = (byte[object+0x14] >> 4) & 7`
+
+となる。上位nibbleの値0～15はselector 0～7へ折り畳まれる。selector 7となるのは上位nibbleが `0x7` または `0xF` の場合。slot 7を常時選択するというRound 25の説明は撤回する。
+
+同じcallerでdispatcher entry R4は、
+
+`part_list_index = (byte[object+0x18] << 4) + (byte[object+0x14] & 0x0F)`
+
+として構成される。R6=`byte[object+0x15]`、R7=`byte[object+0x16]`。R4はdelay slot `0x0012CCE6`でlow nibbleを加算して完成する。
+
+### 35.3 dispatcher側への伝搬とcallback table範囲
+
+`0x00130ADC`はentry R5をR9へ保存する。従って今回のcallerではR9=上記selector式となる。`0x00130B24-0x00130B28`はR9をunsigned byte化し4倍してtable base `0x001F5584`へ加算し、`0x00130B40`でそのslotのlongwordを読み、`0x00130B46`でindirect JSRする。
+
+- callback slot address: `0x001F5584 + selector*4`
+- selector domain: 0～7（callerのAND #7による）
+- table interval候補: `[0x001F5584, 0x001F55A4)`（8 × 4 bytes）
+- slot 7 address: `0x001F55A0`。これは上位nibbleが `0x7` または `0xF` のときだけ選択される。
+
+dispatcherはR12 low byteをpart-list indexとして `0x0043EAC0 + index*9` の9-byte listを走査し、list内のpart indexからR4=`0x00428D64 + part_index*0x134`を作る。callback呼び出しではR5=dispatcher entry R6、R6=dispatcher entry R7となる。今回のcallerに限ればR5=`byte[object+0x15]`、R6=`byte[object+0x16]`がcallbackへ渡る。
+
+### 35.4 A20仮説への影響とaddress重複の留保
+
+- `0x001F55A0`がA20 `0x00132A20`を保持する可能性は残るが、selector 7の条件付き候補であり、常時到達経路ではない。
+- callback slot 7の実longwordは未取得。したがって `0x0012CCBC → 0x00130ADC → table[7] → A20 → AA8` は未確定。
+- `0x00134BE6`が `0x001F55A0`を16-byte record table baseとして使う命令列上の事実とのaddress重複も未解決。memory map／bank／overlay／時間的再利用を示すdumpがないため、alias等を断定しない。
+- 現在の連続ROM listing `[0x000000,0x160000)`は `0x001F5584`の実データを含まない。保存済みRAM snapshotsにも対象pointer byte-patternは見つかっていないが、実行時tableの不存在を意味しない。
+
+### 35.5 判定と次の調査
+
+**確認済み**
+- callerの初期値R5=7は `0x0012CCD4`で上書きされ、selectorは `(byte[object+0x14] >> 4) & 7`。
+- dispatcherが参照するcallback slotはselector 0～7の8-entry範囲。
+- 同じcallerのpart-list indexは `(byte[object+0x18] << 4) + (byte[object+0x14] & 0x0F)`。
+- callbackへ渡るR5/R6は、caller側のobject+0x15／+0x16由来byte。
+
+**未解決**
+- object+0x14の上位nibbleを生成／更新するwriterと、その実行時値分布。
+- `0x001F5584-0x001F55A3`の実データ、8 callback target、memory region／bank／overlay。
+- 8 slotのうちどれがA20/A14/A2A等を指すか、各selectorの製品上のevent意味。
+- callback tableの初期化元・RAM pointer store・relocation／copy経路。
+- A20入口R4/R5/R6の実行時値とpart indexの対応。
+
+**次の作業**
+1. `0x001F5584-0x001F5600`のraw dumpとmemory map／bank情報を取得し、8 slotすべてのlongwordを読む。
+2. caller object+0x14のwriter／初期化元を逆引きし、上位nibbleとselector 0～7の到達条件を特定する。
+3. caller objectの生成元を追い、+0x14/+0x15/+0x16/+0x18のfield writerとpart-list index生成を接続する。
+4. `0x001F5584`の全reader/writer、startup initializer、RAM copy／relocationを調べる。直接literalだけでなくcomputed address storeを対象にする。
+5. slot targetがA20の場合、entry R4/R5/R6とrecord indexを同時に照合する。異なる場合は実targetを追跡する。
+6. `0x00134BE6`の16-byte table baseとのaddress重複は、memory mapとdumpが得られるまで未解決として保持する。
+
+**記録範囲:** docs branchの文書のみを更新。private-data dump、ROM、source codeは変更しない。
