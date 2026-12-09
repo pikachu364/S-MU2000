@@ -22,7 +22,7 @@
 | アドレス／構造 | 確認できたこと | 未確定事項 | 詳細 |
 |---|---|---|---|
 | `0x00424364` | 128-slot／stride `0x94` linked-list node pool。node`+0x20`=owner pointer、`+0x24`=next link。7 snapshot全128 ownerが`0x00428D64 + index*0x134`を指す | node list topologyの実行時状態、各nodeの製品上の用途 | [09 Round 21](09-132aa8-caller-record-pointer.md) |
-| `0x00428D64` | 64件・stride `0x0134`。`+0xEC`=mapping、`+0xED`=index（`0x00130D54`がpopulate）、`+0x12E`=meter scale input | AA8入口R4との直接接続、record indexの動的生成元、fieldの製品上の意味 | [01 §20.57～§20.58、§21.24.54、§21.24.56](01-display-and-meter-core.md)、[09 Round 21](09-132aa8-caller-record-pointer.md) |
+| `0x00428D64` | 64件・stride `0x0134`。`+0xEC`=mapping、`+0xED`=index（`0x00130D54`がpopulate）、`+0x12E`=meter scale input。AA8の特定branchからnode ownerとして登録され、7 RAM snapshotsで0x94 node全128 ownerがこの配列を指す | AA8入口時の具体的index生成元、fieldの製品上の意味 | [01 §20.57～§20.58、§21.24.54、§21.24.56](01-display-and-meter-core.md)、[09 Round 21](09-132aa8-caller-record-pointer.md) |
 | `0x0042104E` | 3件候補レコード、stride `0x10` | 識別情報と値の製品上の意味 | [01 §20.47.9、§21.10～§21.12](01-display-and-meter-core.md) |
 | `0x0041F788` | 候補レコードと照合される識別情報、stride `0x0841` | テーブルwriterと識別IDの意味 | [01 §20.47.9、§21.10～§21.13](01-display-and-meter-core.md) |
 
