@@ -4,6 +4,17 @@
 ソース解析基準: `4032712f56184d795e8d739036dd6b4915d524ab`  
 詳細根拠: [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.20～§21.21、§21.24.50～§21.24.65、[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md)
 
+## 2026-12-09 Round 28 — dispatcher caller objectの初期化元を確認
+
+**新しい確認:** `0x0012C96C`が2 objectをsetupし、`0x0012CA6A`がobject+0x12をzero初期化、object+0x14へbuffer pointerを設定する。
+
+- object `0x00422420` → buffer `0x00422450`
+- object `0x00422438` → buffer `0x00422578`
+- `0x0012CB08`／`0x0012CB14`は各object baseをcommon body `0x0012CB20`へ渡す。object+0x14はbuffer pointerであり、selector sourceではない。selector sourceはobject+0x0E。
+- 詳細：[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md) §38。
+
+**次の作業:** 2 entryの上位caller／登録元、object+0x0Eと+0x12のwriter、buffer reader/writer、global gate `0x010730D4`を追う。
+
 ## 2026-12-09 Round 27 — 11 RAM snapshotでdispatcher caller objectを照合
 
 **新しい観測:** object base `0x00422420`の+0Eは11 snapshotすべてF5で、callerの`<0xF0` gateを通らない。object base `0x00422438`も10 snapshotでF5だが、未掲載snapshot `baseline-before-part-01.bin`だけBFとなり、selector=3／part-list index=15／callback引数候補R5=79、R6=00を算出できる。
