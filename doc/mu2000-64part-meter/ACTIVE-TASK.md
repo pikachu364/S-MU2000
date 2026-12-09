@@ -4,6 +4,17 @@
 ソース解析基準: `4032712f56184d795e8d739036dd6b4915d524ab`  
 詳細根拠: [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.20～§21.21、§21.24.50～§21.24.72、[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md)
 
+## 2026-12-10 Round 56 — mapping table 0x001F528Cのarchive収録範囲を監査
+
+- source／private-data repositoryのcode searchとcommit searchで`1F528C`の一致は未検出。
+- private-dataの6 branch treeを確認。`0x001Fxxxx`個別listingは`0x001F4FB7`までで、対象`0x001F528C`は未収録。
+- split listingの元範囲は`[0x000000, 0x160000)`。manifestでは720,896行すべて分類済みだが、対象アドレスは元範囲外。
+- `tools/dump/build_firmware.py`はローカルの`roms/mu2000_flash.bin`（4MB）を前提とする。純正imageは今回確認したrepository treeで未発見。
+- よって64 entryのraw data、part対応、A/B/C/D対応、16-modeの並び替えは未確定。未収録範囲のため推測で補完しない。
+- 詳細：[18-mapping-table-1f528c-archive-audit.md](18-mapping-table-1f528c-archive-audit.md)。
+
+**次:** `0x001F528C`を含む純正Firmware raw imageまたはdisassembly listingが必要。入手後はentry幅を参照命令で確定し、64値→record index→part index→16-mode表示写像の順に復元する。製品ソース変更なし。
+
 ## 2026-12-10 Round 55 — D7>D6からnode cleanupへ進むsweepを確認
 
 - `0x0012F0EE`は64 recordを逆走査し、D7>D6のrecordで`0x0012EFB8`を呼ぶ。
