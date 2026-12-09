@@ -79,6 +79,20 @@ private-data branch `data/split-rom-dump-0x4000`の固定アドレスROM listing
 
 この検索結果は、今回指定した通常のliteral／absolute word-pair形式に限定される。動的に組み立てるfunction pointerや実機RAM tableが存在しないという証明ではない。
 
+### 5.1 sibling CC handlerから見える共通引数規約
+
+同じROM chunk `0x12C000-0x12FFFF.txt`（blob SHA-1 `12a0f92143a025d22c5ceae5f0bbbebe332a106e`）の`0x0012F8C0-0x0012F8D2`は、sibling handler `0x00132A2A`を呼ぶ前に次の引数を構成する。
+
+- 元R5（record pointer）をstackへ退避し、元R4のbyte値も保存する。
+- R5へ`84`（CC番号）を設定する。
+- R6へ元R4のbyte値を設定する。
+- R4へ元R5（record pointer）を戻し、`0x00132A2A`へindirect JMPする。
+- `0x00132A2A`は`0x00132B68`へbranchし、同handlerはR5のCC番号を使って64／66／84／120／123／124／125等のcaseを選ぶ。
+
+従ってsibling CC handlerのcall conventionはR4=record pointer、R5=event number、R6=event valueである。別のcaller群（`0x001305D4`近傍）も、record pointerをR4、CC番号をR5、値をR6として`0x00132A2A`へ渡す。
+
+この共通規約はAA8のR4=record base、R5/R6=note event fieldsという推定を補強する。ただし、これはAA8へのcallerではなくsibling handlerの例であり、AA8でのR5/R6の製品上の意味やR4の具体的なbase+index式を直接証明するものではない。
+
 ## 6. 確認済み／強い推定／未解決
 
 ### 確認済み
