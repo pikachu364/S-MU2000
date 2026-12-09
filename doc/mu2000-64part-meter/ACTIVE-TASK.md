@@ -9,6 +9,7 @@
 **Round 21の結論（AA8のR4が64件part-record familyであることの強い裏付け）は維持する。A20上位caller／selectorは未解決。**
 
 - A20 `0x00132A20`の実命令を再確認。`0x004226BD`へ0をstoreし、`0x00132AA8`へbranchする。R4/R5/R6はwrapper内で変更されないため、引数は上位callerが構成する。
+- `0x004226BD`はA14/A20/A2Aの3 wrapperがclearし、別routine `0x0012EE40`が条件成立時に1をstore、`0x0012ED52`／`0x0012EE64`がreadする。A20専用selectorとは扱わず、共有state flag候補として意味・全参照元は未確定。
 - sibling CC handler A2Aの既知caller（`0x0012F8D0`、`0x001305EC`、`0x0013061C`、`0x00130630`、`0x00130660`、initializer `0x00130760/0x00130768`）を比較基準として再確認。これらはR4=record pointer、R5=CC番号、R6=byte値を明示構成する。A20 callerであることは未確認。
 - 08のgeneric descriptor dispatcher `0x00121A6C`をA20経路候補として照合したが、snapshot上のwork base `0x00422028`のdescriptor callback `0x0012090E`、B8 object `0x001E47F8/+4=0x00122A7C`、`0x001E485C/+4=0x0012261A`はいずれもA20ではない。取得した`[0x001E1800,0x001E4E00)` extract内にもA20/A2A/AA8のabsolute pointer pairなし。**このdispatcherは別のwork-base処理系として分離し、A20登録元と扱わない。**
 - 7 RAM snapshots内のA20/A2A/AA8/A26 pointer表現（big-endian／word-swapped／little-endian）は不検出。保存snapshot時点の結果であり、実行時一時登録の不存在を意味しない。
