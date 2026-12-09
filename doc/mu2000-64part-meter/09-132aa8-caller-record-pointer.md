@@ -686,3 +686,18 @@ selector 7の場合:
 - **確認済み:** 3 callerはR0をobject `+0x24`へ保存する。
 - **未確定:** 4つ目の格納先、`+0x24` pointerの完全な意味、ROM全体でのcaller総数。
 - **未解決のまま:** `0x001F55A0`のcallback slot／record table base重複。
+
+
+## 13. 追加調査 Round 28 — 4つ目のcallerでも戻り値格納先を確定（2026-12-09）
+
+Round27で保留した`0x00132444` callerの直後を再確認した。
+
+- `0x00132444`: `0x00134BE6`のaddress literalをR3へロード。
+- `0x00132446`: `JSR @R3`。
+- delay slot `0x00132448`: `MOV R11,R4`（R4 input）。
+- `0x0013244A`: `MOV R14,R7`。
+- `0x0013244C`: `MOV.L R0,@(36,R14)`。従って戻り値R0は`R14+0x24`へ保存される。
+
+これによりRound27で列挙した4 callsiteすべてで、`0x00134BE6`の返却値をcaller側objectの`+0x24`へlongword storeすることが確定した。R5は4箇所すべて関連objectの`+6` byteであり、R4はcallerごとに選択されたR11/R10/R9 pointerである。
+
+**更新した判定:** `0x00134BE6`の戻り値は、少なくとも確認済み4 callerではobject `+0x24`に保持され、後続処理へ引き継がれるpointer/address値である。具体的なrecord種別・用途は未確定。
