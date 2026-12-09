@@ -5622,14 +5622,14 @@ Round 41で残した16パート表示の調査として、同じPrivate ROM chun
 - `0x000D1638-0x000D1676`では`floor((R11+1)/2)+17`を計算し、両bufferのその位置へR5のbyteを書き込む。positionは17～25。
 - §20.25.1の`0x001D02BC`位置テーブルにより、buffer0～8はLCD 1行目1～9列、buffer17～25はLCD 2行目1～9列に対応する。
 
-従って、16モードのこの関数は16回のindex処理を行い、各反復で2つの値をbufferの上段／下段それぞれの先頭9列内へ配置する。これは命令列上の書き込み先の確認であり、R4／R5が表す項目や、画面上の各セルがどのパート・A/D・選択状態を表すかは確定しない。
+従って、16モードのこの関数は16回のindex処理を行う。各反復で下段側index17～25を比較・必要時更新し、上段側index0～8は先行する比較が不一致の場合に更新する条件付き経路である（§21.24.69）。常に各反復で両行へ2値を書き込むわけではない。R4／R5が表す項目や、画面上の各セルがどのパート・A/D・選択状態を表すかは確定しない。
 
 #### 3. 未解決のlookup table
 
-- `0x000D15DC`でROM table base`0x001D2860`を参照する。
-- `0x000D15F0`でROM table base`0x001D2981`を参照する。
-- 両方の参照でstack上のselectorから`selector * 17`相当のoffsetを作り、さらにR4/R5由来のbyte offsetを加えて値を読む。
-- 現在取得できている`0x001D02BC-0x001D03BB` dumpはLCD位置テーブルを含むが、`0x001D2860`／`0x001D2981`の実データを含まない。既存記録§21.18.3の必要範囲`0x001D2800-0x001D2B00`は未取得のまま。
+- `0x000D15DC`側はROM table base`0x001D2860`、`0x000D15F0`側は`0x001D2981`を参照する。
+- 両テーブルのbase差は`0x121 = 17 * 17`。命令列のindexは`selector * 17 + slot`であり、17-byte strideのlookup tableが2組ある。各17×17構成はアドレス差とstrideからの有力な構造推定で、実データによる境界確認は未実施。
+- `selector`はstack local+20から、`slot`はR4のbyte値から作られる。first tableのbyteと、second tableのsigned byteを変換して得た表示buffer位置を使って、既存buffer値を比較する。詳細な条件分岐は§21.24.69。
+- `0x001D2860`／`0x001D2981`の実データは未取得。manifest上、現行ROM text inventoryにある1D領域の個別extractは`0x001D02BC-0x001D03BB`と`0x001D0B5C-0x001D0CDB`のみで、対象テーブル範囲は含まれない。
 
 #### 4. 判定
 
@@ -5637,4 +5637,63 @@ Round 41で残した16パート表示の調査として、同じPrivate ROM chun
 
 **未解決:** `0x001D2860`／`0x001D2981`のテーブル内容、R4／R5の値の意味、buffer0～8／17～25が画面上で示す具体的な情報、GUI上の16パート番号との対応。
 
-**次:** Private ROMの`0x001D2800-0x001D2B00`を取得し、17byte selector tableを復元する。その後、`0x0042158F` writerと実機のPART＋／PART－・画面ラベルを照合する。製品ソースは変更しない。
+**次:** Private ROMの`0x001D2800-0x001D2B00`を取得し、2組の17-byte-stride lookup tableを復元する。その後、`0x0042158F` writerと実機のPART＋／PART－・画面ラベルを照合する。製品ソースは変更しない。
+
+
+
+### §21.24.69 16パートlookup tableのindex式・比較分岐とRAM snapshotの差分確認（2026-12-09）
+
+§21.24.68の16パート経路を命令単位で再確認し、2つのROM lookup tableのindex式、upper/lower buffer更新の条件分岐、および既存RAM snapshotとの関係を追加した。
+
+#### 1. 2つのlookup tableの構造
+
+ROM listing ram-dumps/chunks-0x4000/0x0D0000-0x0D3FFF.txt（blob SHA f95559f2f0a4a7fb7a00bac6e4a6281c5f03f5c7）の0x000D15DC-0x000D1612を確認した。
+
+- 0x000D15DCでbase 0x001D2860をロード。
+- 0x000D15F0でbase 0x001D2981をロード。
+- base差は0x001D2981 - 0x001D2860 = 0x121 = 289 = 17 * 17。
+- 0x000D15E6-0x000D15EEのSHLL2×2と加算でselector * 17を作り、0x000D15F2-0x000D15F6でその値とslot byteをbaseへ加える。従ってlookup addressはtable_base + selector * 17 + slot。
+- selectorはstack local+20から読み、slotはR4をzero-extendしたR5から作る。
+- base差と17-byte strideは2組の17×17 tableを強く示唆する。ただしselector／slotの有効範囲とテーブル終端はdump未取得のため、17×17は構造推定であって実データによる確定ではない。
+
+#### 2. table値とbuffer比較の処理
+
+- 0x000D15F8で0x001D2860 + selector*17 + slotのbyteをR4へ読む。
+- 0x000D15FEで0x001D2981 + selector*17 + slotのbyteをR2へ読む。MOV.Bによるsigned byteとして扱い、+1、負値補正、算術右shiftを行ってbuffer indexを作る。
+- 0x000D160Cで0x0043DC99 + mapped_indexの現在byteを読み、first table由来のR4と比較する。
+- 比較が一致した場合はBT/S 0x000D1638へ進み、delay slotのMOV.B @R5,R5も実行される。その後、下段側の比較・更新へ進む。
+- 不一致の場合は上段側buffer index floor((R11+1)/2)（0～8）へR4を書き、同じ位置を0x0043DC99と0x0043DCE9の両source bufferへ反映してから下段側処理へ進む。
+- 下段側はbuffer index floor((R11+1)/2)+17（17～25）を現在値とR5で比較し、不一致時に両source bufferへR5を書き込む。
+- よって「毎回上段・下段の両方へ必ず書く」処理ではない。上段側はfirst comparison不一致時のみ書き、下段側も既存値との比較後に必要な場合だけ書く。R5の間接変換（branch delay slotのMOV.B @R5,R5）の製品上の意味は未確定。
+
+#### 3. 関連helperとRAM読み出し
+
+- 0x000CEE76（ROM chunk 0x0CC000-0x0CFFFF.txt）はR4をunsigned byte化し、RAM base 0x0043E098からbyte[0x0043E098 + R4]を返す。16パート処理の0x000D15BEから呼ばれ、戻り値zero/nonzeroで後続分岐が変わる。
+- 0x0014523C（ROM chunk 0x144000-0x147FFF.txt）はSH-2のDIV0S／DIV1列によるsoftware division helperで、計算結果R1をR0へ返す。0x000D15A4-0x000D15B0ではR1をzero-extendしたうえで呼び、戻り値をstack local+20へ保存する。
+- 0x000D15A2はRAM 0x0043E282 + R8からbyteを読む。該当ループ内ではR8=R14（0～15）に設定されるため、このread siteの直接参照範囲は0x0043E282-0x0043E291。
+
+#### 4. PART+ RAM snapshotとの照合
+
+Private-data branch data/split-rom-dump-0x4000の6 snapshot（各262,144 bytes）をbase64取得し、RAM offset 0x2158F、0x3E098、0x3E282を比較した。snapshotのRAM baseは既存dump記録の0x00400000対応を使用。
+
+| Snapshot | 0x0042158F | 0x0043E2CB（0x43E282+0x49） |
+|---|---:|---:|
+| baseline-before-part-00.bin | 00 | 0A |
+| after-part-plus-16.bin | 10 | 05 |
+| after-part-plus-32.bin | 20 | 0E |
+| after-part-plus-48.bin | 30 | 0C |
+| after-part-plus-64.bin | 40 | 03 |
+| after-part-plus-65.bin | 41 | 07 |
+
+- 0x0043E098-0x0043E197の256 bytesは6 snapshot間で全byte一致。
+- 0x0043E282-0x0043E301の128 bytesは、相対offset +0x49（絶対0x0043E2CB）の1 byteだけが各PART+状態に応じて変化し、他127 bytesは一致。
+- 0x000D15A2のread siteはR8=0～15なので、今回変化した+0x49 byteはこのread siteの直接index範囲外。従ってPART+操作との相関は確認できるが、この16-mode routineがそのbyteを直接読むとは結論しない。
+- 0x0043E098領域がsnapshot上で変化しないことも確認したが、0x000CEE76が実際に参照するR4 indexと返却値の意味は未確定。
+
+#### 5. ROM dump coverageの確定
+
+Private-data ram-dumps/manifest.jsonの現行inventoryを確認した。1D領域のtext extractは0x001D02BC-0x001D03BBおよび0x001D0B5C-0x001D0CDBであり、0x001D2860／0x001D2981を含むextractはない。大きなdisassembly listingとchunks-0x4000も0x160000で終端し、対象0x1Dxxxxは範囲外。
+
+従って現状のPrivate-data branchからlookup table本体を復元することはできない。必要な入力は0x001D2800-0x001D2B00のROM dump、または少なくとも両tableの全候補範囲を含むraw ROM bytes。テーブルの内容・selectorの意味・R5 indirect mapの用途は未確定のまま保持する。
+
+この調査では製品ソースと既存ROM/RAM dumpを変更していない。追加・修正したのは解析文書のみ。
