@@ -925,3 +925,8 @@ No static call link between `0x000D3D1C` and this path has been established; it 
 - 既存11 RAM imageでもAA8／A20／callback table addressのpointer byte-patternは未検出。
 - したがって静的listing／保存snapshotからA20上位callerを確定するのは困難。次は0x001F5564-0x001F5620 dump／memory map、または0x00130ADC selector 7の実行時traceが必要。
 - 詳細：[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md) Round 34。
+
+
+## 2026-12-09 追加訂正 — `0x00130ADC` callback selectorの実生成式（09 Round 35）
+
+`0x0012CCBC` callerは一度R5=7を設定するが、`0x0012CCD4 AND R0,R5`で `R5=(byte[object+0x14] >> 4) & 7` に更新する。よってselectorは固定7ではなく0～7。slot 7 address `0x001F55A0`は上位nibbleが `0x7` または `0xF` の場合に選択される。同callerのpart-list indexは `(byte[object+0x18] << 4) + (byte[object+0x14] & 0x0F)`、callback引数はR5=`byte[object+0x15]`、R6=`byte[object+0x16]`。8 slotの実target、table初期化元、A20接続は未確定。詳細: [09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md) §35。
