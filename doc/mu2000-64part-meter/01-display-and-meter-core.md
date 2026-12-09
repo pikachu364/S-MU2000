@@ -10,7 +10,7 @@
 - 冒頭の目的・調査分割、および§1～§14（§7 Firmware準備を含む）
 - §20.47～§20.50（64パート本体・LCD転送接点・32パート位置計算）
 - §21.1～§21.19（Native／Firmware／LCD間のメーター経路、40byte表示バッファのDDRAM対応、64パート走査index・候補レコードの読み書き、descriptor処理、表示位置端点、index 64／65の補助値計算）
-- §21.24.50～§21.24.71（Native 16要素制限、ROM側16／32／64パート表示、buffer indexとLCD物理位置、16モードlookup tableの条件付き更新）
+- §21.24.50～§21.24.72（Native 16要素制限、ROM側16／32／64パート表示、buffer indexとLCD物理位置、16モードlookup tableの条件付き更新）
 
 原文の節番号、表、コード、訂正履歴を維持している。現在の確定事項と未解決事項は [00-current-status.md](00-current-status.md) を参照。全体の割当は [01-section-map.md](01-section-map.md) を参照。
 
