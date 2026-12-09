@@ -4,6 +4,15 @@
 ソース解析基準: `4032712f56184d795e8d739036dd6b4915d524ab`  
 詳細根拠: [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.20～§21.21、§21.24.50～§21.24.72、[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md)
 
+## 2026-12-10 Round 53 — D7 decrementを含むcommon cleanup callerを特定
+
+- `0x0012ED88`へのdirect callerを4箇所確認: `0x0012EF2A`（`0x0012EEEA`）、`0x001325DA`（`0x00132590`）、`0x00133D24`（`0x00133CDE`）、`0x00133DCA`（`0x00133D7C`）。
+- `0x0012ED88`は`0x0012F5FC`→`0x0012F61C`を順に呼び、D6/global countとD7をdecrementしてからnode unlinkする。これらは両counterのpaired cleanup path。
+- `0x00132150`は別pathで、visible sequenceは`0x0012F5FC`→`0x0012F452`。D7 decrementを含む`0x0012ED88`は通らない。全cleanup pathのcounter balanceは未確定。
+- 詳細：[15-counter-readers-and-reset-paths.md](15-counter-readers-and-reset-paths.md) §8。
+
+**次:** `0x00132150`のnode flag後処理とspecial cleanupの意図、caller別にD7が減る条件を照合。D6/D7の初期化元と実演奏中traceを継続。ソース変更なし。
+
 ## 2026-12-10 Round 52 — per-record cleanup pathとcounter clearの未解決点
 
 - `0x00132150`はrecord `+0xF0`のnode listを走査し、node `+0x06`がnonzeroのnodeで`0x0012F5FC`→`0x0012F452`を呼ぶ。見えているsequenceに`0x0012F61C`はないため、このcleanup pathだけでは`+0xD7` decrementは証明できない。
