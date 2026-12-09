@@ -235,3 +235,80 @@ private-data branch `data/split-rom-dump-0x4000`の固定アドレスROM listing
 5. 非zero時のC0B96 slot word、C0C18最大値、E240、E282を時間系列で採取し、meter updateと表示値を接続する。
 
 **記録範囲:** docs branchの文書のみを更新対象とする。ROM listing・RAM snapshotのprivate-data branch、およびソースコードは変更しない。
+
+
+## 7. 追加調査 Round 22 — A20 wrapperと既知dispatcher候補の切り分け（2026-12-09）
+
+### 7.1 A20 wrapperの命令列を再確認
+
+private-data branch `data/split-rom-dump-0x4000` の
+`ram-dumps/chunks-0x4000/0x130000-0x133FFF.txt`（blob SHA-1
+`436c6e5362f8f020417e1376afea522169ad33d3`）から、次を再取得した。
+
+```asm
+132A20  D21C  MOV.L   @(112,PC),R2   ; [132A94] = 004226BD
+132A22  E300  MOV     #0,R3
+132A24  2230  MOV.B   R3,@R2
+132A26  A03F  BRA     132AA8
+132A28  0009  NOP
+```
+
+- A20 wrapperは `0x004226BD` へ0をstoreし、`0x00132AA8`へbranchする。
+- R4/R5/R6を変更する命令はない。したがってA20入口時のR4/R5/R6は、A20へ到達するcaller／dispatcherが設定し、wrapperを通過してAA8へそのまま伝搬する。
+- A20自身はselector判定もindex計算も行わない。A20を選択する上位caller／dispatcherが引き続き未解決の中心課題である。
+
+### 7.2 既知のsibling CC handler A2A callerを比較基準として再確認
+
+同じROM listingの既知callsiteを再取得した。
+
+- `0x0012F8D0`は `R4=record pointer`、`R5=84`、`R6=record由来byte`を組み立て、`0x00132A2A`へindirect JMPする。
+- `0x001305EC`、`0x0013061C`、`0x00130630`、`0x00130660`も、CC番号66／123／120／64をR5へ、record pointerをR4へ、record由来byteをR6へ設定してA2AへJMPする。
+- `0x00130760`／`0x00130768`は初期化経路から、R4=record base、R5=64／66、R6=0でA2AをJSRする。
+
+これらはA2Aへの実callerが引数を明示的に構成する比較例である。A20の直接callerではないため、A20も同一の呼び出し規約・登録経路だとはまだ断定しない。ただし、A20 wrapperが引数を変更しないことから、A20側でも上位側の引数構成を調べる必要がある。
+
+### 7.3 既存の `0x00121A6C` descriptor dispatcher候補をA20経路から切り分け
+
+08-dispatch-stub-registration-followup.md Round 5～11で確認した `0x00121A6C` は、R4=work baseを受け、
+`long[base+0xBC]` descriptor cursorの `+0x04` callbackを `JSR @R3`するgeneric dispatcherである。
+`0x00121E48`はdescriptor `+0x04` callbackを `+0x08` indexでbase側slotへ登録する。
+descriptor strideは `0x10`。
+
+このdispatcher候補について、private-dataの別extract
+`ram-dumps/0x001E1800-0x3600.txt`（blob SHA-1
+`ebe0202fa81714d403d73608f3c3790fc2bd8d61`、address interval
+`[0x001E1800,0x001E4E00)`）を追加照合した。
+
+- RAM snapshotでwork base `0x00422028` の `+0xBC` は `0x001E1E84`。7 snapshotすべてで一致し、RAM offset `0x220E4`にbig-endian longword `0x001E1E84`が存在する。
+- `0x001E1E84` descriptor候補の `+0x04` longwordは `0x0012090E`。この値はA20/AA8ではない。
+- snapshotで特定済みのB8 object `0x001E47F8`（type 33／object index 24）は、`+0x04=0x00122A7C`、`+0x08=0x00121E94`。
+- B8 object `0x001E485C`（type 32／object index 29）は、`+0x04=0x0012261A`、`+0x08=0x00121E94`。
+- 同extract全体で、`0x00132A20`、`0x00132A2A`、`0x00132AA8`に対応するbig-endian 32-bit pointer pairは検出されなかった。
+- 7 RAM snapshotsを対象に、A20／A2A／AA8／A26の32-bit big-endian、word-swapped、little-endian表現を走査したが、いずれも一致位置なし。これは保存された7時点にpointer値がないという結果であり、イベント実行中の一時値や未capture領域を否定しない。
+- 64件part-record array `0x00428D64 + index*0x134` の `+0xBC` longwordは、7 snapshotsの全64 recordsで0。従って上記work-base dispatcher候補（base `0x00422028`）を64件part-recordのA20登録経路と同一視する根拠はない。
+
+**判定:** `0x00121A6C` descriptor dispatcherと、type32／33のB8 object（index 29／24）は、別のwork-base処理系として命令列・snapshot上で確認できる。しかし、取得できたdescriptor/object実値はA20／AA8を指しておらず、今回のA20上位dispatcherの証拠にはならない。08のdispatcher解析をA20の解決済み経路として流用しない。
+
+### 7.4 現在の状態
+
+**確認済み**
+- A20は `0x004226BD=0` を実行してAA8へbranchするwrapperであり、R4/R5/R6を変更しない。
+- A2Aの既知callerはR4=record pointer、R5=CC番号、R6=byte値を構成してからA2Aへ渡す。
+- 08の `0x00121A6C` descriptor dispatcherは別のwork-base処理系に存在する。確認したB8 object callback値／descriptor callback値はA20ではない。
+- 7 RAM snapshotsにはA20/A2A/AA8のabsolute pointer表現は見つからなかった。
+
+**未解決**
+- A20を選択する最上位dispatcher／callback登録元。
+- selector値・index計算・table/descriptorの所在と初期化処理。
+- A20入口でのR4/R5/R6実値と、R4を `0x00428D64 + index*0x134` に設定する命令。
+- R5/R6がnote number／velocityであることの実行時証明。
+
+### 7.5 次の調査
+
+1. A20とA2Aの両方が属するevent dispatch層を仮定せず、A2Aの既知callerから上流へ戻り、R4/R5/R6を作る共通record／event構造を特定する。
+2. `0x004226BD` のwriterとreader、A20/A2A wrapper以外の参照元を追い、A20 wrapperが実行される条件の手掛かりを得る。
+3. 64件part-recordの初期化・event登録処理で、record fieldへのpointer store、table base生成、selector/index計算を追う。通常の32-bit absolute pointer／low-word検索を繰り返すだけにしない。
+4. 実行時traceが利用できる場合、A20入口PCとR4/R5/R6を同時取得し、R4のrecord base/indexとrecord相対fieldを照合する。
+5. 08で確認した `0x00121A6C` は別dispatcherの比較資料として保持し、A20との接続が新たに命令列で示されるまでは混同しない。
+
+**記録範囲:** docs branchの文書だけを更新する。ROM/RAM dumpおよびsource codeは変更しない。
