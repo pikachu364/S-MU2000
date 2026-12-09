@@ -4,7 +4,7 @@
 
 A software tone generator modeled on the Yamaha MU2000, designed to be played as a plug-in inside a DAW.
 
-**[Try it out in your browser!](https://tarboh.github.io/S-MU2000/) _Note: needs ROMs extracted from your own MU2000_.**
+**[Try it out in your browser!](https://pikachu364.github.io/S-MU2000/) _Note: needs ROMs extracted from your own MU2000_.**
 
 ![Screenshot](doc/mu_screenshot.png)
 
