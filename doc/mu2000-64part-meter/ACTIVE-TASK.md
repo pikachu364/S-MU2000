@@ -12,6 +12,7 @@
 - R6=0ではmeter writerを通らず、R4/R5/R6を保持して`0x00132A34`へ分岐する。R5=note number、R6=note velocityという解釈を強く支持するが、まだ推定として扱う。
 - sibling CC handler `0x00132A2A`のcaller `0x0012F8D0`はR4=record pointer、R5=CC番号84、R6=record由来byteで呼び出す。共通event-handler規約を補強するが、AA8の直接callerではない。
 - record baseの最有力候補はRAM `0x00428D64 + index*0x134`。ROM `0x00130D54-0x00130D88`が64 recordの+EC mapping／+ED indexをpopulateし、AA8は+ECを読む。さらに`0x001294E8`も同じrecord配列をscaleに使う。
+- 追加確認: RAM `0x00424364 + i*0x94 + 0x20`の90 pointer fieldは、PART＋ snapshot 7枚すべてで`0x00428D64 + part_index*0x134`へ一致。ROM `0x00132798-0x001327C4`は0x94 strideを作り、`0x0012F5FC`へdescriptorを渡す。同helperはdescriptor+0x20をpart record pointerとして読む。これにより0x134 recordは0x94 descriptor層から実際に参照されると確認。
 - 独立した別routine `0x00130DCA-0x00130E04`も`0x00428D64`から64件を`0x134` strideで走査し、各record pointerを`0x00130E08`へ渡す。`0x00130E08`はrecord+ED／+2E等を相対アクセスする。AA8 callerではないが、同領域が共有record schemaである根拠を補強。
 - 全88 ROM chunkの直接参照／standard big-endian absolute word-pair検索では、AA8/A20への外部static xrefを特定できず。確認できるAA8への直接branchは`0x00132A26`→`0x00132AA8`。dynamic callback／descriptor／relative tableの候補を追う。
 - 追加でwrapper候補A14/A16/A20とbody AA8を対象に、ROM全88 chunkの標準big-endian 32-bit pairを再走査。該当pairはCC wrapper A2Aのみ（0x12F940、0x1306F4、0x130834の3箇所）。A14/A16/A20/AA8のpairはなし。A2Aの既知callerで手法の検出感度を確認したが、A20登録元は依然dynamic／relative／RAM構築候補。
