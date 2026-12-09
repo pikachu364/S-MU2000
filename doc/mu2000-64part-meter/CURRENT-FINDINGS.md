@@ -96,6 +96,15 @@ LCD物理位置への写像は確認済み。16モードの`0x000D136A`は16回�
 - 詳細：[15-counter-readers-and-reset-paths.md](15-counter-readers-and-reset-paths.md)。
 
 
+
+### 1.5.5 per-record cleanupとcounter explicit clear監査（Round 52）
+
+- `0x00132150`はrecord`+0xF0`のnode listを走査し、node`+0x06`がnonzeroなら`0x0012F5FC`→`0x0012F452`を呼ぶ。このvisible pathは`0x0012F61C`を直接呼ばないため、`+0xD7` decrementは別pathで確認が必要。
+- `0x0012F594`はrecord`+0xF0/+0xF4` list headをclearするが、`+0xD6/+0xD7`はclearしない。
+- 確認済みinitializer/cleanupの命令列でrecord`+0xD6/+0xD7`へのexplicit zero storeは未発見。global`0x0042DBC4`のzero化とper-record counter初期化は別の未解決項目。6 snapshotではper-record counterは全点zero。
+- 詳細：[15-counter-readers-and-reset-paths.md](15-counter-readers-and-reset-paths.md) §6～§7。
+
+
 ### 1.6 40byte表示バッファとLCD転送
 
 40byte表示バッファindexとLCD DDRAMアドレスの対応を確認済み。これは転送位置の対応であり、各セルの表示内容・パート番号・メーター値の意味がすべて確定したことを意味しない。詳細: [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.8、LCD/CGRAM詳細は [02-lcd-cgram-pipeline.md](02-lcd-cgram-pipeline.md)。
