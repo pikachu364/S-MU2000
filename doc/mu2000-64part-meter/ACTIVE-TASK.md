@@ -4,6 +4,17 @@
 ソース解析基準: `4032712f56184d795e8d739036dd6b4915d524ab`  
 詳細根拠: [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.20～§21.21、§21.24.50～§21.24.72、[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md)
 
+## 2026-12-10 Round 54 — D6/D7の異なるlifecycle phaseを確認
+
+- registration `0x0012F634`はrecord D6/D7とnode flags +7/+6を同時set。
+- partial cleanup `0x00132150`はnode +7に対応する`0x0012F5FC`でD6/global countをdecrementしてnode +7をclearし、`0x0012F452`で状態fieldをresetする。一方、visible sequenceは`0x0012F61C`を呼ばず、node +6/D7は残る。
+- full cleanup `0x0012ED88`は`0x0012F5FC`→`0x0012F61C`を呼び、残っている両flag/counterを解除してからnode unlinkする。
+- よってD6は先に解除され得るphase count、D7はnode list lifetime countという異なるlifecycleを持つ可能性が高い。製品上の意味（key-down/voice/release等）は未確定。
+- meter source `+0x131`のgateはD7なので、D7が残るpartial cleanup後も更新条件は残る。
+- 詳細：[16-d6-d7-distinct-lifetimes.md](16-d6-d7-distinct-lifetimes.md)。
+
+**次:** `0x0012F452`のhelperがnode +6を間接変更しないか、D6 final-release helperの有無、D7のzero transitionとmeter source更新を追う。実演奏中trace必要。ソース変更なし。
+
 ## 2026-12-10 Round 53 — D7 decrementを含むcommon cleanup callerを特定
 
 - `0x0012ED88`へのdirect callerを4箇所確認: `0x0012EF2A`（`0x0012EEEA`）、`0x001325DA`（`0x00132590`）、`0x00133D24`（`0x00133CDE`）、`0x00133DCA`（`0x00133D7C`）。
