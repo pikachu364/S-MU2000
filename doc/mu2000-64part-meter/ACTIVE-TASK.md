@@ -4,6 +4,16 @@
 ソース解析基準: `4032712f56184d795e8d739036dd6b4915d524ab`  
 詳細根拠: [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.20～§21.21、§21.24.50～§21.24.72、[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md)
 
+## 2026-12-10 Round 51 — counter readerとreset pathを確認
+
+- `0x0012F0EE`はrecord index63→0をstride`0x134`で走査し、`+0xD7/+0xD6`をreadして比較条件に応じ`0x0012EFB8`を呼ぶ。caller`0x0012EECC`はnonnegative resultを`0x0012EEEA`へ渡し、node cleanup系へ接続する。
+- reset sequence `0x0013207E–0x0013214C`でnode flagsをzero化、global`0x0042DBC4`をzero storeし、`0x001292D4`へtail-callして64 recordの`+0x131`をclearする。
+- second initializer `0x00132950`は64 record／128 nodeを初期化し、global counterをzero化。direct caller`0x00131792`／`0x0013180E`を確認。
+- 6 snapshotすべてでglobal word`0x0042DBC4`、record`+0xD6/+0xD7)、node`+0x06/+0x07`がzero。
+- 詳細：[14-counter-reset-and-first-registration.md](14-counter-reset-and-first-registration.md)、[15-counter-readers-and-reset-paths.md](15-counter-readers-and-reset-paths.md)。
+
+**次:** `0x0012EFB8`／`0x0012F038`の戻り値とcaller条件、reset sequenceの上位caller、`0x001319EC`のcounter初期化を追う。global counterの全writer/reader監査と実演奏中traceも継続。ソース変更なし。
+
 ## 2026-12-10 Round 50 — +0xD7 registration callerを3箇所特定
 
 - `0x0012F634`のdirect callsiteを3箇所確認: `0x00132584`（node setup `0x00132538`）、`0x00132E0C`（setup `0x00132DBC`）、`0x00133BA8`（setup `0x00133B68`）。いずれもnode pointerをR4で渡し、node fields設定後にcommon registration routineへtail-jumpする。
