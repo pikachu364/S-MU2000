@@ -1,6 +1,6 @@
 # 現在有効な調査結果
 
-最終照合日: 2026-12-09  
+最終照合日: 2026-12-10  
 ソース解析基準: `4032712f56184d795e8d739036dd6b4915d524ab`
 
 この文書は、過去の調査履歴を繰り返さず、現時点で有効な結論だけをまとめる。詳細な命令列・証拠・訂正履歴はリンク先を参照する。
@@ -130,6 +130,16 @@ LCD物理位置への写像は確認済み。16モードの`0x000D136A`は16回�
 - D7>D6 branchの実演奏中trace、node`+0x73/+0x83/+0x84/+0x8F`の意味、D7 zero transitionと`+0x131` clear timingは未解決。
 - 詳細：[17-d7-d6-cleanup-selection.md](17-d7-d6-cleanup-selection.md)。
 
+
+### 1.5.9 mapping table `0x001F528C`のarchive収録監査（Round 56）
+
+- private-dataのsplit listingは元ファイル`0x00000000-0x160000.txt`の`[0x000000, 0x160000)`のみ。`0x001F528C`は対象範囲外で、manifestの720,896行は全件分類済み。
+- private-dataの全6 branch treeで確認できた`0x001Fxxxx`個別listingは`0x001F4FB7`まで。`0x001F528C`のraw bytesを含むファイルは見つからない。
+- source/private-dataのcode searchとcommit searchでは`1F528C`一致なし。code searchはdefault branch対象なので、全52 source branchesの全blob／履歴を網羅したとは扱わない。
+- `tools/dump/build_firmware.py`はローカル`roms/mu2000_flash.bin`（4MB）を前提とするが、今回確認したrepository treeに純正imageはない。256KiB snapshot binaryはaddress mappingが確認できないためtable本体とみなさない。
+- **判定:** 今回確認したGitHub archiveには64-entry raw dataが含まれていない。entry値・幅・part対応・A/B/C/D対応・16-mode並び替えは未確定。推測で再構成しない。
+- 必要資料は`0x001F528C`を含む純正Firmware raw imageまたは同範囲のdisassembly listing。
+- 詳細：[18-mapping-table-1f528c-archive-audit.md](18-mapping-table-1f528c-archive-audit.md)。
 
 ### 1.6 40byte表示バッファとLCD転送
 
