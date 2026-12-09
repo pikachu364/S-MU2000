@@ -120,6 +120,15 @@ LCD物理位置への写像は確認済み。16モードの`0x000D136A`は16回�
 - full cleanup`0x0012ED88`は両de-registration routineを呼び、両counterを解除してからnode unlinkする。
 - D6は先に解除され得るphase count、D7はnode lifetime countという区別が有力。ただし製品上の意味は未確定。meter source`+0x131`のgateはD7。
 - 詳細：[16-d6-d7-distinct-lifetimes.md](16-d6-d7-distinct-lifetimes.md)。
+ 
+### 1.5.8 D7>D6によるnode cleanup selection（Round 55）
+
+- `0x0012F0EE`は64 recordを逆走査し、D7>D6の条件で`0x0012EFB8`へrecord indexを渡す。
+- `0x0012EFB8`は対象recordの`+0xF0` node listを走査し、node`+0x8F/+0x06/+0x07`等を使ってcleanup候補を選択・markする。内部で`0x0012EF4E`を呼ぶ。
+- `0x0012EECC`はnonnegative resultを`0x0012EEEA`へ渡し、node pool traversalから`0x0012F452`→`0x0012ED88`のfull cleanupへ接続する。
+- partial cleanupでD6だけが先に解除され、D7/node lifetimeが残る状態を、後段sweepが回収する構造と整合する。D6/D7の異なるlifecycle解釈を補強するが、key-down／voice／release-tail等の製品上の意味は未確定。
+- D7>D6 branchの実演奏中trace、node`+0x73/+0x83/+0x84/+0x8F`の意味、D7 zero transitionと`+0x131` clear timingは未解決。
+- 詳細：[17-d7-d6-cleanup-selection.md](17-d7-d6-cleanup-selection.md)。
 
 
 ### 1.6 40byte表示バッファとLCD転送
