@@ -868,3 +868,30 @@ private-dataの`ram-dumps/chunks-0x4000/0x130000-0x133FFF.txt`を対象に、`@(
 **次の調査:** `0x00132AA8`へのcaller xrefを同一chunk内で探し、entry R4/R5の生成元を追う。加えて`0x001322CC`内でentry R5の`+0x24`を読むloopが、どのlist rootから開始されるかを確定する。
 
 **記録範囲:** docs branchのみ更新。private-data dumpのraw listingは転載しない。
+
+
+## 18. 追加調査 Round 33 — `0x00132AA8`の上位参照検索
+
+### 18.1 検索範囲
+
+private dumpのchunk listingを使い、次の範囲で文字列化されたtarget address `00132AA8`／`132AA8`を検索した。
+
+- `0x000000-0x017FFF`
+- `0x100000-0x15FFFF`
+
+上記範囲では、`0x00132AA8`を指す外部literal／xref候補は見つからなかった。
+
+### 18.2 解釈上の注意
+
+- `0x00132A20`付近の`BRA 0x00132AA8`は同一コード領域内のbranchであり、今回探している上位callerとは区別する。
+- `0x00132AA8`は少なくとも`0x00132A20`側から到達可能な内部entryとして見えるが、外部callerが存在しないとはまだ言えない。
+- 検索対象は上記2範囲に限定され、`0x018000-0x0FFFFF`は未走査。また、文字列化されたliteral以外のcomputed dispatch／table経由の参照もこの検索だけでは除外できない。
+
+### 18.3 Round 33の判定
+
+- **確認済み:** `0x000000-0x017FFF`および`0x100000-0x15FFFF`のchunk listingに、`0x00132AA8`を直接指す明示的xref候補は見つからない。
+- **未確定:** 中間address範囲のxref、computed dispatch経由の入口、`0x00132A20`以外のentry route。
+
+**次の調査:** 未走査範囲`0x018000-0x0FFFFF`を同じ方法で検索する。直接xrefがなければ、`0x00132A20`の上位callerおよび関数ポインタ／dispatch tableからentryへの到達経路を調べる。
+
+**記録範囲:** docs branchのみ更新。private-data dumpのraw listingは転載しない。
