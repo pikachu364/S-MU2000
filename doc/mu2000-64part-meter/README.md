@@ -40,6 +40,7 @@ MU2000の16／32／64パートメーター表示について、実機仕様・RA
 | [15-counter-readers-and-reset-paths.md](15-counter-readers-and-reset-paths.md) | 64 record counter scan、node cleanupとの接続、global counter／meter sourceのreset sequence | counter readerとreset pathを調べるとき |
 | [16-d6-d7-distinct-lifetimes.md](16-d6-d7-distinct-lifetimes.md) | D6／D7のpartial・full cleanupの違い、node flagsとmeter source gateのlifecycle関係 | counterの役割の違いとmeter sourceの更新期間を調べるとき |
 | [17-d7-d6-cleanup-selection.md](17-d7-d6-cleanup-selection.md) | D7>D6判定からrecord node listの候補選択、node pool traversal、full cleanupへ進むsweep | D6/D7差分によるcleanup selectionと後段回収経路を調べるとき |
+| [18-mapping-table-1f528c-archive-audit.md](18-mapping-table-1f528c-archive-audit.md) | `0x001F528C` mapping tableのarchive・branch・listing範囲監査。raw 64-entry dataが未収録である範囲と必要資料を整理 | mapping table実データの所在を確認するとき |
 | [統合調査記録](../mu2000-64part-meter-investigation.md) | 調査の原文・調査履歴・訂正履歴をまとめた資料 | 根拠の原文や調査過程・訂正履歴を確認するとき |
 
 ## 原本と結論の優先順位
@@ -73,4 +74,5 @@ MU2000の16／32／64パートメーター表示について、実機仕様・RA
 - [x] 本体・PLG間の信号経路資料と、PLGイベント値／dispatch stubの継続調査資料を追加
 - [x] `0x00132AA8`の引数・meter入力経路・record配列候補の調査資料を追加
 - [x] D6/D7差分によるcleanup selectionとnode回収経路の調査資料を追加
+- [x] `0x001F528C` mapping tableのGitHub archive収録範囲監査を追加
 - [ ] 今後の調査で新しい節・結論が増えた場合、ACTIVE-TASK／CURRENT-FINDINGS／TECHNICAL-INDEX／節マップを同期更新
