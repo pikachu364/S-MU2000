@@ -5474,3 +5474,58 @@ private-data branch `data/split-rom-dump-0x4000`のROM listing 88 chunkを対象
 #### 5. big-endian pointer word-pair候補の追加確認
 
 stub entryの32-bit addressがbig-endianの2 wordとして連続格納されるケースも考慮し、ROM listing 88 chunkについて、opcode word列の連続pair `0012 CFB8`、`0012 CFC0`、`0012 CFC8`、`0012 CFCE`、`0012 CF98`を同一chunk内で走査したが一致はなかった。従って通常の連続32-bit absolute pointer tableも今回の検索条件では見つかっていない。ただし、word順序の異なるtable、relative offset、bit field化されたindex、RAM構築table、chunk境界をまたぐ格納形式は未検査または未確定であり、descriptor不在の証明ではない。
+
+
+### §21.24.66 NativeメーターのB側（内部index 16～63）を再確認 — 64要素の発音管理と16要素の集計・描画の境界（2026-12-09）
+
+解析対象ソースはcommit `4032712f56184d795e8d739036dd6b4915d524ab`に固定した。対象ファイルとblob SHA:
+
+- `src/mu2000.cpp`: `bfaa708c5ecd21b531e6987304d04bba4257cdc3`（4,573 lines）
+- `src/mu2000.h`: `ba9011ac86137bcd6c43b9490c9ca6a872784812`（1,477 lines）
+- `src/xg/native_driver.h`: `89fa88d31ab26408393c4a633d2a406792982d90`（4,102 lines）
+
+#### 1. Native Note Onからmeter配列まで
+
+- `src/mu2000.cpp:2695-2702`のnative event処理はNote Onを`m_ndrv.note_on(e.part, e.d0, e.d1)`へ渡し、成功時はNative発音統計を加算する。
+- MIDI Note Onの振り分けは`src/mu2000.cpp:3010-3024`。 `m_ndrv.can_play(part,note)`がtrueなら`nown_set`後にNative event queueへNote Onを積み、そこでreturnする。この経路はFirmware fallbackの`m_fw_meter`記録箇所を通らない。
+- 25ms周期の更新は`src/mu2000.cpp:4168-4200`。ここで`m_ndrv.fill_meter(m_meter_lv, 16)`を呼ぶ。
+- Firmware fallback側の目盛り記録は`src/mu2000.cpp:3063-3069`に別経路として存在し、`if (part < 16)`の条件内でのみ`m_fw_meter[part]`と`m_fw_meter_at[part]`を更新する。これはNative発音slotの集計ではない。
+
+#### 2. fill_meter()がB側を除外する条件
+
+`src/xg/native_driver.h:2504-2521`の`fill_meter(u8 *dst, int n)`は、まずdstの0..n-1をzero初期化し、各Native slotについて次を判定する。
+
+- `s.part < 0 || s.part >= n || s.vel <= 0`ならslotを除外。
+- release tailの条件を満たさないslotも除外。
+- 採用slotだけ`meter_of(s.part,s.vel)`を計算し、`dst[s.part]`へ最大値を格納。
+
+呼び出し側が`n=16`を渡すため、内部part index 16～63は`s.part >= n`で必ず除外される。Native発音slotが存在していても、B側を含む16以上のpartは`m_meter_lv`へ記録されない。
+
+#### 3. 保存配列とdraw_meter()の範囲
+
+`src/mu2000.h:1027-1031`では`m_meter_lv[16]`、`m_meter_smooth[16]`、`m_meter_cell[16]`を宣言する。
+
+- `m_meter_lv`はNative集計値、`m_meter_smooth`は平滑化値。
+- `m_meter_cell`はLCDへ前回置いた棒文字の記録であり、論理part音量配列ではない。
+- `src/mu2000.h:1075-1080`では`m_fw_notes[64]`に対し、`m_fw_meter[16]`と`m_fw_meter_at[16]`が16要素である。
+- `src/mu2000.cpp:4180-4188`のFirmware meter混合・平滑化も`p < 16`だけを処理する。
+- `src/mu2000.cpp:2295-2370`の`draw_meter()`は8列を走査し、各列で`m_meter_smooth[(c-1)*2]`と`m_meter_smooth[(c-1)*2+1]`を読む。最大indexは15であり、16～63を参照する経路も、64パート表示モードに応じたbank/offset選択も、この関数内にはない。
+
+従ってdraw_meter()は内部index 0～15相当の16値を8列×左右2値として描く固定実装であり、内部index 16～63を直接描画できない。LCDの物理セル配置とFirmwareの16／32／64表示モードの対応付けは別途必要であり、本節のソースだけから表示位置を推定しない。
+
+#### 4. 原因判定
+
+**確認済み:** Native経路の集計呼び出しが16要素に固定され、`fill_meter()`自身も引数nをpart index上限として使うため、内部index 16～63のNative slotは集計対象外となる。B入力が内部index 16～31へ割り当てられている条件では、この制限がB側メーター不動の直接原因となる。
+
+**追加で確認済み:** Nativeに入らずFirmwareへ委譲されたNote Onでも、`m_fw_meter[16]`の記録条件が`part < 16`であるため、内部index 16～63はこのfallback meter記録からも除外される。ただしこれはNative slot集計とは別の経路である。
+
+**未解決:** 64パート表示時にLCDのどのセルへpart index 0～63を割り当てるか、32／64モードでどのbankを表示するか、既存Firmware描画とNative描画の所有権をどう共存させるか。ROM/RAMの既存調査記録と実機表示の対応確認が必要。
+
+#### 5. 必要な変更候補（まだ実装しない）
+
+1. Native集計の出力先・要素数を64パートに拡張する設計（呼び出し側、meter値配列、平滑化状態を含む）。
+2. Firmware fallback meterの保持配列・時刻配列・Note On記録条件を64パート対応にする設計。
+3. draw_meter()の入力を64値から表示モード／選択bankに応じてLCDへ写像する設計。単純に配列を64要素へ拡張するだけではLCDセル対応を解決しない。
+4. `m_meter_cell[16]`はLCDセル所有権状態なので、論理音量値配列とは分離して維持する。必要なセル数・所有権規則はFirmwareの各表示モードを確定してから決める。
+
+**この調査ではソースコードを変更していない。**
