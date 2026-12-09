@@ -115,6 +115,17 @@ private-data branch `data/split-rom-dump-0x4000`の固定アドレスROM listing
 
 **解釈:** `0x00132A20`への到達は、ROM内に平文の32-bit absolute function pointerを置く通常の方式では説明できない。RAM上callback tableの構築、relative-offset table、既存pointerからの算術生成、別領域／別CPU側のdescriptor供給が候補として残る。今回の検索は標準的な連続word pairを対象としたため、これらの方式の不存在を示すものではない。
 
+### 5.3 16-bit low-word候補（relative offset）検索
+
+標準32-bit pairだけではなく、対象addressのlow word単独がrelative table等に格納される可能性を確認するため、ROM 88 chunk全体を対象にopcode word `2A14`、`2A16`、`2A20`、`2A2A`、`2AA8`を再検索した。
+
+- `2A14`および`2A16`の一致なし。
+- `2A20`の一致は複数あったが、例: `0x043368`、`0x0BAE00`、`0x0BE562`、`0x0C8466`、`0x143512`、`0x15956C`。いずれもlisting上は`MOV.B R2,@R10`という実命令で、offset table dataではない。
+- `2AA8`の一致も複数あったが、例: `0x0AD01C`、`0x0B1D0C`、`0x0C249C`、`0x0F3C2C`、`0x1101B2`、`0x15A684`。いずれも`TST R10,R10`という実命令で、offset table dataではない。
+- `2A2A`にも命令語一致があるが、§5.2の3箇所（`0x12F940`／`0x1306F4`／`0x130834`）は、前後のROM wordから`0x00132A2A`の32-bit absolute pointerとして説明できる。
+
+従って今回のlow-word scanでも、A14/A16/A20/AA8へのrelative-offset table entryと判定できるROM data itemは見つからなかった。ただし、別baseからの差分値、bit field化されたID、実行時生成値、RAMまたは別CPU側tableまでは否定できない。
+
 ## 6. 確認済み／強い推定／未解決
 
 ### 確認済み
