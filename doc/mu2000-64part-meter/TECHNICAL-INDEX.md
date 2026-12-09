@@ -330,3 +330,12 @@ Address表記注意：chunk `0x014000-0x017FFF`は`0x14000-0x17FFF`であり、t
 | `0x0012EF4E` | node`+0x83/+0x84`を使う関連entry traversalと`+0x8F` mark、`+0x73`参照 | chain構造・rank fieldの意味 | [17 §2](17-d7-d6-cleanup-selection.md) |
 | `0x0012EECC`／`0x0012EEEA` | sweep resultをnode pool traversalと`0x0012F452`→`0x0012ED88` cleanupへ接続 | 実演奏中の実行条件、node-chainの意味 | [17 §3](17-d7-d6-cleanup-selection.md) |
 | D7>D6 | partial cleanup後にD7/node lifetimeだけが残る状態を後段cleanupで回収する構造と整合 | D7 zero transition、`+0x131` clear timing | [16](16-d6-d7-distinct-lifetimes.md)、[17](17-d7-d6-cleanup-selection.md) |
+
+
+## 6. Mapping tableとarchive収録範囲
+
+| アドレス／資料 | 確認できたこと | 未確定事項 | 詳細 |
+|---|---|---|---|
+| `0x001F528C` | `0x001291BE`が64件走査で参照するmapping table address。GitHub archive監査ではraw table data未収録。 | 64 entryのraw値・entry幅・record index／part index対応・A/B/C/D分類・16-mode並び替え | [18-mapping-table-1f528c-archive-audit.md](18-mapping-table-1f528c-archive-audit.md) |
+| `ram-dumps/0x00000000-0x160000.txt` | split listingのsource。coverageは`[0x000000, 0x160000)`、720,896行すべて分類済み。 | `0x001F528C`を含む後半address rangeの元listing | [18-mapping-table-1f528c-archive-audit.md](18-mapping-table-1f528c-archive-audit.md) |
+| `ram-dumps/0x001F4BB8-0x400.txt` | 個別listingの確認終端は`0x001F4FB7`。対象addressは未収録。 | `0x001F4FB8`以降のlisting／raw image | [18-mapping-table-1f528c-archive-audit.md](18-mapping-table-1f528c-archive-audit.md) |
