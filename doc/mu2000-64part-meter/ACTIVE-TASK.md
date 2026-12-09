@@ -13,6 +13,7 @@
 - 既知caller `0x0012CCBC`は`0x00130ADC`を呼び、R5=7を設定。従ってこの経路のcallback slotは`0x001F55A0`。
 - **A20接続は未確定:** `long[0x001F55A0]`の実値を取得できていない。A20なら`0x0012CCBC`→`0x00130ADC`→table[7]→A20→AA8が上位caller経路となる。
 - 注意: `0x00134BE6`も`0x001F55A0`を16-byte record table baseとして使う。memory region／alias疑義は未解決。現行連続listingは`0x160000`までで対象addressを含まない。
+- 連続listing全88 chunkの直接literal照合では`001F5584`／`001F55A0`の出現は`0x00130B24`と`0x00134C38`の2箇所のみ。computed referenceやlisting外領域は未評価。
 - 詳細根拠・SHA・命令範囲：[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md) §10。
 
 **次の作業:** `0x001F5584-0x001F5600`のdumpを取得し、entry 7のlongword（`0x001F55A0`）を読む。A20か否かを確定後、table初期化元と他selector callerを追う。
