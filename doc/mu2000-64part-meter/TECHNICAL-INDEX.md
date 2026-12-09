@@ -13,6 +13,7 @@
 | `0x00421F08` | 関連状態byte候補 | スナップショットと参照経路の一部を確認。意味は未確定 | [01 §20.53～§20.54](01-display-and-meter-core.md) |
 | `0x00421F7C–0x0042347B` | 64×84-byte strideのrecord block。ROM reader/populate参照を5 chunkで確認 | record fieldの意味、offset`0x3F`のwriter／reader | [01 §21.24.56、§21.24.59](01-display-and-meter-core.md) |
 | `0x004226BC`／`0x004226BE` | 状態・差分計算に使われる値 | 値の確認と参照を確認。製品上の意味は未確定 | [01 §20.56、§20.47.11](01-display-and-meter-core.md) |
+| `0x004226BD` | A14/A20/A2A wrapperが0をstore。別routine `0x0012EE40`が条件成立時に1をstoreし、`0x0012ED52`／`0x0012EE64`がread | flagの製品上の意味、writer/reader全体、A20選択条件との関係は未確定 | [09 Round 22](09-132aa8-caller-record-pointer.md) |
 | `0x0043DE50–0x0043DE52` | `0x0042158F`／モード値の生成入力 | writer候補・初期化候補を確認。各byteの意味は未確定 | [01 §21.21、§21.24.47](01-display-and-meter-core.md) |
 | `0x0043E23A` | 条件付きwriterが参照する状態 | 条件の一部。製品上の意味は未確定 | [01 §21.21](01-display-and-meter-core.md) |
 | `0x0043DC99–0x0043DD10` | LCD表示用40byte領域、backup、alternate。保存snapshotでは各40byteが相互一致 | 操作時の実画面との同期、buffer選択条件 | [01 §21.8、§21.24.57](01-display-and-meter-core.md) |
@@ -41,6 +42,7 @@
 | `0x000D0C40` 系 | 条件付きwriter経路。`0x12CFB8` delay slotからrecord+`0xF6` byteをR4へ渡す | handlerを選ぶ上位caller、record baseの生成元、操作との対応 | [01 §21.24.50、§21.24.58](01-display-and-meter-core.md) |
 | `0x0012CF98` | record+`0xDE/+0xDD/+0xF6`からR4/R5を生成し`0x000CA0D0`へtail-call | 上位caller、record fieldの意味 | [01 §21.24.58](01-display-and-meter-core.md) |
 | `0x0012CFB8` | record+`0xF6`をR4へ読み`0x000D0C40`へtail-call | 上位caller、record baseの生成元 | [01 §21.24.58](01-display-and-meter-core.md) |
+| `0x00132A20` | A20 wrapper。`0x004226BD=0`をstoreしてAA8へbranch。R4/R5/R6は変更しない | A20を選ぶdispatcher／登録元、入口引数の実行時値 | [09 Round 22](09-132aa8-caller-record-pointer.md) |
 | `0x00132AA8` | R4=part record pointer。特定branchでC04→ECE0→F5A0へ渡され、0x94 node poolのowner+0x20にstore。7 snapshot全128 ownerは`0x00428D64 + index*0x134` | A20上位caller／callback選択、入口R4の具体的index生成、R5/R6の製品上の意味 | [01 §21.24.60](01-display-and-meter-core.md)、[09 Round 21](09-132aa8-caller-record-pointer.md) |
 | `0x000D2A96`／`0x000D2B12` | index64／65補助値の計算 | 出力値・表示項目の意味 | [01 §21.19](01-display-and-meter-core.md) |
 
