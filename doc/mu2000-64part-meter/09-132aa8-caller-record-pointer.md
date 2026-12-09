@@ -701,3 +701,45 @@ Round27で保留した`0x00132444` callerの直後を再確認した。
 これによりRound27で列挙した4 callsiteすべてで、`0x00134BE6`の返却値をcaller側objectの`+0x24`へlongword storeすることが確定した。R5は4箇所すべて関連objectの`+6` byteであり、R4はcallerごとに選択されたR11/R10/R9 pointerである。
 
 **更新した判定:** `0x00134BE6`の戻り値は、少なくとも確認済み4 callerではobject `+0x24`に保持され、後続処理へ引き継がれるpointer/address値である。具体的なrecord種別・用途は未確定。
+
+
+## 14. 追加調査 Round 29 — caller object `+0x24` の利用候補を追跡
+
+### 14.1 listing内のoffset xref
+
+private-dataの`ram-dumps/chunks-0x4000/0x130000-0x133FFF.txt`を対象に、`@(36,Rn)`／`@(24,Rn)`形式のlongwordアクセスを抽出した。SH命令の`@(36,Rn)`はdecimal 36 = `0x24`に相当する。
+
+確認した主なアクセスは次の通り。
+
+- store: `0x001320AE`、`0x001320E4`、`0x0013244C`、`0x00132A14`、`0x00132CFC`、`0x00133300`、`0x00133AAC`。
+- load: `0x00130932`、`0x00130970`、`0x00130EBE`、`0x0013101A`、`0x00132176`、`0x00132238`、`0x001322A2`、`0x001325F4`、`0x001326EC`、`0x00132782`、`0x00133C0A`、`0x00133D46`。
+
+この範囲には、Round27/28の4 callerによる戻り値格納以外にもoffset `+0x24`へのstore/loadが複数存在する。従って、このoffsetは少なくともlisting内の複数object構造で使われている。ただし、同じoffset番号だからといって同一struct型とは限らない。
+
+### 14.2 linked-list状のnext pointerとして使う別routine
+
+`0x00133BB8-0x00133C10`では、入力objectの`+0xF0`から先頭node pointerを読み、nodeの状態／属性を検査する。条件に合わないnodeでは`0x00133C0A`の`MOV.L @(36,R14),R14`でnode `+0x24`のlongwordを次node pointerとして読み、nullまで反復する。
+
+別の`0x00133D02-0x00133D4A` loopでも、条件に合わないnodeに対して`0x00133D46`で同じ`+0x24` longwordを読み、次nodeへ進む。
+
+また`0x00132068-0x001320E8`では、初期化中のrecordに対して`0x001320AE`／`0x001320E4`で`R13`を`+0x24`へstoreしている。この時点のR13は0として初期化されており、少なくともこのrecord群では`+0x24`をnull初期化している。
+
+これらは`+0x24`がlinked-list next pointerとして使われるobject群の存在を示す。ただし、Round28の`0x00134BE6`戻り値を格納する4 callerのobjectが、ここで走査されるnodeと同一型かどうかは、register provenanceとcaller chainを追加で結び付ける必要がある。現段階で「4 callerの`+0x24`はnext pointer」とまでは断定しない。
+
+### 14.3 `0x00130ADC` callerの追加検索
+
+- 既知caller `0x0012CCBC-0x0012CCE4` はRound25で確認済み。
+- 今回の`0x130000-0x133FFF` listing内では、`0x00130ADC`を指す直接literalとcallsiteの新規発見はなかった。
+- private-data repositoryのGitHub code searchでも`130ADC`の一致fileは返らなかった。disassembly chunkがcode-search indexに載っていない可能性があり、これは全ROM xref不存在の証拠ではない。
+
+### 14.4 Round 29の判定
+
+- **確認済み:** `+0x24` longwordは対象listing内で複数箇所からstore/loadされる。
+- **確認済み:** 少なくとも`0x00133BB8`系と`0x00133D02`系では、node `+0x24`をnext pointerとして読み、linked-list状に走査する。
+- **確認済み:** `0x00132068`系のrecord初期化では`+0x24`を0で初期化する。
+- **未確定:** `0x00134BE6`の4 callerで返却値を格納するobject `+0x24`が、上記nodeのnext pointer fieldと同じ構造・意味か。
+- **未確定:** `0x00130ADC`の既知caller以外の全ROM caller、selector生成元、callback tableの実entry。
+
+**次の調査:** `0x00132444`／`0x00132CF4`／`0x001332F8`／`0x00133AA4` callerで、object base registerがどこで生成され、返却pointerがどのroutineへ渡るかを追跡する。加えて`0x00132068`および`0x00133BB8`のcallerを確認し、object構造の同一性を検証する。
+
+**記録範囲:** docs branchの文書のみを更新。private-data dumpは変更・転載しない。
