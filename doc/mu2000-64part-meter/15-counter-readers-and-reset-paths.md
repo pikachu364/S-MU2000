@@ -1,0 +1,76 @@
+# counter readerとnode/meter reset path
+
+調査日: 2026-12-10  
+ROM/RAM資料branch: `data/split-rom-dump-0x4000`  
+ソース解析基準: `4032712f56184d795e8d739036dd6b4915d524ab`（変更なし）  
+製品ソース変更: **なし**
+
+## 結論
+
+`+0xD6/+0xD7` はregistration/de-registration以外にもFirmware内のreaderから参照される。
+
+- `0x0012F0EE` はrecord index 63から0へ、stride `0x134`で64件を逆走査し、各recordの`+0xD7`と`+0xD6`を読む。両値の比較条件を満たすrecordについて`0x0012EFB8`を呼ぶ。
+- caller `0x0012EECC` は `0x0012F0EE` の戻り値がnonnegativeなら `0x0012EEEA` に渡す。`0x0012EEEA` は選択されたrecordのnode listを走査し、node cleanup routine `0x0012ED88` などを呼ぶ。従ってcounter readerはnode cleanup／selection系統に接続されている。ただし選択条件の製品上の意味は未確定。
+- `0x001320? `付近のreset pathはnode flagsをzeroにし、global word `0x0042DBC4`をzero storeした後、`0x001292D4`へtail-callする。`0x001292D4`は64 recordすべての`+0x131`をclearする。
+- 別のinitializer `0x00132950`も64 record／128 node poolを初期化し、global wordをzeroにする。
+- `0x0012D210`／`0x0012D274`にもrecord `+0xD6`参照があるが、field copy／transfer系のコード内であり、counterの意味を独立に証明するreaderとはまだ分類しない。
+
+## 1. counter scan: 0x0012F0EE
+
+対象listing: `ram-dumps/chunks-0x4000/0x12C000-0x12FFFF.txt`  
+Git blob SHA-1: `12a0f92143a025d22c5ceae5f0bbbebe332a106e`
+
+- loop開始時のrecord pointerは `0x0042D930`。これは `0x00428D64 + 63*0x134`、すなわちrecord index 63のbaseと一致する。
+- R14は63から0へ減り、record pointerは各iterationで`0x134`ずつ戻る。
+- `byte[record+0xD7]`を読み、続いて`byte[record+0xD6]`を読む。
+- `+0xD7`と`+0xD6`の比較で条件成立した場合、`0x0012EFB8`をrecord indexで呼び、戻り値を返す経路へ進む。
+- 64件走査で候補が見つからない場合は別helper `0x0012F038`を呼ぶfallback pathがある。
+
+命令列から確定できるのは64件逆走査とcounter read／comparison、helper dispatchまで。比較条件がどの製品状態を表すかは未確定。
+
+## 2. caller: 0x0012EECC → node cleanup
+
+`0x0012EECC`は`0x0012F0EE`を呼び、戻り値をsignedとして検査する。nonnegativeならその値をR14に保持し、`0x0012EEEA`を呼ぶ。negativeなら0を返して終了する。
+
+`0x0012EEEA`は選択されたpart recordに対応するnode pool entryを計算し、node listを走査する。nodeごとに`0x0012F452`や`0x0012ED88`を呼び、後者は`0x0012F5FC`／`0x0012F61C`でcounterをdecrementしてからunlink処理へ進む。
+
+この接続から、`0x0012F0EE`はcounter値を使ってnode cleanup対象を選ぶ処理系に属すると判断できる。ただし「どの条件でどのpartをcleanupするか」の製品上の意味は未確定。
+
+## 3. reset path: node flags／global counter／meter source
+
+対象listing: `ram-dumps/chunks-0x4000/0x130000-0x133FFF.txt`  
+Git blob SHA-1: `573aa057fa790cb2969a2e49d59309809ef535b1`
+
+`0x001320? `付近の初期化処理では、次のsequenceを確認した。
+
+1. node poolの複数entryを走査し、node `+0x06`／`+0x07`などをzeroにする。
+2. 64 recordをstride `0x134`で走査し、record fieldを初期化する。
+3. `0x0013213A`でglobal word `0x0042DBC4`のaddressを取得。
+4. `0x0013213E`のdelay slotでzero wordを`0x0042DBC4`へstore。
+5. `0x0013214C`で`0x001292D4`へtail-jumpし、64 recordの`+0x131`をclearする。
+
+このsequenceは、node flag／aggregate counter／meter sourceをまとめて初期状態へ戻す経路である。routine全体の上位callerと起動条件は未確定。
+
+## 4. second initializer: 0x00132950
+
+`0x00132950`は別の初期化routineであり、次を行う。
+
+- record base `0x00428D64)、stride`0x134`で64件を走査し、`0x001319EC`を呼ぶ。
+- node base `0x00424364)、stride`0x94`で128件を走査し、`0x001329BA`でnode fieldsを初期化。node `+0x06/+0x07`はzero。
+- `0x0042DBC4`へzeroをstoreする。
+
+このroutineの直接callerは`0x00131792`と`0x0013180E`を確認。これらは上位state transition処理の一部である。record initializer`0x001319EC`が`+0xD6/+0xD7`を直接storeするかは、現時点の確認範囲では未確定。
+
+## 5. record +0xD6 copy／transfer references
+
+`0x0012D210`および`0x0012D274`はrecord `+0xD6`をoffsetとして参照する。ただしこのroutine群は複数record fieldを別のbuffer／structureへコピーする処理の一部に見える。counterの値を条件判定するreaderとしては分類せず、field転送経路の可能性として保留する。
+
+## 6. 次の調査
+
+1. `0x0012F0EE`が呼ぶ`0x0012EFB8`とfallback`0x0012F038`の戻り値意味、`0x0012EECC`の上位callerを追う。
+2. `0x0013213A`を含むreset pathの上位callerとstate transition条件を特定する。
+3. `0x001319EC`および間接helperがrecord`+0xD6/+0xD7`を初期化するか確認する。
+4. global word `0x0042DBC4`のwriter／readerをROM全域でさらに監査する。
+5. 実演奏中traceでcounter reader／writerと`+0x131`の時系列を照合する。
+
+製品ソースは変更しない。
