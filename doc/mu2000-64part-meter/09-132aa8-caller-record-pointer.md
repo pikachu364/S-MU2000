@@ -337,3 +337,69 @@ descriptor strideは `0x10`。
 このため、A20 wrapperのstoreはA20選択selectorそのものとみなせない。A14/A2Aも同じ値をclearし、別routineがset/readしている。flagの製品上の意味、全writer/reader、A20 dispatch条件との関係は未確定。
 
 **記録範囲:** docs branchの文書だけを更新する。ROM/RAM dumpおよびsource codeは変更しない。
+
+
+## 8. 追加調査 Round 23 — 別系統のrelative-offset dispatcherとrecord initializerの切り分け（2026-12-09）
+
+### 8.1 `0x0012FFEA` のcomputed branch dispatcherを確認
+
+対象listing:
+
+- `ram-dumps/chunks-0x4000/0x12C000-0x12FFFF.txt`
+- blob SHA-1: `12a0f92143a025d22c5ceae5f0bbbebe332a106e`
+
+`0x0012FFD6-0x0012FFF8` の命令列は、record相対fieldから値を読み、次のcomputed dispatchへ進む。
+
+- `0x0012FFD6`でR4にrecord+`0xC1`のbyte、`0x0012FFDC`でR6にrecord+`0xC0`のbyteを読む。
+- R6由来byteをR5へ移し、`0x0012FFE2`で20を減算する。
+- `0x0012FFEA`のrange branch後、table pathではindexを2倍し、`MOVA`でROM table baseを取得する。
+- `0x0012FFF4 MOV.W @(R0,R1),R0`で16-bit entryを読み、`0x0012FFF6 BRAF R0`で相対branchする。
+- listing上のtable baseは`0x00130004`。直後の`0x00130004-0x00130046`には16-bit値が並び、`0x00130048`以降は複数のtrampoline／処理stubが続く。
+
+この経路は、ROM内にrelative-offset形式のcomputed dispatcherが実在することを示す。ただし、確認したbranch先stub群は`0x00130048-0x0013015E`付近から`0x0012F9CE`等の`0x12Fxxx`処理へ接続する別系統であり、`0x00132A20`または`0x00132AA8`を選ぶ経路ではない。従って、relative-offset dispatcher一般の存在をA20の登録証拠として流用しない。
+
+### 8.2 A2A既知callerとの比較を再確認
+
+同じlistingの`0x0012F8BC-0x0012F8D4`では、record由来byteをstackへ退避した後、R5=`84`、R6=退避byte、R4=元のrecord pointerを設定し、literal `0x00132A2A`を経由してindirect JMPする。
+
+このcallsiteはA2Aの引数構成とROM literal参照を直接確認できる比較例である。一方、今回確認した`0x0012FFEA` dispatcherおよびそのtable-selected stub群には、A20/AA8へ接続する命令列は見つからなかった。
+
+### 8.3 64件record initializerの範囲を切り分け
+
+対象listing:
+
+- `ram-dumps/chunks-0x4000/0x130000-0x133FFF.txt`
+- blob SHA-1: `436c6e5362f8f020417e1376afea522169ad33d3`
+
+`0x00132950-0x0013297C`は64件の`0x00428D64` recordをstride `0x134`で走査し、per-record helper `0x001319EC`を呼ぶ。helper `0x001319EC`はrecord相対byte fieldを初期化し、`0x00132198`等を呼ぶが、確認した命令列にはA20/AA8のfunction pointerをrecordへ登録するstoreはない。
+
+これはこのper-record initializerがA20登録元であることを示さない、という限定的な結果である。他の初期化routine、別table、runtime-generated pointerの不存在までは示さない。
+
+### 8.4 ROM coverageと検索上の留保
+
+- `data/split-rom-dump-0x4000`の連続chunk listingは88 filesで、範囲は`[0x000000, 0x160000)`。
+- repositoryには`0x001CD676-0x001CFC? `等の個別extractも存在する。今回追加照合した`0x001CD676-0x26C0.txt`、`0x001D0B5C-0x180.txt`、`0x001E4400-0x240.txt`、`0x001F4100-0x200.txt`、`0x001F41C0-0xA00.txt`、`0x001F4B00-0x200.txt`、`0x001F4BB8-0x400.txt`には、A20/A2A/AA8のaddress文字列は見つからなかった。
+- これらの個別extractはROM全域の連続listingではない。program ROM全体`0x000000-0x3FFFFF`を走査した結果として扱わない。
+- 7 RAM snapshotsにA20/A2A/AA8の通常のabsolute pointer表現が見つからないという既存結果も維持する。snapshot採取時点に限定され、実行時一時値や未capture領域は否定しない。
+
+### 8.5 Round 23の判定
+
+**確認済み**
+- `0x0012FFEA`近傍には、16-bit table entryと`BRAF`を使うrelative-offset dispatchが存在する。
+- 今回確認したdispatcherのtable-selected stub群は`0x12Fxxx`側の別処理へ接続し、A20/AA8への接続は確認できない。
+- `0x00132950`→`0x001319EC`の64-record initializerはrecord field初期化を行うが、確認範囲にA20/AA8 callback pointer登録storeはない。
+- A2Aは既知callerからR4/R5/R6を明示構成してindirect JMPされる。
+
+**未解決**
+- A20を選択するdispatcher、selector/indexの生成元、callback登録元。
+- AA8入口R4へ`0x00428D64 + index*0x134`を設定する上位命令。
+- R5/R6の実行時生成元とnote eventとしての製品上の意味。
+
+**次の調査**
+1. A20/A14/A2Aの近接wrapper群を対象に、ROM内の別relative-offset table、computed branch、RAM callback registrationを探す。ただし今回の`0x0012FFEA`経路とは分離する。
+2. 64件record initializer以外のstartup/event registration routineで、table base・selector・index計算とpointer storeを追う。
+3. 7 RAM snapshotsについてはabsolute pointerだけでなく、関連table候補のsmall offset／selector fieldも照合する。
+4. 現行連続listingの上限`0x15FFFF`より上のROM領域が取得可能なら、同じ形式のxref／relative-table調査を追加する。
+5. 実行時traceが利用可能な場合、A20入口PCとR4/R5/R6を同時取得する。
+
+**記録範囲:** docs branchの文書だけを更新する。ROM listing・RAM snapshot・source codeは変更しない。
