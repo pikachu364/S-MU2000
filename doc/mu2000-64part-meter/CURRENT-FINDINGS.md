@@ -32,24 +32,24 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 
 これはGUIの入力ルーティング仕様であり、Firmware内部index・音量配列index・LCD表示位置との一致を意味しない。詳細: [01-display-and-meter-core.md](01-display-and-meter-core.md) §20.51。
 
-### 1.3 Native EngineとFirmwareの16パート制限
+### 1.3 S-MU2000 C++ Native／Firmware fallback meterの16パート制限
 
 - Native Note OnがNativeで受理される場合、`m_ndrv.note_on()`からNative event queueへ進み、Firmware fallback meter記録を通らない。
 - 25ms更新の呼び出しは`fill_meter(m_meter_lv, 16)`。`fill_meter()`は`s.part >= n`を除外するため、内部index 16～63のNative slotは集計されない。
-- Firmwareへ委譲されたNote Onも、`m_fw_meter[16]`／`m_fw_meter_at[16]`への記録条件が`part < 16`であり、内部index 16～63を記録しない。これはNative slot集計とは別経路。
+- S-MU2000 C++側でNative処理からFirmware fallbackへ委譲されたNote Onも、`m_fw_meter[16]`／`m_fw_meter_at[16]`への記録条件が`part < 16`であり、内部index 16～63を記録しない。これはNative slot集計とは別経路であり、元MU2000 ROM Firmwareの64件表示処理とは区別する。
 - `m_meter_lv[16]`、`m_meter_smooth[16]`、平滑化ループ、`draw_meter()`は16値を前提とする。`draw_meter()`は8列×左右2値でsmooth index 0～15のみを参照し、16～63を直接描画しない。
 - `m_meter_cell[16]`は論理音量値ではなくLCDセル描画状態・所有権の配列。音量配列と同じ意味で64要素へ拡張してはならない。
 
-**判定:** B入力が内部index 16～31へ割り当てられる条件では、Native集計の16要素上限がB側メーター不動の直接原因と確定。内部index 16～63も同じ条件で集計対象外。64パート表示のLCDセル写像・mode/bank選択は別途未解決。詳細: [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.66。
+**判定:** B入力が内部index 16～31へ割り当てられる条件では、S-MU2000 C++ Native集計の16要素上限がB側メーター不動の直接原因。内部index 16～63も同じ条件で集計対象外。ただし元MU2000 ROM Firmwareには64件走査・表示写像が存在する（§21.24.67）。詳細: [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.66～§21.24.67。
 
 ### 1.4 Firmwareの32／64パート処理
 
-- 32パート表示の `0x000D16A0` は、`0x0042158F` からoffset 0／32を選び、R14=0～31の32回ループで `R14 + offset` を対象indexとする。R12=16は別の比較閾値であり、ループ回数ではない。
-- 64パート処理 `0x000D1F04` はindex 0～63を走査し、40byte表示領域の相対位置0～33へ格納する。
-- 64件の表示位置は34位置を使い、index 0／31／32／63は単独位置、中間indexは2件ずつ同じ位置を共有する。
+- 32パート表示の `0x000D16A0` は、`0x0042158F` からpart offset 0／32を選び、R14=0～31を走査する。part indexは`R14 + offset`、表示buffer indexは`floor((R14+1)/2)+17`。
+- 64パート処理 `0x000D1F04` はindex 0～63を走査し、index0～31をbuffer17～33、index32～63をbuffer0～16へ格納する。
+- `0x001D02BC`の40byte位置テーブルと照合済み。buffer0～16はLCD 1行目1～17列、buffer17～33は2行目1～17列。32モードは選択した32件を2行目へ、64モードは32件ずつ上下2行へ配置する。
 - index64／65の補助処理は64件のMIDIパート走査とは別ルーチンであり、66パートを意味しない。
 
-表示位置とLCD物理セル・MIDIパート番号・Native内部indexの最終対応は未確定。詳細: [01-display-and-meter-core.md](01-display-and-meter-core.md) §20.47、§21.16～§21.19。
+LCD物理位置への写像は確認済み。GUIのA/B/C/Dラベルと内部indexの完全対応、`0x0042158F`の操作上の意味、16モードの全位置写像は未解決。詳細: [01-display-and-meter-core.md](01-display-and-meter-core.md) §20.47、§21.16～§21.19、§21.24.67。
 
 ### 1.5 Firmware側の64件レコード
 
@@ -102,7 +102,7 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 
 ### 2.2 表示位置とパート番号の対応
 
-64パート走査indexから相対位置0～33への計算は確認済みだが、40byteバッファ・LCD物理セル・MIDIパート番号・Native内部indexの対応は未確定。32パート時のA/B・C/D切替、16パート時の対象範囲も確定していない。
+32／64パート走査indexから40byte buffer index0～33への計算、および`0x001D02BC`位置テーブルによるLCD物理位置（1行目／2行目の各1～17列）は確認済み。32モードは選択offset 0／32の32件を2行目へ、64モードは0～31を2行目、32～63を1行目へ配置する。未解決はGUIのA/B/C/Dラベルと内部indexの一対一対応、`0x0042158F`の操作上の意味、16パート表示の全位置写像。
 
 ### 2.3 音量データの全経路
 
@@ -114,9 +114,9 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 
 ## 3. 誤解防止の注意
 
-- `0x0042158D` は16／32／64表示モード値、`0x0042158F` は別のwriter追跡対象。混同しない。
+- `0x0042158D` は16／32／64表示モード値、`0x0042158F` は32モードのpart offset選択に使われる別状態byte。製品上の名称・操作上の意味は未確定であり、両者を混同しない。
 - 64件レコードがあることだけで、64件すべてがメーター値を保持すると結論付けない。
-- 64パート表示の相対位置計算と、LCDの物理セル対応を同一視しない。
+- 64パート表示のbuffer indexからLCD物理位置への写像は§21.24.67で確認済み。ただしLCD上の表示内容・MIDIパート番号・A/B/C/Dラベルの意味まで確定したわけではない。
 - index64／65の補助処理を66 MIDIパートと解釈しない。
 - 命令列の計算結果と、その値の製品上の意味を区別する。
 - 進捗率の過去の概算（約60%）は2026-12-06時点の主観的評価であり、現在の客観的完了率として再利用しない。
