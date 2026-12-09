@@ -1128,3 +1128,60 @@ callback引数はR5=`byte[object+0x0F]`、R6=`byte[object+0x10]`。
 4. selector 7がA20に対応する場合は、上記byte範囲とA20入口R4/R5/R6を実行時traceで対応付ける。
 
 **記録範囲:** docs branchのみ更新。ROM/RAM dumpとsource codeは変更しない。
+
+
+
+
+## 2026-12-09 Round 37 — callback caller objectを11 RAM snapshotで照合
+
+### 37.1 対象データと照合方法
+
+private-data branch `data/split-rom-dump-0x4000` のRAM snapshotを取得し、RAM base `0x00400000`として次のbyteを抽出した。
+
+- object base候補: `0x00422420`、`0x00422438`
+- selector source: base+`0x0E`
+- callback R5 source: base+`0x0F`
+- callback R6 source: base+`0x10`
+- part-list index high byte: base+`0x12`
+
+対象はboot/play 4 snapshotとPART+系列7 snapshot。各fileは262,144 bytes。snapshot原本は変更していない。
+
+### 37.2 抽出結果
+
+| Snapshot | base `0x00422420` +0E | base `0x00422438` +0E | base `0x00422438` +0F | base `0x00422438` +0x12 | selector / part-list index | 判定 |
+|---|---:|---:|---:|---:|---|---|
+| boot-check | F5 | F5 | 02 | 01 | 7 / 21 | +0E gateでskip |
+| play1-check | F5 | F5 | 02 | 01 | 7 / 21 | +0E gateでskip |
+| play2-check | F5 | F5 | 02 | 01 | 7 / 21 | +0E gateでskip |
+| play3-check | F5 | F5 | 02 | 01 | 7 / 21 | +0E gateでskip |
+| baseline-before-part-00 | F5 | F5 | 7F | 00 | 7 / 5 | +0E gateでskip |
+| baseline-before-part-01 | F5 | BF | 79 | 00 | 3 / 15 | 2つのbyte/index gateを通過 |
+| after-part-plus-16 | F5 | F5 | 7F | 00 | 7 / 5 | +0E gateでskip |
+| after-part-plus-32 | F5 | F5 | 7F | 00 | 7 / 5 | +0E gateでskip |
+| after-part-plus-48 | F5 | F5 | 7F | 00 | 7 / 5 | +0E gateでskip |
+| after-part-plus-64 | F5 | F5 | 7F | 00 | 7 / 5 | +0E gateでskip |
+| after-part-plus-65 | F5 | F5 | 7F | 00 | 7 / 5 | +0E gateでskip |
+
+全11 snapshotでbase `0x00422420`の+0EはF5。base `0x00422438`も10 snapshotではF5であり、唯一の例外は`baseline-before-part-01.bin`のBF。BFの上位nibble Bからselector=3、下位nibble Fと+0x12=0からpart-list index=15となる。+0E< F0、+0x12<4の2条件はこのsnapshotで成立する。callbackへ渡る候補byteはR5=79、R6=00。
+
+### 37.3 実行条件上の留保
+
+- callerは`0x0012CC9E-0x0012CCA6`で+0EがF0以上ならdispatchをskipする。F5はこの条件でskipされるため、selector式だけから「slot 7が実行された」と解釈しない。
+- `baseline-before-part-01.bin`では+0E=BF、+0x12=00で、この2つのlocal gateは通過する。しかしその後の`0x0012CCB2-0x0012CCB8`はglobal byte `0x010730D4`を検査する。このaddressはsnapshot範囲`[0x00400000,0x00440000)`外なので、保存snapshotからglobal gateの値は確認できない。従ってcallback実行そのものは未証明。
+- `baseline-before-part-01.bin`はprivate-data branch上でfetchでき、blob SHA-1 `9b046050b38119252300756fe3abbd5de400861c`を確認したが、現行`ram-dumps/README.md`および`manifest.json`には登録されていない。既存docsに記録された未掲載状態と一致するため、正式な6 snapshot seriesとは分けて扱う。
+- 他10 snapshotのblob SHA-1は、boot-check `cd6e0d5d4f9b13cea30b1578acd46aacd3bfff9a`、play1 `256fe95f7b287b55c2d0a3e2e48c0c487a96b89a`、play2 `5264208b6e7001fa0349166901faaa88d364bbc2`、play3 `95d796905c1965bd1623ddd905cea17230a5024a`、baseline00 `6b0e50c2e57d3c2ec8f7e5a2587ed7b12b17d12a`、after16 `c73b91d17c9164749698651400c56e6627e077e3`、after32 `aed3fbf81d6ad869580a7cd7ae9faf86c3c43587`、after48 `abdf387ccecfdcc7ef0770199a6de3c352dded14`、after64 `7e1b92704a1e14ca355841ada414acff77ea2dd4`、after65 `6c003a36709c9570a95633a4099fdeb10aa9ea63`。
+
+### 37.4 判定と次の作業
+
+- **確認済み:** 11 snapshotのobject field値。base`0x00422420`は全点F5、base`0x00422438`はbaseline-before-part-01のみBF。
+- **確認済み:** baseline-before-part-01の値からselector=3、part-list index=15、callback引数候補R5=79／R6=00が算出される。
+- **未確認:** global gate `0x010730D4`、実際に`0x00130ADC`が実行されたか、selector3のcallback target。
+- **未解決:** callback table 8 slotの実値、table初期化元、A20との接続、RAM objectの生成元。
+
+**次の作業:**
+1. `0x00422420`／`0x00422438`を設定する直前のbranchと、+0E/+0x12のwriterを逆引きする。
+2. `0x010730D4`のwriter／readerと、対象snapshot外のmemory regionを調べる。
+3. callback slot 3（`0x001F5590`）を含む`0x001F5584-0x001F5600`のraw dump／memory mapを取得する。slot 7だけに絞らず8 entryを読む。
+4. `baseline-before-part-01.bin`はmanifest未掲載のため、採取条件と原本管理状態を確認してから証拠の重みを判断する。
+
+**記録範囲:** docs branchのみ更新。private-data snapshot原本は変更しない。
