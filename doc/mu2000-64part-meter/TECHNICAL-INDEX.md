@@ -250,3 +250,15 @@ Address表記注意：chunk `0x014000-0x017FFF`は`0x14000-0x17FFF`であり、t
 | `0x001292D4` | 64件recordの`+0x131`をstride`0x134`でzero clear | 全caller・実行条件 | [11 §3、§6](11-record-meter-writer-and-snapshot.md) |
 | `0x001F528C` | `0x001291BE`等が64 entryを参照するmapping table base | raw bytes・map順・実際のpart対応。現行dump archiveにraw bytesなし | [11 §1、§5](11-record-meter-writer-and-snapshot.md) |
 
+
+
+## 9. record +0xD7 counter lifecycle（Round 49）
+
+| 対象 | 確認できたこと | 未確定事項 | 詳細 |
+|---|---|---|---|
+| `0x0012F634` | node`+0x20`が指すrecordの`+0xD6/+0xD7`をincrementし、node`+0x07/+0x06`をset | 全caller、node生成条件、counterの製品上の意味 | [12 §2、§6](12-record-d7-counter-lifecycle.md) |
+| `0x0012F61C` | node`+0x06`を条件にrecord`+0xD7`をdecrementしnode flagをclear | 全caller、decrementの実行条件 | [12 §3、§6](12-record-d7-counter-lifecycle.md) |
+| `0x0012F5FC` | node`+0x07`を条件にrecord`+0xD6`をdecrementしnode flagをclear | 全caller、fieldの意味 | [12 §3](12-record-d7-counter-lifecycle.md) |
+| `0x00424364` node pool | 128 entry／stride`0x94`。node`+0x20`はpart record pointer、`+0x06/+0x07`はincrement/decrement対のflag | node poolの生成・破棄・全caller | [12 §1、§5](12-record-d7-counter-lifecycle.md) |
+| record`+0xD7` | `+0x131` writer`0x0012924A`のnonzero gate。node lifecycle routineがincrement/decrement | counterが何を数えるか、演奏中の時系列 | [11](11-record-meter-writer-and-snapshot.md)、[12](12-record-d7-counter-lifecycle.md) |
+
