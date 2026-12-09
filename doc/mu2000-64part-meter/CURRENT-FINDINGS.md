@@ -939,3 +939,16 @@ No static call link between `0x000D3D1C` and this path has been established; it 
 - object+`0x12`は4未満に制限され、part-list index式の結果は0～63。
 - object baseは`0x00422420`または`0x00422438`。selector source RAM addressは`0x0042242E`または`0x00422446`。
 - object fieldのwriter、RAM snapshot値、callback table実値、A20接続は未解決。詳細：[09 §36](09-132aa8-caller-record-pointer.md)。
+
+
+
+
+## 2026-12-09 Round 37 — callback caller objectを11 RAM snapshotで照合
+
+## 2026-12-09 追加RAM snapshot照合 — dispatcher caller object（09 Round 37）
+
+- 11 RAM snapshot（RAM base `0x00400000`）で`0x00422420`／`0x00422438`の+0E／+0F／+0x10／+0x12を照合した。
+- `0x00422420+0x0E`は全11点F5で、`<0xF0` gateを通過しない。`0x00422438+0x0E`は10点F5、`baseline-before-part-01.bin`のみBF。
+- baseline-before-part-01ではselector=3、part-list index=15、callback引数候補R5=79／R6=00。+0E／+0x12のlocal gateは通過するが、global gate`0x010730D4`がsnapshot範囲外のためdispatch実行は未証明。
+- baseline-before-part-01は取得可能だが現行README／manifestに未掲載。正式なPART+ seriesと区別する。
+- 詳細と各blob SHA：[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md) §37。
