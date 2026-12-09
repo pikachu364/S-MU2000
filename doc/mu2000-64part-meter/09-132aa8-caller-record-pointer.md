@@ -1301,3 +1301,70 @@ setter側はどちらの入力でもR4=1へ上書きするため、現時点で`
 4. D4が1となる状態で`0x0012CCBC`から`0x00130ADC`へ到達するか、実行時traceまたは該当RAM regionで確認する。
 
 **記録範囲:** docs branchのみ更新。ROM/RAM dumpとsource codeは変更しない。
+
+## 40. 追加調査 Round 40 — receive queueからselector／buffer parserまでの経路（2026-12-09）
+
+### 40.1 object+0x0E writerの上流
+
+object 0x00422420／0x00422438の+0x0E byteは、2つの独立したreceive ring bufferから読み出されたbyteをcommon handler 0x0012CB20へ渡す経路で更新される。
+
+| path | ring buffer base | read index | write index | wrapper | object base |
+|---|---:|---:|---:|---|---:|
+| 1 | 0x00408412 | 0x0040840E | 0x00408410 | 0x0012CB08 | 0x00422420 |
+| 2 | 0x00409820 | 0x0040981C | 0x0040981E | 0x0012CB14 | 0x00422438 |
+
+- 0x00042D94はqueue 1、0x00042E5Cはqueue 2のreader。read indexとwrite indexを比較し、empty時はR0=0xF1A7を返す。
+- dataがある場合はring bufferから1 byteをR4が指すstack localへcopyし、read indexを1増加して0x0FFFでwrapする。buffer長は0x1000 byte。
+- caller 0x00116CFA／0x00116D46はreaderへR4=R15を渡す。R0=0の場合に限り、続く0x00116D02／0x00116D4Eがstack byteをR4として0x0012CB08／0x0012CB14を呼ぶ。
+- wrappersはそれぞれobject base 0x00422420／0x00422438を選び、入力byteをcommon body 0x0012CB20へ渡す。common bodyがobject+0x0Eを更新し、selector gate／callback dispatchへ進む。
+
+### 40.2 11 RAM imageでのqueueとselector state
+
+- 11 imageすべてでqueue 1／queue 2のread indexとwrite indexは一致し、capture時点のqueueはempty。
+- baseline-before-part-01.binではqueue 2のindexが0x0471/0x0471。最後に消費した位置のbuffer byteは0x00だが、object 0x00422438+0x0Eには0xBFが残っている。したがって0xBFは未読queue byteではなく、保持されたparser stateである可能性が高い。
+- 同snapshotのobject 0x00422438では+0x0E=0xBF、+0x12=0x00、+0x0F=0x79、+0x10=0x00。local gateを通る場合、selector=(0xBF>>4)&7=3、part-list index=(0x00<<4)+(0xBF&0x0F)=15、callback args候補R5=0x79／R6=0x00となる。
+- ただしglobal gate 0x010730D4のcapture時値はRAM image範囲外。local gate条件が満たされることだけで0x00130ADCが実行されたとは断定しない。
+
+### 40.3 object+0x14 buffer parser
+
+object+0x14はselectorではなくbuffer pointer。object 0x00422420はbuffer 0x00422450、object 0x00422438はbuffer 0x00422578を指す。
+
+- 0x001212E4はbufferを初期化し、buffer+0xE1へ0xF0、buffer+0xC4へcallback 0x0012105Cを設定する。
+- 0x0012130Cはbuffer+0xE1をbuffer+0xE0へ移し、入力R5をbuffer+0xE1へstoreした後、buffer+0xC4のfunction pointerへtail-jumpする。
+- 0x00121334はbuffer+0xEE／+0xEDを検査し、stateに応じて0x000C91F8を呼ぶか、buffer+0xB4 descriptorの+4にあるcallbackを呼ぶ。
+- 既存extract 0x001E1800-0x001E4DFFで、buffer 0x00422578の+0xB4 descriptor 0x001E4600を確認。descriptor+4は0x001214D0。buffer+0xB8 descriptor 0x001E46CCの+4は0x001226E6。buffer+0xBCは0x001E0D30を指すが、このaddressを覆うextractは現行archiveにない。
+- 0x001214D0はbuffer+0xD8の上位nibbleに応じてparser handlerを選ぶ。snapshotのbuffer 0x00422578+0xD8=0x10はhandler 0x00121556に対応する。buffer+0xC4には0x00121252が格納されている。
+- buffer baseから始まる42-longword callback arrayを0x001219C4が走査するが、既存11 imageではbuffer 0x00422578／0x00422450の両arrayとも42 entryすべてzero。
+
+### 40.4 part-record index／flags path
+
+- 0x001213F8はbuffer+0xEF flagsとbuffer+0xE8 part indexを読み、flagsが立っている場合にpart-record array 0x00428D64 + index*0x134を選び、0x0012C5FC／0x0012C662／0x0012C61A／0x0012C6D8／0x0012C632／0x0012C744を呼ぶ。
+- 0x00122900 familyのhandlerはmapping table 0x001F528Cを参照し、buffer+0xDB／+0xE8へmapped indexをstoreし、buffer+0xEF flagsを更新する。0x00122900の一経路ではpart-record pointer 0x00428D64 + index*0x134をbuffer+0xC0へstoreする。
+- buffer+0xC0は他handlerで0x00410F24／0x00410F45等の別table pointerにも使われるため、常にpart-record pointerとは限らない。
+- snapshotのbuffer 0x00422578は+0xDB=1、+0xDD=0x1A、+0xE8=0、+0xEF=0、+0xED=3、+0xE1=1。従ってこのsnapshotでは0x001213F8のpart-record update flagsは立っていない。
+- 0x001F528C mapping tableの実dataと0x00122900 familyの動的callback登録元は未取得。buffer+0xE8 indexは0x0012CB20のselector／part-list index式とは別fieldであり、混同しない。
+
+### 40.5 Round 39 gate semanticsの訂正
+
+Round39 §39.5の「setterはどちらの入力でもR4=1へ上書きする」という記述は誤り。0x0013AF72の命令列は次の動作。
+
+- EXTU.B R4,R3 → TST R3,R3 → BT 0x0013AF7C。入力R4=0ならBTでMOV #1,R4をskipし、0のまま。
+- 入力R4がnonzeroならBTは不成立でMOV #1,R4を実行し、1へ正規化。
+- したがって0x0011330C（R4=0）はD4をclearする。0x001391BCはrecord+0xF6がzeroならD4=0、nonzeroならD4=1として0x0013AF72へ渡す。
+- D4=1 branchは0x00132068 node pool initializerを呼ぶ。0x0012CCB2はD4=0の場合にcallback dispatchをskipする。
+
+この訂正により、Round39の「両callerがD4=1を設定する」という解釈を撤回する。0x001391BCの上位callerとrecord+0xF6の生成元は引き続き未解決。
+
+### 40.6 16-byte record pointer snapshotの補足
+
+baseline-before-part-01.binの0x0043FB4C（workspace 0x0043FB28+0x24）には0x001FB9B0が格納されている。他の10 imageではzero。0x001FB9B0 = 0x001F55A0 + 0x641*0x10であり、0x00134BE6の16-byte table branchと整合する。pointerを設定した正確なcaller／イベント、reader、record内容は未確定。
+
+### 40.7 次の調査
+
+1. 0x001F528C-0x001FB9C0を同一bank情報付きでdumpする。mapping table、mask table、callback slots、0x001F55A0 record tableのindex 0x641までを含める。
+2. 0x001E0D30-0x001E0D60を追加取得し、buffer+0xBC descriptorとcallback targetを確認する。
+3. 0x00122900 familyの動的caller／callback registrationを追い、mapping table 0x001F528Cのindex変換とbuffer+0xE8／+0xEF writerを確定する。
+4. 0x001391BC／0x0011330C／0x00131786の上位callerを追い、D4の実行条件とselector dispatchへの影響を確認する。
+5. 0x0043FB28+0x24に保存された0x001FB9B0のreaderを追い、mapped record tableの用途を確定する。
+
+**記録範囲:** docs branchのみ更新。source code、private-data ROM/RAM dump、実機状態は変更していない。

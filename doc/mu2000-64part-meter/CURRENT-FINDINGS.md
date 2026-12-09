@@ -970,3 +970,12 @@ No static call link between `0x000D3D1C` and this path has been established; it 
 - setter callerは`0x0011330C`／`0x001391BC`。clear routine `0x0013AD94`（caller `0x00131802`）はD4をclearしない。
 - `0x0012CCB2`はD4=0で`0x00130ADC` dispatchをskipする。D4の製品上の意味と各callerの到達条件は未解決。
 - 詳細：[09 §39](09-132aa8-caller-record-pointer.md)。
+
+## 2026-12-09 Round 40 — receive queue／buffer parserとglobal gate訂正
+
+- 0x0012CB08／0x0012CB14は別々の4KB receive ring buffer reader（0x00042D94／0x00042E5C）から1 byteを受け、object 0x00422420／0x00422438の+0x0Eへ反映する。selectorは受信byte依存。
+- object+0x14はbuffer pointer。buffer+0xE8／+0xEFを使う0x001213F8が64-entry part-record array 0x00428D64を更新し、0x00122900 familyは0x001F528C mapping tableを使う。
+- 0x001F528C tableとbuffer descriptor 0x001E0D30の実dataは未取得。次はこれらのdumpとcallback registrationの解析。
+- **Round39訂正:** 0x0013AF72はR4=0を0のまま、nonzeroを1へ正規化する。0x0011330CのR4=0はD4 clear。0x001391BCはrecord+0xF6がnonzeroならD4=1。
+- baseline-before-part-01.binの0x0043FB4Cに0x001FB9B0を確認。0x001F55A0 + 0x641*0x10に一致し、16-byte record table branchを補強する。
+- 詳細：[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md) Round 40。

@@ -4,6 +4,15 @@
 ソース解析基準: `4032712f56184d795e8d739036dd6b4915d524ab`  
 詳細根拠: [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.20～§21.21、§21.24.50～§21.24.65、[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md)
 
+## 2026-12-09 Round 40 — receive queue・buffer parser・gate semantics
+
+- object 0x00422420／0x00422438の+0x0Eは、それぞれ4KB receive ring buffer 0x00408412／0x00409820から読んだbyteを0x0012CB20へ渡して更新される。selectorは固定値ではなく受信byte依存。
+- object+0x14はbuffer pointer（0x00422450／0x00422578）。buffer parserは+0xC4 callback、+0xB4/+0xB8/+0xBC descriptor、+0xE8 part index、+0xEF flagsを使う。
+- 0x001213F8はbuffer+0xE8／+0xEFから64-entry part-record array 0x00428D64を更新する。0x00122900 familyは0x001F528C mapping tableを使ってindex／flagsを作る。table実dataと動的callerは未解決。
+- **Round39訂正:** 0x0013AF72は入力0を0のまま、nonzeroを1へ正規化する。0x0011330CのR4=0はD4 clear。0x001391BCはrecord+0xF6がnonzeroの場合にD4=1とする。
+- baseline-before-part-01.binの0x0043FB4Cには0x001FB9B0があり、0x001F55A0 + 0x641*0x10と一致。16-byte record table branchの実測補強。
+- **次:** 0x001F528C-0x001FB9C0と0x001E0D30-0x001E0D60の追加dump、0x00122900 familyのcallback registration、D4 callerの上位経路。
+- 詳細：[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md) Round 40。
 ## 2026-12-09 Round 29 — global gate D4の管理関数とcallerを特定
 
 **新しい確認:** `0x010730D4`のsetter=`0x0013AF72`、getter=`0x0013AF98`、clear=`0x0013ADA4`を命令列で特定した。setterはR4入力を1へ強制してD4へstoreし、`0x00132068`を呼ぶ。clearはRTS delay slotでD4へ0をstoreする。
