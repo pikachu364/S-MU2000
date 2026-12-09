@@ -4,6 +4,17 @@
 ソース解析基準: `4032712f56184d795e8d739036dd6b4915d524ab`  
 詳細根拠: [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.20～§21.21、§21.24.50～§21.24.72、[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md)
 
+## 2026-12-10 Round 49 — record +0xD7のincrement/decrement経路を特定
+
+- `0x0012F634`はnode `+0x20`のrecord pointerを使い、record `+0xD6`／`+0xD7`をincrementし、node `+0x07`／`+0x06`を1にする。
+- `0x0012F61C`はnode `+0x06`がnonzeroならrecord `+0xD7`をdecrementし、node flagをclearする。`0x0012F5FC`はnode `+0x07`とrecord `+0xD6`の対。
+- よってrecord `+0xD7`はnode lifecycleに対応するcounter/reference-count-like field。製品上何を数えるかは未確定。
+- `0x0012924A`の`+0xD7 != 0` gateは、このcounter-like stateと`+0x131` meter source更新を接続する。
+- 6 PART+ snapshotではnode pool 128件の+6/+7とrecord 64件の+D7は全点zero。演奏中の瞬間状態は未観測。
+- 詳細：[12-record-d7-counter-lifecycle.md](12-record-d7-counter-lifecycle.md)。
+
+**次:** 3 routineのcaller／callback登録先、node生成・破棄条件、global counter `0x0042DBC4)、helper `0x000539E4`を追う。実演奏中traceも必要。ソース変更なし。
+
 ## 2026-12-10 Round 48 — record +0x131 writerと6 snapshotのgate値を照合
 
 - `0x001291BE`の64-entry map readerが読むsourceは `0x00428D64 + map*0x134 + 0x131`。
