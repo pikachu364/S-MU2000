@@ -5697,3 +5697,50 @@ Private-data ram-dumps/manifest.jsonの現行inventoryを確認した。1D領域
 従って現状のPrivate-data branchからlookup table本体を復元することはできない。必要な入力は0x001D2800-0x001D2B00のROM dump、または少なくとも両tableの全候補範囲を含むraw ROM bytes。テーブルの内容・selectorの意味・R5 indirect mapの用途は未確定のまま保持する。
 
 この調査では製品ソースと既存ROM/RAM dumpを変更していない。追加・修正したのは解析文書のみ。
+
+
+
+### §21.24.70 16モードの16byte入力配列と平滑化RAMの実体 — 0x0043E240／0x0043E282（2026-12-09）
+
+§21.24.69で扱った0x0043E282のread siteを前後へ広げ、同じ16-mode routine内のwriterを確認した。これにより0x0043E282は単なる参照値ではなく、0x0043E240を入力として更新される16byte平滑化配列であることが命令列から分かった。
+
+#### 1. 入力配列と平滑化配列
+
+ROM listing ram-dumps/chunks-0x4000/0x0D0000-0x0D3FFF.txt（blob SHA f95559f2f0a4a7fb7a00bac6e4a6281c5f03f5c7）:
+
+- 0x000D140CでR13へRAM base 0x0043E240をロード。
+- 0x000D152AでR11=R14、0x000D153CでR8=R14を設定する。R14は0～15のloop index。
+- 0x000D1570でR4へRAM base 0x0043E282をロード。
+- 0x000D1572-0x000D1574でR8をindexとしてbyte[0x0043E240+R8]をR3へ読む。
+- 0x000D1576-0x000D1578でR4=0x0043E282+R8を作り、byte[0x0043E282+R8]をR2へ読む。
+- 0x000D157A-0x000D157Eで両byteをunsigned化して加算し、0x000D1580-0x000D1586で2分の1へ丸め、0x000D1588で結果をbyte[0x0043E282+R8]へ書き戻す。
+
+従って、この16-mode routineは各index 0～15について、0x0043E240側の入力byteと0x0043E282側の前回値を平均し、0x0043E282側へ保存する。命令列から確定できるのはこの更新式と16byteのindex範囲であり、入力byteの製品上の単位・表示上の名称は別途確認が必要。
+
+#### 2. 0x0043E098 lookupとpart index
+
+- 0x000D158AでR4=R14、0x000D1592のdelay slotでR12を加える。従って0x000D1594または0x000D15BEから呼ばれる0x000CEE76へのindexはR14+R12。
+- 0x000CEE76はbyte[0x0043E098 + (u8)R4]を返す（§21.24.69）。この戻り値zero/nonzeroで16-mode処理の後段が分岐する。
+- R12は0x000D1392-0x000D13A6で作られる。RAM 0x0042158FのbyteをR5へ読み、R5が64未満ならsoftware division helper 0x0014523CへR1=R5、R0=entry R2を渡し、その商にR4=16を乗算してR12へ保存する。R5が64以上ならR12=R14とする。
+- entry R2（除数）の生成元・値の意味、R12の製品上の名称は未確定。従ってこの式からA/B/C/Dラベルを断定しない。
+
+#### 3. PART+ snapshotの該当領域
+
+6つのPART+ RAM snapshot（baseline、+16、+32、+48、+64、+65）を再照合した。
+
+- 0x0043E240+0～15は全6 snapshotで16byteすべて0。
+- 0x0043E282+0～15も全6 snapshotで16byteすべて0。
+- 0x0043E098+0～65は全6 snapshotで66byteすべて0x01。0x0043E098-0x0043E197の256byte全体もsnapshot間で一致。
+- 0x0043E282-0x0043E301の128byteは+0x49（絶対0x0043E2CB）のみがsnapshotごとに変化し、他127byteは一致。+0x49はR8=0～15の直接read/write範囲外。
+
+したがって既存6 snapshotでは、16-mode routineが平滑化する先頭16byteは入力・保持値とも0であり、0x0043E098のindex0～65はすべて1。PART+操作に伴う0x0043E2CBの変化は確認できるが、今回特定した16byte平滑化経路の直接対象ではない。
+
+#### 4. Native側の変更検討に対する意味
+
+- 元Firmwareの16-mode表示経路には、16byteの入力側0x0043E240と、16byteの平滑化側0x0043E282がある。これはS-MU2000 C++側のm_meter_lv[16]／m_meter_smooth[16]とは別のRAM構造。
+- 0x0043E098のlookup gate、R12のbank/index計算、ROM table 0x001D2860／0x001D2981、40byte LCD bufferへの条件付き反映が連続する。Native側の64値をどのRAM段階へ供給するかは、この連鎖と既存Firmware writerの所有権を調べてから決める。
+- 16byte入力配列が存在することは、元Firmwareが64パートを扱えない根拠ではない。16／32／64モードごとに異なる走査・bank選択があるため、Native側16要素制限と同一視しない。
+
+**未解決:** 0x0043E240の全writer、R2除数の生成元、0x0043E098の製品上の意味、ROM tableの実データ、PART操作と表示modeの関係。
+
+この調査では製品ソース、ROM dump、RAM snapshotを変更していない。
