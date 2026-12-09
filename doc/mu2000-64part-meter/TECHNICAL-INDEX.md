@@ -192,3 +192,13 @@ Type32 BC callback wrapperはR4=3を渡すため、対象entryは`0x00162BC8`。
 | `analysis/recomposer95-disasm` | root／`analysis-output/` | `ram-dumps/`なし。static-hit filesのみ |
 
 Address表記注意：chunk `0x014000-0x017FFF`は`0x14000-0x17FFF`であり、target `0x162BBC`とは異なる。現時点で確認したdump群では`0x00162BBC-0x00162C0F`未収録。entry値とstub接続は未確定。詳細：[08 Round 22](08-dispatch-stub-registration-followup.md)。
+
+
+## Callback dispatcher / selector table（2026-12-09 Round 35）
+
+| 対象 | 確認できたこと | 未解決事項 | 詳細 |
+|---|---|---|---|
+| `0x0012CCBC` caller | `R5=7`設定後、`0x0012CCD4`で `(byte[object+0x14] >> 4) & 7` に上書き。selector 0～7 | object+0x14のwriter、実行時selector分布 | [09 §35](09-132aa8-caller-record-pointer.md) |
+| `0x00130ADC` | R9 selectorで `long[0x001F5584 + selector*4]`をindirect JSR。R4はpart record pointer | 8 slot実値・初期化元 | [09 §10、§35](09-132aa8-caller-record-pointer.md) |
+| `0x001F5584-0x001F55A3` | 8-entry callback table候補。slot 7 addressは`0x001F55A0` | raw dump、memory map、bank／overlay、各target | [09 §35](09-132aa8-caller-record-pointer.md) |
+| `0x0012CCBC` part-list index | `(byte[object+0x18] << 4) + (byte[object+0x14] & 0x0F)` | object field生成元、part-list indexの製品上の意味 | [09 §35](09-132aa8-caller-record-pointer.md) |
