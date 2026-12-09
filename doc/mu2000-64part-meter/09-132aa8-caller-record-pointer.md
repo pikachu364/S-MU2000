@@ -649,3 +649,40 @@ selector 7の場合:
 - **留保:** dump未収録範囲に対する命令列の解釈であり、実データを取得した結果ではない。
 
 **記録範囲:** docs branchの文書のみを更新する。private-dataのROM/RAM dumpおよびsource codeは変更しない。
+
+
+## 12. 追加調査 Round 27 — `0x00134BE6`の複数callerと返却pointerの用途（2026-12-09）
+
+### 12.1 dump上で確認したcaller
+
+参照listingはprivate-data repositoryの`ram-dumps/chunks-0x4000/0x130000-0x133FFF.txt`（branch `data/split-rom-dump-0x4000`）。`0x00134BE6`を指すPC-relative literalと、その直後の`JSR @R3`を確認できたcallerは次の4箇所。
+
+| callsite | R4（JSR delay slot） | R5 | 戻り値R0の格納先 |
+|---|---|---|---|
+| `0x00132444-0x00132448` | `R11` | `byte[R14+6]` | 続く命令を追加確認する必要あり |
+| `0x00132CF4-0x00132CFA` | `R10` | `byte[R13+6]` | `R13+0x24` |
+| `0x001332F8-0x001332FC` | `R9` | `byte[R13+6]` | `R13+0x24` |
+| `0x00133AA4-0x00133AA8` | `R11` | `byte[R14+6]` | `R14+0x24` |
+
+3箇所では、戻り値R0を元objectの`+0x24`へlongwordとして格納している。`0x00132444` callerも同じ構造の可能性はあるが、現時点でこの記録では格納先を確定しない。
+
+### 12.2 callerから読み取れること
+
+- `0x00134BE6`は単独のcallback専用routineではなく、少なくとも4つの上位処理から共有されている。
+- R4には各処理が選択したrecord/base pointer（R11/R10/R9）が渡され、R5には関連objectの`+6` byteが渡される。
+- 返却値をobject `+0x24`へ保存するcallerが複数あるため、`0x00134BE6`の戻り値は後続処理が参照するrecord pointer／address候補として使われる。ただし、そのobject+0x24の全利用箇所を追うまでは製品上の意味を命名しない。
+- この共有caller構造は、`0x001F55A0`が16-byte-stride record table baseとして使われるというRound26の解釈と整合するが、selector7 callback slotとのaddress重複問題は解消しない。
+
+### 12.3 次の追跡点
+
+1. `0x00132444`直後の命令列を確認し、戻り値R0の格納先を確定する。
+2. 上記caller群でobject `+0x24`へ格納したpointerの後続readerを追い、record pointerの意味・寿命を絞る。
+3. `0x00134BE6`の他callerを対象範囲外も含めて再検索する。今回の4箇所は現在の連続listing内で確認した範囲であり、全ROMの完全なxrefとは断定しない。
+4. `0x001F5584-0x001F5600`の実dump／memory mapを取得し、callback slotとrecord baseのaddress重複を解決する。
+
+### 12.4 判定
+
+- **確認済み:** listing内で`0x00134BE6`への4つのcallsiteを確認。
+- **確認済み:** 3 callerはR0をobject `+0x24`へ保存する。
+- **未確定:** 4つ目の格納先、`+0x24` pointerの完全な意味、ROM全体でのcaller総数。
+- **未解決のまま:** `0x001F55A0`のcallback slot／record table base重複。
