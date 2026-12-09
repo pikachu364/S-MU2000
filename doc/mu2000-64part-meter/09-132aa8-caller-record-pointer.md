@@ -743,3 +743,43 @@ private-dataの`ram-dumps/chunks-0x4000/0x130000-0x133FFF.txt`を対象に、`@(
 **次の調査:** `0x00132444`／`0x00132CF4`／`0x001332F8`／`0x00133AA4` callerで、object base registerがどこで生成され、返却pointerがどのroutineへ渡るかを追跡する。加えて`0x00132068`および`0x00133BB8`のcallerを確認し、object構造の同一性を検証する。
 
 **記録範囲:** docs branchの文書のみを更新。private-data dumpは変更・転載しない。
+
+
+## 15. 追加調査 Round 30 — `+0x24`を0初期化するrecord initializerのcaller
+
+### 15.1 `0x00132068`のcaller
+
+同じ`0x130000-0x133FFF` listing内で、`0x00132068`へのPC-relative literal参照とindirect callを7箇所確認した。
+
+- `0x0013142A-0x0013142C`
+- `0x0013146C-0x0013146E`
+- `0x00131602-0x00131604`
+- `0x00131676-0x00131678`
+- `0x001316C0-0x001316C2`
+- `0x00131740-0x00131742`
+- `0x001317CC-0x001317CE`
+
+各callerは初期化／setup sequenceの一部として`0x00132068`を呼び、その後に`0x00130BD0`等の別routineへ進む。callerごとに周辺のglobal flagや後続routineは異なるため、同一の起動モードとまでは断定しない。
+
+### 15.2 `0x00132068`内部で確認できる初期化
+
+- `0x00132068`でR13を0に設定。
+- `0x00132070`でrecord base `0x00424364`をR14へ取得。
+- `0x00132082`でhelper `0x0012F520`をrecord baseに対して呼び出す。
+- `0x0013209A-0x001320AC`でrecord内の複数byte fieldを初期化。
+- `0x001320AE`でR13（0）を`@(36,R14)`、すなわちrecord `+0x24`へlongword store。
+- `0x001320B0`で次recordへ進み、loop内の`0x001320E4`でも同じ`+0x24` zero storeを実施。
+- loopはrecord stride `0x94`、counter step 2、limit 0x80に基づいて反復する。
+
+これは、少なくとも`0x00424364`をbaseとするrecord群では`+0x24`をnull初期化することを示す。Round29で確認したlinked-list nodeの`+0x24` next pointer利用と整合するが、`0x00134BE6` caller側objectとの型同一性は依然未証明。
+
+### 15.3 Round 30の判定
+
+- **確認済み:** `0x00132068`はlisting内で7箇所から呼ばれる。
+- **確認済み:** `0x00424364`をbaseとするrecord群の`+0x24`を0で初期化する。
+- **整合する仮説:** `+0x24`はrecord群によってnext/link pointer fieldとして使われる可能性がある。
+- **未確定:** `0x00134BE6`の4 callerが返却値を保存するobjectと、`0x00132068`が初期化する`0x00424364` record群が同じstructかどうか。
+
+**次の調査:** `0x00134BE6` caller側のobject base生成と、`0x00132068`／`0x00133BB8`のrecord baseを接続するcaller・pointer provenanceを追う。あわせて`0x001F5584-0x001F5600`の実dump／memory mapが得られればcallback slot問題を優先解決する。
+
+**記録範囲:** docs branchのみ更新。private-data dumpは変更・転載しない。
