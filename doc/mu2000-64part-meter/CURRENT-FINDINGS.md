@@ -960,3 +960,13 @@ No static call link between `0x000D3D1C` and this path has been established; it 
 - `0x0012CA6A`はobject+0x12をzero初期化し、RTS delay slotでobject+0x14へbuffer pointerをstoreする。object+0x14はbuffer pointerでありselector sourceではない。
 - `0x0012CB08`／`0x0012CB14`はそれぞれのobject baseをcommon handlerへ渡す。selector sourceはobject+0x0E。
 - 上位caller／登録元、object+0x0E／+0x12のwriter、buffer処理、global gate`0x010730D4`は未解決。詳細：[09 §38](09-132aa8-caller-record-pointer.md)。
+
+
+## 2026-12-09 追加確認 — global gate `0x010730D4`（09 Round 39）
+
+- setter `0x0013AF72`はR4入力を1へ強制し、D4へstore後、`0x00132068`を呼ぶ。
+- getter `0x0013AF98`はD4 byteをR0へ返す。直接callerは`0x000D116C`、`0x0010AEB0`、`0x00111798`。
+- clear routine `0x0013ADA4`はRTS delay slotでD4へ0をstoreし、callerは`0x00131786`。
+- setter callerは`0x0011330C`／`0x001391BC`。clear routine `0x0013AD94`（caller `0x00131802`）はD4をclearしない。
+- `0x0012CCB2`はD4=0で`0x00130ADC` dispatchをskipする。D4の製品上の意味と各callerの到達条件は未解決。
+- 詳細：[09 §39](09-132aa8-caller-record-pointer.md)。
