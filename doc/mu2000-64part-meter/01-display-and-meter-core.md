@@ -5774,3 +5774,53 @@ ROM listing ram-dumps/chunks-0x4000/0x0D0000-0x0D3FFF.txt（blob SHA f95559f2f0a
 未解決は0x0043E00Cのgate byteの生成元・製品上の意味、0x0043E240の他writer、step updateが実機画面のどのメーター状態に対応するか。これらを確認するまでは「attack」「peak」「volume」等の製品概念名を割り当てない。
 
 この調査では製品ソース、ROM dump、RAM snapshotを変更していない。
+
+
+
+### §21.24.72 16モードの64パートsource materialization — 0x001291BEからrecord+0x131を0x0043E240へ（2026-12-09）
+
+16-mode routineのfallback path（0x000D151C-0x000D1528）を追い、local buffer R9の生成元を特定した。これにより、16モードは16要素だけのsourceを持つのではなく、64件のrecord dataを一度local bufferへ展開し、R12 bank offsetで選択した16件を0x0043E240へ供給する経路を持つことが分かった。
+
+#### 1. 0x001291BE：64件のper-part source byteをlocal bufferへ展開
+
+ROM listing ram-dumps/chunks-0x4000/0x128000-0x12BFFF.txtの0x001291BE-0x00129246を確認した。
+
+- caller 0x000D13A8-0x000D13B0はR9=R15+28を作り、delay slotでR4=R9として0x001291BEを呼ぶ。
+- 0x001291BEはR6=0、R7=0x001F528C、R5=64を設定し、R6=0～63の64回ループを行う。
+- 各index iについてmap byte = byte[0x001F528C+i]を読む。map byteが64以上ならlocal_buffer[i]=0。
+- map byteが64未満なら、record pointer = 0x00428E95 + map_byte*0x0134を作り、その先頭byteを読む。0x00428E95はrecord base 0x00428D64 + field offset 0x131に一致する。
+- 読んだbyteをlocal_buffer[i]へ保存する。従って出力は64byteのpart-index順bufferであり、各要素はmapping tableを介した64-entry recordの+0x131 byte、またはmapping invalid時の0。
+
+このroutineのデータflowは確認済みだが、mapping table 0x001F528Cの実値は現行dumpに含まれず、part indexからrecord indexへの具体的な対応は未確定。
+
+#### 2. 16-mode callerから0x0043E240への供給
+
+- 0x000D1424はR4=R14、delay slotでR12を加えたpart index R14+R12を0x000C0BDAへ渡す。
+- 0x000C0BDAはR4が16以上なら候補検索を行わず0を返す（§21.10.1）。従ってpart index16～63はこの3-slot候補経路の対象外。
+- 0x000D142C-0x000D1430で戻り値が1でない場合、0x000D151Cへ分岐する。
+- 0x000D151C-0x000D1526はlocal buffer R9からbyte[R9+R12+R14]を読む。0x000D1528でそのbyteを0x0043E240+R14へ書く。
+- したがって、B/C/D bank（part index16～63）では0x000C0BDAの3-slot候補検索を通らず、0x001291BEが展開した64件local bufferから選択partのrecord+0x131 byteを16byte accumulator 0x0043E240へ供給する。A bankでも0x000C0BDAが1を返さない場合は同じfallback pathを通る。
+
+#### 3. PART+ snapshotで観測したbank offsetとの対応
+
+0x0042158Fの値からR12を作る式は§21.24.70で確定した。snapshot上の観測値と、16-mode loopのpart index R14+R12は次の通り。
+
+| 0x0042158F | R12 | loopが参照するpart index |
+|---:|---:|---|
+| 0x00 | 0 | 0～15 |
+| 0x10 | 16 | 16～31 |
+| 0x20 | 32 | 32～47 |
+| 0x30 | 48 | 48～63 |
+| 0x40／0x41 | R14 | 0, 2, 4, …, 30 |
+
+Private-data READMEのfront-panel label（A-port 01、B-port 01、C-port 01、D-port 01、A/D1、A/D2）はユーザー報告の観測値である。上表のcode-level index rangeとの対応は整合するが、0x40／0x41 special branchの製品上の意味を完全に説明するものではない。
+
+#### 4. Native側64パート化との関係
+
+- 元Firmwareの16-mode表示処理は、64-entry record sourceをlocal bufferへ展開し、R12で16件ずつbank選択して16byte accumulatorへ供給する。従って「16モードだからpart source自体が16件だけ」という解釈は誤り。
+- 0x000C0BDAの3-slot candidate lookupがpart index0～15に限定されることと、64-entry record sourceの範囲は別の処理である。B bank以降はrecord fallback pathで値を供給する。
+- C++ Native側のm_fw_meter[16]／Native meter slot制限とは別経路。Native値をFirmwareへ接続する設計では、record+0x131のsource、mapping table、16byte accumulator、smooth array、ROM lookup、40byte LCD bufferを区別する必要がある。
+
+**未解決:** mapping table 0x001F528Cの実値、record field+0x131の製品上の意味、0x000C0BDAが1を返すA-bank pathの全条件、0x0043E240への他writer。
+
+この調査では製品ソース、ROM dump、RAM snapshotを変更していない。
