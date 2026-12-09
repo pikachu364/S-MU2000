@@ -1511,3 +1511,12 @@ private-data branchから6つの262,144-byte snapshotをbase64取得し、次の
 - `0x00132238`等でobject/node `+0x24`をnext pointerとして読むlinked traversalを確認。4 caller側fieldも同系統のlink fieldである可能性が高いが、同一型・同一意味は未確定。
 - 次は`0x001322CC`の上位callerと、`0x00134BE6`に渡されるR4 selected record／R5 owner objectの生成元を追跡。
 - 詳細：[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md) Round 31。
+
+
+## 2026-12-09 追加進捗 Round 32 — `0x001322CC`の直接caller
+
+- `0x130000-0x133FFF`内で`0x001322CC`への直接callsite `0x00132B08`を確認。
+- caller関数`0x00132AA8`ではentry R4→R14、entry R5→R12を保存。call時R4はR14（元entry R4）、R5は元entry R5を保持。
+- `0x001322CC`はentry R5をR14へ保持し、`0x00132444`で`0x00134BE6`戻り値をR14+0x24へstore。
+- したがってRound31の第2引数objectは`0x00132AA8` entry R5までcaller chainを遡れた。さらに上位callerとlist rootは未確定。
+- 次は`0x00132AA8`のcaller xrefを探し、entry R4/R5の生成元および`+0x24` linked traversalのrootを追う。
