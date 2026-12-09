@@ -296,3 +296,15 @@ Address表記注意：chunk `0x014000-0x017FFF`は`0x14000-0x17FFF`であり、t
 | `0x0012F594` | record`+0xF0/+0xF4` list headをzero clear | D6/D7 counterとの関係はなし。全caller条件 | [15 §6](15-counter-readers-and-reset-paths.md) |
 | record`+0xD6/+0xD7` explicit clear | 確認済みinitializer/cleanupの命令列でzero store未発見。6 snapshotでは全点zero | 初期RAM clear、indirect reset、他reset pathのどれがzero化するか | [15 §7](15-counter-readers-and-reset-paths.md) |
 
+
+
+## 13. D7 decrement caller xrefs（Round 53）
+
+| 対象 | 確認できたこと | 未確定事項 | 詳細 |
+|---|---|---|---|
+| `0x0012ED88` | `0x0012F5FC`→`0x0012F61C`を呼び、D6/globalとD7をdecrement後node unlink | 全cleanup pathの網羅、特殊pathでのD7 balance | [15 §8](15-counter-readers-and-reset-paths.md) |
+| `0x0012EEEA` | node list loopから`0x0012ED88`を呼ぶ | cleanup selectionの製品上の意味 | [15 §8](15-counter-readers-and-reset-paths.md) |
+| `0x00132590` | node list loop内で条件一致時に`0x0012ED88`をcall | 条件とnode種別 | [15 §8](15-counter-readers-and-reset-paths.md) |
+| `0x00133CDE`／`0x00133D7C` | 条件付きnode cleanupから`0x0012ED88`をcall | callerの状態条件とnode種別 | [15 §8](15-counter-readers-and-reset-paths.md) |
+| `0x00132150` | `0x0012F5FC`→`0x0012F452`の別cleanup path | D7 decrementを省略する条件／後処理 | [15 §6](15-counter-readers-and-reset-paths.md) |
+
