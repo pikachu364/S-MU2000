@@ -11,7 +11,7 @@
 - `0x00132AA8`はR4=record base、R5=範囲検査対象byte、R6=byte値として扱う。R6 nonzero、record+0x2E、R5∈[+0x0F,+0x10]、R6∈[+0x66,+0x67]、record+0x132のgate後、R4=record+0xEC／R5=元R6で`0x000C0B96`へtail-callする。
 - R6=0ではmeter writerを通らず、R4/R5/R6を保持して`0x00132A34`へ分岐する。R5=note number、R6=note velocityという解釈を強く支持するが、まだ推定として扱う。
 - sibling CC handler `0x00132A2A`のcaller `0x0012F8D0`はR4=record pointer、R5=CC番号84、R6=record由来byteで呼び出す。共通event-handler規約を補強するが、AA8の直接callerではない。
-- record baseの最有力候補はRAM `0x00428D64 + index*0x134`。ROM `0x00130D54-0x00130D88`が64 recordの+EC mapping／+ED indexをpopulateし、AA8は+ECを読む。さらに`0x001294E8`も同じrecord配列をscaleに使う。
+- AA8のR4は特定branchで`0x00132C04`→`0x0012ECE0`→`0x0012F5A0`へ保持され、0x94 node poolのowner+0x20へ登録される。node pool全128 ownerが7 RAM snapshotsで`0x00428D64 + index*0x134`の有効part-record baseに一致。従ってR4のrecord familyは強く裏付けられた。具体的なindex生成元／A20上位dispatcherは未解決。
 - 訂正を伴う追加確認: `0x00424364`は90-entry descriptor tableではなく128-slot／stride`0x94`のlinked-list node pool。node`+0x20`がowner pointer、`+0x24`がnext link。ROM `0x0012F5A0`はR4 owner／R5 nodeを受け、ownerをnode+0x20へstoreし、owner record+F0/F4でlist head/tailを扱う。
 - AA8内のcase branch（record+7==0、record+5!=1）では、`0x00132B22-0x00132B26`が元R4を保ったまま`0x00132C04`へ渡す。C04はR14に保存し、`0x00132CA8-0x00132CB4`で`0x0012ECE0`へ同じR4を渡す。ECE0は`0x0012F5A0`を呼び、delay slotで保存済みowner R4を渡す。従ってAA8 R4がnode ownerへ記録される具体的なデータフローを確認。
 - 7 RAM snapshots（各SHAは09 §4.4参照）のnode pool全128 slotについて`0x00424364+i*0x94+0x20`を抽出。全128 longwordが`0x00428D64+index*0x134`の有効part-record baseに一致。分布はindex0:40、1:4、2:4、3:8、4:22、5:20、8:5、9:4、10:9、14:8、15:4。よってAA8 R4のrecord family同定は強く裏付けられたが、A20上位callerとentry時index生成は未解決。
