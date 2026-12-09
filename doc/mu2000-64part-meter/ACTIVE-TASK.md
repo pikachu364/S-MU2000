@@ -1473,3 +1473,12 @@ private-data branchから6つの262,144-byte snapshotをbase64取得し、次の
 - 3箇所で戻り値R0を元objectの`+0x24`へ保存。`0x00132444`の格納先は未確定。
 - `0x00134BE6`は複数上位処理で共有される。`+0x24`の意味はreader追跡まで命名しない。
 - 詳細：[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md) Round 27。
+
+
+## 2026-12-09 追加進捗 Round 28 — `0x00134BE6`の全4 callerで戻り値格納先を確定
+
+- Round27で保留した`0x00132444` callerの直後に`MOV.L R0,@(36,R14)`を確認。戻り値は`R14+0x24`へ保存される。
+- これにより、確認済み4 callerすべてで`0x00134BE6`の戻り値をcaller object `+0x24`へ格納することが確定。
+- R5は各object `+6` byte、R4はcallerが選択したR11/R10/R9 pointer。
+- pointerの具体的なrecord種別・用途は未確定。
+- 詳細：[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md) Round 28。
