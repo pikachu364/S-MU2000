@@ -14,14 +14,15 @@
 
 | 分割先（実績） | 元文書の対象 | 主な内容 | 扱い |
 |---|---|---|---|
-| [`01-display-and-meter-core.md`](01-display-and-meter-core.md) | 目的・調査の分割、§1～§14（§7を含む）、§20.47～§20.50、§21.1～§21.21 | 表示モード、RAM比較、既存Nativeメーター、Firmwareの16/32/64処理、PLAYモード別分岐、LCD配置の既知部分 | メーター調査の中心。最初に分割する |
+| [`01-display-and-meter-core.md`](01-display-and-meter-core.md) | 目的・調査の分割、§1～§14（§7を含む）、§20.47～§20.50、§21.1～§21.21、§21.24.50～§21.24.65 | 表示モード、RAM比較、既存Nativeメーター、Firmwareの16/32/64処理、PLAYモード別分岐、LCD配置の既知部分 | メーター調査の中心。最初に分割する |
 | [`02-lcd-cgram-pipeline.md`](02-lcd-cgram-pipeline.md) | §15～§20、§20.15～§20.42 | LCD I/O転送、表示バッファ、CGRAM、ROMパターン、変換・合成関数 | LCD/CGRAM経路としてまとめる。20.15～23は関連する状態・変換処理も含む |
 | [`03-firmware-state-and-tables.md`](03-firmware-state-and-tables.md) | §20.43～§20.46、§20.51～§20.62 | キュー、タイマー、タスク、状態byte、テーブル、コールバック、管理レコード、共通ヘルパー | 周辺Firmware解析。メーターとの直接関係が確認された部分と未確認部分を明確に分ける |
 | [`04-voice-records.md`](04-voice-records.md) | §20.63～§20.68 | Voiceレコード配置、初期化、番号、8byte読み書き、呼び出し元、0x0010FFCC経路 | Voiceレコード解析。64パートメーターとの直接接続は未確認として扱う |
 | `AI-START-HERE.md` | 調査全体 | ChatGPT向けの最小入口、固定前提、厳守事項、読み込み順 | 新しいチャットで最初に読む |
-| `ACTIVE-TASK.md` | 現在の最優先作業 | `0x0042158F` のwriter入力と0始まり／1始まり判定 | 現行タスクだけを管理 |
-| `CURRENT-FINDINGS.md` | §21.21までの現行結論 | 確認済み事項、推定、未解決事項 | 現在有効な結論の要約 |
-| `TECHNICAL-INDEX.md` | §20.47～§21.21等 | アドレス、関数、配列、詳細資料・ダンプの索引 | 対象資料を探すときに使う |
+| [`09-132aa8-caller-record-pointer.md`](09-132aa8-caller-record-pointer.md) | Round 21（2026-12-09） | `0x00132AA8`の上位dispatch、meter入力、record pointer同定。構造上の最有力候補と未解決callerを記録 | 現在のユーザー指定タスク |
+| `ACTIVE-TASK.md` | 現在の最優先作業 | Round 21: `0x00132AA8` の上位caller／record pointer／meter入力の同定。Round 20は保留 | 現行タスクだけを管理 |
+| `CURRENT-FINDINGS.md` | §21.24.65までの現行結論 | 確認済み事項、推定、未解決事項 | 現在有効な結論の要約 |
+| `TECHNICAL-INDEX.md` | §20.47～§21.24.65等 | アドレス、関数、配列、詳細資料・ダンプの索引 | 対象資料を探すときに使う |
 | `00-current-status.md` | 旧入口との互換 | 新しい入口4文書への案内 | 通常は参照不要 |
 
 ## 節の割り当て詳細
