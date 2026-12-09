@@ -308,7 +308,7 @@ descriptor strideは `0x10`。
 ### 7.5 次の調査
 
 1. A20とA2Aの両方が属するevent dispatch層を仮定せず、A2Aの既知callerから上流へ戻り、R4/R5/R6を作る共通record／event構造を特定する。
-2. `0x004226BD` のwriterとreader、A20/A2A wrapper以外の参照元を追い、A20 wrapperが実行される条件の手掛かりを得る。
+2. `0x004226BD`の製品上の意味と残りのwriter/readerを追う。現時点ではA14/A20/A2A clear、`0x0012EE40` set、`0x0012ED52`／`0x0012EE64` readまで確認済み。
 3. 64件part-recordの初期化・event登録処理で、record fieldへのpointer store、table base生成、selector/index計算を追う。通常の32-bit absolute pointer／low-word検索を繰り返すだけにしない。
 4. 実行時traceが利用できる場合、A20入口PCとR4/R5/R6を同時取得し、R4のrecord base/indexとrecord相対fieldを照合する。
 5. 08で確認した `0x00121A6C` は別dispatcherの比較資料として保持し、A20との接続が新たに命令列で示されるまでは混同しない。
@@ -320,6 +320,8 @@ descriptor strideは `0x10`。
 - `ram-dumps/chunks-0x4000/0x130000-0x133FFF.txt` — SHA-1 `436c6e5362f8f020417e1376afea522169ad33d3`
 - `ram-dumps/chunks-0x4000/0x12C000-0x12FFFF.txt` — SHA-1 `12a0f92143a025d22c5ceae5f0bbbebe332a106e`
 - `ram-dumps/chunks-0x4000/0x128000-0x12BFFF.txt` — SHA-1 `209f785aa6fe64c91ae5ccff1924d43594358e2f`
+- `ram-dumps/chunks-0x4000/0x120000-0x123FFF.txt` — SHA-1 `f9c51cd63af4948af7ddd6336447f55b6af6b9e0`（`0x004226BD`参照なし。`0x004226BC`参照のみ）
+- `ram-dumps/chunks-0x4000/0x124000-0x127FFF.txt` — SHA-1 `2f73da78ffbce8b5f27c35e7b145422f8960be9c`（同じくBD参照なし、BC参照のみ）
 
 命令列で確認した参照:
 
