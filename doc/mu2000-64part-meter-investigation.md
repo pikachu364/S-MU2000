@@ -4,7 +4,7 @@
 - 対象ブランチ：feature/mu2000-64part-meter
 - 調査対象の基準コミット：4032712f56184d795e8d739036dd6b4915d524ab
 - 文書の状態：調査中。実装仕様書ではない
-- 最終更新：2026-12-09（§21.24.71追記。32／64パート表示buffer indexとLCD物理位置を接続）
+- 最終更新：2026-12-09（§21.24.72追記。32／64パート表示buffer indexとLCD物理位置を接続）
 
 ## 目的
 
@@ -9092,3 +9092,15 @@ Round 41で残した16パート表示の調査として、Private ROM chunk `0x0
 - 0x0042158Fが00／10／20／30ならR12=0／16／32／48。64以上のspecial branchはR12=R14。lookup gate indexはR14+R12。
 - 6つのPART+ snapshotでは先頭16byteのcurrent／smoothed値は全て0。非ゼロ条件の実機挙動は未検証。
 - gate byteの生成元・製品上の意味、非ゼロ時の実機動作は未解決。製品ソースとdumpは変更していない。
+
+
+
+### §21.24.72 16モードの64件record source fallback（2026-12-09）
+
+16-mode routineのfallback pathを追跡し、64件record配列から16byte accumulatorへのsource供給を確認した。詳細版は [01-display-and-meter-core.md](mu2000-64part-meter/01-display-and-meter-core.md) §21.24.72。
+
+- 0x001291BEは0x001F528C mappingを64件走査し、各map値が64未満ならrecord base 0x00428D64 + map*0x0134 + 0x131からbyteを読み、64byte local bufferへ保存する。map値64以上は0を保存。
+- 0x000D13AEはR9=stack+28を0x001291BEへ渡すため、R9は64件source buffer。
+- 0x000D1428はpart index R14+R12を0x000C0BDAへ渡す。0x000C0BDAはindex16以上で0を返し、callerは0x000D151Cへfallbackする。
+- 0x000D151C～0x000D1528はlocal buffer[R12+R14]を読み、0x0043E240[R14]へ書く。従って16-mode bank表示は64件record sourceから選択16件をaccumulatorへ供給する。B/C/D相当のindex16～63は3-slot候補検索を通らず、このrecord fallbackを使う。
+- 0x001F528Cの実値、record+0x131の製品上の意味、A-bankの3-slot経路の詳細は未解決。製品ソース・ROM dump・RAM snapshotは変更していない。
