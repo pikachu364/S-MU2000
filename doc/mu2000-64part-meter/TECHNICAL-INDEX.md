@@ -262,3 +262,15 @@ Address表記注意：chunk `0x014000-0x017FFF`は`0x14000-0x17FFF`であり、t
 | `0x00424364` node pool | 128 entry／stride`0x94`。node`+0x20`はpart record pointer、`+0x06/+0x07`はincrement/decrement対のflag | node poolの生成・破棄・全caller | [12 §1、§5](12-record-d7-counter-lifecycle.md) |
 | record`+0xD7` | `+0x131` writer`0x0012924A`のnonzero gate。node lifecycle routineがincrement/decrement | counterが何を数えるか、演奏中の時系列 | [11](11-record-meter-writer-and-snapshot.md)、[12](12-record-d7-counter-lifecycle.md) |
 
+
+
+## 10. record counter registration callers（Round 50）
+
+| 対象 | 確認できたこと | 未確定事項 | 詳細 |
+|---|---|---|---|
+| `0x0012F634` | node pointerをR4で受け、record`+0xD6/+0xD7`をincrement、node`+0x07/+0x06`をset。D6 zero時のみ`0x000539E4`をcall | D6/D7の役割差、counterが数えるactivity、indirect callers | [13 §1、§5、§6](13-record-counter-registration-callers.md) |
+| `0x00132584` | node setup`0x00132538`の末尾からcommon registrationへtail-jump | 上位callerとnode種別 | [13 §2](13-record-counter-registration-callers.md) |
+| `0x00132E0C` | node setup`0x00132DBC`の末尾からcommon registrationへtail-jump | 上位callerとnode種別 | [13 §3](13-record-counter-registration-callers.md) |
+| `0x00133BA8` | node setup`0x00133B68`の末尾からcommon registrationへtail-jump。複数node loopから呼ばれる | 上位callerとnode種別 | [13 §4](13-record-counter-registration-callers.md) |
+| `0x0012F5FC`／`0x0012F61C` | node flags`+0x07/+0x06`に対応してrecord`+0xD6/+0xD7`をdecrement | 全cleanup pathと実行時counter値 | [12 §3](12-record-d7-counter-lifecycle.md)、[13 §5](13-record-counter-registration-callers.md) |
+
