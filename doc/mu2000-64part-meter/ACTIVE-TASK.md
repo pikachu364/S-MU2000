@@ -4,6 +4,16 @@
 ソース解析基準: `4032712f56184d795e8d739036dd6b4915d524ab`  
 詳細根拠: [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.20～§21.21、§21.24.50～§21.24.72、[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md)
 
+## 2026-12-10 Round 50 — +0xD7 registration callerを3箇所特定
+
+- `0x0012F634`のdirect callsiteを3箇所確認: `0x00132584`（node setup `0x00132538`）、`0x00132E0C`（setup `0x00132DBC`）、`0x00133BA8`（setup `0x00133B68`）。いずれもnode pointerをR4で渡し、node fields設定後にcommon registration routineへtail-jumpする。
+- 共通routineはrecord `+0xD6`／`+0xD7`をincrementし、node `+0x07)／`+0x06`をsetする。`+0xD6`がzeroからnonzeroへ移る時だけhelper `0x000539E4`を呼ぶ。
+- これで`+0xD7`はpart recordを参照するnodeのregistration/de-registration lifecycleに結びつくcounterと強く裏付けられた。ただし`+0xD6`との役割差と、counterが何のnode activityを数えるかは未確定。
+- direct xref scanはROM範囲の一部のみ。indirect callerや未scan範囲が残る可能性がある。
+- 詳細：[13-record-counter-registration-callers.md](13-record-counter-registration-callers.md)。
+
+**次:** 3 callerの上位callerとnode種別、record pointerの生成元を追う。`0x000539E4`とglobal word`0x0042DBC4`、`+0xD6/+0xD7`役割差を調査。実演奏中traceとmapping table raw bytesも必要。ソース変更なし。
+
 ## 2026-12-10 Round 49 — record +0xD7のincrement/decrement経路を特定
 
 - `0x0012F634`はnode `+0x20`のrecord pointerを使い、record `+0xD6`／`+0xD7`をincrementし、node `+0x07`／`+0x06`を1にする。
