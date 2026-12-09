@@ -42,6 +42,10 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 
 **判定:** B入力が内部index 16～31へ割り当てられる条件では、S-MU2000 C++ Native集計の16要素上限がB側メーター不動の直接原因。内部index 16～63も同じ条件で集計対象外。ただし元MU2000 ROM Firmwareには64件走査・表示写像が存在する（§21.24.67）。詳細: [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.66～§21.24.67。
 
+### 1.3.1 B側Native／Firmware経路の再確認（Round 47）
+
+固定commitの再読で、既存1.3の原因判定をコード経路ごとに再確認した。通常割当ではrcv_part()がport*16+channelをRAMの各part +0x04と照合するため、B入力は内部index 16～31。ただし実行時の再割当はRAM設定に従う。Native受理Note Onはm_nq→native_pump()→m_ndrv.note_on()へ進みm_fw_meterを通らず、fill_meter(m_meter_lv,16)がpart 16以上を除外する。Firmware fallbackもpart < 16の条件でm_fw_meterを更新するため同じ範囲が欠落する。draw_meter()はsmooth index 0～15のみ参照し、16～63のbank mappingを持たない。従って集計だけの拡張では完了せず、fallback保持・平滑化・表示写像も変更候補となる。詳細：[10-native-b-side-meter-path.md](10-native-b-side-meter-path.md)。
+
 ### 1.4 Firmwareの32／64パート処理
 
 - 32パート表示の `0x000D16A0` は、`0x0042158F` からpart offset 0／32を選び、R14=0～31を走査する。part indexは`R14 + offset`、表示buffer indexは`floor((R14+1)/2)+17`。
