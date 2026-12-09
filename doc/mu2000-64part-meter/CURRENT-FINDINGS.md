@@ -788,6 +788,7 @@ No static call link between `0x000D3D1C` and this path has been established; it 
 
 - `0x00132AA8`はR4=record base、R5/R6=別入力byteとして保持する。record+0x2E、R5∈[record+0x0F,record+0x10]、R6∈[record+0x66,record+0x67]、record+0x132の条件を検査する。
 - R6=0はslot writerへ進まず、R4/R5/R6を保持して`0x00132A34`へbranchする。R6 nonzeroでgateを通過した場合に限り、R4=byte[record+0xEC]、R5=元R6として`0x000C0B96`へtail-callする。
+- sibling CC handler `0x00132A2A`のcaller `0x0012F8D0`はR4=record pointer、R5=CC番号84、R6=record由来byteとしてindirect JMPする。このhandler familyの共通規約がR4=record、R5=event number、R6=event valueであることを補強する。ただしAA8自体へのcallerではない。
 - meter入力の静的経路は元R6 → 3-slot peak-hold word(+0x0C) → `0x000C0C18`の最大値 → `0x001294E8`のmapping／scale → `0x0043E240+index`。R6はnote velocity／event intensityに相当する候補byte。
 - record pointerの最有力実体は`0x00428D64 + index*0x134`。`0x00130D54-0x00130D88`が同配列の+EC mapping／+ED indexを64件populateし、AA8が+ECを読み出す。さらに`0x001294E8`は同じ配列の+12Eをscale inputとして参照する。これは強い構造一致だが、入口R4をこの式に設定する上位callerは未特定。
 - **強い推定:** R5=note number、R6=note velocity。R6=0が別処理へ送られ、非zeroだけがmeter peak-holdへ進む構造と、R5/R6それぞれのrecord内範囲検査に基づく。製品上の意味は実行時trace未取得のため未確定。
