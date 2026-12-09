@@ -4,6 +4,16 @@
 ソース解析基準: `4032712f56184d795e8d739036dd6b4915d524ab`  
 詳細根拠: [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.20～§21.21、§21.24.50～§21.24.72、[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md)
 
+## 2026-12-10 Round 52 — per-record cleanup pathとcounter clearの未解決点
+
+- `0x00132150`はrecord `+0xF0`のnode listを走査し、node `+0x06`がnonzeroのnodeで`0x0012F5FC`→`0x0012F452`を呼ぶ。見えているsequenceに`0x0012F61C`はないため、このcleanup pathだけでは`+0xD7` decrementは証明できない。
+- `0x0012F594`はrecord `+0xF0/+0xF4` list headをzero化するが、`+0xD6/+0xD7`はclearしない。
+- `0x00132150` callers: `0x0012CF3A`、`0x00130678`、`0x00130694`、`0x001321D8`、`0x00134420`、`0x001344B8`、`0x001344D0`。
+- 現在確認したinitializer/cleanup内ではrecord `+0xD6/+0xD7`への明示的zero storeを発見できていない。global counterはzero化されるが、per-record counterの初期化元は未解決。snapshotでは全点zero。
+- 詳細：[15-counter-readers-and-reset-paths.md](15-counter-readers-and-reset-paths.md) §6～§7。
+
+**次:** `0x0012F452`／indirect helperのnode flag処理、全cleanup pathでのD7 decrement、per-record counterの初期化元、global/per-record countの実行時整合を追う。ソース変更なし。
+
 ## 2026-12-10 Round 51 — counter readerとreset pathを確認
 
 - `0x0012F0EE`はrecord index63→0をstride`0x134`で走査し、`+0xD7/+0xD6`をreadして比較条件に応じ`0x0012EFB8`を呼ぶ。caller`0x0012EECC`はnonnegative resultを`0x0012EEEA`へ渡し、node cleanup系へ接続する。
