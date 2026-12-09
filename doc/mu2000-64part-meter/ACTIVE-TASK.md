@@ -4,6 +4,14 @@
 ソース解析基準: `4032712f56184d795e8d739036dd6b4915d524ab`  
 詳細根拠: [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.20～§21.21、§21.24.50～§21.24.67、[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md)
 
+## 2026-12-09 Round 42 — 16パートFirmware表示処理のbuffer範囲を特定
+
+- mode 0は`0x000D1282`から`0x000D136A`を呼び、R4=16を渡す。R14=0～15の16回処理であることをループ終端比較から確認。
+- 16モードの書き込みはbuffer index0～8（LCD 1行目1～9列）と17～25（LCD 2行目1～9列）の2系統。R4／R5の値の製品上の意味は未確定。
+- `0x000D15DC`はROM table`0x001D2860`、`0x000D15F0`は`0x001D2981`を参照。どちらも17byte selector tableを使うが、実データdumpが不足。
+- **次:** Private ROMの`0x001D2800-0x001D2B00`を取得し、lookup tableを復元。次に`0x0042158F` writer、PART＋／PART－、実機画面ラベルを照合する。
+- 詳細：[01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.68。
+
 ## 2026-12-09 Round 41 — 32／64パートFirmware表示位置とNative拡張境界
 
 **今回の確定:** 元MU2000 ROMの32／64パート表示処理は、40byte表示buffer indexをLCD位置テーブルへ接続できる。32モードは選択されたpart groupを2行目1～17列、64モードはpart index32～63を1行目1～17列、0～31を2行目1～17列へ配置する。
