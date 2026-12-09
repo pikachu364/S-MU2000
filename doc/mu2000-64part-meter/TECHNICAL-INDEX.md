@@ -202,3 +202,6 @@ Address表記注意：chunk `0x014000-0x017FFF`は`0x14000-0x17FFF`であり、t
 | `0x00130ADC` | R9 selectorで `long[0x001F5584 + selector*4]`をindirect JSR。R4はpart record pointer | 8 slot実値・初期化元 | [09 §10、§35](09-132aa8-caller-record-pointer.md) |
 | `0x001F5584-0x001F55A3` | 8-entry callback table候補。slot 7 addressは`0x001F55A0` | raw dump、memory map、bank／overlay、各target | [09 §35](09-132aa8-caller-record-pointer.md) |
 | `0x0012CCBC` part-list index | `(byte[object+0x12] << 4) + (byte[object+0x0E] & 0x0F)` | object field生成元、part-list indexの製品上の意味 | [09 §35](09-132aa8-caller-record-pointer.md) |
+
+| `0x00422420`／`0x00422438` | `0x0012CB20` handlerが選択するobject base候補。selector byteはbase+`0x0E`、part-list index byteはbase+`0x12` | object初期化元・writer、RAM snapshot値 | [09 §36](09-132aa8-caller-record-pointer.md) |
+| `0x0042242E`／`0x00422446` | selector source byte。既知dispatcher callsiteでは`<0xF0` gateを通過し、selector=`(byte>>4)&7` | 実行時値分布・writer | [09 §35–§36](09-132aa8-caller-record-pointer.md) |
