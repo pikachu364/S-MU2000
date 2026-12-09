@@ -5721,8 +5721,8 @@ ROM listing ram-dumps/chunks-0x4000/0x0D0000-0x0D3FFF.txt（blob SHA f95559f2f0a
 
 - 0x000D158AでR4=R14、0x000D1592のdelay slotでR12を加える。従って0x000D1594または0x000D15BEから呼ばれる0x000CEE76へのindexはR14+R12。
 - 0x000CEE76はbyte[0x0043E098 + (u8)R4]を返す（§21.24.69）。この戻り値zero/nonzeroで16-mode処理の後段が分岐する。
-- R12は0x000D1392-0x000D13A6で作られる。RAM 0x0042158FのbyteをR5へ読み、R5が64未満ならsoftware division helper 0x0014523CへR1=R5、R0=entry R2を渡し、その商にR4=16を乗算してR12へ保存する。R5が64以上ならR12=R14とする。
-- entry R2（除数）の生成元・値の意味、R12の製品上の名称は未確定。従ってこの式からA/B/C/Dラベルを断定しない。
+- R12は0x000D1392-0x000D13A6で作られる。0x000D136Eで関数引数R4=16をR2へzero-extendし、R5にはRAM 0x0042158Fのbyteを読む。R5が64未満なら、0x000D139AでR1=R5、JSR delay slotの0x000D139EでR0=R2=16としてsoftware division helper 0x0014523Cを呼ぶ。返却商にR4=16を乗算しR12へ保存する。従ってこの分岐はR12=floor(R5/16)*16。R5が64以上なら0x000D13A6でR12=R14とする。
+- よって0x0042158Fが00／10／20／30のときR12はそれぞれ0／16／32／48となり、lookup index R14+R12は各16パートgroupを走査する。値が40以上のspecial branchではR12=R14となり、lookup indexは2*R14。これは命令列のindex式であり、A/B/C/Dなどの製品ラベルはRAM snapshotのユーザー報告と照合して扱い、式だけから断定しない。
 
 #### 3. PART+ snapshotの該当領域
 
@@ -5742,5 +5742,35 @@ ROM listing ram-dumps/chunks-0x4000/0x0D0000-0x0D3FFF.txt（blob SHA f95559f2f0a
 - 16byte入力配列が存在することは、元Firmwareが64パートを扱えない根拠ではない。16／32／64モードごとに異なる走査・bank選択があるため、Native側16要素制限と同一視しない。
 
 **未解決:** 0x0043E240の全writer、R2除数の生成元、0x0043E098の製品上の意味、ROM tableの実データ、PART操作と表示modeの関係。
+
+この調査では製品ソース、ROM dump、RAM snapshotを変更していない。
+
+
+
+### §21.24.71 16モードの0x0043E240 accumulator更新条件 — 0x0043E00C gate・step 8・上限127（2026-12-09）
+
+§21.24.70で0x0043E240を16byte入力／accumulatorとして特定したため、0x000D1532-0x000D156Eの更新条件を命令単位で整理した。ここでは製品上の名称を断定せず、RAM読出し・比較・書込み式を記録する。
+
+#### 1. indexとgate byte
+
+- 0x000D152AでR11=R14、0x000D153CでR8=R14。R14は0～15。
+- 0x000D152Cでbase 0x0043E00CをR0へロードし、0x000D152E-0x000D1530でR2=R12+R11を作る。
+- 0x000D1532はgate byte = byte[0x0043E00C + R12 + R11]をR3へ読む。
+- stack local+4は0x000D1414で8を保存した値。0x000D1534でR2へ読み、0x000D1538のCMP/GE後、条件成立時は0x000D153AのBT/Sで0x000D1570へ進み、accumulator加算をskipする。SH-2の比較意味ではgate byteが8以下のときこのskip branchになる。
+
+#### 2. accumulatorのstep update
+
+- branchを通過した場合、0x000D1544でcurrent = byte[0x0043E240 + R8]を読む。
+- 0x000D154Cで同じgate byte = byte[0x0043E00C + R12 + R11]を読み、0x000D1550でstack local+16（4）を引く。candidate = gate - 4。
+- 0x000D1552のCMP/GEと0x000D1554のBFにより、currentがcandidate未満なら0x000D1570へ進み、accumulator加算をskipする。currentがcandidate以上の場合は更新処理へ進む。
+- 0x000D1558でstack local+12（8）をR0へ読み、0x000D155C-0x000D1560でcurrent+8を0x0043E240+R8へ書く。
+- 0x000D1562-0x000D156Eで更新後byteを127と比較し、127を超える場合は0x7Fへclampして同じindexへ書き戻す。
+- 従って命令列上は、gate byteが8より大きく、currentがgate-4以上の場合に、0x0043E240[index]を8ずつ増加させ、127で上限を設ける。その後§21.24.70の0x0043E282平滑化へ進む。
+
+#### 3. snapshotとの関係と未解決
+
+6つのPART+ snapshotでは0x0043E240+0～15と0x0043E282+0～15が全て0であり、今回のstep update条件が成立する非ゼロケースは観測できていない。したがってgate比較・step8・clamp127はROM命令列で確認したが、実際の非ゼロ入力に対する実行結果はsnapshotからは検証できない。
+
+未解決は0x0043E00Cのgate byteの生成元・製品上の意味、0x0043E240の他writer、step updateが実機画面のどのメーター状態に対応するか。これらを確認するまでは「attack」「peak」「volume」等の製品概念名を割り当てない。
 
 この調査では製品ソース、ROM dump、RAM snapshotを変更していない。
