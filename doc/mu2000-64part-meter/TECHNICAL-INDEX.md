@@ -32,6 +32,7 @@
 | 関数 | 確認できた処理 | 未確定事項・注意 | 詳細 |
 |---|---|---|---|
 | `0x000D16A0` | 32件走査。part offset0／32を選択し、表示buffer index17～33へ配置（LCD 2行目1～17列） | `0x0042158F`の操作上の意味、GUI A/B/C/Dラベルとの対応 | [01 §20.47.5、§21.24.67](01-display-and-meter-core.md) |
+| `0x000D152C`／`0x000D156E` | `0x0043E00C` gateに基づく`0x0043E240[index]`のstep update。条件成立時+8、上限127 | gate byteのwriter／意味、非ゼロ時の実機挙動 | [01 §21.24.71](01-display-and-meter-core.md) |
 | `0x000D1574`／`0x000D1588` | 16-mode loopで`0x0043E240+index`と`0x0043E282+index`を平均し、後者へ書き戻す。indexは0～15 | `0x0043E240`の全writer、入力byteの製品上の意味 | [01 §21.24.70](01-display-and-meter-core.md) |
 | `0x000D136A` | 16モード処理。R14=0～15を走査。buffer index0～8／17～25を比較後に条件付き更新。2 tableをselector*17+slotで参照 | ROM table実値、R5 indirect map、画面値の意味 | [01 §21.24.68～§21.24.69](01-display-and-meter-core.md) |
 | `0x000CEE76` | RAM `0x0043E098 + (u8)R4` のbyteを返すhelper。16-mode pathではR4=R14+R12 | `0x0043E098` lookup gateの意味 | [01 §21.24.69～§21.24.70](01-display-and-meter-core.md) |
