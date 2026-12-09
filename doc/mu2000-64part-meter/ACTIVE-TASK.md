@@ -4,6 +4,19 @@
 ソース解析基準: `4032712f56184d795e8d739036dd6b4915d524ab`  
 詳細根拠: [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.20～§21.21、§21.24.50～§21.24.65、[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md)
 
+## 2026-12-09 Round 25 — 64-part callback table経路を発見（A20照合待ち）
+
+**重要な新発見:** `0x00130ADC`はselector-indexed callback dispatcher。part record内pointerではなく、`long[0x001F5584 + R9*4]`を取得してindirect JSRする。
+
+- dispatcherは`0x0043EAC0 + part-list-index*9`の9-byte part listを走査し、各part indexからR4=`0x00428D64 + part_index*0x134`を作る。
+- callback pointerは`0x001F5584 + R9*4`から読み、R5=entry R6、R6=entry R7で呼ぶ。
+- 既知caller `0x0012CCBC`は`0x00130ADC`を呼び、R5=7を設定。従ってこの経路のcallback slotは`0x001F55A0`。
+- **A20接続は未確定:** `long[0x001F55A0]`の実値を取得できていない。A20なら`0x0012CCBC`→`0x00130ADC`→table[7]→A20→AA8が上位caller経路となる。
+- 注意: `0x00134BE6`も`0x001F55A0`を16-byte record table baseとして使う。memory region／alias疑義は未解決。現行連続listingは`0x160000`までで対象addressを含まない。
+- 詳細根拠・SHA・命令範囲：[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md) §10。
+
+**次の作業:** `0x001F5584-0x001F5600`のdumpを取得し、entry 7のlongword（`0x001F55A0`）を読む。A20か否かを確定後、table初期化元と他selector callerを追う。
+ 
 ## 2026-12-09 Round 24 — ROM後半のrelative dispatcherを分類（継続中）
 
 **A20上位dispatcherは依然未解決。ROM連続listingの後半11 chunk（0x134000-0x15FFFF）でBRAF/BSRFを調査し、複数の別系統dispatchを確認したが、A20/AA8への接続は見つかっていない。**
