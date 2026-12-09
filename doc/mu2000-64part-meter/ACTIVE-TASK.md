@@ -2,7 +2,17 @@
 
 最終更新: 2026-12-09  
 ソース解析基準: `4032712f56184d795e8d739036dd6b4915d524ab`  
-詳細根拠: [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.20～§21.21、§21.24.50～§21.24.68、[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md)
+詳細根拠: [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.20～§21.21、§21.24.50～§21.24.69、[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md)
+
+## 2026-12-09 Round 43 — 16パートlookup tableのindex式・条件分岐・snapshot差分
+
+- ROM table baseは0x001D2860／0x001D2981。差は0x121=17×17。両方ともselector*17+slotで参照される17-byte-stride tableで、17×17構成は有力推定だが、実データは未取得。
+- 16-mode routineはfirst table値とupper bufferのmapped index値を比較。一致時はupper側の書き込みをskipし、delay slotでR5のindirect lookupを行ってlower側へ進む。不一致時はupper index0～8へfirst table値を書き、その後lower index17～25を比較・必要時更新する。毎回2行を必ず書く処理ではない。
+- helper 0x000CEE76はRAM 0x0043E098+R4のbyteを返す。0x0014523Cはsoftware division helper。0x000D15A2は0x0043E282+R8を読む（R8=R14=0～15）。
+- PART+ snapshot 6点を比較。0x0043E098の256 bytesは全snapshotで不変。0x0043E282の128 bytesは+0x49（0x0043E2CB）のみ変化し、0x0042158Fの状態00/10/20/30/40/41と対応。変化byteは0x000D15A2の直接read window 0～15の外側。
+- manifest監査で、現行private dumpには0x001D2860／0x001D2981のtable bytesがないことを確定。1D領域のextractは0x001D02BC-0x001D03BBと0x001D0B5C-0x001D0CDB。全体listing/chunksは0x160000で終了。
+- **次:** 0x001D2800-0x001D2B00のROM dumpまたは該当raw ROM bytesを取得する。並行して0x0042158FのwriterとPART+/PART-、GUIラベルを照合。製品ソースは引き続き変更しない。
+- 詳細：[01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.69。
 
 ## 2026-12-09 Round 42 — 16パートFirmware表示処理のbuffer範囲を特定
 
