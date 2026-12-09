@@ -9,9 +9,11 @@
 **Round 19で残った `0x00162BC8` の実値確認を継続する。**
 
 - Round 19で、type32 BC descriptor callback列 → `0x0004B946` → pointer table `0x00162BBC + R4*4` の間接dispatchを確認。R4=3のため対象entryは `0x00162BC8`。
-- 指定private-data branch `data/split-rom-dump-0x4000` のfull listingは `[0x000000, 0x160000)`、最終chunkは `0x15C000-0x15FFFF`。今回必要な `0x00162BBC-0x00162C00` は収録範囲外であり、実値はまだ取得できていない。
+- `0x0004B946`の命令列（private-data `ram-dumps/chunks-0x4000/0x048000-0x04BFFF.txt`、SHA `9af99a4befa72900cda32a7a36ed938def31aa4e`）を追加確認。unsigned index 0～20を許可し、`0x00162BBC + index*4`のlongwordを`JMP @R3`する。tableは21 entry＝84 byte、範囲`[0x00162BBC, 0x00162C10)`。
+- 直後の`0x0004B964` routineはindex 0～6で`0x00162C10`を別table baseとして使う。前table終端と次table開始が一致。
+- `0x00162BC8`（index 3）の実値は未取得。必要dumpを旧依頼範囲から拡張し、`0x00162BBC-0x00162C0F`の84 byte全体を取得する。対象stubへの接続は未確定。
 - したがって対象stubとの接続は未確定。dumpが存在しないことを実機上のaddress不存在と解釈しない。
-- 次の入力: `0x00162BBC-0x00162C00` を含む追加dump。取得後、big-endian longwordとして `0x00162BC8` を読み、Round 19で列挙したstub群と照合する。
+- 次の入力: `0x00162BBC-0x00162C0F` の84-byte dump。取得後、big-endian longwordとして `0x00162BC8` を読み、21 entryのtableと対象stub群を照合する。
 - 詳細記録: [08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md)「追加調査 Round 20」。
 
 ## 2026-12-08 動的RAM照合の最新進捗
