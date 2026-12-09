@@ -4,7 +4,7 @@
 - 対象ブランチ：feature/mu2000-64part-meter
 - 調査対象の基準コミット：4032712f56184d795e8d739036dd6b4915d524ab
 - 文書の状態：調査中。実装仕様書ではない
-- 最終更新：2026-12-09（§21.24.69追記。32／64パート表示buffer indexとLCD物理位置を接続）
+- 最終更新：2026-12-09（§21.24.70追記。32／64パート表示buffer indexとLCD物理位置を接続）
 
 ## 目的
 
@@ -9065,4 +9065,17 @@ Round 41で残した16パート表示の調査として、Private ROM chunk `0x0
 - PART+ snapshot 6点の比較では、0x0043E098-0x0043E197の256 bytesは全て同一。0x0043E282-0x0043E301の128 bytesは+0x49（0x0043E2CB）のみがPART+状態に応じて変化し、他127 bytesは同一。変化byteは0x000D15A2の直接read window外。
 - RAM snapshot上の0x0042158Fは00／10／20／30／40／41。0x0043E2CBは0A／05／0E／0C／03／07。これはPART+操作との相関であり、byteの製品上の意味やroutineとの直接関係は未確定。
 - private-data manifestの1D領域extractは0x001D02BC-0x001D03BBと0x001D0B5C-0x001D0CDBのみ。全listing/chunksは0x160000で終端し、0x001D2860／0x001D2981のtable本体は現行dumpに含まれない。必要dumpは0x001D2800-0x001D2B00または該当raw ROM bytes。
+- 製品ソース、ROM dump、RAM snapshotは変更していない。解析文書のみ更新。
+
+
+
+### §21.24.70 16モードの16byte入力配列と平滑化RAMの実体（2026-12-09）
+
+16-mode routine 0x000D136A内で、RAM 0x0043E240と0x0043E282の関係を命令列から確認した。詳細版は [01-display-and-meter-core.md](mu2000-64part-meter/01-display-and-meter-core.md) §21.24.70。
+
+- 0x000D140CでR13=0x0043E240。loop内ではR8=R14=0～15。
+- 0x000D1574でbyte[0x0043E240+index]、0x000D1578でbyte[0x0043E282+index]を読み、0x000D157A～0x000D1588でunsigned平均を計算して0x0043E282+indexへ書き戻す。0x0043E282は16byte平滑化配列。
+- 0x000CEE76はbyte[0x0043E098+(u8)R4]を返す。16-mode pathではR4=R14+R12。R12は0x0042158Fが64未満ならsoftware division結果×16、64以上ならR14。除数R2の生成元と製品上の意味は未解決。
+- PART+ snapshot 6点では0x0043E240+0～15、0x0043E282+0～15が全て0、0x0043E098+0～65が全て1。0x0043E2CBの変化は16byte平滑化配列の直接範囲外。
+- これらのFirmware RAM配列はC++側m_meter_lv／m_meter_smoothとは別物。Native値の供給先は、Firmware writer・lookup gate・ROM table・LCD bufferの所有権を確認するまで決めない。
 - 製品ソース、ROM dump、RAM snapshotは変更していない。解析文書のみ更新。
