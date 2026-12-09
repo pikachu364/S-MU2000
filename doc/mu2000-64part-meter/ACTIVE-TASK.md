@@ -2,11 +2,23 @@
 
 最終更新: 2026-12-09  
 ソース解析基準: `4032712f56184d795e8d739036dd6b4915d524ab`  
-詳細根拠: [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.20～§21.21、§21.24.50～§21.24.61
+詳細根拠: [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.20～§21.21、§21.24.50～§21.24.65、[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md)
 
-## 2026-12-09 Round 20 — 次の最優先作業
+## 2026-12-09 Round 21 — `0x00132AA8` 上位caller・meter入力・record pointerの同定（ユーザー指定）
 
-**Round 19で残った `0x00162BC8` の実値確認を継続する。**
+**Round 21を現在の作業対象として先行する。Round 20の`0x00162BC8`調査は未完了のまま保留し、記録を保持する。**
+
+- `0x00132AA8`はR4=record base、R5=範囲検査対象byte、R6=byte値として扱う。R6 nonzero、record+0x2E、R5∈[+0x0F,+0x10]、R6∈[+0x66,+0x67]、record+0x132のgate後、R4=record+0xEC／R5=元R6で`0x000C0B96`へtail-callする。
+- R6=0ではmeter writerを通らず、R4/R5/R6を保持して`0x00132A34`へ分岐する。R5=note number、R6=note velocityという解釈を強く支持するが、まだ推定として扱う。
+- record baseの最有力候補はRAM `0x00428D64 + index*0x134`。ROM `0x00130D54-0x00130D88`が64 recordの+EC mapping／+ED indexをpopulateし、AA8は+ECを読む。さらに`0x001294E8`も同じrecord配列をscaleに使う。
+- 全88 ROM chunkの直接参照／standard big-endian absolute word-pair検索では、AA8/A20への外部static xrefを特定できず。確認できるAA8への直接branchは`0x00132A26`→`0x00132AA8`。dynamic callback／descriptor／relative tableの候補を追う。
+- **未解決:** A20/AA8の上位caller・登録table、callerがR4へ設定する実値とindex、R5/R6の生成元、note number／velocityの実行時証明。
+- **次の作業:** dispatcherのcallback table初期化・RAM pointer store・relative offset・index計算を追跡。実行時traceを利用できる場合はA20入口のPC/R4/R5/R6とrecord fieldを同時取得し、R4が`0x00428D64 + index*0x134`であることを確認する。
+- 詳細記録: [09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md)。既存のslot→E240経路: [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.54／§21.24.60。
+
+## 2026-12-09 Round 20 — 保留中の未完了タスク
+
+**Round 19で残った `0x00162BC8` の実値確認はRound 21の記録後に再開する。**
 
 - Round 19で、type32 BC descriptor callback列 → `0x0004B946` → pointer table `0x00162BBC + R4*4` の間接dispatchを確認。R4=3のため対象entryは `0x00162BC8`。
 - `0x0004B946`の命令列（private-data `ram-dumps/chunks-0x4000/0x048000-0x04BFFF.txt`、SHA `9af99a4befa72900cda32a7a36ed938def31aa4e`）を追加確認。unsigned index 0～20を許可し、`0x00162BBC + index*4`のlongwordを`JMP @R3`する。tableは21 entry＝84 byte、範囲`[0x00162BBC, 0x00162C10)`。
