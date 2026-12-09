@@ -1190,3 +1190,26 @@ Round 19で確認したtype32 BC callback wrapperはR4=3を設定して`0x0004B9
 - **算術・隣接routineで確認済み:** tableの終端は`0x00162C10`で、直後routineが同addressを別table baseとして使用する。
 - **未確認:** `0x00162BC8`に格納された実targetと、対象stub groupとの一致。
 - **次の入力:** `0x00162BBC-0x00162C0F`の実dump。実値取得後、21 entry全体のalignment・address range・target code validityを検証する。
+
+
+## 追加調査 Round 22 — 全branch・旧式extractを含むdump所在の再確認（2026-12-09）
+
+### 1. 確認したbranchと所在
+
+private-data repository `pikachu364/S-MU2000-private-data` のbranch一覧を確認し、以下を調査した。
+
+- `data/split-rom-dump-0x4000`: `ram-dumps/chunks-0x4000/manifest.json` とchunk directoryを確認。manifestはsource `ram-dumps/0x00000000-0x160000.txt`、半開区間 `[0x000000, 0x160000)`、92 directory entries。最終固定chunkは `0x15C000-0x15FFFF.txt`。
+- `main` と `docs/ram-dump-index`: 旧式の `ram-dumps/` directory（それぞれ206／208 entries）を確認。個別extractは `0x001471A8`付近の次が `0x001CD664`／`0x001CD676`で、`0x00162BBC-0x00162C0F`を覆うファイル名・extractは見つからなかった。
+- `analysis/recomposer95-disasm`: rootに `ram-dumps/` directoryはなく、`analysis-output/`にはRC30GS/RC30PLのstatic-hits fileのみ。対象addressのdump extractは確認できなかった。
+- `pikachu364-patch-1`／`safety-check-workaround`: repository contents APIで当該branchの `ram-dumps/` は404。dump所在を示す根拠には使えない。
+
+### 2. address表記の注意
+
+今回の対象 `0x00162BBC` は数値 `0x162BBC`（約1.4 MiB）である。chunk名 `0x014000-0x017FFF` は数値 `0x14000-0x17FFF`（約80 KiB）であり、対象範囲とは別物。前者のchunkを誤って対象chunkとみなさないこと。対象を含むべき固定chunk名は、仮に同じ0x4000分割なら `0x160000-0x163FFF` だが、現行manifestには存在しない。
+
+### 3. 結論と調査範囲の限界
+
+- **確認済み:** 現在確認できたdump archive／旧式extract／analysis branchの範囲では、`0x00162BBC-0x00162C0F`の実データは見つからない。
+- **未確認:** repository内の未調査フォルダに別形式のraw binaryや別名extractが存在する可能性までは否定しない。また、実機上のmemory/ROM領域の有無もこのarchive調査からは判断しない。
+- **維持する結論:** `0x0004B946`のindirect dispatchとtable境界は命令列から確定済みだが、entry `0x00162BC8`の値および対象stubとの最終接続は未確定。
+- **次の必要入力:** `0x00162BBC-0x00162C0F`を含む追加dump、または当該addressを含むraw image。
