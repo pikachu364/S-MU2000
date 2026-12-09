@@ -208,3 +208,7 @@ Address表記注意：chunk `0x014000-0x017FFF`は`0x14000-0x17FFF`であり、t
 
 | `0x00422420`／`0x00422438` | 11 RAM snapshotでcaller objectの+0E/+0F/+0x10/+0x12を照合。base 422438はbaseline-before-part-01のみ+0E=BF（selector3、part-list index15） | global gate`0x010730D4`、実dispatch、object writer | [09 §37](09-132aa8-caller-record-pointer.md) |
 | `0x001F5590` | selector3のcallback slot address（`0x001F5584+3*4`） | slot実値・target | [09 §37](09-132aa8-caller-record-pointer.md) |
+
+| `0x0012CA6A` | object+0x12をzero初期化し、RTS delay slotでobject+0x14へbuffer pointerをstore | object+0x0E／+0x12の後続writer | [09 §38](09-132aa8-caller-record-pointer.md) |
+| `0x00422420`／`0x00422438` | object base。各+0x14に`0x00422450`／`0x00422578` buffer pointerを保持 | 上位caller／登録元、selector sourceの更新元 | [09 §38](09-132aa8-caller-record-pointer.md) |
+| `0x00422450`／`0x00422578` | 2 objectの+0x14から参照されるbuffer address | buffer reader/writer、part-list indexとの関係 | [09 §38](09-132aa8-caller-record-pointer.md) |
