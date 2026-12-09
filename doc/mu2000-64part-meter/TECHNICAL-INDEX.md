@@ -177,3 +177,15 @@ ROM/RAMの実体はprivate-dataリポジトリに置く。調査時は対象ア�
 | `0x0004B964` | `0x00162C10` | 0–6 | 4 byte | `[0x00162C10, 0x00162C2C)` | 次table baseとindex上限を命令列で確認 |
 
 Type32 BC callback wrapperはR4=3を渡すため、対象entryは`0x00162BC8`。次の必要dumpは前者table全体の84 byte（`0x00162BBC-0x00162C0F`）。詳細：[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md)。
+
+
+## Dump coverage follow-up（2026-12-09 Round 22）
+
+| Repository branch | Checked location | Result |
+|---|---|---|
+| `data/split-rom-dump-0x4000` | manifest／chunk directory | `[0x000000,0x160000)`まで。対象範囲外 |
+| `main` | `ram-dumps/` legacy extracts | 206 entries。対象84 byteを覆うextractなし |
+| `docs/ram-dump-index` | `ram-dumps/` legacy extracts | 208 entries。対象84 byteを覆うextractなし |
+| `analysis/recomposer95-disasm` | root／`analysis-output/` | `ram-dumps/`なし。static-hit filesのみ |
+
+Address表記注意：chunk `0x014000-0x017FFF`は`0x14000-0x17FFF`であり、target `0x162BBC`とは異なる。現時点で確認したdump群では`0x00162BBC-0x00162C0F`未収録。entry値とstub接続は未確定。詳細：[08 Round 22](08-dispatch-stub-registration-followup.md)。
