@@ -4,6 +4,18 @@
 ソース解析基準: `4032712f56184d795e8d739036dd6b4915d524ab`  
 詳細根拠: [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.20～§21.21、§21.24.50～§21.24.65、[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md)
 
+## 2026-12-09 Round 29 — global gate D4の管理関数とcallerを特定
+
+**新しい確認:** `0x010730D4`のsetter=`0x0013AF72`、getter=`0x0013AF98`、clear=`0x0013ADA4`を命令列で特定した。setterはR4入力を1へ強制してD4へstoreし、`0x00132068`を呼ぶ。clearはRTS delay slotでD4へ0をstoreする。
+
+- setter caller: `0x0011330C`、`0x001391BC`（後者はrecord+0xF6をR4へ渡すがsetter内で1へ上書き）。
+- getter caller: `0x000D116C`、`0x0010AEB0`、`0x00111798`。
+- clear caller: `0x00131786`。別clear routine `0x0013AD94`はD4を変更しない。
+- `0x0012CCB2`はD4=0なら`0x00130ADC` callbackをskipする。
+- 詳細：[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md) §39。
+
+**次の作業:** setter/clear各callerの上位callerと実行条件を追い、D4が1の状態でselector callbackが実行されるかを確認する。
+
 ## 2026-12-09 Round 28 — dispatcher caller objectの初期化元を確認
 
 **新しい確認:** `0x0012C96C`が2 objectをsetupし、`0x0012CA6A`がobject+0x12をzero初期化、object+0x14へbuffer pointerを設定する。
