@@ -78,6 +78,15 @@ LCD物理位置への写像は確認済み。16モードの`0x000D136A`は16回�
 
 
 
+
+### 1.5.3 record counter registration callers（Round 50）
+
+- `0x0012F634`のdirect callsiteを3箇所確認。`0x00132584`（node setup `0x00132538`）、`0x00132E0C`（setup `0x00132DBC`）、`0x00133BA8`（setup `0x00133B68`）。いずれもnode fields設定後にnode pointerをR4で渡してcommon registration routineへtail-jumpする。
+- `0x0012F634`はrecord `+0xD6/+0xD7`をincrementしnode `+0x07/+0x06`をsetする。`+0xD6`がzeroの場合のみhelper `0x000539E4`を呼ぶ。de-registration側は`0x0012F5FC`／`0x0012F61C`が対応するnode flagを条件に各counterをdecrementする。
+- `+0xD7`がnode registration lifecycleに対応するcounterであることは強く裏付けられたが、`+0xD6`との役割差と、何のactivityを数えるかは未確定。3 callsiteがROM全域の全callerとは断定しない。
+- 詳細：[13-record-counter-registration-callers.md](13-record-counter-registration-callers.md)。
+
+
 ### 1.6 40byte表示バッファとLCD転送
 
 40byte表示バッファindexとLCD DDRAMアドレスの対応を確認済み。これは転送位置の対応であり、各セルの表示内容・パート番号・メーター値の意味がすべて確定したことを意味しない。詳細: [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.8、LCD/CGRAM詳細は [02-lcd-cgram-pipeline.md](02-lcd-cgram-pipeline.md)。
