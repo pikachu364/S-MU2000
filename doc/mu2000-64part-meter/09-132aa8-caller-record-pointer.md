@@ -1241,3 +1241,63 @@ private-data listing `ram-dumps/chunks-0x4000/0x12C000-0x12FFFF.txt`（blob SHA-
 4. `0x010730D4`のsetterとRAM snapshot外のmemory regionを確認する。
 
 **記録範囲:** docs branchのみ更新。private-data dump／snapshotとsource codeは変更しない。
+
+
+
+
+## 2026-12-09 Round 39 — global gate `0x010730D4`のsetter/getter/clearとcallerを特定
+
+### 39.1 検索範囲
+
+private-dataの全連続ROM listing `ram-dumps/0x00000000-0x160000.txt`（blob SHA-1 `9286e2818a866fe1d2b27b58c2a677453c295d6a`、範囲`[0x000000,0x160000)`）を対象に、literal `0x010730D4`およびroutine target `0x0013AF72`／`0x0013AF98`／`0x0013ADA4`／`0x0013AD94`の参照を抽出した。
+
+### 39.2 setter `0x0013AF72`
+
+命令列`0x0013AF72-0x0013AF96`:
+
+- `0x0013AF72`でR4をunsigned byte化し、`0x0013AF76 TST`。
+- `0x0013AF78 BT 0x0013AF7C`のdelay slot `0x0013AF7A MOV #1,R4`により、分岐の有無にかかわらずR4=1となる。
+- `0x0013AF7C-0x0013AF84`で`0x010730D4`へR4=1をstoreする。
+- R4=1のまま`0x0013AF80 CMP/EQ #1`を通過し、`0x0013AF86`で`0x00132068`を呼び、`0x0013AF8E`から`0x00044504`へtail-jumpする。
+
+従って確認した命令列上、setterは入力R4の値にかかわらず`0x010730D4=1`を設定し、node/object initializer `0x00132068`を呼ぶ。
+
+### 39.3 getter `0x0013AF98`
+
+`0x0013AF98 MOV.L [literal],R3`で`0x010730D4`のaddressを取得し、`0x0013AF9A RTS`のdelay slot `0x0013AF9C MOV.B @R3,R0`でbyteを読み出す。R0が戻り値となる。
+
+確認できた直接caller:
+
+- `0x000D116C`（`0x0D0000-0x0D3FFF`）
+- `0x0010AEB0`（`0x108000-0x10BFFF`）
+- `0x00111798`（`0x110000-0x113FFF`）
+
+さらに`0x0012CCB2`はgetterを介さず`0x010730D4`を直接readし、zeroなら`0x00130ADC`呼び出しをskipする。
+
+### 39.4 clear path
+
+- `0x0013ADA4`（`0x0013ADA4-0x0013ADC8`）は複数のshared stateをclearし、`0x0013ADC8`のRTS delay slotで`0x010730D4=0`をstoreする。
+- callerは`0x00131786`。
+- 別routine `0x0013AD94`は`0x010730D5`、`0x0042DBD8`、`0x010730EC`をclearするが、`0x010730D4`はclearしない。callerは`0x00131802`。
+
+### 39.5 setter caller
+
+- `0x0011330C`は`0x0013AF72`をJSRし、delay slotでR4=0を渡す。
+- `0x001391BC`はrecord pointer R4の`+0xF6` byteをR4へloadして`0x0013AF72`へtail-jumpする。
+
+setter側はどちらの入力でもR4=1へ上書きするため、現時点で`+0xF6` byteの値がglobal flagの設定値としてそのまま使われるとは解釈しない。両callerがどの条件・製品状態で実行されるかは別途追跡する。
+
+### 39.6 判定と次の作業
+
+- **確認済み:** `0x010730D4`のsetter `0x0013AF72`、getter `0x0013AF98`、clear path `0x0013ADA4`。
+- **確認済み:** setterはR4を1へ強制し、`0x00132068`を呼ぶ。clear routineはRTS delay slotでD4へ0をstore。
+- **確認済み:** setter callerは`0x0011330C`と`0x001391BC`、getter callerは`0x000D116C`、`0x0010AEB0`、`0x00111798`。clear callerは`0x00131786`。
+- **未解決:** 各callerの上位caller・到達条件、D4の製品上の意味、RAM snapshot時点の値、D4とselector callbackの実行頻度の関係。
+
+**次の作業:**
+1. `0x001391BC`を呼ぶcallerを追い、record+`0xF6` byteの生成元とsetter到達条件を調べる。
+2. `0x0011330C`のcallerと`0x00131786` clear pathの起動条件を追う。
+3. getter caller `0x000D116C`／`0x0010AEB0`／`0x00111798`がD4を参照する目的を比較する。
+4. D4が1となる状態で`0x0012CCBC`から`0x00130ADC`へ到達するか、実行時traceまたは該当RAM regionで確認する。
+
+**記録範囲:** docs branchのみ更新。ROM/RAM dumpとsource codeは変更しない。
