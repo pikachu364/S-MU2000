@@ -59,6 +59,16 @@ LCD物理位置への写像は確認済み。16モードの`0x000D136A`は16回�
 
 `0x00428D64`を基点とする64件・stride `0x0134`のrecord配列。`+0xEC`はmapping、`+0xED`はindexで、`0x00130D54-0x00130D88`が各fieldをpopulateする。`+0x12E`はmeter scale input。16-mode pathの`0x001291BE`はmapping table`0x001F528C`を介して各recordの`+0x131` byteを64件local bufferへ展開し、`0x000D151C`から選択partのsource byteとして`0x0043E240`へ渡す。`+0x131`の製品上の意味とmapping tableの実値は未確定。PART+ snapshot 6点では64件すべての`+0x131` byteが0で、非zero sourceの実動作は未検証。AA8のrecord baseはこの配列が最有力だが、入口R4との直接接続は未確定。詳細: [01-display-and-meter-core.md](01-display-and-meter-core.md) §20.57～§20.58、§21.24.72、[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md)。
 
+### 1.5.1 record +0x131 writerとsnapshot gate照合（Round 48）
+
+- `0x0012924A`は64件recordの`+0xD7`をgateとして読み、zeroなら同recordの`+0x131`をzeroにする。nonzeroなら`0x0012C7FC`戻り値、record`+0x12E`、`0x004226BE)、record`+0xF0`が指すobjectを使って計算し、`+0x131`へbyteを書き込む。これは命令列上の依存関係であり、fieldの製品上の意味は未確定。
+- `0x001292D4`は64 record全件の`+0x131`をzero clearする。
+- 現行PART+ snapshot 6点で64件を全走査した結果、`+0xD7`と`+0x131`は全384観測でzero。保存状態ではnonzero gate branchは観測されない。演奏中も常にzeroとは断定しない。
+- `0x001F528C`のraw mapping bytesは現行archiveに含まれず、64 entryの実値／part順は未確定。
+- 詳細：[11-record-meter-writer-and-snapshot.md](11-record-meter-writer-and-snapshot.md)。
+
+
+
 ### 1.6 40byte表示バッファとLCD転送
 
 40byte表示バッファindexとLCD DDRAMアドレスの対応を確認済み。これは転送位置の対応であり、各セルの表示内容・パート番号・メーター値の意味がすべて確定したことを意味しない。詳細: [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.8、LCD/CGRAM詳細は [02-lcd-cgram-pipeline.md](02-lcd-cgram-pipeline.md)。
