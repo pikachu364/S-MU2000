@@ -561,6 +561,7 @@ object+0x14をselectorにするdispatchであることは命令上確認でき�
 - callback selector 7のslotは`0x001F55A0`。
 - 現在の連続listingは`[0x000000,0x160000)`であり、このアドレス範囲を含まない。
 - 個別extract `0x001F4100-0x200.txt`、`0x001F41C0-0xA00.txt`、`0x001F4B00-0x200.txt`、`0x001F4BB8-0x400.txt`も`0x001F55A0`を含まない。
+- 連続listing全88 chunk（`[0x000000,0x160000)`）を直接literal文字列`001F5584`／`001F55A0`で照合した結果、出現は`0x00130B24`（callback base literal）と`0x00134C38`（同addressをdata-table baseとして参照）の2箇所のみ。これは直接literal検索の結果であり、computed address、別encoding、listing外領域の参照／storeは除外できない。
 - dump READMEはaddress-labelled extractの意味領域（code/table/data）を一律には確定していないため、`0x001F5584`がROM常設tableかRAM上のruntime tableかは現状断定しない。
 - 別routine `0x00134BE6`は`0x001F55A0`を16-byte strideのrecord table baseとして直接利用する（`0x00134C38-0x00134C40`）。callback slot 7の位置と同じaddressを別用途のbaseとして参照しているため、address map／memory overlay／data boundaryを含めて確認が必要。これを理由にcallback table説を否定も肯定もしない。
 
