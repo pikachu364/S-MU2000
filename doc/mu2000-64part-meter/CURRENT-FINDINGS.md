@@ -952,3 +952,11 @@ No static call link between `0x000D3D1C` and this path has been established; it 
 - baseline-before-part-01ではselector=3、part-list index=15、callback引数候補R5=79／R6=00。+0E／+0x12のlocal gateは通過するが、global gate`0x010730D4`がsnapshot範囲外のためdispatch実行は未証明。
 - baseline-before-part-01は取得可能だが現行README／manifestに未掲載。正式なPART+ seriesと区別する。
 - 詳細と各blob SHA：[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md) §37。
+
+
+## 2026-12-09 追加確認 — dispatcher caller object初期化（09 Round 38）
+
+- `0x0012C96C` setup pathはobject `0x00422420`／buffer `0x00422450`とobject `0x00422438`／buffer `0x00422578`を`0x0012CA6A`へ渡す。
+- `0x0012CA6A`はobject+0x12をzero初期化し、RTS delay slotでobject+0x14へbuffer pointerをstoreする。object+0x14はbuffer pointerでありselector sourceではない。
+- `0x0012CB08`／`0x0012CB14`はそれぞれのobject baseをcommon handlerへ渡す。selector sourceはobject+0x0E。
+- 上位caller／登録元、object+0x0E／+0x12のwriter、buffer処理、global gate`0x010730D4`は未解決。詳細：[09 §38](09-132aa8-caller-record-pointer.md)。
