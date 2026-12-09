@@ -31,16 +31,18 @@ MU2000の16／32／64パートメーター表示について、実機仕様・RA
 | [06-body-plugin-signal-path.md](06-body-plugin-signal-path.md) | MU本体とPLG間の制御SysEx、演奏MIDI、SWP30経由の音声信号経路 | 本体・ボード間の信号経路や実機配線を調べるとき |
 | [07-plugin-board-volume-rom-followup.md](07-plugin-board-volume-rom-followup.md) | 実機PLGのイベント値から本体LCDパート表示値へ至るFirmware処理のROMダンプ照合・継続記録 | PLG PartAssign、slot record、イベント値writerの解析を再開するとき |
 | [08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md) | Firmwareの間接dispatcher、descriptor列、callback登録・選択機構と、関連stub群の調査記録 | 07で追跡するwriter／stubの登録元・呼び出し経路を調べるとき |
+| [09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md) | `0x00132AA8` handlerの引数・meter入力経路と、`0x00428D64`基点の64件record配列候補の同定。上位caller／dispatch登録元は未解決 | AA8のR4/R5/R6、record pointer、note eventとmeter値の関係を調べるとき |
 | [統合調査記録](../mu2000-64part-meter-investigation.md) | 原文・調査履歴・訂正履歴 | 根拠の原文確認時 |
 
-### 05～08の関係
+### 05～09の関係
 
 - **05**は、実機PLGの通信とS-MU2000仮想ボードの音量取得・表示方式を整理する資料。
 - **06**は、本体とPLGの間にある制御MIDI・演奏MIDI・音声ストリームを区別し、実機の論理的な信号接続と仮想ボード実装との差を整理する資料。
 - **07**は、実機PLGのPartAssignに関連するイベント値が、本体Firmwareのパート表示値へ渡る処理をROMダンプで追跡する継続調査メモ。05の音量経路を補足するが、PLG音声波形の実測ピークを示す資料ではない。
 - **08**は、07で扱う処理に関係する間接呼び出し・descriptor・callback登録機構を掘り下げる調査メモ。descriptor実データとstubごとの登録先など、未確認事項を含むため、候補と確定事項を区別して読む。
+- **09**は、`0x00132AA8`の引数とmeter入力値の経路を追い、handlerが参照するrecord pointerの実体を調べる資料。`0x00428D64`を基点とする64件・stride `0x134`のrecord配列が最有力候補だが、AA8入口のR4をその配列へ直接結びつける上位caller／dispatch登録元は未特定である。R5=note number、R6=velocityという解釈も強い推定として扱う。
 
-06の音声信号経路と、07／08のFirmware上のイベント値・callback経路は、関連はあるものの同一の処理経路ではない。PLGのMELI音声振幅をCPUが直接測定していることの証明として、07／08のイベント値処理を扱わないこと。
+06の音声信号経路と、07～09のFirmware上のイベント値・callback・meter work値経路は、関連はあるものの同一の処理経路ではない。PLGのMELI音声振幅をCPUが直接測定していることの証明として、07～09のイベント値処理を扱わないこと。
 
 ## 原本と結論の優先順位
 
@@ -71,4 +73,5 @@ MU2000の16／32／64パートメーター表示について、実機仕様・RA
 - [x] 原文節番号・訂正履歴を保持
 - [x] ChatGPT向けの段階読み込み入口・作業・結論・索引を分離
 - [x] 本体・PLG間の信号経路資料と、PLGイベント値／dispatch stubの継続調査資料を追加
+- [x] `0x00132AA8`の引数・meter入力経路・record配列候補の調査資料を追加
 - [ ] 今後の調査で新しい節・結論が増えた場合、ACTIVE-TASK／CURRENT-FINDINGS／TECHNICAL-INDEX／節マップを同期更新
