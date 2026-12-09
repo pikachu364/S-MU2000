@@ -13,7 +13,7 @@
 
 1. `0x00132AA8` は、R4をrecord base、R5をrecord内の範囲検査対象、R6をbyte値として扱うhandlerである。R6が非zeroで、record内の条件を満たした場合、R4=`byte[record+0xEC]`、R5=元のR6として`0x000C0B96`へtail-callする。
 2. `0x000C0B96`の入力値は3 slotのpeak-hold wordへ保存され、`0x000C0C18`による3 slot最大値、`0x001294E8`によるmapping／scaleを経由して`0x0043E240+index`へ到達する。したがって、このhandlerのR6はFirmware meter work値の入力候補である。
-3. AA8の特定分岐では、入口R4が`0x00132C04`→`0x0012ECE0`→`0x0012F5A0`へ保持されたまま渡り、0x94-stride node poolのowner field `+0x20`へstoreされる。RAM snapshot 7枚のnode pool全128 owner fieldは、すべて`0x00428D64 + index*0x134`のrecord baseに一致する。したがってAA8のR4がこの64-entry part-record arrayの要素であることは、構造上強く裏付けられた。
+3. AA8の特定分岐では、入口R4が`0x00132C04`→`0x0012ECE0`→`0x0012F5A0`へ保持されたままlist header引数として渡り、0x94-stride node poolのnode `+0x20`へheader/owner pointerとしてstoreされる。RAM snapshot 7枚のnode pool全128 owner fieldは、すべて`0x00428D64 + index*0x134`のrecord baseに一致する。したがってAA8のR4がこの64-entry part-record arrayの要素であることは、構造上強く裏付けられた。
 4. 一方、A20 wrapperを選ぶ最上位caller／登録tableと、AA8入口R4へ具体的なpart indexを設定するdispatcherは未特定。recordの型／配列familyは特定できたが、entry時のindex生成は未解決。
 5. R5=note number、R6=note velocityという解釈は、R6=0のとき別handlerへ進み、R6非zeroのときだけpeak-holdへ流れる点と整合する。現段階では**強い推定**にとどめ、製品上の定義として確定扱いしない。
 
@@ -77,7 +77,7 @@ ROM listing `0x130000-0x133FFF.txt` の命令列:
 
 ### 4.4 `0x00424364` の正体：128-slot linked-list node pool
 
-先に「0x94-byte descriptor群」と記したが、これは構造名の誤りである。既存のnode管理解析と命令列を照合すると、`0x00424364`はcapacity 128、stride `0x94`のlinked-list node poolであり、各nodeの`+0x20`はowner pointer、`+0x24`はnext pointerとして使われる。90-entry descriptor arrayとは呼ばない。
+先に「0x94-byte descriptor群」と記したが、これは構造名の誤りである。既存のnode管理解析と命令列を照合すると、`0x00424364`はcapacity 128、stride `0x94`のlinked-list node poolであり、各nodeの`+0x20`はlist header pointer（owner pointer）、`+0x24`はnext pointerとして使われる。node helperの引数契約は既存[05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.11～§3.12とも一致する。90-entry descriptor arrayとは呼ばない。
 
 ROM listing `0x130000-0x133FFF.txt`（SHA-1 `436c6e5362f8f020417e1376afea522169ad33d3`）:
 
@@ -87,9 +87,9 @@ ROM listing `0x130000-0x133FFF.txt`（SHA-1 `436c6e5362f8f020417e1376afea522169a
 
 ROM listing `0x12C000-0x12FFFF.txt`（SHA-1 `12a0f92143a025d22c5ceae5f0bbbebe332a106e`）のnode helper:
 
-- `0x0012F5A0`はR4=owner pointer、R5=node pointerを受け、`MOV.L R4,@(32,R5)`でownerをnode`+0x20`へstoreする。
+- `0x0012F5A0`はR4=list header pointer、R5=node pointerを受け、`MOV.L R4,@(32,R5)`でheader/owner pointerをnode`+0x20`へstoreする。
 - 同helperはowner recordの`+0xF0/+0xF4`を使ってlist head/tailを管理し、必要時に旧tail nodeの`+0x24`へ新node pointerをstoreする。新nodeの`+0x24`は0で初期化される。
-- `0x0012F5FC`はnode`+0x20`からowner pointerを読み、owner record側の`+0xD6` byteを更新する条件処理を行う。
+- `0x0012F5FC`はnode`+0x20`からlist header pointerを読み、header record側の`+0xD6` byteを更新する条件処理を行う。
 
 **7つのRAM snapshotの128 slot全件照合**
 
@@ -142,10 +142,10 @@ AA8の特定分岐から、元のR4がnode owner pointerとして使われる経
 
 1. `0x00132AA8`ではR4がR14へ保存される。range gate通過後、record`+0x07`が0で、かつrecord`+0x05`が1でないcaseでは、`0x00132B22-0x00132B26`が`0x00132C04`をJSRする。delay slot `0x00132B26 MOV R14,R4`でAA8入口の元R4がそのまま渡る。
 2. `0x00132C04`は冒頭の`0x00132C06 MOV R4,R14`でそのR4を保持する。処理後の`0x00132CA8-0x00132CB4`は`0x0012ECE0`をJSRし、delay slot `0x00132CB4 MOV R14,R4`で同じpointerをR4として渡す。
-3. `0x0012ECE0`は入口R4をR10へ保存する。nodeをpoolから確保し、`0x0012ED44 JSR @R8`で`0x0012F5A0`を呼ぶ。そのdelay slot `0x0012ED46 MOV R10,R4`により、AA8由来の元R4がowner引数として渡される。R5はpoolから確保したnode pointer。
-4. `0x0012F5A0`はそのR4をnode`+0x20`へstoreする。したがってこのAA8 branchでは、AA8入口R4がそのままlinked-list nodeのowner pointerとして登録される。
+3. `0x0012ECE0`は入口R4をR10へ保存するlist header引数として扱う。R5は確保node pointerの出力先、R6は要求node数。nodeをpoolから確保し、`0x0012ED44 JSR @R8`で`0x0012F5A0`を呼ぶ。そのdelay slot `0x0012ED46 MOV R10,R4`により、AA8由来の元R4がlist headerとして渡される。R5はpoolから確保したnode pointer。
+4. `0x0012F5A0`はそのR4をlist header pointerとしてnode`+0x20`へstoreする。したがってこのAA8 branchでは、AA8入口R4がそのままlinked-list nodeのowner pointerとして登録される。
 
-**判定:** AA8のR4は単なる汎用record-like pointerではなく、part-recordをownerとする0x94-stride node poolのowner fieldへ渡される。node poolの全128 owner pointerが7 RAM snapshotsですべて`0x00428D64 + index*0x134`に一致するため、AA8入口R4が同64-entry part-record arrayの要素を指すことは、強い構造推定から**静的な引数伝搬とRAM実測で強く裏付けられた状態**へ進んだ。
+**判定:** AA8のR4は単なる汎用record-like pointerではなく、part-record/list header pointerとして0x94-stride node poolへ渡される。node poolの全128 owner pointerが7 RAM snapshotsですべて`0x00428D64 + index*0x134`に一致するため、AA8入口R4が同64-entry part-record arrayの要素を指すことは、強い構造推定から**静的な引数伝搬とRAM実測で強く裏付けられた状態**へ進んだ。
 
 留保: この接続はAA8内部の特定分岐（record+7==0、record+5!=1）で確認したもの。A20 wrapperを選ぶ最上位caller、入口時の具体的part indexを設定する上位dispatcherまではまだ解決していない。また、node poolの`+0x24` next linkはhelper上の連結fieldだが、保存snapshotから動的なlist topologyを再構成できたわけではない。
 
