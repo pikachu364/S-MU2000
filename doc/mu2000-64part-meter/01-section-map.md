@@ -14,7 +14,7 @@
 
 | 分割先（実績） | 元文書の対象 | 主な内容 | 扱い |
 |---|---|---|---|
-| [`01-display-and-meter-core.md`](01-display-and-meter-core.md) | 目的・調査の分割、§1～§14（§7を含む）、§20.47～§20.50、§21.1～§21.21、§21.24.50～§21.24.65 | 表示モード、RAM比較、既存Nativeメーター、Firmwareの16/32/64処理、PLAYモード別分岐、LCD配置の既知部分 | メーター調査の中心。最初に分割する |
+| [`01-display-and-meter-core.md`](01-display-and-meter-core.md) | 目的・調査の分割、§1～§14（§7を含む）、§20.47～§20.50、§21.1～§21.21、§21.24.50～§21.24.67 | 表示モード、RAM比較、既存Nativeメーター、Firmwareの16/32/64処理、PLAYモード別分岐、LCD配置の既知部分 | メーター調査の中心。最初に分割する |
 | [`02-lcd-cgram-pipeline.md`](02-lcd-cgram-pipeline.md) | §15～§20、§20.15～§20.42 | LCD I/O転送、表示バッファ、CGRAM、ROMパターン、変換・合成関数 | LCD/CGRAM経路としてまとめる。20.15～23は関連する状態・変換処理も含む |
 | [`03-firmware-state-and-tables.md`](03-firmware-state-and-tables.md) | §20.43～§20.46、§20.51～§20.62 | キュー、タイマー、タスク、状態byte、テーブル、コールバック、管理レコード、共通ヘルパー | 周辺Firmware解析。メーターとの直接関係が確認された部分と未確認部分を明確に分ける |
 | [`04-voice-records.md`](04-voice-records.md) | §20.63～§20.68 | Voiceレコード配置、初期化、番号、8byte読み書き、呼び出し元、0x0010FFCC経路 | Voiceレコード解析。64パートメーターとの直接接続は未確認として扱う |
@@ -40,7 +40,7 @@
 - §8 LCD配置と既存メーター描画の対応
 - §9～§14 Firmwareのパート処理、64件ループ、PLAYモード別ディスパッチ、32パート表示の位置計算
 - §20.47～§20.50 64パート本体、LCD転送接点、32パート位置計算、0x0042158F／0x00421590の関連処理
-- §21.1～§21.21 Native Engine・Firmware・LCD間のメーター経路、16パート制限、40byte表示バッファとLCD DDRAM位置の対応、候補レコードwriterの呼び出し元、動的dispatch未特定と前段状態処理、64件走査終端・補助index・表示位置端点の訂正、index64／65の補助値計算経路
+- §21.1～§21.21 Native Engine・Firmware・LCD間のメーター経路、16パート制限、40byte表示バッファとLCD DDRAM位置の対応、候補レコードwriterの呼び出し元、動的dispatch未特定と前段状態処理、64件走査終端・補助index・表示位置端点の訂正、index64／65の補助値計算経路、32／64パートbuffer indexとLCD物理位置の接続
 
 ### B. LCD・CGRAM・表示データ生成
 
@@ -61,6 +61,10 @@
 
 - §20.63～§20.68 Voiceレコードの初期化・配置・番号・読み書き・呼び出し元
 - §20.69は全体ステータスの履歴基準。§21.1～§21.21で表示・メーター経路の追加解析を記録。現在有効な結論は `CURRENT-FINDINGS.md`、現行タスクは `ACTIVE-TASK.md` を正とする
+
+## 2026-12-09 Round 41 追記
+
+32／64パートのFirmware表示buffer indexとLCD位置テーブルの接続は [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.67 に追加。現行結論は [CURRENT-FINDINGS.md](CURRENT-FINDINGS.md) §1.4／§2.2、関数索引は [TECHNICAL-INDEX.md](TECHNICAL-INDEX.md) を参照。
 
 ## 分割・参照の実績
 
