@@ -1,6 +1,6 @@
 # 現在有効な調査結果
 
-最終照合日: 2026-12-08  
+最終照合日: 2026-12-09  
 ソース解析基準: `4032712f56184d795e8d739036dd6b4915d524ab`
 
 この文書は、過去の調査履歴を繰り返さず、現時点で有効な結論だけをまとめる。詳細な命令列・証拠・訂正履歴はリンク先を参照する。
@@ -34,12 +34,13 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 
 ### 1.3 Native EngineとFirmwareの16パート制限
 
-- Native Engineのパート管理上限は64だが、メーター集計呼び出しは `fill_meter(m_meter_lv, 16)` であり、内部index 16～63を集計しない。
-- Firmware発音数配列 `m_fw_notes[64]` は64要素だが、Firmware音量値 `m_fw_meter[16]` と更新時刻 `m_fw_meter_at[16]` は16要素。ノートオン時の記録も `part < 16` に制限される。
-- `m_meter_lv[16]`、`m_meter_smooth[16]`、平滑化ループ、`draw_meter()` は16パート値を前提とする。
-- `m_meter_cell[16]` は論理音量値ではなく、LCDセル描画状態・所有権の配列。音量配列と同じ意味で64要素へ拡張してはならない。
+- Native Note OnがNativeで受理される場合、`m_ndrv.note_on()`からNative event queueへ進み、Firmware fallback meter記録を通らない。
+- 25ms更新の呼び出しは`fill_meter(m_meter_lv, 16)`。`fill_meter()`は`s.part >= n`を除外するため、内部index 16～63のNative slotは集計されない。
+- Firmwareへ委譲されたNote Onも、`m_fw_meter[16]`／`m_fw_meter_at[16]`への記録条件が`part < 16`であり、内部index 16～63を記録しない。これはNative slot集計とは別経路。
+- `m_meter_lv[16]`、`m_meter_smooth[16]`、平滑化ループ、`draw_meter()`は16値を前提とする。`draw_meter()`は8列×左右2値でsmooth index 0～15のみを参照し、16～63を直接描画しない。
+- `m_meter_cell[16]`は論理音量値ではなくLCDセル描画状態・所有権の配列。音量配列と同じ意味で64要素へ拡張してはならない。
 
-**判定:** 既定の受信先でB入力が内部index 16～31になる場合、Native側の16パート集計制限によりB側が集計から抜ける不一致がある。これが実機上のBメーター不動を説明する直接原因かどうかは、実機・経路条件を含む追加照合が必要。詳細: [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.1～§21.7。
+**判定:** B入力が内部index 16～31へ割り当てられる条件では、Native集計の16要素上限がB側メーター不動の直接原因と確定。内部index 16～63も同じ条件で集計対象外。64パート表示のLCDセル写像・mode/bank選択は別途未解決。詳細: [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.66。
 
 ### 1.4 Firmwareの32／64パート処理
 
