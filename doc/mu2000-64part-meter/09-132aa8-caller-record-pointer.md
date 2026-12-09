@@ -895,3 +895,77 @@ private dumpのchunk listingを使い、次の範囲で文字列化されたtarg
 **次の調査:** 未走査範囲`0x018000-0x0FFFFF`を同じ方法で検索する。直接xrefがなければ、`0x00132A20`の上位callerおよび関数ポインタ／dispatch tableからentryへの到達経路を調べる。
 
 **記録範囲:** docs branchのみ更新。private-data dumpのraw listingは転載しない。
+
+
+## 19. 追加調査 Round 34 — AA8上位xrefの残存範囲検索とRAM snapshot照合（2026-12-09）
+
+### 19.1 未走査ROM範囲の文字列／word検索
+
+Round33で未走査としていた 0x018000-0x0FFFFF を、private-data branch data/split-rom-dump-0x4000 の連続listing ram-dumps/0x00000000-0x160000.txt（blob SHA 9286e2818a866fe1d2b27b58c2a677453c295d6a）から検索した。
+
+検索対象:
+- address文字列 00132AA8／132AA8
+- wrapper候補 00132A20／132A20
+- adjacent big-endian 16-bit word pair 0013 2AA8、0013 2A20、およびword orderを逆にした組
+- low-word候補 2AA8／2A20
+
+結果:
+- address文字列の一致: 0件
+- adjacent word pair: 0件
+- low-word一致は33件。ただし全件がlisting上の実命令 MOV.B R2,@R10 または TST R10,R10 であり、pointer／table dataと判断できるものはなかった。
+
+Round33の検索範囲（0x000000-0x017FFF、0x100000-0x15FFFF）と今回の範囲を合わせると、現在の連続listing収録範囲 [0x000000,0x160000) 全体で、AA8への通常のaddress文字列／standard absolute pointer pair／low-word table entryは見つからなかった。
+
+### 19.2 既存11 RAM imageのpointer byte-pattern照合
+
+private-data branchの次の11 imageを対象に、次の4 pointer値をbig-endian、little-endian、16-bit word-swapped等の4 byte orderで検索した。
+
+pointer候補:
+- 0x00132AA8
+- 0x00132A20
+- 0x001F5584
+- 0x001F55A0
+
+image:
+- baseline-before-part-00.bin
+- baseline-before-part-01.bin
+- after-part-plus-16.bin
+- after-part-plus-32.bin
+- after-part-plus-48.bin
+- after-part-plus-64.bin
+- after-part-plus-65.bin
+- boot-check.bin
+- play1-check.bin
+- play2-check.bin
+- play3-check.bin
+
+結果: 11 imageすべてで対象pointer byte-patternは0件。
+
+これは保存済みimage内に対象pointerが見つからなかったという結果であり、実行時の一時pointer、未採取状態、別memory region／bankの不存在を証明しない。
+
+### 19.3 private-data branch inventoryの再確認
+
+private-data repositoryの次のbranch treeを確認した。
+- main
+- docs/ram-dump-index
+- pikachu364-patch-1
+- safety-check-workaround
+- analysis/recomposer95-disasm
+
+確認したtree path名には 0x001F55xx を覆うextract、または未収録ROM後半のraw ROM binaryは見つからなかった。main／docs indexには既存boot/play RAM imageがあるが、今回のpointer候補を含むdata fileは確認できない。これはrepository inventoryの結果であり、ローカル環境や未登録archiveに別データが存在しないという意味ではない。
+
+### 19.4 Round 34の判定
+
+- **確認済み:** 連続listingの0x018000-0x0FFFFFにAA8／A20のaddress文字列、標準absolute pointer pair、または対象low-word table entryは見つからない。
+- **確認済み:** Round33と合わせ、現在の[0x000000,0x160000) listing全域で、明示的なAA8 xrefは未検出。
+- **確認済み:** 既存11 RAM imageに0x00132AA8／0x00132A20／0x001F5584／0x001F55A0の対象byte-patternは見つからない。
+- **未解決:** computed dispatch、runtime callback registration、selector table entry 7の実値、0x001F55A0のmemory region／bank／overlay関係。
+- **結論:** 現在利用可能なstatic listingと保存RAM imageの範囲では、AA8の上位callerを直接確定できない。これ以上同じ形式のxref検索を繰り返す優先度は低く、対象addressの追加dumpまたは実行時traceへ移るべき段階。
+
+**次の調査:**
+1. 0x001F5564-0x001F5620のraw dumpとmemory map／bank情報を取得する。最低限0x001F55A0-0x001F55A3のbig-endian longwordが必要。
+2. 実行時traceが可能なら、0x00130ADC entryでR9=7となるcallsiteを捕捉し、long[0x001F55A0]の値、indirect target、target入口のR4/R5/R6を記録する。
+3. 0x001F55A0がA20（0x00132A20）なら、0x0012CCBC → 0x00130ADC → table[7] → A20 → AA8を確定する。異なる値なら実targetを追跡する。
+4. 0x0043FB28+0x24に保存された0x00134BE6返却pointerのreaderを追い、16-byte record table側の用途を確認する。
+
+**記録範囲:** docs branchのみ更新。source code、private-data ROM/RAM dump、実機状態は変更していない。

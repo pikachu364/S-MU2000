@@ -916,3 +916,12 @@ No static call link between `0x000D3D1C` and this path has been established; it 
 - **結論:** 現在確認したbranch／dump indexではentry実値を取得できない。未調査フォルダの別形式データや実機上の領域の有無までは判断しない。
 - **未解決:** `0x00162BC8`の値、対象stubへの最終接続。
 - 詳細：[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md) Round 22。
+
+
+## 2026-12-09 Round 34 — AA8上位xrefの現行dump範囲を検索完了
+
+- Round33の検索範囲に未走査0x018000-0x0FFFFFを追加し、連続listing [0x000000,0x160000) 全域でAA8／A20への明示的address xref・standard absolute pointer pairを確認できなかった。
+- low-word候補の一致はすべて実命令であり、pointer table entryではない。
+- 既存11 RAM imageでもAA8／A20／callback table addressのpointer byte-patternは未検出。
+- したがって静的listing／保存snapshotからA20上位callerを確定するのは困難。次は0x001F5564-0x001F5620 dump／memory map、または0x00130ADC selector 7の実行時traceが必要。
+- 詳細：[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md) Round 34。

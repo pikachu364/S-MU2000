@@ -1529,3 +1529,15 @@ private-data branchから6つの262,144-byte snapshotをbase64取得し、次の
 - **未走査:** `0x018000-0x0FFFFF`。computed dispatch／table経由の参照も未除外。
 - 次は未走査範囲を検索し、必要に応じて`0x00132A20`の上位callerとdispatch tableを追う。
 - 詳細：[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md) Round 33。
+
+
+## 2026-12-09 追加進捗 Round 34 — AA8 xref残存範囲・RAM image照合完了
+
+- 未走査範囲0x018000-0x0FFFFFを検索。AA8／A20のaddress文字列、標準absolute pointer pairは0件。
+- low-word候補2AA8／2A20は33件一致したが、すべて実命令（MOV.B R2,@R10／TST R10,R10）でありtable dataではない。
+- Round33と合わせ、連続listing [0x000000,0x160000) 全域の明示的AA8 xrefは未検出。
+- 既存11 RAM imageで0x00132AA8、0x00132A20、0x001F5584、0x001F55A0の4 endian形式を照合したが、全imageでpointer byte-patternは0件。
+- private-data repositoryの5 branch treeを確認したが、0x001F55xx extractまたは未収録ROM後半raw imageは見つからなかった。
+- **判断:** 同形式のstatic xref探索は現存listing範囲で一巡。computed dispatchを否定はできず、次は0x001F5564-0x001F5620 dump／memory map取得、または0x00130ADC selector 7の実行時traceが必要。
+- **次の作業:** table[7]の実値とbank／overlayを確認し、A20接続を確定する。併せて0x0043FB28+0x24のreaderを追い、0x00134BE6返却pointerの用途を確認。
+- 詳細：[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md) Round 34。
