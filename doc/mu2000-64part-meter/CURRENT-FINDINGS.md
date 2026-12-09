@@ -105,6 +105,14 @@ LCD物理位置への写像は確認済み。16モードの`0x000D136A`は16回�
 - 詳細：[15-counter-readers-and-reset-paths.md](15-counter-readers-and-reset-paths.md) §6～§7。
 
 
+
+### 1.5.6 D7 decrementを含むcommon cleanup caller（Round 53）
+
+- `0x0012ED88`のdirect callerは4箇所確認。`0x0012EF2A`（`0x0012EEEA`）、`0x001325DA`（`0x00132590`）、`0x00133D24`（`0x00133CDE`）、`0x00133DCA`（`0x00133D7C`）。
+- `0x0012ED88`は`0x0012F5FC`→`0x0012F61C`を呼び、D6/global countとD7をdecrementしてnode unlinkする。対して`0x00132150`は別cleanup pathであり、visible sequenceにD7 decrement callはない。
+- 詳細：[15-counter-readers-and-reset-paths.md](15-counter-readers-and-reset-paths.md) §8。
+
+
 ### 1.6 40byte表示バッファとLCD転送
 
 40byte表示バッファindexとLCD DDRAMアドレスの対応を確認済み。これは転送位置の対応であり、各セルの表示内容・パート番号・メーター値の意味がすべて確定したことを意味しない。詳細: [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.8、LCD/CGRAM詳細は [02-lcd-cgram-pipeline.md](02-lcd-cgram-pipeline.md)。
