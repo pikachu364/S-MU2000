@@ -1493,3 +1493,12 @@ private-data branchから6つの262,144-byte snapshotをbase64取得し、次の
 - 同じchunk内で`0x00130ADC`の新規literal/callsiteは見つからず。private-data code searchも一致なしだが、index未収録の可能性があり全ROM不存在の証明ではない。
 - 次は4 callerのobject base生成・返却pointerの後続使用、ならびに`0x00132068`／`0x00133BB8`のcaller chainを追う。
 - 詳細：[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md) Round 29。
+
+
+## 2026-12-09 追加進捗 Round 30 — record initializer caller
+
+- `0x00132068`へのcallerを同一chunk内で7箇所確認（`0x0013142A`、`0x0013146C`、`0x00131602`、`0x00131676`、`0x001316C0`、`0x00131740`、`0x001317CC`）。
+- routineはbase `0x00424364`のrecord群を初期化し、各recordの`+0x24`へ0をstoreする。record strideは`0x94`。
+- Round29のlinked-list next pointer readerと整合するが、`0x00134BE6`の4 caller側objectと同一structかは未証明。
+- 次はpointer provenanceを追い、4 caller objectと`0x00424364` record群の関係を調べる。
+- 詳細：[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md) Round 30。
