@@ -21,7 +21,7 @@
 
 | アドレス／構造 | 確認できたこと | 未確定事項 | 詳細 |
 |---|---|---|---|
-| `0x00428D64` | 64件、stride `0x0134` のレコード配列 | fieldの意味、MIDIパートindex対応、メーター値との直接接続 | [01 §20.57～§20.58](01-display-and-meter-core.md) |
+| `0x00428D64` | 64件・stride `0x0134`。`+0xEC`=mapping、`+0xED`=index（`0x00130D54`がpopulate）、`+0x12E`=meter scale input | AA8入口R4との直接接続、record indexの動的生成元、fieldの製品上の意味 | [01 §20.57～§20.58、§21.24.54、§21.24.56](01-display-and-meter-core.md)、[09 Round 21](09-132aa8-caller-record-pointer.md) |
 | `0x0042104E` | 3件候補レコード、stride `0x10` | 識別情報と値の製品上の意味 | [01 §20.47.9、§21.10～§21.12](01-display-and-meter-core.md) |
 | `0x0041F788` | 候補レコードと照合される識別情報、stride `0x0841` | テーブルwriterと識別IDの意味 | [01 §20.47.9、§21.10～§21.13](01-display-and-meter-core.md) |
 
@@ -40,7 +40,7 @@
 | `0x000D0C40` 系 | 条件付きwriter経路。`0x12CFB8` delay slotからrecord+`0xF6` byteをR4へ渡す | handlerを選ぶ上位caller、record baseの生成元、操作との対応 | [01 §21.24.50、§21.24.58](01-display-and-meter-core.md) |
 | `0x0012CF98` | record+`0xDE/+0xDD/+0xF6`からR4/R5を生成し`0x000CA0D0`へtail-call | 上位caller、record fieldの意味 | [01 §21.24.58](01-display-and-meter-core.md) |
 | `0x0012CFB8` | record+`0xF6`をR4へ読み`0x000D0C40`へtail-call | 上位caller、record baseの生成元 | [01 §21.24.58](01-display-and-meter-core.md) |
-| `0x00132AA8` | record+`0x0F/+0x10`と`+0x66/+0x67`の範囲gate後、record+`0xEC`と元R6を`0x000C0B96`へ渡すhandler | 上位caller／dispatch、R6の製品上の意味、record baseの実体 | [01 §21.24.60](01-display-and-meter-core.md) |
+| `0x00132AA8` | R4=record、R5/R6をrange gateし、非zero R6とrecord+`0xEC`を`0x000C0B96`へ渡すhandler。R4は`0x00428D64 + index*0x134`のrecord候補 | A20/AA8の上位caller／callback登録元、入口R4の直接証明、R5/R6の製品上の意味 | [01 §21.24.60](01-display-and-meter-core.md)、[09 Round 21](09-132aa8-caller-record-pointer.md) |
 | `0x000D2A96`／`0x000D2B12` | index64／65補助値の計算 | 出力値・表示項目の意味 | [01 §21.19](01-display-and-meter-core.md) |
 
 ## 4. Native Engine・LCD
