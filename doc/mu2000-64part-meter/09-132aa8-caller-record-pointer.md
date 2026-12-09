@@ -1059,3 +1059,72 @@ dispatcherはR12 low byteをpart-list indexとして `0x0043EAC0 + index*9` の9
 6. `0x00134BE6`の16-byte table baseとのaddress重複は、memory mapとdumpが得られるまで未解決として保持する。
 
 **記録範囲:** docs branchの文書のみを更新。private-data dump、ROM、source codeは変更しない。
+
+
+## 2026-12-09 Round 36 — SH displacementの10進表記補正とcaller gateの追加確認
+
+### 36.1 displacementの基数を統一
+
+SH listingの `@(14,R14)`、`@(15,R13))、`@(16,R13))、`@(18,R14)` にあるdisplacementは10進数である。Round 35の初稿ではこれを16進offsetとして転記したため、以下のように訂正する。
+
+- `@(14,R14)` = object + decimal 14 = object + `0x0E`
+- `@(15,R13)` = object + decimal 15 = object + `0x0F`
+- `@(16,R13)` = object + decimal 16 = object + `0x10`
+- `@(18,R14)` = object + decimal 18 = object + `0x12`
+
+従ってRound 35の式は次のとおり（既に本文中の式もこの表記へ訂正済み）。
+
+`selector = (byte[object+0x0E] >> 4) & 7`
+
+`part_list_index = (byte[object+0x12] << 4) + (byte[object+0x0E] & 0x0F)`
+
+callback引数はR5=`byte[object+0x0F]`、R6=`byte[object+0x10]`。
+
+### 36.2 selector 7の実到達条件をcaller gateまで絞る
+
+同じcaller関数の直前にある次の命令列を確認した。
+
+```asm
+12CC9E  MOV.B   @(14,R14),R0       ; byte[object+0x0E]
+12CCA2  EXTU.B  R0,R0
+12CCA4  CMP/GE  R3,R0              ; R3 = 0x00F0
+12CCA6  BT      12CCEC             ; >= 0xF0ならcallback callsiteをskip
+12CCA8  MOV     #18,R0
+12CCAA  MOV.B   @(R0,R14),R1       ; byte[object+0x12]
+12CCAC  EXTU.B  R1,R1
+12CCAE  CMP/GE  R9,R1              ; R9 = 4
+12CCB0  BT      12CCFA             ; >= 4ならcallback callsiteをskip
+...
+12CCE4  JSR     @R3                ; 0x00130ADC
+```
+
+従ってこの既知callsiteでは `byte[object+0x0E] < 0xF0` が必要。mask式だけなら上位nibble `0x7`／`0xF`の両方でselector 7になるが、`0xF0-0xFF`は直前gateで除外される。よって**このcallsiteでselector 7が実際に選ばれる条件は `byte[object+0x0E] ∈ [0x70,0x7F]`**。Round 35の「0x7または0xF」は算術的mask結果としては正しいが、実際のcall到達条件を含めると0x7のみとなる。
+
+同様に `byte[object+0x12] < 4` が必要であり、part-list index式から得られる範囲は0～63。これはdispatcher側のR12<64 gateとも整合する。
+
+### 36.3 object base候補を命令列から特定
+
+`0x0012CB20`の関数prologue前で、R4にはPC-relative literalから次のいずれかが設定され、その後 `0x0012CB3A MOV R4,R14` でobject baseとして保持される。
+
+- `0x00422420`（literal load at `0x0012CB0E`）
+- `0x00422438`（literal load at `0x0012CB1A`）
+
+従ってselector source byteは、選択されたbaseに応じて `0x0042242E` または `0x00422446`。part-list index high byteは `0x00422432` または `0x0042244A`。callback引数byteはそれぞれbase+`0x0F`／base+`0x10`にある。
+
+関数内では `0x0012CBDA`、`0x0012CBE2`、`0x0012CBEC`、`0x0012CC28`などがobject+`0x0E`へbyteを書き込む。したがって次はこの2つのRAM objectの初期化元・writer、および各branchが書く値を追う。製品上のfield名はまだ付けない。
+
+### 36.4 判定と次の作業
+
+- **確認済み:** displacementを10進からbyte offsetへ正しく換算した式。
+- **確認済み:** 既知callsiteの直前gateはobject+`0x0E`<`0xF0`、object+`0x12`<4。
+- **確認済み:** このcallsiteでselector 7となるbyte範囲は`0x70-0x7F`。
+- **確認済み:** object baseは`0x00422420`または`0x00422438`。
+- **未解決:** 2 objectの生成元／writer、selector 0～7の実行時分布、8 callback slotの実target、A20接続。
+
+**次の作業:**
+1. `0x00422420`／`0x00422438`を参照・初期化するcallerを追い、object+`0x0E`／+`0x12`のwriterを確定する。
+2. 既存RAM snapshotで`0x0042242E`／`0x00422446`、`0x00422432`／`0x0042244A`の値を照合できるdumpがあるか確認する。
+3. `0x001F5584-0x001F5600`のraw dump／memory map取得を継続し、8 callback targetを確定する。
+4. selector 7がA20に対応する場合は、上記byte範囲とA20入口R4/R5/R6を実行時traceで対応付ける。
+
+**記録範囲:** docs branchのみ更新。ROM/RAM dumpとsource codeは変更しない。
