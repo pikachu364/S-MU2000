@@ -1135,3 +1135,58 @@ manifest上の固定chunkは半開区間 `[0x000000, 0x160000)` までで、最�
 `0x00162BBC-0x00162C00` を含む追加dump（少なくとも当該範囲、可能なら前後を含む）をprivate-data branchへ追加する。取得後はbig-endian longwordとして `0x00162BC8` を読み、`0x0012CF98`／`0x0012CFB8`／`0x0012CFC0`／`0x0012CFC8`／`0x0012CFCE` および既知のcalleeと照合する。table全体のentry境界と隣接indexも確認し、index 3だけの偶然一致を避ける。
 
 この追加dumpが得られるまでは、Round 19の「間接dispatch構造までは確認、最終stub接続は未確定」を維持する。
+
+
+## 追加調査 Round 21 — `0x0004B946`のtable境界・index範囲を命令列から確定（2026-12-09）
+
+### 1. 参照した一次資料
+
+- repository: `pikachu364/S-MU2000-private-data`
+- branch: `data/split-rom-dump-0x4000`
+- file: `ram-dumps/chunks-0x4000/0x048000-0x04BFFF.txt`
+- Git blob SHA-1: `9af99a4befa72900cda32a7a36ed938def31aa4e`
+- 対象命令: `0x04B946-0x04B95E`
+
+### 2. `0x0004B946`の命令列
+
+| Address | Instruction | 解釈 |
+|---|---|---|
+| `0x04B946` | `MOV #20,R2` | index上限値20 |
+| `0x04B94C` | `EXTU.B R14,R3` | input indexをunsigned byte化 |
+| `0x04B94E` | `CMP/GT R2,R3` | indexが20より大きいか比較 |
+| `0x04B950` | `BT 0x04B960` | 20超ならtable dispatchせずreturn |
+| `0x04B954` | `MOV.L @(128,PC),R0` | literal `0x04B9D8`からtable base `0x00162BBC`を取得 |
+| `0x04B958` | `SHLL2 R1` | unsigned index×4 |
+| `0x04B95A` | `MOV.L @(R0,R1),R3` | table[index]のlongwordを読む |
+| `0x04B95C` | `JMP @R3` | 読んだlongwordへ間接jump |
+| `0x04B95E` | delay slot `MOV.L @R15+,R14` | 保存したR14を復元 |
+
+従ってtable entry数は21（index 0～20）、entry幅は4 byte。範囲は半開区間 `[0x00162BBC, 0x00162C10)`、すなわち84 byte。
+
+### 3. 隣接tableとの境界を照合
+
+同じlistingで直後の`0x0004B964` routineを確認した。
+
+- `0x04B966`: `MOV #6,R2`（index上限6）
+- `0x04B970`: PC-relative literalからtable base `0x00162C10`を取得
+- `0x04B976`: index×4
+- `0x04B978`: `MOV.L @(R0,R1),R3`
+- `0x04B97A`: `JMP @R3`
+
+これは`0x00162C10`が次の別table baseとして使われることを示す。直前tableの算術終端 `0x00162BBC + 21*4 = 0x00162C10`と完全に一致し、境界解釈を裏付ける。次tableはindex 0～6の7 entry（28 byte）で、次のtable終端候補は`0x00162C2C`。ただし後続routineがその先を使わないことやtable内容は未確認。
+
+同じ周辺には別のroutineが`0x001628FC`をtable baseとして使い、unsigned indexを`0xB0`と比較している。これは別tableであり、今回の`0x00162BBC` tableと混同しない。
+
+### 4. index 3への適用と必要dumpの修正
+
+Round 19で確認したtype32 BC callback wrapperはR4=3を設定して`0x0004B946`へ到達する。今回の命令列により、index 3は有効範囲内で、entry addressは`0x00162BBC + 3*4 = 0x00162BC8`。ここから先の実targetは依然としてentry内容の実データがないため未確定。
+
+最低限`0x00162BC8-0x00162BCB`の4 byteで対象entry値は読めるが、table構造・entry境界・隣接indexの妥当性も検証するため、次回取得範囲を`0x00162BBC-0x00162C0F`（84 byte）へ拡張する。`0x00162C10`以降は隣接tableに属するため、混入させず別tableとして扱う。
+
+### 5. 結論
+
+- **命令列で確認済み:** `0x00162BBC`は`0x0004B946`が使うlongword dispatch table base。
+- **命令列で確認済み:** index 0～20を許可し、index×4でlongwordを読み、`JMP @R3`する。
+- **算術・隣接routineで確認済み:** tableの終端は`0x00162C10`で、直後routineが同addressを別table baseとして使用する。
+- **未確認:** `0x00162BC8`に格納された実targetと、対象stub groupとの一致。
+- **次の入力:** `0x00162BBC-0x00162C0F`の実dump。実値取得後、21 entry全体のalignment・address range・target code validityを検証する。
