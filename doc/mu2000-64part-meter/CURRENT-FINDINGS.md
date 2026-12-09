@@ -929,4 +929,4 @@ No static call link between `0x000D3D1C` and this path has been established; it 
 
 ## 2026-12-09 追加訂正 — `0x00130ADC` callback selectorの実生成式（09 Round 35）
 
-`0x0012CCBC` callerは一度R5=7を設定するが、`0x0012CCD4 AND R0,R5`で `R5=(byte[object+0x14] >> 4) & 7` に更新する。よってselectorは固定7ではなく0～7。slot 7 address `0x001F55A0`は上位nibbleが `0x7` または `0xF` の場合に選択される。同callerのpart-list indexは `(byte[object+0x18] << 4) + (byte[object+0x14] & 0x0F)`、callback引数はR5=`byte[object+0x15]`、R6=`byte[object+0x16]`。8 slotの実target、table初期化元、A20接続は未確定。詳細: [09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md) §35。
+`0x0012CCBC` callerは一度R5=7を設定するが、`0x0012CCD4 AND R0,R5`で `R5=(byte[object+0x0E] >> 4) & 7` に更新する。よってselectorは固定7ではなく0～7。slot 7 address `0x001F55A0`は上位nibbleが `0x7` または `0xF` の場合に選択される。同callerのpart-list indexは `(byte[object+0x12] << 4) + (byte[object+0x0E] & 0x0F)`、callback引数はR5=`byte[object+0x0F]`、R6=`byte[object+0x10]`。8 slotの実target、table初期化元、A20接続は未確定。詳細: [09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md) §35。
