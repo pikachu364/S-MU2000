@@ -378,7 +378,7 @@ descriptor strideは `0x10`。
 ### 8.4 ROM coverageと検索上の留保
 
 - `data/split-rom-dump-0x4000`の連続chunk listingは88 filesで、範囲は`[0x000000, 0x160000)`。
-- repositoryには`0x001CD676-0x001CFC? `等の個別extractも存在する。今回追加照合した`0x001CD676-0x26C0.txt`、`0x001D0B5C-0x180.txt`、`0x001E4400-0x240.txt`、`0x001F4100-0x200.txt`、`0x001F41C0-0xA00.txt`、`0x001F4B00-0x200.txt`、`0x001F4BB8-0x400.txt`には、A20/A2A/AA8のaddress文字列は見つからなかった。
+- repositoryには`0x001CD676-0x26C0.txt`等の個別extractも存在する。今回追加照合した`0x001CD676-0x26C0.txt`、`0x001D0B5C-0x180.txt`、`0x001E4400-0x240.txt`、`0x001F4100-0x200.txt`、`0x001F41C0-0xA00.txt`、`0x001F4B00-0x200.txt`、`0x001F4BB8-0x400.txt`には、A20/A2A/AA8のaddress文字列は見つからなかった。
 - これらの個別extractはROM全域の連続listingではない。program ROM全体`0x000000-0x3FFFFF`を走査した結果として扱わない。
 - 7 RAM snapshotsにA20/A2A/AA8の通常のabsolute pointer表現が見つからないという既存結果も維持する。snapshot採取時点に限定され、実行時一時値や未capture領域は否定しない。
 
