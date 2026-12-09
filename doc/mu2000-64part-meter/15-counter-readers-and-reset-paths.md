@@ -11,7 +11,7 @@ ROM/RAM資料branch: `data/split-rom-dump-0x4000`
 
 - `0x0012F0EE` はrecord index 63から0へ、stride `0x134`で64件を逆走査し、各recordの`+0xD7`と`+0xD6`を読む。両値の比較条件を満たすrecordについて`0x0012EFB8`を呼ぶ。
 - caller `0x0012EECC` は `0x0012F0EE` の戻り値がnonnegativeなら `0x0012EEEA` に渡す。`0x0012EEEA` は選択されたrecordのnode listを走査し、node cleanup routine `0x0012ED88` などを呼ぶ。従ってcounter readerはnode cleanup／selection系統に接続されている。ただし選択条件の製品上の意味は未確定。
-- `0x001320? `付近のreset pathはnode flagsをzeroにし、global word `0x0042DBC4`をzero storeした後、`0x001292D4`へtail-callする。`0x001292D4`は64 recordすべての`+0x131`をclearする。
+- `0x0013207E–0x0013214C `付近のreset pathはnode flagsをzeroにし、global word `0x0042DBC4`をzero storeした後、`0x001292D4`へtail-callする。`0x001292D4`は64 recordすべての`+0x131`をclearする。
 - 別のinitializer `0x00132950`も64 record／128 node poolを初期化し、global wordをzeroにする。
 - `0x0012D210`／`0x0012D274`にもrecord `+0xD6`参照があるが、field copy／transfer系のコード内であり、counterの意味を独立に証明するreaderとはまだ分類しない。
 
@@ -41,7 +41,7 @@ Git blob SHA-1: `12a0f92143a025d22c5ceae5f0bbbebe332a106e`
 対象listing: `ram-dumps/chunks-0x4000/0x130000-0x133FFF.txt`  
 Git blob SHA-1: `573aa057fa790cb2969a2e49d59309809ef535b1`
 
-`0x001320? `付近の初期化処理では、次のsequenceを確認した。
+`0x0013207E–0x0013214C `付近の初期化処理では、次のsequenceを確認した。
 
 1. node poolの複数entryを走査し、node `+0x06`／`+0x07`などをzeroにする。
 2. 64 recordをstride `0x134`で走査し、record fieldを初期化する。
