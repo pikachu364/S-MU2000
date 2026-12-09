@@ -75,6 +75,56 @@ ROM listing `0x130000-0x133FFF.txt` の命令列:
 
 この処理はAA8を呼ばず、note eventのdispatch callerではない。しかし、AA8が読むrecord相対fieldと、64件走査・populateされる共通record schemaが一致するという推定を補強する。
 
+### 4.4 0x94-byte descriptorから0x134-byte part recordへのpointer接続
+
+ROM listing `0x130000-0x133FFF.txt`（SHA-1 `436c6e5362f8f020417e1376afea522169ad33d3`）の`0x00132798-0x001327D0`と、`0x12C000-0x12FFFF.txt`（SHA-1 `12a0f92143a025d22c5ceae5f0bbbebe332a106e`）の`0x0012F5FC`を照合した。
+
+**ROM命令による確認**
+
+- `0x00132798`はRAM base `0x00424364`をR10へロードする。
+- `0x0013279C-0x001327A6`はindex R13にstride `0x0094`を乗算し、`0x00424364 + index*0x94`を計算する。
+- `0x001327B4-0x001327BC`も同じ式でR14へ各descriptor pointerを作る。
+- `0x001327C2 JSR @R9`のdelay slot `0x001327C4 MOV R14,R4`により、`0x0012F5FC`へdescriptor baseが渡る。
+- `0x0012F602 MOV.L @(32,R4),R5`はdescriptor `+0x20`のlongwordを読み、part-record pointerとしてR5へ設定する。
+- `0x0012F60E-0x0012F616`は、そのpointer先の`+0xD6` byteを減算し、descriptor `+0x07`を0に戻す条件経路を持つ。
+
+よって、`0x00424364 + i*0x94`のdescriptorの`+0x20`は、`0x00428D64 + part_index*0x134`系列を指すpointer fieldとして使われる。
+
+**7つのRAM snapshotによる実測**
+
+RAM base `0x00400000`として、各snapshotで`0x00424364 + i*0x94 + 0x20`（i=0..89）の90 longwordを確認した。7 snapshotsすべてで90個全てが有効な64-entry part record base、すなわち`0x00428D64 + index*0x134`に一致し、分布も完全に同じだった。
+
+| part record index | descriptor数 |
+|---:|---:|
+| 0 | 28 |
+| 1 | 1 |
+| 2 | 2 |
+| 3 | 6 |
+| 4 | 19 |
+| 5 | 16 |
+| 8 | 3 |
+| 9 | 2 |
+| 10 | 6 |
+| 14 | 4 |
+| 15 | 3 |
+| **合計** | **90** |
+
+対象snapshotとblob SHA-1:
+
+| snapshot | blob SHA-1 |
+|---|---|
+| `baseline-before-part-00.bin` | `6b0e50c2e57d3c2ec8f7e5a2587ed7b12b17d12a` |
+| `baseline-before-part-01.bin` | `9b046050b38119252300756fe3abbd5de400861c` |
+| `after-part-plus-16.bin` | `c73b91d17c9164749698651400c56e6627e077e3` |
+| `after-part-plus-32.bin` | `aed3fbf81d6ad869580a7cd7ae9faf86c3c43587` |
+| `after-part-plus-48.bin` | `abdf387ccecfdcc7ef0770199a6de3c352dded14` |
+| `after-part-plus-64.bin` | `7e1b92704a1e14ca355841ada414acff77ea2dd4` |
+| `after-part-plus-65.bin` | `6c003a36709c9570a95633a4099fdeb10aa9ea63` |
+
+この実測は、`0x00428D64`が単に64×0x134の配列というだけでなく、別の90-entry／0x94-stride descriptor群からpointerで参照されるpart recordであることを確認する。代表例としてdescriptor[0]の`0x00424384`には`0x00429234`が入り、これは`0x00428D64 + 4*0x134`に一致する。
+
+**AA8との接続に関する留保:** AA8が受け取るR4は0x134-byte part recordを指す可能性が非常に高く、このpointer fieldが有力な供給源候補となる。しかし、A20/AA8のentryへbranchする直前に`MOV.L @(32,descriptor),R4`相当を実行するcallerはまだ見つけていない。従って「0x94 descriptor +0x20 → AA8 R4」は強い候補経路であって、callsite接続済みとは記載しない。
+
 ## 5. 上位caller／dispatchの静的参照探索
 
 private-data branch `data/split-rom-dump-0x4000`の固定アドレスROM listing 88 chunkを対象に、文字列参照とbig-endian 32-bit absolute pointerの連続word pairを検索した。
