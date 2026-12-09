@@ -101,6 +101,20 @@ private-data branch `data/split-rom-dump-0x4000`の固定アドレスROM listing
 
 この共通規約はAA8のR4=record base、R5/R6=note event fieldsという推定を補強する。ただし、これはAA8へのcallerではなくsibling handlerの例であり、AA8でのR5/R6の製品上の意味やR4の具体的なbase+index式を直接証明するものではない。
 
+### 5.2 handler wrapper入口の32-bit pointer pair再走査（88 chunk）
+
+対象をAA8/A20だけでなく、note/event側のwrapper候補`0x00132A14`、`0x00132A16`、`0x00132A20`、CC wrapper`0x00132A2A`、handler body`0x00132AA8`まで拡張し、ROM listingの88 chunk全体について連続するbig-endian word pairを検索した。
+
+- 検索した32-bit値: `0x00132A14`、`0x00132A16`、`0x00132A20`、`0x00132A2A`、`0x00132AA8`。連続wordがアドレス昇順・隣接である標準的な格納を対象とした。
+- `0x00132A14`、`0x00132A16`、`0x00132A20`、`0x00132AA8`のabsolute pointer pairは検出されなかった。
+- `0x00132A2A`のみ3つの格納箇所を確認した。
+  - `0x12F940` in `0x12C000-0x12FFFF.txt`。caller `0x12F8D0`が使用。
+  - `0x1306F4` in `0x130000-0x133FFF.txt`。wrapper `0x1305EC`、`0x13061C`、`0x130630`、`0x130660`が使用。
+  - `0x130834` in `0x130000-0x133FFF.txt`。initializer `0x130760`、`0x130768`が使用。
+- これらは既知のCC wrapper `0x00132A2A`に対して検索方法がabsolute pointer格納箇所を検出できることを示す。一方、note wrapper `0x00132A14/16/20`とAA8 bodyに同形式のROM pointer登録は見つからなかった。
+
+**解釈:** `0x00132A20`への到達は、ROM内に平文の32-bit absolute function pointerを置く通常の方式では説明できない。RAM上callback tableの構築、relative-offset table、既存pointerからの算術生成、別領域／別CPU側のdescriptor供給が候補として残る。今回の検索は標準的な連続word pairを対象としたため、これらの方式の不存在を示すものではない。
+
 ## 6. 確認済み／強い推定／未解決
 
 ### 確認済み
