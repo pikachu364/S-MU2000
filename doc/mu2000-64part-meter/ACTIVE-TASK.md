@@ -13,7 +13,25 @@
 - baseline-before-part-01.binの0x0043FB4Cには0x001FB9B0があり、0x001F55A0 + 0x641*0x10と一致。16-byte record table branchの実測補強。
 - **次:** 0x001F528C-0x001FB9C0と0x001E0D30-0x001E0D60の追加dump、0x00122900 familyのcallback registration、D4 callerの上位経路。
 - 詳細：[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md) Round 40。
-## 2026-12-09 Round 29 — global gate D4の管理関数とcallerを特定
+### 2026-12-09 Round 30 — B側Native meter経路の16要素制限をソースで確定
+
+**新しい確認:** Native Note Onは`m_ndrv.note_on()`へ入り、Nativeで発音可能な場合はNative event queueへ進むため、Firmware fallback用`m_fw_meter`の記録経路を通らない。一方、25ms meter更新は`m_ndrv.fill_meter(m_meter_lv, 16)`を呼び、`fill_meter()`は`s.part >= n`を除外する。従って内部index 16～63のNative slotはmeter集計に入らない。
+
+- `src/mu2000.cpp`: blob SHA `bfaa708c5ecd21b531e6987304d04bba4257cdc3`。Note On dispatch 2695-2702、Native/fallback分岐 3010-3024、fallback meter記録 3063-3069、25ms集計・平滑化 4168-4200。
+- `src/xg/native_driver.h`: blob SHA `89fa88d31ab26408393c4a633d2a406792982d90`。`fill_meter()` 2504-2521。引数nをpart index上限として使用する。
+- `src/mu2000.h`: blob SHA `ba9011ac86137bcd6c43b9490c9ca6a872784812`。meter値・平滑化・LCD cell状態は各16要素（1027-1031）、Firmware note countは64要素だがFirmware meter値・時刻は各16要素（1075-1080）。
+- `draw_meter()` 2295-2370は8列×左右2値、smooth index 0～15のみ。内部index 16～63を直接参照しない。
+- Firmware fallback側も`part < 16`でのみ`m_fw_meter`を更新するが、Native slot集計とは別経路。
+
+**原因判定:** B入力が内部index 16～31である場合、Native meterの16要素上限がB側不動の直接原因と確定。内部index 16～63全体も同じ条件で集計対象外。
+
+**変更候補:** Native集計・meter値／平滑化状態・Firmware fallback保持を64要素化し、さらにdraw_meter()に表示mode/bankからLCDセルへの写像を設計する必要がある。単純な配列拡張だけでは64パート表示のセル対応は解決しない。
+
+**未解決:** 32／64モード時のLCDセルとpart indexの正確な対応、Firmware描画との所有権規則。ROM/RAM調査と実機表示照合を続ける。
+
+詳細根拠: [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.66。
+
+# 2026-12-09 Round 29 — global gate D4の管理関数とcallerを特定
 
 **新しい確認:** `0x010730D4`のsetter=`0x0013AF72`、getter=`0x0013AF98`、clear=`0x0013ADA4`を命令列で特定した。setterはR4入力を1へ強制してD4へstoreし、`0x00132068`を呼ぶ。clearはRTS delay slotでD4へ0をstoreする。
 
