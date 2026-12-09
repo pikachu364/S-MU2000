@@ -53,7 +53,7 @@ LCD物理位置への写像は確認済み。16モードの`0x000D136A`は16回�
 
 ### 1.5 Firmware側の64件レコード
 
-`0x00428D64`を基点とする64件・stride `0x0134`のrecord配列。`+0xEC`はmapping、`+0xED`はindexで、`0x00130D54-0x00130D88`が各fieldをpopulateする。`+0x12E`はmeter scale input。16-mode pathの`0x001291BE`はmapping table`0x001F528C`を介して各recordの`+0x131` byteを64件local bufferへ展開し、`0x000D151C`から選択partのsource byteとして`0x0043E240`へ渡す。`+0x131`の製品上の意味とmapping tableの実値は未確定。AA8のrecord baseはこの配列が最有力だが、入口R4との直接接続は未確定。詳細: [01-display-and-meter-core.md](01-display-and-meter-core.md) §20.57～§20.58、§21.24.72、[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md)。
+`0x00428D64`を基点とする64件・stride `0x0134`のrecord配列。`+0xEC`はmapping、`+0xED`はindexで、`0x00130D54-0x00130D88`が各fieldをpopulateする。`+0x12E`はmeter scale input。16-mode pathの`0x001291BE`はmapping table`0x001F528C`を介して各recordの`+0x131` byteを64件local bufferへ展開し、`0x000D151C`から選択partのsource byteとして`0x0043E240`へ渡す。`+0x131`の製品上の意味とmapping tableの実値は未確定。PART+ snapshot 6点では64件すべての`+0x131` byteが0で、非zero sourceの実動作は未検証。AA8のrecord baseはこの配列が最有力だが、入口R4との直接接続は未確定。詳細: [01-display-and-meter-core.md](01-display-and-meter-core.md) §20.57～§20.58、§21.24.72、[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md)。
 
 ### 1.6 40byte表示バッファとLCD転送
 
