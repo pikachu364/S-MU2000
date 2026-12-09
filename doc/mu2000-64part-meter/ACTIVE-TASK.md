@@ -2,7 +2,16 @@
 
 最終更新: 2026-12-09  
 ソース解析基準: `4032712f56184d795e8d739036dd6b4915d524ab`  
-詳細根拠: [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.20～§21.21、§21.24.50～§21.24.69、[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md)
+詳細根拠: [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.20～§21.21、§21.24.50～§21.24.70、[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md)
+
+## 2026-12-09 Round 44 — Firmware 16byte input／smoothing配列を特定
+
+- 0x000D140CでR13=0x0043E240。loop内のR8=R14=0～15をindexとして、0x000D1574で0x0043E240+index、0x000D1578で0x0043E282+indexを読む。
+- 0x000D157A～0x000D1588で両byteをunsigned加算して1/2にし、0x0043E282+indexへ書き戻す。従って0x0043E282は0x0043E240入力の16byte平滑化配列。
+- 0x0043E098 lookupは0x000CEE76経由。R4=R14+R12をindexに使う。R12は0x0042158Fの値が64未満なら（0x0014523CでR5/R2を計算した商）×16、64以上ならR14。R2の生成元・R12の製品上の意味は未解決。
+- 6 PART+ snapshotでは0x0043E240+0～15と0x0043E282+0～15が全て0、0x0043E098+0～65は全て1。0x0043E2CBの変化は平滑化配列の直接範囲外。
+- **次:** 0x0043E240の全writer、R2除数の生成元、0x0043E098 lookup gateの意味を追う。ROM table 0x001D2860／0x001D2981のraw bytes取得も継続。Native値の供給先はまだ決めない。
+- 詳細：[01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.70。
 
 ## 2026-12-09 Round 43 — 16パートlookup tableのindex式・条件分岐・snapshot差分
 
