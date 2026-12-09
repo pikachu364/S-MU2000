@@ -124,6 +124,18 @@ RAM base `0x00400000`で、各snapshotの`0x00424364 + i*0x94 + 0x20`（i=0..127
 
 代表例としてnode[0] base `0x00424364`のowner field `0x00424384`には`0x00429234`が格納され、これは`0x00428D64 + 4*0x134`に一致する。これによりnode poolのowner fieldがpart-record arrayを指すことは、ROM命令とRAM snapshotの両方で確認できる。
 
+#### 4.4.1 64 part recordと128 node poolの初期化
+
+同じROM chunkの`0x00132950-0x001329B6`は、2つの構造を連続して初期化する。
+
+- `0x0013295A`: count=64。`0x0013295C`でper-record helper `0x001319EC`を設定し、`0x00132964`でbase `0x00428D64`をR14へロードする。
+- `0x00132966`および`0x0013296E`はR4=現在record pointerで`0x001319EC`を呼ぶ。各反復でstride `0x0134`進み、indexは2ずつ増える。64件のpart recordが対象。
+- 次に`0x0013297E`でnode index=0、`0x00132980`でcount=`0x0080`（128）、`0x00132982`でnode pool base `0x00424364`をロードする。
+- `0x00132984-0x001329A0`は各node baseへindex byteをstoreし、`0x00132986`／`0x00132992`から`0x001329BA`のnode initializerを呼ぶ。各反復でstride `0x0094`進み、128 slotを初期化する。
+- 終了後、`0x001329A2-0x001329A8`でfree-index ring helper `0x0012EBC4`を呼び、`0x0042DBC4` wordを0へ設定する。
+
+これは`0x00428D64`の64-entry part-record arrayと、`0x00424364`の128-slot node poolが別々に初期化されることを示す。node poolがpart-record arrayをowner pointerとして参照することは、前項の`0x0012F5A0`と7 snapshotの+0x20 field比較で確認済み。
+
 ### 4.5 AA8からnode poolへのowner pointer登録経路
 
 AA8の特定分岐から、元のR4がnode owner pointerとして使われる経路を命令単位で接続した。
