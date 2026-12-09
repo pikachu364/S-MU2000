@@ -1464,3 +1464,12 @@ private-data branchから6つの262,144-byte snapshotをbase64取得し、次の
 - **重要な未解決点:** 同一物理memoryの同時利用か、bank/overlay/時間的再利用かは未判定。これだけでcallback table説を肯定・否定しない。
 - 必要な次の入力は`0x001F5584-0x001F5600`のdump／memory map。並行して`0x00134BE6` callerと`0x00130ADC`他caller・selector生成を追う。
 - 詳細：[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md) Round 26。
+
+
+## 2026-12-09 追加進捗 Round 27 — `0x00134BE6`のcaller xref
+
+- `0x130000-0x133FFF` listing内で`0x00134BE6`へのcallsiteを4箇所確認：`0x00132444`、`0x00132CF4`、`0x001332F8`、`0x00133AA4`。
+- callerはR4にrecord/base pointer候補（R11/R10/R9）、R5に関連objectの`+6` byteを渡す。
+- 3箇所で戻り値R0を元objectの`+0x24`へ保存。`0x00132444`の格納先は未確定。
+- `0x00134BE6`は複数上位処理で共有される。`+0x24`の意味はreader追跡まで命名しない。
+- 詳細：[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md) Round 27。
