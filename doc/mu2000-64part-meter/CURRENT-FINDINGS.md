@@ -900,3 +900,14 @@ No static call link between `0x000D3D1C` and this path has been established; it 
 - 隣接routine `0x0004B964`はindex 0～6で`0x00162C10`を別table baseとして使用。算術上の前table終端と一致する。
 - `0x00162BC8`の実値および対象stubとの一致は未確認。次の必要dumpは`0x00162BBC-0x00162C0F`の84 byte。
 - 詳細：[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md)「追加調査 Round 21」。
+
+
+## 2026-12-09 Round 22 — dump所在のbranch横断確認
+
+- private-data `data/split-rom-dump-0x4000` manifestの収録範囲は`[0x000000,0x160000)`。対象`0x162BBC-0x162C0F`は範囲外。
+- private-data `main`／`docs/ram-dump-index`の旧式extract directoryにも対象84 byteを覆うextractは見つからない。
+- `analysis/recomposer95-disasm`には`ram-dumps/`がなく、analysis-outputはRC30GS/RC30PL static-hit filesのみ。
+- address表記注意：`0x014000-0x017FFF`は`0x14000-0x17FFF`で、`0x162BBC`とは別帯域。
+- **結論:** 現在確認したbranch／dump indexではentry実値を取得できない。未調査フォルダの別形式データや実機上の領域の有無までは判断しない。
+- **未解決:** `0x00162BC8`の値、対象stubへの最終接続。
+- 詳細：[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md) Round 22。
