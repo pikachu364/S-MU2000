@@ -1371,3 +1371,13 @@ private-data branchから6つの262,144-byte snapshotをbase64取得し、次の
 - これらはB8 object+4/+8 callbackとは別レイヤー。現時点で対象stub群がどの配列／descriptor slotに登録されるかは未確定。
 - 次は`0x001217B8`、`0x001218CC`、`0x00121D74`、`0x0012F57C`を追う。
 - 詳細：[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md) Round 17。
+
+## 2026-12-09 追加進捗 Round 22 — dump所在のbranch横断確認
+
+- private-dataの`data/split-rom-dump-0x4000` manifestは`[0x000000,0x160000)`。対象`0x162BBC`は範囲外。
+- `main`／`docs/ram-dump-index`の旧式`ram-dumps/`も確認。個別extractは`0x1471A8`付近から`0x1CD664`へ飛び、対象84 byteを含むfileは見つからない。
+- `analysis/recomposer95-disasm`には`ram-dumps/`がなく、analysis-outputはRC30GS/RC30PL static-hit filesのみ。
+- 注意：`0x014000-0x017FFF` chunkは`0x14000-0x17FFF`であり、対象`0x162BBC`（`0x162BBC`）とは別address帯。
+- 現時点で確認できたrepository内のdump所在からはentry値を取得できない。未調査フォルダ内の別形式データの可能性までは否定しない。
+- 次の必要入力は`0x00162BBC-0x00162C0F`の84 byte、または当該範囲を含むraw image。stub最終接続は未確定。
+- 詳細：[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md) Round 22。
