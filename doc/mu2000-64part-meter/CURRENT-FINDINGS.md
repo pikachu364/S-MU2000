@@ -69,6 +69,15 @@ LCD物理位置への写像は確認済み。16モードの`0x000D136A`は16回�
 
 
 
+### 1.5.2 record +0xD7 counter lifecycle（Round 49）
+
+- `0x0012F634`はnode`+0x20`が指すrecordの`+0xD6`／`+0xD7`をincrementし、node`+0x07`／`+0x06`をsetする。`0x0012F61C`はnode`+0x06`を条件にrecord`+0xD7`をdecrementし、node flagをclearする。`0x0012F5FC`はnode`+0x07`とrecord`+0xD6`の対。
+- したがって`+0xD7`はnode lifecycleに対応するcounter/reference-count-like fieldと判断できるが、何を数えるかは未確定。`0x0012924A`はこのbyteがnonzeroのときだけ`+0x131`を再計算する。
+- 6 PART+ snapshotではnode 128件の`+0x06/+0x07`とrecord 64件の`+0xD7`がすべてzero。演奏中の一時状態は未観測。
+- 詳細：[12-record-d7-counter-lifecycle.md](12-record-d7-counter-lifecycle.md)。
+
+
+
 ### 1.6 40byte表示バッファとLCD転送
 
 40byte表示バッファindexとLCD DDRAMアドレスの対応を確認済み。これは転送位置の対応であり、各セルの表示内容・パート番号・メーター値の意味がすべて確定したことを意味しない。詳細: [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.8、LCD/CGRAM詳細は [02-lcd-cgram-pipeline.md](02-lcd-cgram-pipeline.md)。
