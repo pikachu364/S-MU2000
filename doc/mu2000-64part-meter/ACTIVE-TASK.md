@@ -4,6 +4,20 @@
 ソース解析基準: `4032712f56184d795e8d739036dd6b4915d524ab`  
 詳細根拠: [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.20～§21.21、§21.24.50～§21.24.72、[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md)
 
+## 2026-12-10 Round 47 — B側Native／Firmware meter経路を固定commitで再確認
+
+**結論:** 通常割当のB入力が内部index 16～31へ解決される場合、Native受理Note Onはfill_meter(...,16)のpart上限で集計対象外となり、Firmware fallback Note Onもpart < 16条件でm_fw_meterへ記録されない。さらにm_meter_lv／m_meter_smoothとdraw_meter()も0～15しか扱わない。B側不動はC++ meter pipeline全体の16要素境界で説明できる。
+
+- rcv_part(port,ch)はwant=port*16+chを作り、RAMの各part +0x04と照合する。B=16～31は既定割当での対応。再割当時は実行時RAM値が優先。
+- Native受理時はNote Onをm_nqへenqueueし、native_pump()からm_ndrv.note_on()へ進む。m_fw_meter記録には進まない。
+- fill_meter()はs.part >= nを除外し、呼び出し側はn=16。PARTS=64／SLOTS=128のNative slot管理とは別の制限。
+- Firmware fallbackはpart < 16でのみm_fw_meter／m_fw_meter_atを更新。m_fw_notesは64要素だがmeter値配列は16要素。
+- draw_meter()は8列×左右2値、smooth index 0～15だけを参照。内部index 16～63を選ぶbank mappingは関数内にない。
+- 必要な変更候補はNative集計、meter値・平滑化、Firmware fallback保持・合成、mode/bank→LCD cell写像。m_meter_cellはLCD所有権状態なので論理音量配列と混同しない。
+- 詳細根拠: [10-native-b-side-meter-path.md](10-native-b-side-meter-path.md)。
+
+**未確認:** 実機テスト時のB入力receive-channel assignment（rcv_partの実戻り値）、mode別のC++描画位置とFirmware所有権。ソース変更は行わない。
+
 ## 2026-12-09 Round 46 — 64件record sourceから16-mode accumulatorへのfallback経路
 
 - 0x001291BEは0x001F528C mappingを64件走査し、各map値が64未満なら0x00428D64 + map*0x134 + 0x131からbyteを読み、local buffer[R6]へ保存。map値64以上は0。
