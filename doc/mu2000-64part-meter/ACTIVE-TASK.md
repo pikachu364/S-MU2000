@@ -1,8 +1,18 @@
 # 現在の作業 — 64パートメーター調査
 
-最終更新: 2026-12-09  
+最終更新: 2026-12-10  
 ソース解析基準: `4032712f56184d795e8d739036dd6b4915d524ab`  
 詳細根拠: [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.20～§21.21、§21.24.50～§21.24.72、[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md)
+
+## 2026-12-10 Round 55 — D7>D6からnode cleanupへ進むsweepを確認
+
+- `0x0012F0EE`は64 recordを逆走査し、D7>D6のrecordで`0x0012EFB8`を呼ぶ。
+- `0x0012EFB8`はrecord`+0xF0`のnode listを走査し、node`+0x8F/+0x06/+0x07`等を条件に候補を選択・markする。内部で`0x0012EF4E`を呼ぶ。
+- `0x0012EECC`は`0x0012F0EE`のnonnegative resultを`0x0012EEEA`へ渡す。`0x0012EEEA`はnode poolをたどり、`0x0012F452`→`0x0012ED88`のcleanupへ接続する。
+- `0x0012ED88`は残るD6/D7 flagを解除し、nodeをunlinkする。partial cleanup後にD7だけ残る状態を後段sweepで回収する構造と整合する。
+- 詳細：[17-d7-d6-cleanup-selection.md](17-d7-d6-cleanup-selection.md)。製品上のactivity名と実演奏中の発生条件は未確定。
+
+**次:** `0x0012EFB8`／`0x0012EF4E`の候補選択条件、node`+0x73/+0x83/+0x84/+0x8F`の意味、D7 zero transitionと`+0x131` clear timingを追う。実演奏中traceが必要。ソース変更なし。
 
 ## 2026-12-10 Round 54 — D6/D7の異なるlifecycle phaseを確認
 
