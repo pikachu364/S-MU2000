@@ -1454,3 +1454,13 @@ private-data branchから6つの262,144-byte snapshotをbase64取得し、次の
 - 現時点で確認できたrepository内のdump所在からはentry値を取得できない。未調査フォルダ内の別形式データの可能性までは否定しない。
 - 次の必要入力は`0x00162BBC-0x00162C0F`の84 byte、または当該範囲を含むraw image。stub最終接続は未確定。
 - 詳細：[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md) Round 22。
+
+
+## 2026-12-09 追加進捗 Round 26 — callback slotと別table baseのaddress重複
+
+- `0x00134BE6`は入力2 byteから`(byte0<<7)+byte1`のindexを作り、mapped indexに応じて16-byte-stride record addressを返す。
+- その一方のpathは`0x001F55A0 + mapped_index*0x10`をrecord addressとして生成する。
+- Round25の`0x00130ADC` callback tableではselector 7のslot addressが`0x001F5584 + 7*4 = 0x001F55A0`。同じ数値addressが別routineでrecord table baseとしても使われることを確認。
+- **重要な未解決点:** 同一物理memoryの同時利用か、bank/overlay/時間的再利用かは未判定。これだけでcallback table説を肯定・否定しない。
+- 必要な次の入力は`0x001F5584-0x001F5600`のdump／memory map。並行して`0x00134BE6` callerと`0x00130ADC`他caller・selector生成を追う。
+- 詳細：[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md) Round 26。
