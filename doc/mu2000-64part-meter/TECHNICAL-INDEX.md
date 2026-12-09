@@ -31,8 +31,8 @@
 
 | 関数 | 確認できた処理 | 未確定事項・注意 | 詳細 |
 |---|---|---|---|
-| `0x000D16A0` | 32件走査、`0x0042158F` に応じた0／32 offset | 表示ラベル・物理セル・index基準 | [01 §20.47.5](01-display-and-meter-core.md) |
-| `0x000D1F04` | 64件走査、40byte表示領域の相対位置計算 | 相対位置とLCD物理セル・パート番号の対応 | [01 §21.16～§21.18](01-display-and-meter-core.md) |
+| `0x000D16A0` | 32件走査。part offset0／32を選択し、表示buffer index17～33へ配置（LCD 2行目1～17列） | `0x0042158F`の操作上の意味、GUI A/B/C/Dラベルとの対応 | [01 §20.47.5、§21.24.67](01-display-and-meter-core.md) |
+| `0x000D1F04` | 64件走査。index0～31→buffer17～33（LCD 2行目）、32～63→buffer0～16（LCD 1行目） | GUI A/B/C/Dラベルと内部indexの対応 | [01 §21.16～§21.18、§21.24.67](01-display-and-meter-core.md) |
 | `0x000C0B96` | 3 slotのactive／part assignment一致時、`2*R5`をslot+`0x0C`へstore。唯一の直接tail-call siteは`0x00132B48` | R6=note velocityは強い推定だが未確定。record base／上位callerも未確定 | [01 §21.24.54、§21.24.60](01-display-and-meter-core.md) |
 | `0x000C0C18` | 3 slotのactive／part assignment一致時の`word[slot+0x0C]`最大値を選択し、`0x001294E8`へ渡す | meter候補値の単位・イベント種別 | [01 §20.47.9、§21.24.54、§21.24.60](01-display-and-meter-core.md) |
 | `0x001294E8` | index変換、64境界検査、レコード参照、clampと係数演算 | 戻り値の製品上の意味 | [01 §20.47.11](01-display-and-meter-core.md) |
@@ -55,7 +55,7 @@
 | `m_fw_meter[16]`／`m_fw_meter_at[16]` | Firmware音量・更新時刻配列は16要素 | [01 §21.3](01-display-and-meter-core.md) |
 | `m_meter_lv[16]`／`m_meter_smooth[16]` | Native音量・平滑化配列は16要素 | [01 §21.2、§21.4](01-display-and-meter-core.md) |
 | `m_meter_cell[16]` | LCDセル描画状態・所有権。音量配列ではない | [01 §21.4](01-display-and-meter-core.md) |
-| 40byte表示バッファ | indexとLCD DDRAMアドレスの対応を確認 | [01 §21.8](01-display-and-meter-core.md)、[02 LCD/CGRAM](02-lcd-cgram-pipeline.md) |
+| 40byte表示バッファ | index0～39とLCD DDRAM相当アドレスの対応を確認。0～16はrow1 col1～17、17～33はrow2 col1～17 | [01 §21.8、§21.24.67](01-display-and-meter-core.md)、[02 LCD/CGRAM](02-lcd-cgram-pipeline.md) |
 
 ## 5. プラグインボードの音量情報
 
