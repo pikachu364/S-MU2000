@@ -21,7 +21,7 @@
 
 | アドレス／構造 | 確認できたこと | 未確定事項 | 詳細 |
 |---|---|---|---|
-| `0x00424364` | 90件のsnapshot pointerを確認した0x94-stride descriptor群。各`+0x20`が0x134 part record baseを指す | descriptor各fieldの製品上の意味、AA8入口R4への直接供給caller | [09 Round 21](09-132aa8-caller-record-pointer.md) |
+| `0x00424364` | 128-slot／stride `0x94` linked-list node pool。node`+0x20`=owner pointer、`+0x24`=next link。7 snapshot全128 ownerが`0x00428D64 + index*0x134`を指す | node list topologyの実行時状態、各nodeの製品上の用途 | [09 Round 21](09-132aa8-caller-record-pointer.md) |
 | `0x00428D64` | 64件・stride `0x0134`。`+0xEC`=mapping、`+0xED`=index（`0x00130D54`がpopulate）、`+0x12E`=meter scale input | AA8入口R4との直接接続、record indexの動的生成元、fieldの製品上の意味 | [01 §20.57～§20.58、§21.24.54、§21.24.56](01-display-and-meter-core.md)、[09 Round 21](09-132aa8-caller-record-pointer.md) |
 | `0x0042104E` | 3件候補レコード、stride `0x10` | 識別情報と値の製品上の意味 | [01 §20.47.9、§21.10～§21.12](01-display-and-meter-core.md) |
 | `0x0041F788` | 候補レコードと照合される識別情報、stride `0x0841` | テーブルwriterと識別IDの意味 | [01 §20.47.9、§21.10～§21.13](01-display-and-meter-core.md) |
@@ -41,7 +41,7 @@
 | `0x000D0C40` 系 | 条件付きwriter経路。`0x12CFB8` delay slotからrecord+`0xF6` byteをR4へ渡す | handlerを選ぶ上位caller、record baseの生成元、操作との対応 | [01 §21.24.50、§21.24.58](01-display-and-meter-core.md) |
 | `0x0012CF98` | record+`0xDE/+0xDD/+0xF6`からR4/R5を生成し`0x000CA0D0`へtail-call | 上位caller、record fieldの意味 | [01 §21.24.58](01-display-and-meter-core.md) |
 | `0x0012CFB8` | record+`0xF6`をR4へ読み`0x000D0C40`へtail-call | 上位caller、record baseの生成元 | [01 §21.24.58](01-display-and-meter-core.md) |
-| `0x00132AA8` | R4=record、R5/R6をrange gateし、非zero R6とrecord+`0xEC`を`0x000C0B96`へ渡すhandler。R4は`0x00428D64 + index*0x134`のrecord候補 | A20/AA8の上位caller／callback登録元、入口R4の直接証明、R5/R6の製品上の意味 | [01 §21.24.60](01-display-and-meter-core.md)、[09 Round 21](09-132aa8-caller-record-pointer.md) |
+| `0x00132AA8` | R4=part record pointer。特定branchでC04→ECE0→F5A0へ渡され、0x94 node poolのowner+0x20にstore。7 snapshot全128 ownerは`0x00428D64 + index*0x134` | A20上位caller／callback選択、入口R4の具体的index生成、R5/R6の製品上の意味 | [01 §21.24.60](01-display-and-meter-core.md)、[09 Round 21](09-132aa8-caller-record-pointer.md) |
 | `0x000D2A96`／`0x000D2B12` | index64／65補助値の計算 | 出力値・表示項目の意味 | [01 §21.19](01-display-and-meter-core.md) |
 
 ## 4. Native Engine・LCD
