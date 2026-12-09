@@ -15,7 +15,7 @@
 - 7 RAM snapshots内のA20/A2A/AA8/A26 pointer表現（big-endian／word-swapped／little-endian）は不検出。保存snapshot時点の結果であり、実行時一時登録の不存在を意味しない。
 - 詳細根拠・ROM listing範囲・SHA・次の手順: [09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md) §7。
 
-**次の作業:** `0x004226BD`のwriter／readerと、64件part-record初期化時のcallback登録・selector生成を追う。A20入口のR4/R5/R6実行時traceが得られる場合は、record indexと同時に照合する。
+**次の作業:** `0x004226BD`の製品上の意味と残りのwriter/readerを追いつつ、64件part-record初期化時のcallback登録・selector生成を調べる。A20入口のR4/R5/R6実行時traceが得られる場合は、record indexと同時に照合する。
 
 ## 2026-12-09 Round 21 — `0x00132AA8` 上位caller・meter入力・record pointerの同定（ユーザー指定）
 
