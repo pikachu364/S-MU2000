@@ -4,6 +4,19 @@
 ソース解析基準: `4032712f56184d795e8d739036dd6b4915d524ab`  
 詳細根拠: [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.20～§21.21、§21.24.50～§21.24.65、[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md)
 
+## 2026-12-09 Round 24 — ROM後半のrelative dispatcherを分類（継続中）
+
+**A20上位dispatcherは依然未解決。ROM連続listingの後半11 chunk（0x134000-0x15FFFF）でBRAF/BSRFを調査し、複数の別系統dispatchを確認したが、A20/AA8への接続は見つかっていない。**
+
+- `0x001364F0`: 24-entry 16-bit relative-offset table。selector byteを24未満に制限し、同一`0x136xxx`内のlocal handlerへbranch。
+- `0x00144018`: 66-entry 16-bit relative-offset table。R4 byte selectorを使い、`0x144xxx`内のlocal handlerへbranch。製品上の意味は未確定。
+- `0x00145F86`: longword tableからrelative branch。周辺はbit normalization／rounding系の演算列で、event callbackとの接続は未確認。
+- `0x0015188E`: object+0x14 longwordをselectorにする12-entry table。targetは`0x151xxx`内。
+- その他のBRAF/BSRF表記はdata混在／decode alignmentの疑いがあり、実行可能なdispatcherと断定しない。
+- 詳細な命令列・branch table・留保：[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md) §9。
+
+**次の作業:** 既知A2A callerの上流へ戻り、record/event traversalとselector生成を追う。A20/A14/A2A wrapper群へのRAM pointer store、descriptor生成、relative-offset計算を探す。必要ならROM dumpを`0x160000`以降へ拡張する。
+ 
 ## 2026-12-09 Round 23 — relative dispatcher候補を分離（継続中）
 
 **A20上位dispatcherは未解決。Round 23では、別系統のrelative-offset dispatcherを発見したが、A20/AA8へ接続しないことを確認した。**
