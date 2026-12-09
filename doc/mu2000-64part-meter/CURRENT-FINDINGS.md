@@ -49,11 +49,11 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 - `0x001D02BC`の40byte位置テーブルと照合済み。buffer0～16はLCD 1行目1～17列、buffer17～33は2行目1～17列。32モードは選択した32件を2行目へ、64モードは32件ずつ上下2行へ配置する。
 - index64／65の補助処理は64件のMIDIパート走査とは別ルーチンであり、66パートを意味しない。
 
-LCD物理位置への写像は確認済み。16モードの`0x000D136A`は16回処理し、buffer index0～8（1行目1～9列）と17～25（2行目1～9列）を条件付きで比較・更新する。2つのROM lookup tableは`selector*17+slot`で参照され、base差`0x121=17*17`から各17×17構成が推定されるが、実データdumpは未収録。RAM snapshotでは`0x0043E098-0x0043E197`が6状態間で不変、`0x0043E282-0x0043E301`は+0x49だけがPART+状態と相関して変化した。実際のtable内容、R5 indirect mapの意味、画面上の各値の対応は未解決。GUIのA/B/C/Dラベルと内部indexの完全対応、`0x0042158F`の操作上の意味も未解決。詳細: [01-display-and-meter-core.md](01-display-and-meter-core.md) §20.47、§21.16～§21.19、§21.24.67～§21.24.71。
+LCD物理位置への写像は確認済み。16モードの`0x000D136A`は16回処理し、buffer index0～8（1行目1～9列）と17～25（2行目1～9列）を条件付きで比較・更新する。2つのROM lookup tableは`selector*17+slot`で参照され、base差`0x121=17*17`から各17×17構成が推定されるが、実データdumpは未収録。さらに`0x001291BE`が64件recordの+0x131 byteをlocal bufferへ展開し、part index16～63は`0x000C0BDA`の3-slot候補検索を通らず、local bufferから`0x0043E240`へfallback供給される経路を確認した。RAM snapshotでは`0x0043E098-0x0043E197`が6状態間で不変、`0x0043E282-0x0043E301`は+0x49だけがPART+状態と相関して変化した。mapping table`0x001F528C`、record+0x131の意味、実際のROM lookup table内容、R5 indirect mapの意味、画面上の各値の対応は未解決。GUIのA/B/C/Dラベルと内部indexの完全対応も未解決。詳細: [01-display-and-meter-core.md](01-display-and-meter-core.md) §20.47、§21.16～§21.19、§21.24.67～§21.24.72。
 
 ### 1.5 Firmware側の64件レコード
 
-`0x00428D64`を基点とする64件・stride `0x0134`のrecord配列。`+0xEC`はmapping、`+0xED`はindexで、`0x00130D54-0x00130D88`が各fieldをpopulateする。`+0x12E`はmeter scale input。AA8のrecord baseはこの配列が最有力だが、入口R4との直接接続は未確定。詳細: [01-display-and-meter-core.md](01-display-and-meter-core.md) §20.57～§20.58、[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md)。
+`0x00428D64`を基点とする64件・stride `0x0134`のrecord配列。`+0xEC`はmapping、`+0xED`はindexで、`0x00130D54-0x00130D88`が各fieldをpopulateする。`+0x12E`はmeter scale input。16-mode pathの`0x001291BE`はmapping table`0x001F528C`を介して各recordの`+0x131` byteを64件local bufferへ展開し、`0x000D151C`から選択partのsource byteとして`0x0043E240`へ渡す。`+0x131`の製品上の意味とmapping tableの実値は未確定。AA8のrecord baseはこの配列が最有力だが、入口R4との直接接続は未確定。詳細: [01-display-and-meter-core.md](01-display-and-meter-core.md) §20.57～§20.58、§21.24.72、[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md)。
 
 ### 1.6 40byte表示バッファとLCD転送
 
@@ -102,7 +102,7 @@ LCD物理位置への写像は確認済み。16モードの`0x000D136A`は16回�
 
 ### 2.2 表示位置とパート番号の対応
 
-32／64パート走査indexから40byte buffer index0～33への計算、および`0x001D02BC`位置テーブルによるLCD物理位置（1行目／2行目の各1～17列）は確認済み。32モードは選択offset 0／32の32件を2行目へ、64モードは0～31を2行目、32～63を1行目へ配置する。16モードはbuffer index0～8／17～25の条件付き更新まで確認したが、lookup table実データが欠けており、値の意味と画面上の完全な対応は未解決。GUIのA/B/C/Dラベルと内部indexの一対一対応、`0x0042158F`の操作上の意味も未解決。
+32／64パート走査indexから40byte buffer index0～33への計算、および`0x001D02BC`位置テーブルによるLCD物理位置（1行目／2行目の各1～17列）は確認済み。32モードは選択offset 0／32の32件を2行目へ、64モードは0～31を2行目、32～63を1行目へ配置する。16モードは`0x0042158F`からR12=0／16／32／48を作るbank pathと、record+0x131から64件local bufferを作って`0x0043E240`へ選択16件を供給するfallback pathまで確認した。LCD index0～8／17～25の条件付き更新も確認済み。ただしmapping table`0x001F528C`、ROM lookup table実データ、record+0x131の意味、画面上の完全な対応は未解決。GUIのA/B/C/Dラベルと内部indexの一対一対応も未解決。
 
 ### 2.3 音量データの全経路
 
