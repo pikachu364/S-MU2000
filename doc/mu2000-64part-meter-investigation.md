@@ -9051,7 +9051,7 @@ Round 41で残した16パート表示の調査として、Private ROM chunk `0x0
 
 **未解決:** `0x001D2860`／`0x001D2981`のテーブル内容、R4／R5の値の意味、buffer0～8／17～25が画面上で示す具体的な情報、GUI上の16パート番号との対応。
 
-**次:** Private ROMの`0x001D2800-0x001D2B00`を取得し、17byte selector tableを復元する。その後、`0x0042158F` writerと実機のPART＋／PART－・画面ラベルを照合する。製品ソースは変更しない。
+**次:** Private ROMの`0x001D2800-0x001D2B00`を取得し、selector*17+slotで参照される2組のlookup tableを復元する。その後、`0x0042158F` writerと実機のPART＋／PART－・画面ラベルを照合する。製品ソースは変更しない。後続§21.24.69でtable構造と条件分岐を補足。
 
 
 
