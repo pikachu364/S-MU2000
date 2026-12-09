@@ -2,7 +2,17 @@
 
 最終更新: 2026-12-09  
 ソース解析基準: `4032712f56184d795e8d739036dd6b4915d524ab`  
-詳細根拠: [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.20～§21.21、§21.24.50～§21.24.70、[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md)
+詳細根拠: [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.20～§21.21、§21.24.50～§21.24.71、[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md)
+
+## 2026-12-09 Round 45 — 0x0043E240のstep update条件と0x0042158F bank offsetを確定
+
+- 0x000D136EでR2=16。0x000D139AでR1=0x0042158F byte、0x000D139E delay slotでR0=16として0x0014523Cを呼び、商×16をR12へ格納する。値が64以上の場合はR12=R14。
+- 従って0x0042158Fが00／10／20／30のときR12=0／16／32／48、lookup gate indexはR14+R12。40以上のspecial branchはR12=R14、index=2*R14。ラベルとの対応はsnapshot記録と照合するが、コード式だけで製品名を断定しない。
+- 0x000D152C～0x000D156Eはgate=byte[0x0043E00C+R12+R11]を読む。gateが8以下ならstep updateをskip。gate>8かつcurrent 0x0043E240[R8]がgate-4以上ならcurrentへ8加算し、127でclampする。
+- その後0x000D1574～0x000D1588で0x0043E240[R8]と0x0043E282[R8]を平均し、0x0043E282[R8]へ書き戻す。R8=R14=0～15。
+- PART+ snapshot 6点では入力・平滑化の先頭16byteが全て0。非ゼロ条件の実機動作は未検証。
+- **次:** 0x0043E00Cのwriter／readerと生成元、0x0043E240の他writer、R12 special branchの操作ラベル対応を調査。Native側の接続先はまだ決めない。
+- 詳細：[01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.71。
 
 ## 2026-12-09 Round 44 — Firmware 16byte input／smoothing配列を特定
 
