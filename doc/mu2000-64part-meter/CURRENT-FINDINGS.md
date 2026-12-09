@@ -891,3 +891,12 @@ No static call link between `0x000D3D1C` and this path has been established; it 
 - 指定private-data branchのfull listing／固定chunkの収録上限は`0x160000`未満（最終chunk `0x15C000-0x15FFFF`）。`0x00162BBC-0x00162C00`は現行archive内に含まれず、entry実値は取得不能。
 - **維持する結論:** 間接dispatchの存在は確認済み、`0x00162BC8`の格納値および対象stubへの最終接続は未確認。
 - 詳細・archive識別情報・必要な追加入力：[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md)「追加調査 Round 20」。
+
+
+## 2026-12-09 Round 21 — dispatch tableのindex範囲と境界を確定
+
+- private-data `ram-dumps/chunks-0x4000/0x048000-0x04BFFF.txt`（blob SHA `9af99a4befa72900cda32a7a36ed938def31aa4e`）で`0x0004B946`を再読。index 0～20を許可し、`0x00162BBC + index*4`からlongwordを読み`JMP @R3`。
+- tableは21 entry／84 byte、半開区間`[0x00162BBC, 0x00162C10)`。type32 callback wrapperのR4=3は有効で、参照entryは`0x00162BC8`。
+- 隣接routine `0x0004B964`はindex 0～6で`0x00162C10`を別table baseとして使用。算術上の前table終端と一致する。
+- `0x00162BC8`の実値および対象stubとの一致は未確認。次の必要dumpは`0x00162BBC-0x00162C0F`の84 byte。
+- 詳細：[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md)「追加調査 Round 21」。
