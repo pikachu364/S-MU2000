@@ -160,3 +160,10 @@ ROM/RAMの実体はprivate-dataリポジトリに置く。調査時は対象ア�
 | `0x004226D5` | DAC0 clear/set系制御callersのgate byte。7 snapshotsでは`0x01` | [01 §21.24.56](01-display-and-meter-core.md) |
 | `0x00422357` | `0x00421F7C + 11*0x54 + 0x3F`。PART＋snapshotで相関して変化した唯一のbyte。writer／reader未特定 | [01 §21.24.56、§21.24.59](01-display-and-meter-core.md) |
 | `0x00428D64` | 64 records × 0x134-byte structure。offset EC=mapping、ED=index、12E=scaling input | [01 §21.24.56](01-display-and-meter-core.md) |
+
+
+## Dispatch table entry follow-up（2026-12-09）
+
+| 対象 | 確認できたこと | 未解決事項 | 詳細 |
+|---|---|---|---|
+| `0x00162BBC-0x00162C00` | Round 19のdispatch式から、R4=3で参照するentryは `0x00162BC8` と確定 | 指定private-data archiveのlisting/chunk範囲外。entry実値・対象stubへの接続は未確認 | [08 Round 20](08-dispatch-stub-registration-followup.md) |
