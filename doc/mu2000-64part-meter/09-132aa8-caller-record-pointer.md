@@ -502,3 +502,87 @@ object+0x14をselectorにするdispatchであることは命令上確認でき�
 5. 実機traceが利用可能ならA20入口PC、R4/R5/R6、selector、record indexを同時captureする。
 
 **記録範囲:** docs branchの文書だけを更新する。ROM listing・RAM snapshot・source codeは変更しない。
+
+
+## 10. 追加調査 Round 25 — 64-part traversalからcallback table dispatchへ接続（2026-12-09）
+
+### 10.1 `0x00130ADC` のindirect callback dispatcherを確認
+
+対象listing:
+
+- `ram-dumps/chunks-0x4000/0x130000-0x133FFF.txt`
+- blob SHA-1: `436c6e5362f8f020417e1376afea522169ad33d3`
+
+`0x00130ADC` entryのargument保存は次の通り。
+
+- R12 = entry R4
+- R9 = entry R5
+- R10 = entry R6
+- R13 = entry R7
+
+`0x00130B08-0x00130B52`のloopでは、R12 low byteをpart-list indexとして`0x0043EAC0 + index*9`を計算し、9-byte part listを走査する。各byteをpart indexとして読み、`0x7F`をsentinelとして扱う。
+
+有効part indexを得ると、次のcallback呼び出しを構成する。
+
+- `0x00130B34`: ROM listing上のword literal `0x0134`をstrideとして取得。
+- `0x00130B38`: part-record base `0x00428D64`を取得。
+- `0x00130B3A-0x00130B44`: part index × `0x134`を計算し、R4 = `0x00428D64 + part_index*0x134`を構成。
+- `0x00130B24-0x00130B2A`: R9をzero-extendして4倍し、table base `0x001F5584`を加算。
+- `0x00130B40`: `MOV.L @R1,R1`で`long[0x001F5584 + R9*4]`を読む。
+- `0x00130B46 JSR @R1`: 読み出した値をcallbackとして呼び出す。
+- delay slot `0x00130B48`: R5 = R10。R6はR13から`0x00130B36`で設定される。
+
+従って、Round 25で確認した実際の構造は**part record先頭のfunction pointerではなく、別table `0x001F5584`からselector-indexed callbackを取得し、part-record pointerをR4として渡すdispatcher**である。前段の暫定解釈をここで訂正する。
+
+### 10.2 既知caller `0x0012CCBC` からの引数伝搬
+
+対象listing:
+
+- `ram-dumps/chunks-0x4000/0x12C000-0x12FFFF.txt`
+- blob SHA-1: `12a0f92143a025d22c5ceae5f0bbbebe332a106e`
+
+`0x0012CCBC-0x0012CCE6`で`0x00130ADC`を呼ぶcallsiteを確認した。
+
+- `0x0012CCBC`でliteral `0x00130ADC`をR3へ取得。
+- `0x0012CCBE MOV #7,R5`により、このcallsiteのcallback selectorは7。
+- R6はobject+15 byte、R7はobject+16 byteから構成。
+- R4はobject+18 byteを4 bit shiftし、object+14 byteのlow nibbleを加算して構成。
+- `0x0012CCE4 JSR @R3`で`0x00130ADC`を呼び出す（delay slotでR4にlow nibbleを加算）。
+
+このcaller経由では`0x00130ADC`内のR9は7となり、callback pointer slotは
+
+`0x001F5584 + 7*4 = 0x001F55A0`
+
+である。従って、callback table entry 7が`0x00132A20`なら、このcallsiteはA20の上位callerとなり、AA8へpart record baseを渡す候補経路になる。ただし、entry 7の実値は未取得であり、現時点でA20接続と断定しない。
+
+### 10.3 `0x001F5584`／`0x001F55A0`のデータ未取得とalias疑義
+
+- `0x00130B24`のliteralはcallback table base候補`0x001F5584`を指す。
+- callback selector 7のslotは`0x001F55A0`。
+- 現在の連続listingは`[0x000000,0x160000)`であり、このアドレス範囲を含まない。
+- 個別extract `0x001F4100-0x200.txt`、`0x001F41C0-0xA00.txt`、`0x001F4B00-0x200.txt`、`0x001F4BB8-0x400.txt`も`0x001F55A0`を含まない。
+- dump READMEはaddress-labelled extractの意味領域（code/table/data）を一律には確定していないため、`0x001F5584`がROM常設tableかRAM上のruntime tableかは現状断定しない。
+- 別routine `0x00134BE6`は`0x001F55A0`を16-byte strideのrecord table baseとして直接利用する（`0x00134C38-0x00134C40`）。callback slot 7の位置と同じaddressを別用途のbaseとして参照しているため、address map／memory overlay／data boundaryを含めて確認が必要。これを理由にcallback table説を否定も肯定もしない。
+
+### 10.4 Round 25の判定
+
+**確認済み**
+- `0x00130ADC`はR9 selectorで`0x001F5584 + R9*4`からlongword callback pointerを取得し、indirect JSRする。
+- 同dispatcherは`0x0043EAC0 + index*9`のpart listを走査し、各part indexから`0x00428D64 + part_index*0x134`をR4へ構成する。
+- `0x0012CCBC`は`0x00130ADC`の既知callerであり、R5=7を設定する。したがってこのcallsiteのcallback slotは`0x001F55A0`。
+- callback呼び出し引数R4=part-record pointer、R5=entry R6、R6=entry R7の伝搬が命令上確認できる。
+
+**未解決**
+- `long[0x001F55A0]`の実値。A20 `0x00132A20`かどうか。
+- `0x001F5584` tableのmemory region種別、初期化／登録元、全entryの意味。
+- selector 7の製品上のevent種別、およびR6/R7がnote number／velocityであることの意味付け。
+- `0x00134BE6`による同一address base参照との関係。
+
+**次の調査**
+1. `[0x001F5584, 0x001F5600)`を含むdump/extractを取得し、まず`0x001F55A0`のbig-endian longwordを確認する。特に`0x001F55A0-0x001F55A3`が必須。
+2. table entry 7がA20であれば、`0x0012CCBC`→`0x00130ADC`→table[7]→A20→AA8を確定し、R4/R5/R6の値契約を追記する。異なる値ならentryの実targetを追跡する。
+3. table base `0x001F5584`を参照する全reader/writer、startup initializer、RAM copy／relocationを追う。tableがROM内定数かRAM構築物かはmemory mapとdumpで判定する。
+4. `0x00134BE6`の16-byte record tableとのaddress overlapを解決する。memory mapまたは該当dumpなしにalias／overlayを断定しない。
+5. `0x00130ADC`の他callerとR5 selector生成を追い、selector 7以外にA20を選ぶindexがあるか調べる。
+
+**記録範囲:** docs branchの文書だけを更新する。private-dataのROM/RAM dumpは変更・転載しない。
