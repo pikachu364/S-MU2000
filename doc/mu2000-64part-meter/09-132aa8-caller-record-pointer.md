@@ -67,6 +67,14 @@ ROM listing `0x130000-0x133FFF.txt` の命令列:
 
 **判定:** `0x00132AA8`のR4は、`0x00428D64`の64-entry／`0x134)-stride recordのいずれかを指す可能性が非常に高い。ただし、R4をこのbase+index式にセットするcaller／dispatch命令は未発見なので、address identityを完全確定とはしない。`0x00421F7C`の別構造（64×0x54-byte stride）と混同しない。
 
+### 4.3 同じrecord arrayを使う64件走査
+
+同じROM chunkの`0x00130DCA-0x00130E04`はR14=`0x00428D64`、count=64としてrecord arrayを反復し、各record pointerを`0x00130E08`へ渡す。record pointerは処理ごとに`0x0134`ずつ進み、2件単位で`0x00130E08`を呼ぶ。
+
+`0x00130E08`はR4をrecord baseとしてR14へ保持し、record+0xED等を読む。record+0x2Eもread／write対象として扱い、複数のfieldをrecord相対offsetで更新する。従って`0x00428D64`配列はmapping fieldだけを置く一時tableではなく、Firmwareが64件を順に処理する共通record領域である。
+
+この処理はAA8を呼ばず、note eventのdispatch callerではない。しかし、AA8が読むrecord相対fieldと、64件走査・populateされる共通record schemaが一致するという推定を補強する。
+
 ## 5. 上位caller／dispatchの静的参照探索
 
 private-data branch `data/split-rom-dump-0x4000`の固定アドレスROM listing 88 chunkを対象に、文字列参照とbig-endian 32-bit absolute pointerの連続word pairを検索した。
