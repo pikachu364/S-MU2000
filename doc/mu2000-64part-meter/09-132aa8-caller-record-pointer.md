@@ -819,3 +819,52 @@ private-dataの`ram-dumps/chunks-0x4000/0x130000-0x133FFF.txt`を対象に、`@(
 **次の調査:** `0x00134BE6`に渡すR4 pointer（selected record）の生成元と、R5 objectの生成・管理元をcaller chainで追う。さらに`0x001322CC`を呼ぶ上位callerを調べ、node listのroot ownerを特定する。
 
 **記録範囲:** docs branchのみ更新。private-data dumpは変更・転載しない。
+
+
+## 17. 追加調査 Round 32 — `0x001322CC`の直接callerを確認
+
+### 17.1 新しいcallsite
+
+`0x130000-0x133FFF` listing内で、`0x001322CC`へのPC-relative literal参照とindirect callを1箇所確認した。
+
+- `0x00132B06`: literal `0x001322CC`をR2へload
+- `0x00132B08`: `JSR @R2`
+- delay slot `0x00132B0A`: `MOV R14,R4`
+
+このcallsiteは関数`0x00132AA8`のbody内にある。
+
+### 17.2 引数の由来
+
+`0x00132AA8`のentry付近では次の退避を行う。
+
+- `0x00132AAA`: entry R4 → R14
+- `0x00132AAE`: entry R6 → R13
+- `0x00132AB0`: entry R5 → R12
+
+`0x00132B08`直前までR5は別値で上書きされていない。従って`0x001322CC`呼び出し時は、
+
+- R4 = `0x00132AA8` entry時のR4（R14）
+- R5 = `0x00132AA8` entry時のR5（元の値を保持）
+
+となる。これは`0x001322CC`が受け取る第2引数objectの生成元を、さらに上位callerへ遡るための足掛かりとなる。
+
+### 17.3 `0x001322CC`内部との関係
+
+`0x001322CC`はentryでR5をR14へ保持し、R4をR13へ保持する。
+
+- `0x00132444`で`0x00134BE6`を呼ぶ際、R4には選択record pointer（R11）、R5には選択recordのbyte `+6`を渡す。
+- `0x0013244C`で戻り値R0を、entry R5由来のR14+0x24へ保存する。
+- 同関数内の他の処理でもR14をowner/object pointerとして使用する。
+
+したがって今回見つけた`0x00132B08`は、Round31で追跡した`0x001322CC`の第2引数objectへ直接つながるcallerである。ただし、entry R5の実体がどのlist root／ownerに属するかは、`0x00132AA8`の上位callerを調べる必要がある。
+
+### 17.4 Round 32の判定
+
+- **確認済み:** `0x001322CC`への直接callsite `0x00132B08`を確認。
+- **確認済み:** call時R4は`0x00132AA8` entry R4由来、R5はentry R5を保持。
+- **確認済み:** `0x001322CC`内でentry R5由来pointerの`+0x24`へ`0x00134BE6`戻り値を保存。
+- **未確定:** `0x00132AA8`の上位caller、entry R5 objectの初期化元／list root、R4 selected recordの生成元。
+
+**次の調査:** `0x00132AA8`へのcaller xrefを同一chunk内で探し、entry R4/R5の生成元を追う。加えて`0x001322CC`内でentry R5の`+0x24`を読むloopが、どのlist rootから開始されるかを確定する。
+
+**記録範囲:** docs branchのみ更新。private-data dumpのraw listingは転載しない。
