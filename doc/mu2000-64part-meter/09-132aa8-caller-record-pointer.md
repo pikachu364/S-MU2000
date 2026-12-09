@@ -291,28 +291,6 @@ descriptor strideは `0x10`。
 
 
 
-### 7.6 `0x004226BD` の他reader／writerを追加確認
-
-`0x004226BD`がA20専用selectorではなく、複数処理で共有されるstate byteである可能性を確認するため、次のROM chunkを走査した。
-
-- `ram-dumps/chunks-0x4000/0x130000-0x133FFF.txt` — SHA-1 `436c6e5362f8f020417e1376afea522169ad33d3`
-- `ram-dumps/chunks-0x4000/0x12C000-0x12FFFF.txt` — SHA-1 `12a0f92143a025d22c5ceae5f0bbbebe332a106e`
-- `ram-dumps/chunks-0x4000/0x128000-0x12BFFF.txt` — SHA-1 `209f785aa6fe64c91ae5ccff1924d43594358e2f`
-
-命令列で確認した参照:
-
-| ROM位置 | 動作 |
-|---|---|
-| `0x00132A18`（A14 stub） | `0x004226BD`へ0をstore |
-| `0x00132A20`（A20 stub） | `0x004226BD`へ0をstore |
-| `0x00132A2C`（A2A stub） | `0x004226BD`へ0をstore |
-| `0x0012ED52-0x0012ED56` | `0x004226BD`をreadし、nonzero時にnode/list由来の処理へ進む |
-| `0x0012EDE0-0x0012EE46` | 条件分岐の一方で`0x004226BD`へ1をstore（`0x0012EE40-0x0012EE44`） |
-| `0x0012EE64-0x0012EE6C` | `0x004226BD`をreadし、nonzero時に後続処理へ進む |
-
-このため、A20 wrapperのstoreはA20選択selectorそのものとみなせない。A14/A2Aも同じ値をclearし、別routineがset/readしている。flagの製品上の意味、全writer/reader、A20 dispatch条件との関係は未確定。
-
-
 ### 7.4 現在の状態
 
 **確認済み**
@@ -334,5 +312,26 @@ descriptor strideは `0x10`。
 3. 64件part-recordの初期化・event登録処理で、record fieldへのpointer store、table base生成、selector/index計算を追う。通常の32-bit absolute pointer／low-word検索を繰り返すだけにしない。
 4. 実行時traceが利用できる場合、A20入口PCとR4/R5/R6を同時取得し、R4のrecord base/indexとrecord相対fieldを照合する。
 5. 08で確認した `0x00121A6C` は別dispatcherの比較資料として保持し、A20との接続が新たに命令列で示されるまでは混同しない。
+
+### 7.6 `0x004226BD` の他reader／writerを追加確認
+
+`0x004226BD`がA20専用selectorではなく、複数処理で共有されるstate byteである可能性を確認するため、次のROM chunkを走査した。
+
+- `ram-dumps/chunks-0x4000/0x130000-0x133FFF.txt` — SHA-1 `436c6e5362f8f020417e1376afea522169ad33d3`
+- `ram-dumps/chunks-0x4000/0x12C000-0x12FFFF.txt` — SHA-1 `12a0f92143a025d22c5ceae5f0bbbebe332a106e`
+- `ram-dumps/chunks-0x4000/0x128000-0x12BFFF.txt` — SHA-1 `209f785aa6fe64c91ae5ccff1924d43594358e2f`
+
+命令列で確認した参照:
+
+| ROM位置 | 動作 |
+|---|---|
+| `0x00132A18`（A14 stub） | `0x004226BD`へ0をstore |
+| `0x00132A20`（A20 stub） | `0x004226BD`へ0をstore |
+| `0x00132A2C`（A2A stub） | `0x004226BD`へ0をstore |
+| `0x0012ED52-0x0012ED56` | `0x004226BD`をreadし、nonzero時にnode/list由来の処理へ進む |
+| `0x0012EDE0-0x0012EE46` | 条件分岐の一方で`0x004226BD`へ1をstore（`0x0012EE40-0x0012EE44`） |
+| `0x0012EE64-0x0012EE6C` | `0x004226BD`をreadし、nonzero時に後続処理へ進む |
+
+このため、A20 wrapperのstoreはA20選択selectorそのものとみなせない。A14/A2Aも同じ値をclearし、別routineがset/readしている。flagの製品上の意味、全writer/reader、A20 dispatch条件との関係は未確定。
 
 **記録範囲:** docs branchの文書だけを更新する。ROM/RAM dumpおよびsource codeは変更しない。
