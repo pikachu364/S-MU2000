@@ -587,3 +587,65 @@ object+0x14をselectorにするdispatchであることは命令上確認でき�
 5. `0x00130ADC`の他callerとR5 selector生成を追い、selector 7以外にA20を選ぶindexがあるか調べる。
 
 **記録範囲:** docs branchの文書だけを更新する。private-dataのROM/RAM dumpは変更・転載しない。
+
+
+
+## 11. 追加調査 Round 26 — callback slotと別table baseのaddress重複を命令列で再確認（2026-12-09）
+
+### 11.1 `0x00134BE6` の処理を周辺命令まで展開
+
+対象listing:
+
+- `ram-dumps/chunks-0x4000/0x134000-0x137FFF.txt`
+- repository: `pikachu364/S-MU2000-private-data`
+- branch: `data/split-rom-dump-0x4000`
+
+`0x00134BE6-0x00134C7A` は、入力R4の先頭2 byteからindexを構成し、条件に応じて複数の16-byte-stride領域からrecord pointerを返すroutineである。
+
+- `0x00134BEA`／`0x00134BEC`でR4+0／R4+1のbyteを読む。
+- `0x00134BF0-0x00134BF6`で先頭byteを7 bit左shiftし、`0x00134BFA-0x00134BFC`で2 byte目を加算する。従ってindex候補は`(byte[R4] << 7) + byte[R4+1]`。
+- `0x00134BFE-0x00134C02`で16-bit化し、`0x1FFF`と比較する。
+- 一方のpathでは`0x00134C2A-0x00134C40`が`0x00200AF0`のword tableから値を取得し、4 bit右shiftした後、`0x001F55A0`をbaseとしてindex×16を加算する。
+- このpathで返すaddressは`0x001F55A0 + (mapped_index * 0x10)`。
+- 他pathでは`0x0103FA28`または`0x0106AC00`をbaseに同様の16-byte-stride addressを作る。後段`0x00134C60-0x00134C78`はrecord+3 byteのbitを検査し、必要なら次の16-byte recordへ進む。
+
+従って`0x001F55A0`は、`0x00134BE6`から見ればmapped indexで選ぶ16-byte record tableのbaseとして使われる。単にliteralが出現するだけでなく、index×16を加算してrecord addressを作ることまで命令列で確認できた。
+
+### 11.2 Round 25のcallback slotとの重複
+
+Round 25で確認したcallback dispatcher `0x00130ADC`は、table base `0x001F5584`にselector×4を加えたlongwordをcallback pointerとして読む。
+
+selector 7の場合:
+
+`0x001F5584 + 7*4 = 0x001F55A0`
+
+これは`0x00134BE6`が16-byte record table baseとして使うaddressと完全に一致する。
+
+**確認できたこと**
+- `0x00130ADC`側: `0x001F55A0`はselector 7のcallback pointer slot address。
+- `0x00134BE6`側: `0x001F55A0`はmapped index×16を加算するrecord table base。
+- 両routineは同じ数値addressを、異なるaccess patternで使用している。
+
+**まだ確定できないこと**
+- 2つのroutineが同じ物理memoryを同時に参照しているか、address space／bank／overlay／時間的な再利用があるか。
+- `0x001F5584-0x001F55FF`がROM常設table、RAM table、memory-mapped領域のいずれか。
+- selector 7 callback slotの実longword値。
+- `0x00134BE6`のmapped record tableの実内容と、その領域のmemory map上の属性。
+
+したがって、同一addressの重複は命令列上の事実として記録するが、即座に「table alias」「overlay」「誤解析」と結論しない。callback table説の確証にも反証にも使わず、memory mapと対象addressの実dump取得が必要な矛盾点として扱う。
+
+### 11.3 次に必要な検証
+
+1. `0x001F5584-0x001F5600`を含むraw dumpまたはmemory mapを取得し、`0x001F55A0-0x001F55A3`の実値と隣接byteを読む。
+2. `0x00134BE6`の呼出元を追い、どの入力record／mapped indexで`0x001F55A0`領域を選択するかを特定する。
+3. `0x00130ADC`の他callerとselector生成を追い、callback tableの全selector範囲・entry数を確定する。
+4. memory map、ROM/RAM bank切替、初期化copyの有無を照合し、同一addressの異なる用途を説明できるか検証する。
+
+### 11.4 Round 26の判定
+
+- **確認済み:** `0x00134BE6`は`0x001F55A0 + mapped_index*0x10`を16-byte record addressとして生成するpathを持つ。
+- **確認済み:** `0x00130ADC`のselector 7 callback slotも数値上`0x001F55A0`である。
+- **未解決:** 同一addressのmemory region／bank／overlay／時間的な再利用関係、およびcallback slot 7の実値。
+- **留保:** dump未収録範囲に対する命令列の解釈であり、実データを取得した結果ではない。
+
+**記録範囲:** docs branchの文書のみを更新する。private-dataのROM/RAM dumpおよびsource codeは変更しない。
