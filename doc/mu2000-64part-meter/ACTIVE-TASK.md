@@ -6,7 +6,7 @@
 
 ## 2026-12-09 Round 26 — selector生成式の訂正（Round 25を補正）
 
-**重要:** `0x0012CCBC` callerは `R5=7` を設定するが、`0x0012CCD4 AND R0,R5`で上書きする。実selectorは `(byte[object+0x0E] >> 4) & 7` であり、0～7の8 slotを選ぶ。slot 7（`0x001F55A0`）はobject+0x0Eの上位nibbleが `0x7` または `0xF` の場合のみ選択される。Round 25の「このcallerのselectorは7」という記述は撤回する。
+**重要:** `0x0012CCBC` callerは `R5=7` を設定するが、`0x0012CCD4 AND R0,R5`で上書きする。実selectorは `(byte[object+0x0E] >> 4) & 7` であり、0～7の8 slotを選ぶ。mask式単体では上位nibble `0x7`／`0xF`だが、直前の `byte[object+0x0E] < 0xF0` gateにより、このcallsiteでslot 7が選ばれるのはbyte値 `0x70-0x7F` の場合のみ。Round 25の「このcallerのselectorは7」という記述は撤回する。
 
 - 同callerのR4は `(byte[object+0x12] << 4) + (byte[object+0x0E] & 0x0F)` で構成され、dispatcherのpart-list indexになる。
 - R6=`byte[object+0x0F]`、R7=`byte[object+0x10]`。dispatcherはcallbackへR5=entry R6、R6=entry R7として渡す。
@@ -14,7 +14,7 @@
 - **A20接続は未確定:** table[0..7]の実値がない。slot 7の実値と `0x00134BE6`の16-byte table baseとのaddress重複も未解決。
 - 詳細根拠: [09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md) §10、§11、§35。
 
-**次の作業:** 8-entry callback tableのraw dump／memory mapを取得し、object+0x0Eのwriterとtable初期化・pointer storeを追う。A20入口のR4/R5/R6を実行時に照合する。
+**次の作業:** 8-entry callback tableのraw dump／memory mapを取得し、object base `0x00422420`／`0x00422438`の初期化とobject+0x0E／+0x12 writer、table初期化・pointer storeを追う。A20入口のR4/R5/R6を実行時に照合する。
 
 ## 2026-12-09 Round 25 — 64-part callback table経路を発見（A20照合待ち）
 
