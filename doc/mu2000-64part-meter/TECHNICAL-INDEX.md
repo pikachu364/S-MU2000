@@ -205,3 +205,6 @@ Address表記注意：chunk `0x014000-0x017FFF`は`0x14000-0x17FFF`であり、t
 
 | `0x00422420`／`0x00422438` | `0x0012CB20` handlerが選択するobject base候補。selector byteはbase+`0x0E`、part-list index byteはbase+`0x12` | object初期化元・writer、RAM snapshot値 | [09 §36](09-132aa8-caller-record-pointer.md) |
 | `0x0042242E`／`0x00422446` | selector source byte。既知dispatcher callsiteでは`<0xF0` gateを通過し、selector=`(byte>>4)&7` | 実行時値分布・writer | [09 §35–§36](09-132aa8-caller-record-pointer.md) |
+
+| `0x00422420`／`0x00422438` | 11 RAM snapshotでcaller objectの+0E/+0F/+0x10/+0x12を照合。base 422438はbaseline-before-part-01のみ+0E=BF（selector3、part-list index15） | global gate`0x010730D4`、実dispatch、object writer | [09 §37](09-132aa8-caller-record-pointer.md) |
+| `0x001F5590` | selector3のcallback slot address（`0x001F5584+3*4`） | slot実値・target | [09 §37](09-132aa8-caller-record-pointer.md) |
