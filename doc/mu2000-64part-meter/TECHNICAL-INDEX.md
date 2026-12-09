@@ -308,3 +308,14 @@ Address表記注意：chunk `0x014000-0x017FFF`は`0x14000-0x17FFF`であり、t
 | `0x00133CDE`／`0x00133D7C` | 条件付きnode cleanupから`0x0012ED88`をcall | callerの状態条件とnode種別 | [15 §8](15-counter-readers-and-reset-paths.md) |
 | `0x00132150` | `0x0012F5FC`→`0x0012F452`の別cleanup path | D7 decrementを省略する条件／後処理 | [15 §6](15-counter-readers-and-reset-paths.md) |
 
+
+
+## 14. D6/D7 distinct lifecycle（Round 54）
+
+| 対象 | 確認できたこと | 未確定事項 | 詳細 |
+|---|---|---|---|
+| record`+0xD6`／node`+0x07` | partial cleanup`0x00132150`で先にdecrement／clearされ得る。global`0x0042DBC4`と対 | 製品上のactivity名、final-release helper | [16 §2、§5](16-d6-d7-distinct-lifetimes.md) |
+| record`+0xD7`／node`+0x06` | full cleanup`0x0012ED88`でdecrement／clear。meter source`+0x131` writer gate | D7の製品上の意味、zero transition timing | [16 §3、§4](16-d6-d7-distinct-lifetimes.md) |
+| `0x00132150` | D6-only partial cleanup path。node+6/D7はvisible sequenceで残る | indirect helperによるnode+6変更有無 | [16 §2](16-d6-d7-distinct-lifetimes.md) |
+| `0x0012ED88` | D6→D7のfull cleanup後node unlink | 全callerとnode種別 | [16 §3](16-d6-d7-distinct-lifetimes.md) |
+
