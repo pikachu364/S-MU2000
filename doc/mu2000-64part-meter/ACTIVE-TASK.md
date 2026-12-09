@@ -10,7 +10,7 @@
 - caller 0x000D13AEはR9=stack+28を0x001291BEへ渡す。従ってR9は64byteのper-part source buffer。
 - 0x000D1428はpart index R14+R12を0x000C0BDAへ渡す。0x000C0BDAはindex16以上で0を返すため、B/C/D相当のindex16～63は3-slot候補検索を通らず0x000D151Cへfallback。
 - 0x000D151C～0x000D1528はR9[R12+R14]を読み、0x0043E240[R14]へ書く。よって16-modeのbank表示は64件record sourceから16件を選択し、16byte accumulatorへ供給する。
-- mapping table 0x001F528Cの実値、record+0x131の製品上の意味、A-bankの0x000C0BDA==1経路の詳細は未解決。
+- mapping table 0x001F528Cの実値、record+0x131の製品上の意味、A-bankの0x000C0BDA==1経路の詳細は未解決。6つのPART+ snapshotでは64件すべてのrecord+0x131 byteが0で、非zero sourceの実動作は未検証。
 - **次:** 0x001F528CのROM dump取得可能性、0x00428D64 record+0x131のwriter、0x0043E00C gateのwriterを調査。Native側接続先はまだ決めない。
 - 詳細：[01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.72。
 
