@@ -4,6 +4,19 @@
 ソース解析基準: `4032712f56184d795e8d739036dd6b4915d524ab`  
 詳細根拠: [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.20～§21.21、§21.24.50～§21.24.65、[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md)
 
+## 2026-12-09 Round 23 — relative dispatcher候補を分離（継続中）
+
+**A20上位dispatcherは未解決。Round 23では、別系統のrelative-offset dispatcherを発見したが、A20/AA8へ接続しないことを確認した。**
+
+- `0x0012FFEA-0x0012FFF8`はrecord+`0xC0/+0xC1`由来byteを使い、16-bit table entryを`MOV.W`で読み、`BRAF`するcomputed dispatcher。table baseはlisting上`0x00130004`。
+- table-selected stub群は`0x00130048-0x0013015E`付近のtrampolineを経由して`0x0012Fxxx`処理へ進む。A20/AA8への接続は確認できず、A20登録経路として扱わない。
+- 64-record initializer `0x00132950`→`0x001319EC`はrecord fieldを初期化するが、確認したhelper内にA20/AA8 callback pointer登録storeは見つからない。別initializerやruntime registrationは未調査。
+- A2A既知caller `0x0012F8D0`はR4=record pointer、R5=84、R6=record由来byteを構成してから`0x00132A2A`へindirect JMPする。A20側の同等callerは未発見。
+- 追加照合したROM個別extractにもA20/A2A/AA8のaddress文字列は見つからなかった。ただし連続chunk listingは`[0x000000,0x160000)`であり、ROM全域`0x000000-0x3FFFFF`の網羅検索ではない。
+- 詳細根拠・SHA・命令範囲：[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md) §8。
+
+**次の作業:** 今回の`0x0012FFEA`系dispatcherを除外したうえで、A20/A14/A2A wrapper群に到達する別のrelative-offset table、computed branch、startup/event callback registrationを探す。64件record initializer以外のpointer storeとselector/index生成を優先し、必要なら`0x160000`以降のROM dumpを取得する。
+ 
 ## 2026-12-09 Round 22 — A20 wrapper／dispatcher候補の切り分け（継続中）
 
 **Round 21の結論（AA8のR4が64件part-record familyであることの強い裏付け）は維持する。A20上位caller／selectorは未解決。**
