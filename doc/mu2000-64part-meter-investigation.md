@@ -9103,4 +9103,4 @@ Round 41で残した16パート表示の調査として、Private ROM chunk `0x0
 - 0x000D13AEはR9=stack+28を0x001291BEへ渡すため、R9は64件source buffer。
 - 0x000D1428はpart index R14+R12を0x000C0BDAへ渡す。0x000C0BDAはindex16以上で0を返し、callerは0x000D151Cへfallbackする。
 - 0x000D151C～0x000D1528はlocal buffer[R12+R14]を読み、0x0043E240[R14]へ書く。従って16-mode bank表示は64件record sourceから選択16件をaccumulatorへ供給する。B/C/D相当のindex16～63は3-slot候補検索を通らず、このrecord fallbackを使う。
-- 0x001F528Cの実値、record+0x131の製品上の意味、A-bankの3-slot経路の詳細は未解決。製品ソース・ROM dump・RAM snapshotは変更していない。
+- 0x001F528Cの実値、record+0x131の製品上の意味、A-bankの3-slot経路の詳細は未解決。6つのPART+ snapshotでは64件すべてのrecord+0x131 byteが0で、非zero sourceの実動作は未検証。製品ソース・ROM dump・RAM snapshotは変更していない。
