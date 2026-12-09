@@ -32,8 +32,9 @@
 | 関数 | 確認できた処理 | 未確定事項・注意 | 詳細 |
 |---|---|---|---|
 | `0x000D16A0` | 32件走査。part offset0／32を選択し、表示buffer index17～33へ配置（LCD 2行目1～17列） | `0x0042158F`の操作上の意味、GUI A/B/C/Dラベルとの対応 | [01 §20.47.5、§21.24.67](01-display-and-meter-core.md) |
+| `0x000D1574`／`0x000D1588` | 16-mode loopで`0x0043E240+index`と`0x0043E282+index`を平均し、後者へ書き戻す。indexは0～15 | `0x0043E240`の全writer、入力byteの製品上の意味 | [01 §21.24.70](01-display-and-meter-core.md) |
 | `0x000D136A` | 16モード処理。R14=0～15を走査。buffer index0～8／17～25を比較後に条件付き更新。2 tableをselector*17+slotで参照 | ROM table実値、R5 indirect map、画面値の意味 | [01 §21.24.68～§21.24.69](01-display-and-meter-core.md) |
-| `0x000CEE76` | RAM `0x0043E098 + (u8)R4` のbyteを返すhelper。16-mode pathから呼ばれる | R4 indexの生成元・返却byteの意味 | [01 §21.24.69](01-display-and-meter-core.md) |
+| `0x000CEE76` | RAM `0x0043E098 + (u8)R4` のbyteを返すhelper。16-mode pathではR4=R14+R12 | `0x0043E098` lookup gateの意味 | [01 §21.24.69～§21.24.70](01-display-and-meter-core.md) |
 | `0x0014523C` | DIV0S／DIV1列によるsoftware division helper。16-mode pathのselector計算に使用 | 呼び出し元での除数・商の製品上の意味 | [01 §21.24.69](01-display-and-meter-core.md) |
 | `0x000D1F04` | 64件走査。index0～31→buffer17～33（LCD 2行目）、32～63→buffer0～16（LCD 1行目） | GUI A/B/C/Dラベルと内部indexの対応 | [01 §21.16～§21.18、§21.24.67](01-display-and-meter-core.md) |
 | `0x000C0B96` | 3 slotのactive／part assignment一致時、`2*R5`をslot+`0x0C`へstore。唯一の直接tail-call siteは`0x00132B48` | R6=note velocityは強い推定だが未確定。record base／上位callerも未確定 | [01 §21.24.54、§21.24.60](01-display-and-meter-core.md) |
