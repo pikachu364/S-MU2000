@@ -32,6 +32,8 @@ MU2000の16／32／64パートメーター表示について、実機仕様・RA
 | [07-plugin-board-volume-rom-followup.md](07-plugin-board-volume-rom-followup.md) | 実機PLGのイベント値から本体LCDパート表示値へ至るFirmware処理のROMダンプ照合・継続記録 | PLG PartAssign、slot record、イベント値writerの解析を再開するとき |
 | [08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md) | Firmwareの間接dispatcher、descriptor列、callback登録・選択機構と、関連stub群の調査記録 | 07で追跡するwriter／stubの登録元・呼び出し経路を調べるとき |
 | [09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md) | `0x00132AA8` handlerの引数・meter入力経路と、`0x00428D64`基点の64件record配列候補の同定。上位caller／dispatch登録元は未解決 | AA8のR4/R5/R6、record pointer、note eventとmeter値の関係を調べるとき |
+- [14-counter-reset-and-first-registration.md](14-counter-reset-and-first-registration.md) | `+0xD6/+0xD7`とglobal counterの対応、first-registration helper、initializerとsnapshot照合 | counter初期化とzero→nonzero transitionを調べるとき |
+- [15-counter-readers-and-reset-paths.md](15-counter-readers-and-reset-paths.md) | 64 record counter scan、node cleanup接続、global counter／meter source reset sequence | counter readerとreset pathを調べるとき |
 - [13-record-counter-registration-callers.md](13-record-counter-registration-callers.md) | `+0xD7/+0xD6`のregistration/de-registration対、3 direct callsite、node setup後の共通counter更新 | counter増加元とnode生成経路を調べるとき |
 - [12-record-d7-counter-lifecycle.md](12-record-d7-counter-lifecycle.md) | record `+0xD7`のincrement/decrement、node `+0x20` pointer、`+0x131` writer gateとの関係とsnapshot照合 | record lifecycleとmeter sourceの更新条件を調べるとき |
 - [11-record-meter-writer-and-snapshot.md](11-record-meter-writer-and-snapshot.md) | 64件part recordの`+0x131` writer／clear、`+0xD7` gate、6 RAM snapshotの全件照合とmapping table未取得範囲 | record meter sourceとwriter条件を調べるとき |
