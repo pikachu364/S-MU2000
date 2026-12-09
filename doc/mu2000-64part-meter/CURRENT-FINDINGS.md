@@ -792,11 +792,12 @@ No static call link between `0x000D3D1C` and this path has been established; it 
 - meter入力の静的経路は元R6 → 3-slot peak-hold word(+0x0C) → `0x000C0C18`の最大値 → `0x001294E8`のmapping／scale → `0x0043E240+index`。R6はnote velocity／event intensityに相当する候補byte。
 - record arrayは`0x00428D64 + index*0x134`。ROM `0x00130D54-0x00130D88`が+EC mapping／+ED indexを64件populateし、AA8は+ECを読む。`0x001294E8`も同じarrayの+12Eをscale inputとして参照する。
 - pointer owner chainを訂正・追加確認。`0x00424364`は128-slot／stride`0x94`のlinked-list node poolであり、descriptor arrayではない。node+0x20=owner pointer、node+0x24=next link。AA8の特定branchで元R4がC04→ECE0→F5A0へ保持され、F5A0がnode+0x20へownerとしてstoreする。7 RAM snapshotsのnode 128 slotすべてのowner pointerが`0x00428D64 + index*0x134`に一致した。
+- ROM `0x00132950-0x001329B6`は64件の`0x00428D64` recordをstride`0x134`でper-record helper `0x001319EC`へ渡した後、`0x00424364`から128 nodeをstride`0x94`で初期化し、free-index ring `0x0012EBC4`を準備する。2構造は独立したarray/poolとして確認。
 - **判定:** AA8入口R4が64-entry part record arrayの要素を指すことは、命令上のowner-pointer経路と7 snapshot実測で強く裏付けられた。一方、A20を選ぶ上位callerとAA8入口で具体的indexを設定するdispatcherは未解決。
 - **強い推定:** R5=note number、R6=note velocity。R6=0が別処理へ送られ、非zeroだけがmeter peak-holdへ進む構造と、R5/R6それぞれのrecord内範囲検査に基づく。製品上の意味は実行時trace未取得のため未確定。
 - private-data ROM listingの全88 chunkについてAA8/A20/A26/A2Aのliteral参照とstandard big-endian 32-bit word-pairを走査。AA8への外部明示参照として見つかったのは同chunk内の`0x00132A26 BRA 0x00132AA8`のみ。A20の外部static xrefも見つかっていない。RAM上callback／descriptor、relative offset、computed dispatchは未排除。
 - 詳細な命令・chunk SHA・検索条件・未解決事項は[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md)。slot→E240の既存詳細は[01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.54／§21.24.60。
-- **次:** A20/AA8のcallback登録元と上位dispatcherを追い、A20入口のR4/R5/R6を実行時に確認する。R4が`0x00428D64 + index*0x134`である直接証拠を得るまでは「最有力候補」と表記する。
+- **次:** A20/AA8を選択する最上位caller／callback登録元と、AA8入口R4の具体的part index生成を追う。R4のrecord familyはowner-pointer chainと7 snapshotsで裏付け済み。R5=note number／R6=note velocityは引き続き強い推定として扱い、実行時traceまたはevent producerを探す。
 
 ## 2026-12-08 追補 — 既存11 RAM imageの横断再検証
 
