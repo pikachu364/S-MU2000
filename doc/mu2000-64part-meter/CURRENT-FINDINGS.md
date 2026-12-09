@@ -52,7 +52,7 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 
 ### 1.5 Firmware側の64件レコード
 
-`0x00428D64` を基点とし、stride `0x0134`、64件のレコード配列を確認。初期化・note-list管理処理も確認している。ただし各fieldの製品上の意味、MIDIパートとの対応、メーター値との直接接続は未確定。詳細: [01-display-and-meter-core.md](01-display-and-meter-core.md) §20.57～§20.58。
+`0x00428D64`を基点とする64件・stride `0x0134`のrecord配列。`+0xEC`はmapping、`+0xED`はindexで、`0x00130D54-0x00130D88`が各fieldをpopulateする。`+0x12E`はmeter scale input。AA8のrecord baseはこの配列が最有力だが、入口R4との直接接続は未確定。詳細: [01-display-and-meter-core.md](01-display-and-meter-core.md) §20.57～§20.58、[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md)。
 
 ### 1.6 40byte表示バッファとLCD転送
 
@@ -784,15 +784,16 @@ No static call link between `0x000D3D1C` and this path has been established; it 
 - ROM listing全88 chunkを走査し、literal `0x00421F7C`参照が5 chunkに存在することを確認。`0x11D93C`の84-byte-stride populate loopはrecord offset`0x3E`へstoreするが、隣のoffset`0x3F`へのstoreはそのloop内で確認されない。`0x11DC34` helperはrecord+`0x4F`へstore。
 - PART＋系列で唯一変化した`0x00422357`は`0x00421F7C + 11*0x54 + 0x3F`。現時点でoffset`0x3F`のwriter／readerは未特定。`0x0042158F`との相関だけで用途を命名しない。
 - 詳細な命令列・chunk SHA・留保は[01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.58～§21.24.59。次はdispatch上位caller、record+`0xF6`のproducer、offset`0x3F` writer、`0x000C0C18`の入力word writerを追う。
-## 2026-12-08 追加調査 — 3-slot meter writer callerと入力field
+## 2026-12-09 追補 — `0x00132AA8` caller・record pointer再調査
 
-- ROM listing全88 chunkで`0x000C0B96`のliteral参照を検索し、直接tail-call siteは`0x00132B48`の1か所と確認した。間接関数ポインタ／dispatch経由まで不存在とした結果ではない。
-- handler `0x00132AA8`はrecord-like pointerをR14、元のR5をR12、元のR6をR13へ保持する。`record+0x2E`がnonzero、R5が`record+0x0F..+0x10`内、R6が`record+0x66..+0x67`内、さらに`record+0x132`がnonzeroの場合にmeter slot writerへ進む。
-- `0x00132B48`から`0x000C0B96`へtail-callする直前に、R4=`byte[record+0xEC]`、R5=元のR6を設定する。`0x000C0B96`はR5を2倍し、3つのactive slotのうちassignment `0x0041F788 + slot*0x841 + 1`がR4と一致するslotの`word[0x0042104E + slot*0x10 + 0x0C]`へ保存する。
-- `0x000C0C18`は同じpart assignmentの3 slotから`word[slot+0x0C]`最大値を選び、`0x001294E8`でmapping／record dataを使ってscaleし、E240+indexへ渡す（§21.24.54）。従ってslot writerからE240 work valueまでの静的データ経路を接続した。
-- **強い推定:** R5はnote number、R6はnote velocityに相当する値である可能性が高い。R5はrecord`+0x0F/+0x10`の範囲と比較され、R6は`+0x66/+0x67`の範囲で制限され、0ならwriterへ進まない。これは既存[05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.6～§3.7の推定とも整合する。
-- **未確定:** 上位caller／descriptor登録元とrecord fieldの製品上の意味が未確認のため、note velocityとは断定しない。`record+0xEC`と`0x00428D64` offset ECの同一性も未確定。
-- 詳細な命令列とSHAは[01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.60。次は`0x00132AA8`の上位caller／dispatchとR6の生成元、record pointerの実体を追う。
+- `0x00132AA8`はR4=record base、R5/R6=別入力byteとして保持する。record+0x2E、R5∈[record+0x0F,record+0x10]、R6∈[record+0x66,record+0x67]、record+0x132の条件を検査する。
+- R6=0はslot writerへ進まず、R4/R5/R6を保持して`0x00132A34`へbranchする。R6 nonzeroでgateを通過した場合に限り、R4=byte[record+0xEC]、R5=元R6として`0x000C0B96`へtail-callする。
+- meter入力の静的経路は元R6 → 3-slot peak-hold word(+0x0C) → `0x000C0C18`の最大値 → `0x001294E8`のmapping／scale → `0x0043E240+index`。R6はnote velocity／event intensityに相当する候補byte。
+- record pointerの最有力実体は`0x00428D64 + index*0x134`。`0x00130D54-0x00130D88`が同配列の+EC mapping／+ED indexを64件populateし、AA8が+ECを読み出す。さらに`0x001294E8`は同じ配列の+12Eをscale inputとして参照する。これは強い構造一致だが、入口R4をこの式に設定する上位callerは未特定。
+- **強い推定:** R5=note number、R6=note velocity。R6=0が別処理へ送られ、非zeroだけがmeter peak-holdへ進む構造と、R5/R6それぞれのrecord内範囲検査に基づく。製品上の意味は実行時trace未取得のため未確定。
+- private-data ROM listingの全88 chunkについてAA8/A20/A26/A2Aのliteral参照とstandard big-endian 32-bit word-pairを走査。AA8への外部明示参照として見つかったのは同chunk内の`0x00132A26 BRA 0x00132AA8`のみ。A20の外部static xrefも見つかっていない。RAM上callback／descriptor、relative offset、computed dispatchは未排除。
+- 詳細な命令・chunk SHA・検索条件・未解決事項は[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md)。slot→E240の既存詳細は[01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.54／§21.24.60。
+- **次:** A20/AA8のcallback登録元と上位dispatcherを追い、A20入口のR4/R5/R6を実行時に確認する。R4が`0x00428D64 + index*0x134`である直接証拠を得るまでは「最有力候補」と表記する。
 
 ## 2026-12-08 追補 — 既存11 RAM imageの横断再検証
 
