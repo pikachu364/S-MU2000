@@ -32,6 +32,8 @@
 | 関数 | 確認できた処理 | 未確定事項・注意 | 詳細 |
 |---|---|---|---|
 | `0x000D16A0` | 32件走査。part offset0／32を選択し、表示buffer index17～33へ配置（LCD 2行目1～17列） | `0x0042158F`の操作上の意味、GUI A/B/C/Dラベルとの対応 | [01 §20.47.5、§21.24.67](01-display-and-meter-core.md) |
+| `0x000C0BDA` | part index16以上は0を返す。16未満では3 slotのactive／PartAssign一致を検索 | 16未満の候補判定と64件record fallbackの使い分け | [01 §21.10.1、§21.24.72](01-display-and-meter-core.md) |
+| `0x000D151C` | 0x000C0BDA不一致時、R9[R12+R14]のrecord source byteを0x0043E240[R14]へ供給 | 0x001F528C map値とrecord+0x131の意味 | [01 §21.24.72](01-display-and-meter-core.md) |
 | `0x001291BE` | `0x001F528C` mapを64件走査し、record `0x00428D64 + map*0x134 + 0x131`のbyteをlocal bufferへ展開 | map table実値、record+0x131の意味 | [01 §21.24.72](01-display-and-meter-core.md) |
 | `0x000D152C`／`0x000D156E` | `0x0043E00C` gateに基づく`0x0043E240[index]`のstep update。条件成立時+8、上限127 | gate byteのwriter／意味、非ゼロ時の実機挙動 | [01 §21.24.71](01-display-and-meter-core.md) |
 | `0x000D1574`／`0x000D1588` | 16-mode loopで`0x0043E240+index`と`0x0043E282+index`を平均し、後者へ書き戻す。indexは0～15 | `0x0043E240`の全writer、入力byteの製品上の意味 | [01 §21.24.70](01-display-and-meter-core.md) |
