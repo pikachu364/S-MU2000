@@ -169,3 +169,39 @@ private-data repositoryのmanifestに記載されたlisting coverage `[0x000000,
 ## 2.7 caller xref scanの補足
 
 今回、directory `chunks-0x4000-0x00100000-0x00180000/` の `0x100000-0x17FFFF` 全32 chunkを取得し、`0x001396B4`、`0x0013A372`、`0x0013A3BC` の文字列xrefを検索した。取得できた全chunkで、`0x001396B4`への直接literal referenceは `0x0013A3BC` のみで、`0x0013A372`への文字列xrefも見つからなかった。これは既存のabsolute literal xref監査とは別形式の文字列検索であり、間接table、計算branch target、runtime登録の網羅を意味しない。
+
+## 2.6 `0x0106AC00` tableの初期化・slot allocator・reader
+
+今回、writerが参照する `0x0106AC00` は単なる未解析table pointerではなく、初期化routineとslot allocatorを持つRAM tableであることを確認した。
+
+### 初期化 `0x001359BA`
+
+- listing: `0x134000-0x137FFF.txt`、Git blob SHA-1 `abd346a2bee6a57ab3b48b98b17df316d67df2cd`
+- `0x00135994` の初期化routineから `0x001359A2` の `BSR 0x001359BA` で呼ばれる。
+- `0x001359BC` でbase `0x0106AC00` をR4へ、count `0x0400` をR7へ、sentinel `0x0FFF` をR5へ設定。
+- loopはR6を2ずつ進め、各iterationで現在wordと次wordへ `0x0FFF` をstoreし、R4を合計4 byte進める。R6が `0x0400` に達するまで512 iterationを行う。
+- 結果として `0x0106AC00` から始まる **0x400 halfword（1024 word、0x800 byte）** を `0x0FFF` で初期化する。
+
+### free slot allocator `0x0013AA14`
+
+- listing: `0x138000-0x13BFFF.txt`、Git blob SHA-1 `cc02e9cb799c2251a643e485b1b779f3974789ca`
+- R6に `0x0106AC00`、R1に `0x0400`、R7に `0x0FFF` を設定。
+- R5を0から `0x0400` 未満まで走査し、`word[0x0106AC00 + 2*R5] == 0x0FFF` の最初のslotを探す。
+- 見つけると `R4` をそのslotへword storeし、R5（slot index）を返す。見つからなければ `0xFFFFFFFF` を返す。
+- したがって、初期化routineとallocatorは同じ1024-word領域を共有し、`0x0FFF` をfree sentinelとして扱う。
+
+### `0x001396B4` writerとの構造的関係
+
+- writerは `byte[R4+0xDB]` を読み、`index << 5`（index × 32 byte）を `0x0106AC00` に加え、そこから16 halfword（32 byte）を連続して読む。
+- table全体がallocator管理領域 `0x800 byte` であることから、writerの読み出し単位は **16-word × 64-group** と整合する。
+- ただし `byte[R4+0xDB]` が実際に0～63へ制限されることはまだ確認していない。writer自体にbounds checkは見えず、0～63はtable内に収まるための必要条件として導いた値である。
+- この64-group構造を、`0x00428D64` 基点の64-entry record arrayと同一視してはならない。前者は `0x0106AC00` の16-word group構成、後者は別のrecord arrayであり、pointer間の対応は未確認。
+
+### 別reader／更新経路
+
+- `0x000B84D4` routine内の `0x000B8520` は `0x0106AC00` を読み、word indexを使ってslot valueを取得する。直前のindex生成・上限条件がallocatorの0x400-word範囲と完全に一致するかは未確認。
+- `0x00134C4E` は同tableからwordを読み、別の16-byte record群を探索する。
+- `0x00136EFC` も同tableからwordを取得し、別tableの値と照合する。
+- `0x0013ACA8` は同tableのslotを読み、条件成立時にwordを更新する。
+
+**判定:** `0x0106AC00` は0x400-wordのsentinel付きslot tableとして初期化・割当されることを確認。`0x001396B4` はそのtableを16-word単位のgroupとして読み出してrecord `+0xF6..+0x115` へ展開する。製品上の用途、group index `+0xDB` の生成元・有効範囲、PART操作との接続は未確定。
