@@ -47,9 +47,10 @@
 | `0x000D3ED4` | `0x0043DE50`／`0x0043DE52` を使い `0x0042158F` を生成 | 入力byteのwriter・操作条件・番号体系 | [01 §21.21、§21.24.47](01-display-and-meter-core.md) |
 | `0x000CA0D0` | R4→`0x0043DE50`、R5→`0x0043DE51`、条件付きでR5→`0x0043DE53+R4` | 上位caller・record fieldの意味・PART操作との対応 | [01 §21.21、§21.24.47](01-display-and-meter-core.md) |
 | `0x000FA104` | R14を`0x0043DE52`へstore | R14の生成元・上位caller・値の意味 | [01 §21.21、§21.24.47](01-display-and-meter-core.md) |
+| `0x000D0C40`／`0x000D0C8A` | `0x000D0C8A`はstore命令。明示dispatchは`0x0012CFB8`からで、`byte[record+0xF6]`→R4→R14の経路を確認 | 上位caller、record base生成元、+0xF6 writer、PART操作との動的接続 | [01 §21.24.75、§21.24.79](01-display-and-meter-core.md) |
 | `0x000D0C40` 系 | 条件付きwriter経路。`0x12CFB8` delay slotからrecord+`0xF6` byteをR4へ渡す | handlerを選ぶ上位caller、record baseの生成元、操作との対応 | [01 §21.24.50、§21.24.58](01-display-and-meter-core.md) |
-| `0x0012CF98` | record+`0xDE/+0xDD/+0xF6`からR4/R5を生成し`0x000CA0D0`へtail-call | 上位caller、record fieldの意味 | [01 §21.24.58](01-display-and-meter-core.md) |
-| `0x0012CFB8` | record+`0xF6`をR4へ読み`0x000D0C40`へtail-call | 上位caller、record baseの生成元 | [01 §21.24.58](01-display-and-meter-core.md) |
+| `0x0012CF9A` | record+`0xDE/+0xDD/+0xF6`からR4/R5を生成し`0x000CA0D0`へtail-call。独立entry | 上位caller、record fieldの意味 | [01 §21.24.78](01-display-and-meter-core.md) |
+| `0x0012CFB8` | record+`0xF6`をR4へ読み`0x000D0C40`へtail-call。現時点で唯一の明示dispatch site | 上位caller／runtime dispatch選択元、record base生成元、+0xF6 writer | [01 §21.24.79](01-display-and-meter-core.md) |
 | `0x00132A20` | A20 wrapper。`0x004226BD=0`をstoreしてAA8へbranch。R4/R5/R6は変更しない | A20を選ぶdispatcher／登録元、入口引数の実行時値 | [09 Round 22](09-132aa8-caller-record-pointer.md) |
 | `0x00132AA8` | R4=part record pointer。特定branchでC04→ECE0→F5A0へ渡され、0x94 node poolのowner+0x20にstore。7 snapshot全128 ownerは`0x00428D64 + index*0x134` | A20上位caller／callback選択、入口R4の具体的index生成、R5/R6の製品上の意味 | [01 §21.24.60](01-display-and-meter-core.md)、[09 Round 21](09-132aa8-caller-record-pointer.md) |
 | `0x000D2A96`／`0x000D2B12` | index64／65補助値の計算 | 出力値・表示項目の意味 | [01 §21.19](01-display-and-meter-core.md) |
