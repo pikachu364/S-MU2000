@@ -15,7 +15,7 @@
 
 1. **writer上位caller／R4生成元:** `0x0013A372`（writer `0x001396B4`）、`0x0013A3D2`（writer `0x00139800`）、`0x0013A246`（writer `0x00139570`）、`0x0013A6A2`（writer `0x0013932A`）を別routineとして、それぞれの上位callerとR4生成元を追跡する。`0x0013A32A` はfunctionではなく `0x00D8` constant。
 2. **record pointer:** dispatch時にR4へ渡されるrecord baseとrecord indexの生成元を特定する。
-3. **入力byte writer:** `0x001396B4`、`0x00139800`、`0x00139570`、`0x0013932A` の全callerをROM全域で監査し（listing全域 `[0x000000, 0x1F6000)` のabsolute literal pair検索でwriter addressはcaller literal poolの1箇所のみ、`0x0013A372`へのabsolute literal xrefは未検出）、`+0xF6` を書く他routineの有無と更新条件を調べる。
+3. **入力byte writer:** `0x001396B4`、`0x00139800`、`0x00139570`、`0x0013932A` の全callerをROM全域で監査し（既存のabsolute literal pair検索結果は `0x001396B4` に限ると、caller literal poolの1箇所のみ。`0x0013A372`へのabsolute literal xrefは未検出。今回追加した3 writerの全ROM xref監査は別途必要）、`+0xF6` を書く他routineの有無と更新条件を調べる。
 4. **操作差分:** PART+／PART-を個別に操作した前後のRAM差分または実行traceを取得し、両操作が共通経路か別経路かを判定する。
 5. **別writerの切り分け:** `0x000D3ED4` の `0x0042158F` writerがどのstateで動くかを、PART操作側のwriterと分けて調べる。
 
