@@ -436,12 +436,16 @@ Address表記注意：chunk `0x014000-0x017FFF`は`0x14000-0x17FFF`であり、t
 | `0x0013A372` | `+0xD8`上位nibbleが`0x2`のbranchで`+0xDD`を更新し、`0x001396B4`をcall。delay slotで`[R4+0xC0]=R4+0xF6` | routine上位caller、R4の生成元、PART+／PART-との接続 | [21 §2.4](21-record-f6-writer-and-base-followup.md) |
 | `0x0013A3BC`／`0x0013A3C0` | `0x0013A3BC`はwriter address literal load、`0x0013A3C0`が実際のJSR | 同一record baseか、他caller経路 | [21 §2.4](21-record-f6-writer-and-base-followup.md) |
 | `0x0013A3D2`／`0x0013A450` | `+0xDA/+0xDB/+0xDD`からindexを作り、`+0xD8`上位nibbleが`0x2`のbranchで`0x00139800`をJSR。delay slotで`[R4+0xC0]=R4+0xF6` | routine上位caller、R4生成元、PART操作との接続 | [21 §2.9](21-record-f6-writer-and-base-followup.md) |
+| `0x0013A246`／`0x0013A294` | `+0xD8`上位nibbleが`0x2`のbranchで`0x00139570`をJSR。delay slotで`[R4+0xC0]=R4+0xF6` | routine上位caller、R4生成元、PART操作との接続 | [21 §2.11](21-record-f6-writer-and-base-followup.md) |
+| `0x0013A6A2`／`0x0013A6CA` | `+0xDD`／`+0xC0`を更新後、`(byte[R4+0xD8] & R5)==0x20`の条件で`0x0013932A`をJSR | R5 mask生成元、routine上位caller、R4生成元 | [21 §2.12](21-record-f6-writer-and-base-followup.md) |
 | `[0x000000, 0x1F6000)` | 全listing chunkでabsolute literal pairを走査。`0x001396B4`はcaller literal poolの1箇所のみ、`0x0013A372`へのliteral xrefなし | RAM callback table／relative branch等のcaller | [21 §2.5](21-record-f6-writer-and-base-followup.md) |
 
 | `0x001359BA` | `0x0106AC00`から0x400 word（0x800 byte）を `0x0FFF` で初期化 | 初期化上位caller、tableの用途・所有者 | [21 §2.7](21-record-f6-writer-and-base-followup.md) |
 | `0x0013AA0E`（`0x0013AA14`は内部命令） | `0x0106AC00`の0x400 wordを走査し、`0x0FFF` entryへR4を登録してindexを返す | 登録値R4の意味、解放処理、`+0xDB`との対応 | [21 §2.7](21-record-f6-writer-and-base-followup.md) |
 | `0x00139800` | `0x001385B6`の戻り値を7-bit×2 byteにpackし、record `+0xF6/+0xF7`へstore | 全caller、`0x01070884` tableの意味、他writer／dispatchとの同一record性 | [21 §2.9](21-record-f6-writer-and-base-followup.md) |
 | `0x001385B6` | `0x01070884` word tableをsentinel／high-bit条件でlookup・indirection | table entryの意味と生成元 | [21 §2.9](21-record-f6-writer-and-base-followup.md) |
+| `0x00139570` | `0x0106BE04`の36-byte entryからrecord `+0xF6..+0xFA`を更新 | table entryの意味、全caller | [21 §2.11](21-record-f6-writer-and-base-followup.md) |
+| `0x0013932A` | record `+0xF6..+0xFC`を初期化・更新。callerは`0x0013A6A2` | branch別store値、R5 mask生成元、全caller | [21 §2.12](21-record-f6-writer-and-base-followup.md) |
 
 
 ## 17. `0x0106AC00` slot table（Round follow-up）
