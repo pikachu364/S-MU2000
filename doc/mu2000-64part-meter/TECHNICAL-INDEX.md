@@ -87,12 +87,12 @@
 
 ## 7. private-dataダンプの参照
 
-ROM/RAMダンプの実体は、private-dataリポジトリの `ram-dumps/` に保管する。現在は、(A) 全体逆アセンブル原本、(B) 16KB固定アドレス分割チャンク、(C) 個別アドレス範囲の抽出テキスト、(D) 実機RAMのバイナリsnapshotが同じ階層に存在する。用途を混同せず、まずディレクトリREADMEとmanifestで対象ファイルを特定する。
+ROM/RAMダンプの実体は、private-dataリポジトリの `ram-dumps/` に保管する。参照対象は、(A) 全体逆アセンブル原本、(B) 16KB固定アドレス分割チャンク、(D) 実機RAMのバイナリsnapshotである。(C) 個別アドレス範囲の抽出テキストは不要と判断し、削除予定。削除作業が完了するまでは保管先に残っている可能性があるが、今後の調査・参照先としては使用しない。まずディレクトリREADMEとmanifestで対象ファイルを特定する。
 
 ### 7.1 最初に確認する案内・一覧
 
 - [private-data: ram-dumps ディレクトリ](https://github.com/pikachu364/S-MU2000-private-data/tree/data/split-rom-dump-0x4000/ram-dumps) — 現在のファイル配置。
-- [ram-dumps/README.md](https://github.com/pikachu364/S-MU2000-private-data/blob/data/split-rom-dump-0x4000/ram-dumps/README.md) — 読み込み順、原本・抽出物・snapshotの区別、分割状況、未確定事項。
+- [ram-dumps/README.md](https://github.com/pikachu364/S-MU2000-private-data/blob/data/split-rom-dump-0x4000/ram-dumps/README.md) — 読み込み順、原本・固定幅チャンク・snapshotの区別、分割状況、未確定事項。個別抽出テキストは削除予定であり、参照対象にしない。
 - [ram-dumps/manifest.json](https://github.com/pikachu364/S-MU2000-private-data/blob/data/split-rom-dump-0x4000/ram-dumps/manifest.json) — ルート直下のファイル一覧、サイズ、Git blob ID。個別ファイルの所在確認に使う。
 - [chunks-0x4000-README.md](https://github.com/pikachu364/S-MU2000-private-data/blob/data/split-rom-dump-0x4000/ram-dumps/chunks-0x4000-README.md) — 固定幅チャンクの読み方、アドレス窓、読み込み手順。
 - [chunks-0x4000-manifest.json](https://github.com/pikachu364/S-MU2000-private-data/blob/data/split-rom-dump-0x4000/ram-dumps/chunks-0x4000-manifest.json) — 元の `0x00000000-0x160000.txt` から生成したチャンク情報。
@@ -122,16 +122,13 @@ ROM/RAMダンプの実体は、private-dataリポジトリの `ram-dumps/` に�
 4. 関数やテーブルがチャンク境界をまたぐ場合に限り、隣接チャンクを追加する。
 5. caller/callee、参照テーブル、関連RAM範囲が必要になった時点で、それらの範囲を追加する。
 
-チャンクのファイル名は表示上の最終アドレスを含む。manifestの区間表記は開始アドレスを含み、終了アドレスを含まない。チャンク境界は関数境界ではないため、ファイル名だけで関数全体が収まると判断しない。
+チャンクのファイル名は表示上の最終アドレスを含む。ma### 7.4 個別アドレス範囲の抽出テキスト（削除予定・参照対象外）
 
-### 7.4 個別アドレス範囲の抽出テキスト
+個別アドレス範囲の抽出テキストは、全体原本および16KB固定アドレス分割チャンクがあれば調査上不要であるため、削除する予定。削除が完了するまではprivate-dataリポジトリ内にファイルが残っている可能性があるが、今後の解析ではこれらを参照元・根拠として使用しない。
 
-ルート直下には、全体原本から切り出した小さなアドレス範囲のテキストも置かれている。例:
+必要なアドレス範囲を確認するときは、16KB固定アドレス分割チャンクを使用する。チャンク境界をまたぐ場合は隣接チャンクを追加し、元アドレスと範囲をmanifestで確認する。個別抽出ファイルの一覧や具体的なファイル名は、削除予定のため本索引には掲載しない。
 
-- [0x001E1800-0x3600.txt](https://github.com/pikachu364/S-MU2000-private-data/blob/data/split-rom-dump-0x4000/ram-dumps/0x001E1800-0x3600.txt) — `[0x1E1800, 0x1E4E00)` の範囲（終端排他的）。分割チャンクのディレクトリではなく、現在はこのテキストファイルがルート直下にある。
-- その他のアドレス付き抽出ファイル — [ram-dumps/manifest.json](https://github.com/pikachu364/S-MU2000-private-data/blob/data/split-rom-dump-0x4000/ram-dumps/manifest.json) で実在するファイル名とサイズを確認する。
-
-これらは特定範囲を素早く参照するための抽出物であり、ファイル名やアドレス範囲だけで内容をコード・テーブル・RAM構造などに意味分類しない。必要なら全体チャンクと照合し、元アドレス・抽出範囲・元ファイルを確認する。抽出ツールや分類が未確認のものについては、名前から生成方法や意味を推定しない。
+要なら全体チャンクと照合し、元アドレス・抽出範囲・元ファイルを確認する。抽出ツールや分類が未確認のものについては、名前から生成方法や意味を推定しない。
 
 ### 7.5 実機RAMのバイナリsnapshot
 
@@ -145,7 +142,7 @@ snapshotは逆アセンブルテキストとは別の証拠であり、バイナ
 - まず `ram-dumps/README.md` とmanifestを読み、ファイルの種類・由来・状態を確認する。
 - 通常のコード調査では固定アドレスチャンクを優先し、24MB級の全体原本をチャットへ丸ごと読み込まない。
 - 必要なチャンクだけを読み、関数境界・データ参照に応じて範囲を狭める。隣接チャンクは境界をまたぐ場合だけ追加する。
-- バイナリsnapshot、全体逆アセンブル原本、固定幅チャンク、個別範囲抽出物を同一種類の資料として扱わない。
+- バイナリsnapshot、全体逆アセンブル原本、固定幅チャンクを同一種類の資料として扱わない。個別範囲抽出物は削除予定であり、調査資料として使用しない。
 - 調査ノートにはprivate-data内の正確なパス、アドレス範囲、必要に応じてmanifestのhashを記録する。ダンプ本文を公開側の調査文書へ転載しない。
 - このリポジトリはprivate-data保管先である。ダンプ本文やバイナリをpublic側のS-MU2000リポジトリへコピーしない。
 - 分割・抽出の整理は進行中である。READMEやmanifestに記録されていない生成条件、意味分類、取得条件を推測で補わない。
