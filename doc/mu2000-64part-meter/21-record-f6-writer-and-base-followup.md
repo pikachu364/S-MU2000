@@ -438,3 +438,34 @@ listing範囲 0x0013963A-0x0013968A にはrecord +0xF6を使う処理がある�
 - 0x0013A456: JSR delay slot。[`R4+0xC0`]へR4+0xF6 pointerを保存するstore。
 
 したがって、直接callsiteは**0x0013A454**、literal loadは**0x0013A450**として区別する。§2.15のxref表はこの区別を既に正しく記録していた。既存の誤表記を訂正し、命令列とxref表の整合を取った。writerの動作・caller gate・record base同一性に関する結論は変更しない。
+
+
+## 2.17 既知caller routineへのrelative BSR xref監査（2026-12-11）
+
+### 対象と方法
+
+private-data repositoryのref `data/split-rom-dump-0x4000` にあるROM listing directory `ram-dumps/chunks-0x4000-0x00100000-0x00180000/` の32 chunk（範囲 `[0x100000, 0x180000)`）を対象に、各命令行のSH BSR opcodeを抽出した。各BSRの12-bit signed displacementから `target = instruction_address + 4 + sign_extend(disp12) * 2` を計算し、次のentry addressへの直接targetを検索した。
+
+- `0x0013A372`
+- `0x0013A3D2`
+- `0x0013A246`
+- `0x0013A6A2`
+- 比較対象 `0x0012CFB8`
+
+### 結果
+
+**対象32 chunk内で、上記5 addressを直接targetとするBSR命令は検出されなかった。**
+
+これは既知caller routineがROM listing内から通常の相対BSRで直接呼ばれる形を確認できなかったという限定的な結果である。routineが未使用、到達不能、またはPART操作と無関係であることを意味しない。
+
+### 限界と次の調査
+
+今回の走査はBSR opcodeによる直接相対callだけを対象とする。次は未監査である。
+
+- `JSR @Rn`／`JMP @Rn` によるregister indirect call／jump
+- `BSRF Rn`／`BRAF Rn` のregister-relative transfer
+- `BRA`／条件branchで共通trampolineへ進み、その先でindirect dispatchする経路
+- ROM/RAM上のfunction pointer table、callback descriptor、runtime registration
+- 今回のlisting範囲外にあるcode／bankからの参照
+
+したがって、現段階では4 callerの上位callerは未特定のまま。次はcaller entry addressを格納するliteral/table dataと、indirect call／callback registrationのreader・writerを追う。R4は各routineのentry時点で引数として受け取られているように見えるが、その設定元はこのBSR監査からは分からない。
