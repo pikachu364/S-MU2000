@@ -22,7 +22,7 @@
 ## 確認済みの足場
 
 - `0x0012CFB8` → record `+0xF6` read → `0x000D0C40` の静的な命令経路。
-- `0x001396B4` がR4基点の `+0xF6..+0x115` を32 byte書き込む処理、および `0x0013A372` 内の条件付きcall（実際のJSRは `0x0013A3C0`、直前のliteral loadが `0x0013A3BC`）。
+- `0x0106AC00` が0x400-wordのsentinel付きslot tableとして初期化・割当され、`0x001396B4` が16-word groupを読み出す処理、および `0x001396B4` がR4基点の `+0xF6..+0x115` を32 byte書き込む処理、および `0x0013A372` 内の条件付きcall（実際のJSRは `0x0013A3C0`、直前のliteral loadが `0x0013A3BC`）。
 - `0x0013A372` 内で `(byte[R4+0xD8] & 0xF0) == 0x20` のbranchに入り、`+0xDD` を更新した後、`0x0013A3C0` のJSR delay slotで `[R4+0xC0] = R4+0xF6` を保存してwriterを呼ぶ処理。`0x0013A32A` はoffset constant `0x00D8` でありroutine entryではない。
 - `0x001359BA` が `0x0106AC00` から0x400 wordを `0x0FFF` で初期化し、`0x0013AA0E` が同じ0x400 word領域を空き値検索・登録に使う静的処理。
 - `0x000D0C40` 内のhelper／入力範囲／state gateと `0x0042158F` store。
