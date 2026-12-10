@@ -144,7 +144,7 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 - writer callは `(byte[R4+0xD8] & 0xF0) == 0x20` のbranch内にあり、call前に `[R4+0xDD]` を `[R4+0xB8]+0x10` のbyte値で減算更新する。routineの上位callerとPART操作との接続は未確認。
 - listing coverage `[0x000000, 0x1F6000)` を走査したabsolute literal pair検索では、`0x001396B4`への参照はcaller内literal pool `0x13A47C-0x13A47E` のみで、`0x0013A372`へのabsolute literal xrefは未検出。RAM callback table・relative branch等の上位callerは未解決。
 - writer `0x001396B4` は `+0xDB` をindex材料として `0x0106AC00` tableから16 wordを取得し、各wordを7-bit単位に分けて32 byteへ展開する。
-- 別writer `0x00139800` は `+0xF6/+0xF7` の2 byteを更新する。caller `0x0013A3D2` は `((byte[R4+0xDA] & 0x0F) << 6) | byte[R4+0xDB]` を基礎に `+0xDD` bit 6を使ってindexを構成し、`0x1000` 未満および `(byte[R4+0xD8] & 0xF0) == 0x20` の条件でwriterを呼ぶ。writerはhelper `0x001385B6` を呼び、helperは `0x01070884` tableを参照する。直接callsiteは `0x0013A450`。
+- 別writer `0x00139800` は `+0xF6/+0xF7` の2 byteを更新する。caller `0x0013A3D2` は `((byte[R4+0xDA] & 0x0F) << 6) | byte[R4+0xDB]` を基礎に `+0xDD` bit 6を使ってindexを構成し、`0x1000` 未満および `(byte[R4+0xD8] & 0xF0) == 0x20` の条件でwriterを呼ぶ。writerはhelper `0x001385B6` を呼び、helperは `0x01070884` tableを参照する。直接callsiteは `0x0013A454`（JSR）。直前の `0x0013A450` はwriter addressのliteral load。
 - writer `0x00139570` は `+0xF6..+0xFA` の5 byteを更新し、`+0xDA/+0xDB` 由来のindexを36-byte strideへ変換して `0x0106BE04` tableを参照する。caller `0x0013A246` は `(byte[R4+0xD8] & 0xF0) == 0x20` のstate gate後、`0x0013A294` でwriterをcallする。
 - writer `0x0013932A` は `+0xF6..+0xFC` の7 byteを初期化・更新する。caller `0x0013A6A2` は `+0xDD` と `+0xC0` pointerを更新した後、`(byte[R4+0xD8] & R5) == 0x20` の条件で `0x0013A6CA` からwriterをcallする。R5 maskの生成元は未確認。
 - これは `+0xF6` の静的writer候補を確認した結果である。R4が `0x00428D64` 基点の64件recordのいずれかであること、`0x0012CFB8` が同じrecordを読むこと、PART+／PART-からこのwriterへ到達することは未確認。
