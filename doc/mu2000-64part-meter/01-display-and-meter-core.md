@@ -5863,3 +5863,69 @@ Round 56時点では`0x001D2860`／`0x001D2981`のtable内容はarchive未収録
 
 **判定:** `0x0042158F`には少なくとも複数のwriter pathがある。PART+操作時のwriterは未確定。製品ソース変更なし。
 
+
+
+### §21.24.75 `0x000D0C8A` writerのdispatch入口・R14入力と状態条件（Round 62）
+
+2026-12-10、private-data branch `data/split-rom-dump-0x4000` のROM listingを使い、`0x000D0C8A`を含む関数、dispatch stub、入力byteの流れを静的照合した。実機の命令traceは取得していない。
+
+#### 参照した一次資料
+
+- full listing: `ram-dumps/0x00000000-0x160000.txt`、Git blob SHA-1 `9286e2818a866fe1d2b27b58c2a677453c295d6a`。
+- 対象chunk: `ram-dumps/chunks-0x4000-0x00080000-0x00100000/0x0D0000-0x0D3FFF.txt`、Git blob SHA-1 `f95559f2f0a4a7fb7a00bac6e4a6281c5f03f5c7`。
+- dispatch chunk: `ram-dumps/chunks-0x4000-0x00100000-0x00180000/0x12C000-0x12FFFF.txt`。
+
+#### 1. writer命令の所属と直接の制御入口
+
+`0x000D0C8A`は独立した関数入口ではなく、`0x000D0C40`から始まる処理の末尾にあるstore命令。
+
+- `0x000D0C40`: 関数入口。R14をstackへ保存し、PRを保存。
+- `0x000D0C44–0x000D0C48`: `0x000CF044`をJSRし、delay slotで入力R4をR14へ退避。
+- `0x000D0C4A–0x000D0C4E`: helper戻り値R0をunsigned byte化し、1でなければreturn。
+- `0x000D0C50–0x000D0C56`: R14をunsigned byteとして65と比較し、65超ならreturn。
+- `0x000D0C88–0x000D0C8A`: literal `0x0042158F`をR2へロードし、R14をbyte store。
+
+full listing中、`0x000D0C40`を指す明示的なliteralは`0x0012CFBA`の1箇所。そこでは`0x0012CFB8`がliteral `0x000D0C40`をR3へロードし、`0x0012CFBC`で`JMP @R3`する。delay slot `0x0012CFBE`は`MOV.B @(R0,R4),R4`で、直前の`0x0012CFB8`がR0へ設定したoffset `0x00F6`を使う。従って、このdispatch経路で関数入口R4へ渡る値は、callerがR4で渡したrecord pointerを基点とする`byte[record+0xF6]`。
+
+#### 2. PART操作からR14へ至る静的な値経路
+
+今回のlistingで確認できた経路は次のとおり。
+
+`record pointer (R4)` → `byte[record+0xF6]`（`0x0012CFBE` delay slot）→ `R4` → `0x000D0C40` → `R14`（`0x000D0C48` delay slot）→ 条件判定 → `0x000D0C8A` → `0x0042158F`。
+
+この値経路は命令列から確認できる。ただし、record pointerを設定する上位caller、`record+0xF6`のwriter、当該recordがPART+／PART-のどのイベントで選ばれるかは今回まだ追えていない。よって「PART+操作が必ずこのdispatchを通る」とは判定しない。
+
+#### 3. R14をstoreする前の条件分岐
+
+`0x000D0C40`内の条件は次のとおり。
+
+| 条件 | 動作 |
+|---|---|
+| `0x000CF044`の戻り値が1以外 | storeせずreturn |
+| R14が65より大きい | storeせずreturn |
+| RAM `0x0043E23A`が0 | `0x0043E095`へ2を書き、その後store |
+| RAM `0x0043E23A`が1 | `0x0043DFF8`と`0x0043E0ED`を0にし、その後store |
+| RAM `0x0043E23A`が55 | R14が64以上ならstoreせずreturn。64未満ならstore |
+| 上記以外の状態byte | 追加の状態処理を通らずstoreへ進む |
+
+従って、値域0～65は入口条件で許可されるが、状態55のときだけ64／65は追加で拒否される。状態0／1およびその他の状態では、helper戻り値条件と65以下条件を通れば64／65もstore対象となる。
+
+#### 4. direct caller探索の到達範囲
+
+- `0x000D0C8A`自体は関数内部の命令であり、独立したcall targetではない。
+- `0x000D0C40`への明示的なdispatch siteとして`0x0012CFBA`を確認。
+- full listingの文字列検索では、`0x000D0C40`のliteral参照は上記1件、`0x000D0C8A`および`0x0012CF9A`を指す明示的なaddress文字列は0件。
+- これはliteral／逆アセンブラ出力上の明示参照の結果であり、computed pointer、RAM上のcallback table、runtime-generated dispatchを否定しない。
+- `0x0012CF9A`の上位caller、およびそのrecord pointer R4の生成元は未解決。従ってPART操作との接続はまだ静的経路の途中まで。
+
+#### 5. snapshotとの照合と今回の判定
+
+既存PART+ snapshotで観測された`0x0042158F = 00/10/20/30/40/41`は、今回確認したwriterの許容値域0～65に収まる。特に`40/41`（64/65）は、状態byteが55でない場合にはこのwriterでstore可能。一方、snapshotだけでは実行時の`0x0043E23A`、helper戻り値、`record+0xF6`、実際に実行されたwriterを復元できない。
+
+- **確認済み:** `0x000D0C8A`は`0x000D0C40`内のR14→`0x0042158F` byte store。
+- **確認済み:** 明示的dispatch site `0x0012CFBA`は`0x000D0C40`へ間接jumpし、delay slotで`byte[record+0xF6]`をR4へ渡す。
+- **確認済み:** helper戻り値=1、入力値<=65、および状態byteに応じた追加条件がstoreを制御する。
+- **未解決:** `0x0012CF9A`の上位caller、record pointerの生成元、`record+0xF6`のwriterと意味、PART+／PART-の操作イベントとの対応。
+- **未確定:** PART+ snapshotの各値を実際に`0x000D0C8A`が書いたかどうか。実行traceなしにwriterを確定しない。
+
+**次:** `0x0012CF9A`へ到達するcallback／dispatch元を追い、record pointer R4の設定元を特定する。続いて`record+0xF6`の全writerとcallerを調べ、PART+／PART-操作前後のsnapshotまたは実機traceと照合する。製品ソースおよびprivate-data原本は変更していない。
