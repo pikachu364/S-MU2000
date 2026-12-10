@@ -6077,3 +6077,94 @@ Round 64の上位ROMで見つかった連続word `0012 CF9A`（複数箇所）�
 - **未解決:** 両entryを選ぶ上位caller／descriptor、record base生成元、PART操作との動的接続。
 
 以後の記録では `0x0012CF9A`と`0x0012CFB8`をentryとして扱い、`0x0012CF98`はdelay slotとして扱う。製品ソースおよびprivate-data原本は変更していない。
+
+
+### §21.24.79 `0x000D0C8A` writerの呼出し境界・PART操作との接続状況の再整理（Round 66）
+
+2026-12-10、指定されたROM listingの該当chunkを再取得し、`0x000D0C40`本体と`0x0012CFB8` stubを命令単位で再照合した。今回も実行traceは取得していない。目的は、確認済みの値経路と未確認の上位caller／PART操作との接続を分離して記録すること。
+
+#### 参照した一次資料
+
+- repository: `pikachu364/S-MU2000-private-data`
+- branch: `data/split-rom-dump-0x4000`
+- `ram-dumps/chunks-0x4000-0x00080000-0x00100000/0x0D0000-0x0D3FFF.txt`
+  - Git blob SHA-1: `f95559f2f0a4a7fb7a00bac6e4a6281c5f03f5c7`
+  - 対象: `0x000D0C40-0x000D0C90`
+- `ram-dumps/chunks-0x4000-0x00100000-0x00180000/0x12C000-0x12FFFF.txt`
+  - Git blob SHA-1: `12a0f92143a025d22c5ceae5f0bbbebe332a106e`
+  - 対象: `0x0012CFB8-0x0012CFBE`
+- 既存の全ROM静的参照探索・上位ROM／snapshot照合: §21.24.77～§21.24.78
+
+#### 1. 「0x000D0C8Aのcaller」の正確な扱い
+
+`0x000D0C8A`は関数入口ではなく、`0x000D0C40` routine内のbyte store命令である。
+
+- `0x000D0C40`: routine entry
+- `0x000D0C46`: `0x000CF044`をJSR
+- `0x000D0C48`: delay slotで入力R4をR14へコピー
+- `0x000D0C8A`: `MOV.B R14,@R2`により`0x0042158F`へstore
+- `0x000D0C8E`: RTS
+- `0x000D0C90`: RTSのdelay slotでR14をrestore
+- `0x000D0C92`: その次の独立routine entry。D0C40 routineの一部やcallerではない。
+
+従ってcall graph上で列挙すべき対象は、命令`0x000D0C8A`の「caller」ではなく、routine entry `0x000D0C40`へ制御を渡すsiteである。
+
+#### 2. 確認できる唯一の明示dispatch site
+
+`0x0012CFB8-0x0012CFBE`の命令列:
+
+| Address | Instruction | 意味 |
+|---|---|---|
+| `0x0012CFB8` | `MOV.W @(30,PC),R0` | literal `0x00F6`をR0へ |
+| `0x0012CFBA` | `MOV.L @(108,PC),R3` | literal `0x000D0C40`をR3へ |
+| `0x0012CFBC` | `JMP @R3` | `0x000D0C40`へtail dispatch |
+| `0x0012CFBE` | `MOV.B @(R0,R4),R4` | delay slotで`byte[record+0xF6]`をR4へ |
+
+よって静的に確認できる入力式は次のとおり。
+
+`R4_entry = u8(byte[record_base + 0xF6])`
+
+このR4が`0x000D0C48`のdelay slotでR14へコピーされ、store条件を通過した場合に`0x0042158F`へ書かれる。
+
+ROM listing上で確認済みの明示literal参照は`0x0012CFBA`。既存の低位ROM／上位ROM全域探索では、`0x0012CFB8`を指す有効なabsolute pointer pairや上位callerは未検出である。これはcomputed dispatch、runtime-generated pointer、RAM callback tableを否定しない。したがって「stubへの上位caller全件を特定済み」とはしない。
+
+隣接entryとの混同を避けること:
+
+- `0x0012CF96`はRTS、`0x0012CF98`はそのdelay slot。
+- `0x0012CF9A`は別entryで、`0x000CA0D0`へtail dispatchする。
+- `0x0012CFB8`は`0x000D0C40`へtail dispatchするentry。
+
+#### 3. R14からstoreまでの条件
+
+`0x000D0C40`内の確認済み条件:
+
+1. `0x000CF044`の戻り値が1以外ならreturn。
+2. R14をunsigned byte化した値が65より大きければreturn。
+3. `0x0043E23A=0`: `0x0043E095=2`をstoreし、writerへ合流。
+4. `0x0043E23A=1`: `0x0043DFF8`と`0x0043E0ED`をclearし、writerへ合流。
+5. `0x0043E23A=55`: R14が64以上ならreturn。64未満ならwriterへ合流。
+6. その他のstate byte: 上記の追加state処理なしでwriterへ合流。
+7. writer命令は`0x000D0C8A`、destinationは`0x0042158F`。
+
+`0x000CF044`のhelper gateについては§21.24.76で確定したDAC0条件を維持する。snapshotのDAC0=00は保存時点の条件と整合するだけで、命令実行の証拠ではない。
+
+#### 4. PART操作との接続を現時点で確定できない理由
+
+- PART+ snapshotで`0x0042158F=00/10/20/30/40/41`が観測され、writerの入力許容値域と整合する。
+- しかし、保存済み7 snapshotで`0x00428D64 + index*0x134`の64 recordすべての`+0xF6`は00。従ってこの64-record arrayをstubのrecord baseと仮定すると、保存時点の入力は常に00となり、PART+ snapshotの10/20/30/40/41を説明できない。
+- record baseはこの64-record array以外のobjectである可能性があるが、生成元は未特定。
+- `record+0xF6`のwriter、stub選択元、PART+イベントからrecord pointerが渡るまでの上位caller chainは未解決。
+- 現行private-data archiveにはPART- snapshotがなく、PART+／PART-の操作前後差分もない。共通処理か別処理かは判断できない。
+
+また、同じ`0x0D0000-0x0D3FFF` chunk内の`0x000D0BA4` pathは`0x0042158D`（PLAY表示モードbyte）を対象とする別処理であり、`0x0042158F` writerと混同しない。
+
+#### 5. Round 66の判定
+
+- **命令列で確認済み:** `0x000D0C8A`は`0x000D0C40`内のstore命令で、独立したcall targetではない。
+- **命令列で確認済み:** `0x0012CFB8`が`byte[record+0xF6]`をR4へ渡し、`0x000D0C40`へtail dispatchする唯一の明示site。
+- **命令列で確認済み:** R4→R14→条件判定→`0x0042158F`の値経路とstore gate。
+- **未解決:** `0x0012CFB8`の上位caller／runtime dispatch選択元、record base生成元、`record+0xF6` writer。
+- **未確定:** PART+の各値をこのwriterが実際に書いたか、PART-が同じ経路を使うか。
+- **実行traceなし:** 今回の結論は静的命令列と保存snapshotの照合に限る。
+
+**次:** `record+0xF6`を更新する全writer候補と、そのrecord baseを渡すcallerを追う。上位callerがcomputed dispatchで選ばれる場合は、登録table／runtime stateの実値が必要。PART- snapshotとPART+／PART-の単発操作前後差分を追加し、両操作を同じ条件で比較する。製品ソースおよびprivate-data原本は変更していない。
