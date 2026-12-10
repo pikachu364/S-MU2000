@@ -342,5 +342,6 @@ Address表記注意：chunk `0x014000-0x017FFF`は`0x14000-0x17FFF`であり、t
 
 | `0x001D2860` | 17×17／289-byte table 1。16-modeの`selector*17+slot`で上段buffer用byteを取得 | selector／slotの製品上の意味、CGRAM glyphの見た目 | [20-16mode-lcd-lookup-tables.md](20-16mode-lcd-lookup-tables.md) |
 | `0x001D2981` | 17×17／289-byte table 2。table 1と同indexで下段buffer用byteを取得 | selector／slotの製品上の意味、CGRAM glyphの見た目 | [20-16mode-lcd-lookup-tables.md](20-16mode-lcd-lookup-tables.md) |
+| `0x1D0000-0x1D3FFF.txt` | 新archive chunk。両17×17 tableの全578 byteを含む。Git blob SHA-1 `680a39170c2272bafed676c441f4829f70168f5d` | selector／slot／CGRAMの製品意味 | [20-16mode-lcd-lookup-tables.md](20-16mode-lcd-lookup-tables.md) |
 
 | `0x000D3D1C` / `0x000D3ED4` | `0x0042158F`へ`u8(0xF0 + 16*byte[0x0043DE52] + byte[0x0043DE50])`をstoreし、`0x0042158D`へDE50をstoreする別writer。PART+ snapshot値とは一致しない | PART+時に使われるwriterか、別state専用pathか | [01 §21.24.74](01-display-and-meter-core.md) |
