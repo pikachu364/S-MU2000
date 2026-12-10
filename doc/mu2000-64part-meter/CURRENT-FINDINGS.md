@@ -109,6 +109,15 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 
 詳細: [08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md)、[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md)。
 
+## 3. 誤解防止の注意
+
+- `0x0042158D`は16／32／64表示モード値、`0x0042158F`はPART selector stateとして扱われる別byte。両者を混同しない。
+- 64件recordがあることだけで、64件すべてが常時meter値を保持すると結論付けない。
+- buffer indexからLCD物理位置への写像が確認済みでも、LCD上の表示内容・MIDIパート番号・A/B/C/Dラベルの意味まで確定したわけではない。
+- index 64／65の補助処理を66 MIDIパートと解釈しない。
+- 命令列で確認した計算結果と、その値の製品上の意味を区別する。
+- snapshotで観測されなかった動作を、実行時にも発生しないと一般化しない。
+
 ## 2. 未解決事項
 
 以下だけを、現時点で結論が出ていない事項として扱う。本文中の確認済み事実に未解決項目を繰り返し挿入しない。各項目の詳細な調査履歴・根拠・必要資料はリンク先を参照する。
@@ -155,12 +164,3 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 - 実機の最終MEGルーティングと物理信号形式。
 
 詳細: [06-body-plugin-signal-path.md](06-body-plugin-signal-path.md)。
-
-## 3. 誤解防止の注意
-
-- `0x0042158D`は16／32／64表示モード値、`0x0042158F`はPART selector stateとして扱われる別byte。両者を混同しない。
-- 64件recordがあることだけで、64件すべてが常時meter値を保持すると結論付けない。
-- buffer indexからLCD物理位置への写像が確認済みでも、LCD上の表示内容・MIDIパート番号・A/B/C/Dラベルの意味まで確定したわけではない。
-- index 64／65の補助処理を66 MIDIパートと解釈しない。
-- 命令列で確認した計算結果と、その値の製品上の意味を区別する。
-- snapshotで観測されなかった動作を、実行時にも発生しないと一般化しない。
