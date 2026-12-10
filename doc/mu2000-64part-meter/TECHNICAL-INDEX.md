@@ -336,6 +336,9 @@ Address表記注意：chunk `0x014000-0x017FFF`は`0x14000-0x17FFF`であり、t
 
 | アドレス／資料 | 確認できたこと | 未確定事項 | 詳細 |
 |---|---|---|---|
-| `0x001F528C` | 先頭64 byteは0x00～0x3Fのpermutation。続く64 byteは`40 41 7F...`。 `0x001291BE`が64件走査し、`0x00122900` familyもrecord+0xDB経由で参照 | panel part／MIDI channel番号との対応、A/B/C/D分類、16-mode selector tableとの接続 | [19-mapping-table-1f528c-data-and-readers.md](19-mapping-table-1f528c-data-and-readers.md) |
+| `0x001F528C` | 先頭64 byteは0x00～0x3Fのpermutation。続く64 byteは`40 41 7F...`。 `0x001291BE`が64件走査し、`0x00122900` familyもrecord+0xDB経由で参照 | panel part／MIDI channel番号との対応、bank 0～3とA/B/C/Dのラベル対応 | [19-mapping-table-1f528c-data-and-readers.md](19-mapping-table-1f528c-data-and-readers.md) |
 | `ram-dumps/0x160000-0x96000.txt` | 後半listing source。coverageは`[0x160000, 0x1F6000)`、307,200行すべて分類済み | 元listingの完全性以外の意味付け | [19-mapping-table-1f528c-data-and-readers.md](19-mapping-table-1f528c-data-and-readers.md) |
 | `0x1F4000-0x1F5FFF.txt` | `0x001F528C`を含む0x2000-byte chunk。4,096 lines、Git blob SHA-1 `88800c884aeded6da1f009313fcc4911a667ab8e` | A/B/C/D・16-mode selectorとの接続 | [19-mapping-table-1f528c-data-and-readers.md](19-mapping-table-1f528c-data-and-readers.md) |
+
+| `0x001D2860` | 17×17／289-byte table 1。16-modeの`selector*17+slot`で上段buffer用byteを取得 | selector／slotの製品上の意味、CGRAM glyphの見た目 | [20-16mode-lcd-lookup-tables.md](20-16mode-lcd-lookup-tables.md) |
+| `0x001D2981` | 17×17／289-byte table 2。table 1と同indexで下段buffer用byteを取得 | selector／slotの製品上の意味、CGRAM glyphの見た目 | [20-16mode-lcd-lookup-tables.md](20-16mode-lcd-lookup-tables.md) |
