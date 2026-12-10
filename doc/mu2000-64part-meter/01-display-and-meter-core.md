@@ -5929,3 +5929,66 @@ full listing中、`0x000D0C40`を指す明示的なliteralは`0x0012CFBA`の1箇
 - **未確定:** PART+ snapshotの各値を実際に`0x000D0C8A`が書いたかどうか。実行traceなしにwriterを確定しない。
 
 **次:** `0x0012CF9A`へ到達するcallback／dispatch元を追い、record pointer R4の設定元を特定する。続いて`record+0xF6`の全writerとcallerを調べ、PART+／PART-操作前後のsnapshotまたは実機traceと照合する。製品ソースおよびprivate-data原本は変更していない。
+
+
+### §21.24.76 `0x000CF044`の戻り値と `0x0012CFB8` dispatchの再照合（Round 63）
+
+2026-12-10、Round 62の `0x000D0C8A` writerについて、helper本体とdispatch entryの役割をROM chunkで再照合した。PART操作時の実行traceは取得していない。
+
+#### 参照した一次資料
+
+- `ram-dumps/chunks-0x4000-0x00080000-0x00100000/0x0D0000-0x0D3FFF.txt`（blob SHA-1: `f95559f2f0a4a7fb7a00bac6e4a6281c5f03f5c7`）
+- `ram-dumps/chunks-0x4000-0x00100000-0x00180000/0x12C000-0x12FFFF.txt`（blob SHA-1: `12a0f92143a025d22c5ceae5f0bbbebe332a106e`）
+- `ram-dumps/chunks-0x4000-0x00080000-0x00100000/0x0CC000-0x0CFFFF.txt`（blob SHA-1: `8d1c209557d845e8064c04f507614e39f740771b`）
+
+#### 1. `0x000CF044` helperの実際の戻り値
+
+`0x000CF044`は `0x00143B82` を呼び、戻り値byteをunsigned化して0／1／2と比較する。RTS delay slotを含めた戻り値は次のとおり。
+
+| RAM `0x0043DAC0` | helper `0x000CF044`の戻り値 | `0x000D0C40`のhelper gate |
+|---:|---:|---|
+| `00` | `1` | 通過 |
+| `01` | `2` | 不通過 |
+| `02` | `3` | 不通過 |
+| `03–FF` | `1` | 通過 |
+
+したがって、`0x000D0C40`の `CMP/EQ #1,R0` は、`0x0043DAC0`が `00` または `03–FF` の場合に通過する。既存のPART+系列7 snapshotでは全点 `0x0043DAC0=00` であり、保存時点の値はgate通過条件と整合する。snapshotは呼び出し時点のtraceではないため、実行時のhelper結果を証明しない。
+
+#### 2. `0x0012CF9A`と`0x0012CFB8`は別entry
+
+命令列を分けて整理する。
+
+- `0x0012CF9A–0x0012CFB4`: `record+0xDE`のbyteをR4へ戻し、`record+0xDD`をindexとして `record+0xF6+byte[record+0xDD]` のbyteをR5へ読み、`0x000CA0D0`へtail dispatchする。
+- `0x0012CFB8–0x0012CFBE`: `record+0xF6`のbyteをR4へ読み、`0x000D0C40`へtail dispatchする。
+
+この二つは隣接しているが、引数生成式もdispatch先も異なる。`0x0012CF9A`を `0x000D0C40` の直接callerとして数えない。
+
+#### 3. caller探索の到達点
+
+- `0x000D0C8A`は関数入口ではなく、`0x000D0C40`内のstore命令。`0x000D0C40`への明示的なdispatch siteは `0x0012CFBA`（stub入口は `0x0012CFB8`）。
+- 既存full listingの明示的なaddress/literal参照探索では、`0x0012CFB8`の外部参照を特定できていない。今回のchunk確認でもstub定義以外の上位callerは得られていない。
+- この結果は明示literal参照の範囲に限る。computed pointer、RAM callback table、runtime-generated dispatchによる到達を否定しない。
+- `record+0xF6`のwriter、R4のrecord base生成元、stubへ到達するcallback/dispatchの登録元は引き続き未解決。
+
+#### 4. PART+／PART-との照合限界
+
+`0x000D0C40`の入力値経路は、静的には次のとおり。
+
+`record pointer` → `byte[record+0xF6]` → R4 →（`0x000D0C48` delay slot）R14 → helper／範囲／state gate → `0x000D0C8A` → `0x0042158F`。
+
+store条件は、helper戻り値が1、R14 unsigned byteが65以下であること。さらに `0x0043E23A=55` の場合だけR14が64未満であることを要求する。state=0は `0x0043E095=2` を書いてstoreへ合流し、state=1は `0x0043DFF8`／`0x0043E0ED` をclearしてstoreへ合流する。state=55以外のその他の値も共通storeへ進む。
+
+既存PART+ snapshotの `0x0042158F=00/10/20/30/40/41` は値域条件に収まる。snapshotで `0x0043E23A=00` および `0x0043DAC0=00` が観測されている点も、保存時点の条件としてはこのwriter経路と整合する。ただし、PART+操作時にrecord+0xF6から同じ値が渡ったこと、実際にこのstubが実行されたことは未証明。
+
+PART- snapshot、PART+／PART-の単発操作前後差分、命令traceは未取得。両操作がこの共通stubを通るか、別経路かは未確定。
+
+#### 判定・残件
+
+- **確認済み:** `0x000CF044`の戻り値はDAC0=0または3以上で1、DAC0=1で2、DAC0=2で3。
+- **確認済み:** `0x0012CFB8`はrecord+0xF6 byteをR4へ渡し、`0x000D0C40`へtail dispatchする。
+- **確認済み:** `0x0012CF9A`は別entryであり、`0x000CA0D0`へtail dispatchする。
+- **未解決:** `0x0012CFB8`の上位caller／dispatch登録元、record pointer生成元、record+0xF6 writer。
+- **未確定:** PART+の各snapshot値を実際に `0x000D0C8A` が書いたかどうか。
+- **未確定:** PART+とPART-が同じdispatch経路を使用するかどうか。
+
+次は、`0x0012CFB8`を選ぶdispatch/callback登録元とrecord baseの設定元を特定し、`record+0xF6`のwriterを追う。並行してPART- snapshotと操作前後差分を取得し、両操作の経路を比較する。製品ソースおよびprivate-data原本は変更していない。
