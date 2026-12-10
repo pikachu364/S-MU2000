@@ -205,3 +205,46 @@ private-data repositoryのmanifestに記載されたlisting coverage `[0x000000,
 - `0x0013ACA8` は同tableのslotを読み、条件成立時にwordを更新する。
 
 **判定:** `0x0106AC00` は0x400-wordのsentinel付きslot tableとして初期化・割当されることを確認。`0x001396B4` はそのtableを16-word単位のgroupとして読み出してrecord `+0xF6..+0x115` へ展開する。製品上の用途、group index `+0xDB` の生成元・有効範囲、PART操作との接続は未確定。
+
+
+## 2.8 2026-12-10 継続調査セッションの照合記録
+
+### 今回読み直した現行資料
+
+- `AI-START-HERE.md` — 固定前提、docs branchとsource baselineの区別、private dumpを公開文書へ複製しない規則を確認。
+- `ACTIVE-TASK.md` — 現在の優先作業がPART selector `0x0042158F` の動的入力元確定であり、writer上位caller／R4生成元、dispatch record base、操作差分が未完了であることを確認。
+- `CURRENT-FINDINGS.md` — `0x00428D64` 基点の64件recordと `0x0106AC00` tableを別領域として扱う既存結論、およびselector経路の未確定範囲を照合。
+- `08-dispatch-stub-registration-followup.md` — `0x0012CFB8` のentry以降は静的に確認済みだが、PART操作からcallbackへの接続、record pointer生成元、writerは未確認という境界を照合。
+
+### 今回の確認結果
+
+既存資料間に、今回の調査対象について新たな矛盾は見つからなかった。特に次の区別を維持する。
+
+1. `0x0012CFB8` はcaller supplied record pointerの `+0xF6` を読み、byte値を `0x000D0C40` へ渡すreader。
+2. `0x001396B4` は別のR4を基点として `+0xF6..+0x115` を更新する静的writer候補。
+3. writer caller `0x0013A372` のR4とdispatch reader `0x0012CFB8` のR4が同じrecord系・同一個体である証拠は、現行資料ではまだない。
+4. `0x0106AC00` は0x400-wordのsentinel付き領域であり、writerは `+0xDB` を使って32-byte単位で読む。これを `0x00428D64` 基点の64件record arrayと同一視しない。
+5. PART+ snapshotの `0x0042158F` 値は観測事実だが、writer／dispatch実行の因果関係を示すtraceではない。
+
+### private-data listingの再取得可否
+
+今回、接続済みGitHub経由でprivate-data repositoryの次の既知pathを再取得しようとしたが、いずれもGitHub Contents APIの404となった。
+
+- `ram-dumps/chunks-0x4000-0x00100000-0x00180000/0x138000-0x13BFFF.txt`
+- `ram-dumps/chunks-0x4000-0x00100000-0x00180000/0x134000-0x137FFF.txt`
+- `ram-dumps/chunks-0x4000-0x00100000-0x00180000/0x12C000-0x12FFFF.txt`
+- `ram-dumps/chunks-0x4000-0x00100000-0x00180000/0x160000-0x163FFF.txt`
+
+これはpath誤り・repository権限・接続対象の違い等を切り分けられていないため、dumpが存在しないという意味ではない。既存docsに記録済みのblob SHAと解析内容は保持し、今回の404を理由に過去の確認結果を撤回しない。実命令列の追加監査はprivate-dataの取得経路が回復してから行う。
+
+### このセッションでの結論
+
+**新しいwriter caller、record base生成元、PART操作との動的接続は追加確定できていない。** 今回は現行資料間の整合性を再確認した段階であり、未解決事項を解決済みへ変更しない。
+
+### 次回の具体的な再開点
+
+1. private-data repositoryのContents取得可能な正確なpath／接続権限を確認し、上記4 listingを再取得する。
+2. listing coverage全体を使い、`0x0013A372` へのrelative call、computed branch、RAM callback registration、table entry writerを追う。absolute literal xref不在だけでcaller不存在とはしない。
+3. `0x0012CFB8` の上位callerとR4生成を、`0x0013A372` のcaller調査とは独立に進める。
+4. `0x0106AC00` のslot writer／release／readerを相互照合し、`+0xDB` の値がどこで設定されるか追う。
+5. 実行traceまたはPART+／PART-前後のRAM差分が得られた場合のみ、動的接続の確定根拠として採用する。
