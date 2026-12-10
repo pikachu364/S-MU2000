@@ -438,4 +438,4 @@ Address表記注意：chunk `0x014000-0x017FFF`は`0x14000-0x17FFF`であり、t
 | `[0x000000, 0x1F6000)` | 全listing chunkでabsolute literal pairを走査。`0x001396B4`はcaller literal poolの1箇所のみ、`0x0013A372`へのliteral xrefなし | RAM callback table／relative branch等のcaller | [21 §2.5](21-record-f6-writer-and-base-followup.md) |
 
 | `0x001359BA` | `0x0106AC00`から0x400 word（0x800 byte）を `0x0FFF` で初期化 | 初期化上位caller、tableの用途・所有者 | [21 §2.7](21-record-f6-writer-and-base-followup.md) |
-| `0x0013AA14` | `0x0106AC00`の0x400 wordを走査し、`0x0FFF` entryへR4を登録してindexを返す | 登録値R4の意味、解放処理、`+0xDB`との対応 | [21 §2.7](21-record-f6-writer-and-base-followup.md) |
+| `0x0013AA0E`（`0x0013AA14`は内部命令） | `0x0106AC00`の0x400 wordを走査し、`0x0FFF` entryへR4を登録してindexを返す | 登録値R4の意味、解放処理、`+0xDB`との対応 | [21 §2.7](21-record-f6-writer-and-base-followup.md) |
