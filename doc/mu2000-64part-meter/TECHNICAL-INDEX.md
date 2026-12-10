@@ -225,17 +225,17 @@ snapshotは逆アセンブルテキストとは別の証拠であり、バイナ
 
 | 対象 | 確認できたこと | 未解決事項 | 詳細 |
 |---|---|---|---|
-| `0x00162BBC-0x00162C00` | Round 19のdispatch式から、R4=3で参照するentryは `0x00162BC8` と確定 | 指定private-data archiveのlisting/chunk範囲外。entry実値・対象stubへの接続は未確認 | [08 Round 20](08-dispatch-stub-registration-followup.md) |
+| `0x00162BBC-0x00162C10` | 21-entry longword dispatch table。R4=3のentry `0x00162BC8` は `0x0004B83C` を指すことを後続listingで確認 | `0x0004B83C` の製品上の役割と元stub groupとの正確な対応 | [08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md)、[08-history](08-dispatch-stub-registration-followup-history.md) |
 
 
 ## Dispatch table bounds（2026-12-09 Round 21）
 
 | Routine | Table base | Valid index | Entry size | Table interval | Status |
 |---|---:|---:|---:|---|---|
-| `0x0004B946` | `0x00162BBC` | 0–20 | 4 byte | `[0x00162BBC, 0x00162C10)` | 命令列で境界確認。entry実値未取得 |
+| `0x0004B946` | `0x00162BBC` | 0–20 | 4 byte | `[0x00162BBC, 0x00162C10)` | table全21 entryの領域とindex範囲を命令列で確認。index 3の値は`0x0004B83C` |
 | `0x0004B964` | `0x00162C10` | 0–6 | 4 byte | `[0x00162C10, 0x00162C2C)` | 次table baseとindex上限を命令列で確認 |
 
-Type32 BC callback wrapperはR4=3を渡すため、対象entryは`0x00162BC8`。次の必要dumpは前者table全体の84 byte（`0x00162BBC-0x00162C0F`）。詳細：[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md)。
+Type32 BC callback wrapperはR4=3を渡す。追加archiveのchunk `0x160000-0x163FFF.txt`（blob SHA-1 `694f272e4f97cf471ab794ba3aaf5c046a355e13`）から`0x00162BC8`のlongword `0x0004B83C`を確認した。target routineの命令列はchunk `0x048000-0x04BFFF.txt`（blob SHA-1 `9af99a4befa72900cda32a7a36ed938def31aa4e`）で確認できる。詳細：[08](08-dispatch-stub-registration-followup.md)、[08-history](08-dispatch-stub-registration-followup-history.md)。
 
 
 ## Dump coverage follow-up（2026-12-09 Round 22）
@@ -247,7 +247,7 @@ Type32 BC callback wrapperはR4=3を渡すため、対象entryは`0x00162BC8`。
 | `docs/ram-dump-index` | `ram-dumps/` legacy extracts | 208 entries。対象84 byteを覆うextractなし |
 | `analysis/recomposer95-disasm` | root／`analysis-output/` | `ram-dumps/`なし。static-hit filesのみ |
 
-Address表記注意：chunk `0x014000-0x017FFF`は`0x14000-0x17FFF`であり、target `0x162BBC`とは異なる。現時点で確認したdump群では`0x00162BBC-0x00162C0F`未収録。entry値とstub接続は未確定。詳細：[08 Round 22](08-dispatch-stub-registration-followup.md)。
+Address表記注意：chunk `0x014000-0x017FFF`は`0x14000-0x17FFF`であり、target `0x162BBC`とは異なる。後続archive拡張により`0x00162BBC-0x00162C0F`の実データは取得済み。entry 3は`0x0004B83C`。詳細：[08](08-dispatch-stub-registration-followup.md)、[08-history](08-dispatch-stub-registration-followup-history.md)。
 
 
 ## Callback dispatcher / selector table（2026-12-09 Round 35）
@@ -296,7 +296,7 @@ Address表記注意：chunk `0x014000-0x017FFF`は`0x14000-0x17FFF`であり、t
 | `0x00428D64 + index*0x134 + 0x131` | `0x001291BE`がmapping経由で読む64件source byte。`0x0012924A`が条件付きwrite、`0x001292D4`が64件clear | 値の製品上の意味、演奏中の非zero値 | [11 §1～§4](11-record-meter-writer-and-snapshot.md) |
 | `0x0012924A` | `+0xD7` gate、`0x0012C7FC`、`+0x12E`、`0x004226BE`、`+0xF0` pointer objectを使い`+0x131`を計算・store | 全caller／dispatch登録元、gateとpointerの生成元 | [11 §2、§6](11-record-meter-writer-and-snapshot.md) |
 | `0x001292D4` | 64件recordの`+0x131`をstride`0x134`でzero clear | 全caller・実行条件 | [11 §3、§6](11-record-meter-writer-and-snapshot.md) |
-| `0x001F528C` | `0x001291BE`等が64 entryを参照するmapping table base | raw bytes・map順・実際のpart対応。現行dump archiveにraw bytesなし | [11 §1、§5](11-record-meter-writer-and-snapshot.md) |
+| `0x001F528C` | `0x001291BE`等が64 entryを参照するmapping table base。先頭64 byteのpermutation実データは取得済み | map順とpanel/MIDI partの製品上の対応、`+0x131`の意味 | [19-mapping-table-1f528c-data-and-readers.md](19-mapping-table-1f528c-data-and-readers.md)、[11-record-meter-writer-and-snapshot.md](11-record-meter-writer-and-snapshot.md) |
 
 
 
