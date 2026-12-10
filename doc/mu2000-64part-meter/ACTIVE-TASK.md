@@ -4,6 +4,18 @@
 ソース解析基準: `4032712f56184d795e8d739036dd6b4915d524ab`  
 詳細根拠: [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.20～§21.21、§21.24.50～§21.24.72、[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md)
 
+## 2026-12-10 Round 58 — record +0xDB mapping-key writerを初期追跡
+
+- `0x0013247E–0x00132482`はsource object `R14`先頭byteをrecord `R13+0xDB`へstore。
+- `0x00132D3C–0x00132D42`はsource object `R13`先頭byteをrecord `R14+0xDB`へstore。
+- `0x0013333C–0x00133348`はsource object `R13`先頭byteをrecord `R12+0xDB`へstore。
+- `0x00133AE4–0x00133AF4`はsource object `R14`先頭byteをrecord `R13+0xDB`へstore。
+- `0x00133130–0x00133148`ではrecord`+0xDB`をsource pointer`R13`先頭byteと比較する。
+- よって`+0xDB`は複数のrecord population pathでsource object先頭byteから設定されることを確認。byteの製品上の意味（MIDI channel／panel part／A-D selector等）はまだ未確定。
+- 詳細：[19-mapping-table-1f528c-data-and-readers.md](19-mapping-table-1f528c-data-and-readers.md) §6。製品ソース変更なし。
+
+**次:** source object `R14/R13`の生成元と先頭byteのwriterを追い、`+0xDB`の番号体系を確定する。その後16-mode selector/slot tableとの接続を調べる。
+
 ## 2026-12-10 Round 57 — mapping table 0x001F528Cの実データとreaderを確認
 
 - private-data branchのsource intervalが`[0x160000, 0x1F6000)`へ拡張され、`0x1F4000-0x1F5FFF.txt`を取得できることを確認。対象`0x001F528C`を含む。
