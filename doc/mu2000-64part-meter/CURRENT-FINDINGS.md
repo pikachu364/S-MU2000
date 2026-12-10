@@ -19,6 +19,9 @@ RAM `0x0042158D`（短縮表記 `0x42158D`）の値とPLAY表示モードは次�
 
 このアドレスはPLAY操作で循環する表示モード値として確認済み。`0x0042158F`とは別の状態byteである。詳細: [01-display-and-meter-core.md](01-display-and-meter-core.md) §20.51、§21.20～§21.21。
 
+- **確度:** 高 — PLAY操作で循環するmode byteと値の対応をFirmware処理から確認。
+- **根拠資料:** [01-display-and-meter-core.md](01-display-and-meter-core.md) §20.51、§21.20～§21.21。
+
 ### 1.2 GUI上のMIDI入力とパート範囲
 
 S-MU2000 GUI文書上の入力対応は次のとおり。
@@ -32,6 +35,9 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 
 これはGUIの入力ルーティング仕様であり、Firmware内部index・音量配列index・LCD表示位置との一致を意味しない。詳細: [01-display-and-meter-core.md](01-display-and-meter-core.md) §20.51。
 
+- **確度:** 高（GUI仕様）／内部Firmware indexとの同一性は未確認。
+- **根拠資料:** [01-display-and-meter-core.md](01-display-and-meter-core.md) §20.51。
+
 ### 1.3 S-MU2000 C++ Native／Firmware fallback meterの16パート制限
 
 - Native Note OnがNativeで受理される場合、`m_ndrv.note_on()`からNative event queueへ進み、Firmware fallback meter記録を通らない。
@@ -41,6 +47,9 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 - `m_meter_cell[16]`は論理音量値ではなくLCDセル描画状態・所有権の配列。音量配列と同じ意味で64要素へ拡張してはならない。
 
 **判定:** B入力が内部index 16～31へ割り当てられる条件では、S-MU2000 C++ Native集計の16要素上限がB側メーター不動の直接原因。内部index 16～63も同じ条件で集計対象外。ただし元MU2000 ROM Firmwareには64件走査・表示写像が存在する。詳細: [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.66～§21.24.67、[10-native-b-side-meter-path.md](10-native-b-side-meter-path.md)。
+
+- **確度:** 高 — C++ sourceの配列長・呼出引数・境界条件・描画loopを直接確認。
+- **根拠資料:** [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.23～§21.24.67、[10-native-b-side-meter-path.md](10-native-b-side-meter-path.md)。
 
 ### 1.4 Firmwareの16／32／64パート処理とLCD位置
 
@@ -54,6 +63,9 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 
 詳細: [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.16～§21.19、§21.24.67～§21.24.75、[19-mapping-table-1f528c-data-and-readers.md](19-mapping-table-1f528c-data-and-readers.md)、[20-16mode-lcd-lookup-tables.md](20-16mode-lcd-lookup-tables.md)。
 
+- **確度:** 高 — ROM listingのloop、table data、buffer index変換を確認。表示ラベルの製品上の意味は一部未確定。
+- **根拠資料:** [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.16～§21.19、§21.24.67～§21.24.75、[19-mapping-table-1f528c-data-and-readers.md](19-mapping-table-1f528c-data-and-readers.md)、[20-16mode-lcd-lookup-tables.md](20-16mode-lcd-lookup-tables.md)。
+
 ### 1.5 Firmware側の64件レコードとmeter source
 
 - `0x00428D64`を基点とする64件・stride `0x0134`のrecord配列を確認。`+0xEC`はmapping、`+0xED`はindex、`+0x12E`はmeter scale inputとして使われる。
@@ -65,9 +77,15 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 
 詳細: [01-display-and-meter-core.md](01-display-and-meter-core.md) §20.57～§20.58、§21.24.72、[11-record-meter-writer-and-snapshot.md](11-record-meter-writer-and-snapshot.md)、[12-record-d7-counter-lifecycle.md](12-record-d7-counter-lifecycle.md)、[16-d6-d7-distinct-lifetimes.md](16-d6-d7-distinct-lifetimes.md)、[17-d7-d6-cleanup-selection.md](17-d7-d6-cleanup-selection.md)、[19-mapping-table-1f528c-data-and-readers.md](19-mapping-table-1f528c-data-and-readers.md)。
 
+- **確度:** 高 — record base／stride／field reader・writerとcounter gateをROM listingで確認。meter値の製品上の意味・単位は未確定。
+- **根拠資料:** [01-display-and-meter-core.md](01-display-and-meter-core.md) §20.57～§20.58、§21.24.72、[11-record-meter-writer-and-snapshot.md](11-record-meter-writer-and-snapshot.md)、[12-record-d7-counter-lifecycle.md](12-record-d7-counter-lifecycle.md)、[16-d6-d7-distinct-lifetimes.md](16-d6-d7-distinct-lifetimes.md)、[19-mapping-table-1f528c-data-and-readers.md](19-mapping-table-1f528c-data-and-readers.md)。
+
 ### 1.6 40byte表示バッファとLCD転送
 
 40byte表示バッファindexとLCD DDRAMアドレスの対応を確認済み。これは転送位置の対応であり、各セルの表示内容・パート番号・メーター値の意味がすべて確定したことを意味しない。詳細: [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.8、LCD/CGRAM詳細は [02-lcd-cgram-pipeline.md](02-lcd-cgram-pipeline.md)。
+
+- **確度:** 高 — buffer indexとLCD DDRAM位置の対応をtableおよび転送処理と照合。
+- **根拠資料:** [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.8、[02-lcd-cgram-pipeline.md](02-lcd-cgram-pipeline.md)。
 
 ### 1.7 本体Firmwareの表示値生成とプラグインボード
 
@@ -80,6 +98,9 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 
 詳細: [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.2～§3.8、[06-body-plugin-signal-path.md](06-body-plugin-signal-path.md) §6.1。
 
+- **確度:** 高（Firmware内の値生成・GUI表示経路）／実機音声振幅との同一性は未確認。
+- **根拠資料:** [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) §3.2～§3.8、[06-body-plugin-signal-path.md](06-body-plugin-signal-path.md) §6.1。
+
 ### 1.8 本体・プラグインボード間の信号経路
 
 - PLGとのSCI4 SysEx制御通信と、SWP30スレーブを通る音声ストリームは別経路である。SCI4ログだけでは音声入出力を観測できない。
@@ -88,6 +109,9 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 - PLG PartAssignから本体パート表示配列`0x0043E240`へのFirmware経路は確認済み。ただし、PLGのMELI音声振幅そのものがその表示値へ反映されることや、最終MEGルーティング、物理信号形式までは確認していない。A/D INPUTとPLGのMELI入力を同一視しない。
 
 詳細: [06-body-plugin-signal-path.md](06-body-plugin-signal-path.md)。
+
+- **確度:** 高（MAME構成定義とS-MU2000実装内の接続）／実機の物理信号形式・最終routingは未確認。
+- **根拠資料:** [06-body-plugin-signal-path.md](06-body-plugin-signal-path.md)。
 
 ### 1.9 PART selector state `0x0042158F`
 
@@ -98,6 +122,9 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 - PART+ snapshotとの相関は確認できたが、保存snapshotは実行traceではない。値のbit fieldの正式な意味や、PART+／PART-操作からstoreまでの実行時caller chainは、相関だけで確定しない。
 
 詳細: [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.74～§21.24.75、[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md)。
+
+- **確度:** 中〜高 — snapshot上のselector値と表示遷移の相関、およびROM上のwriter内部は確認。PART操作からwriterまでの動的因果関係は未確認。
+- **根拠資料:** [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.74～§21.24.75、[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md)、[ACTIVE-TASK.md](ACTIVE-TASK.md)。
 
 ### 1.10 Dispatch／callback経路
 
@@ -123,6 +150,9 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 
 以下だけを、現時点で結論が出ていない事項として扱う。本文中の確認済み事実に未解決項目を繰り返し挿入しない。各項目の詳細な調査履歴・根拠・必要資料はリンク先を参照する。
 
+- **確度:** 高（静的dispatch entry・table entry値・target code）／PART操作から上位callbackまでの接続と製品上の役割は未確定。
+- **根拠資料:** [08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md)、[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md)、[ACTIVE-TASK.md](ACTIVE-TASK.md) Round 67履歴。
+
 ### 2.1 PART selectorの意味と操作経路
 
 - `0x0042158F`の値とPART+表示遷移の対応は観測できているが、値の正式なfield構成、0始まり／1始まりの製品上の解釈、PART+／PART-操作から実際のwriterへ至る動的caller chainは確定していない。
@@ -130,6 +160,9 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 - `0x0042158F`の別writer `0x000D3ED4`と、実機PART操作で観測された値との関係。
 
 詳細: [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.74～§21.24.75、[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md)。
+
+- **確度:** 未確定 — 静的writer／dispatch siteは確認済みだが、操作からの動的接続がない。
+- **根拠資料:** [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.74～§21.24.79、[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md)、[ACTIVE-TASK.md](ACTIVE-TASK.md)。
 
 ### 2.2 表示ラベル・内部index・lookupの製品上の対応
 
@@ -139,6 +172,9 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 - index 64／65の補助処理が実機画面のどの表示項目に対応するか。
 
 詳細: [19-mapping-table-1f528c-data-and-readers.md](19-mapping-table-1f528c-data-and-readers.md)、[20-16mode-lcd-lookup-tables.md](20-16mode-lcd-lookup-tables.md)。
+
+- **確度:** 一部確認済み — table dataとreaderは確認済み、製品UIラベル・glyphとの対応は未確定。
+- **根拠資料:** [19-mapping-table-1f528c-data-and-readers.md](19-mapping-table-1f528c-data-and-readers.md)、[20-16mode-lcd-lookup-tables.md](20-16mode-lcd-lookup-tables.md)。
 
 ### 2.3 Firmware meter値の意味と全データ経路
 
@@ -150,6 +186,9 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 
 詳細: [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.66～§21.24.75、[05-plugin-board-volume-path.md](05-plugin-board-volume-path.md)、[11-record-meter-writer-and-snapshot.md](11-record-meter-writer-and-snapshot.md)、[17-d7-d6-cleanup-selection.md](17-d7-d6-cleanup-selection.md)。
 
+- **確度:** 一部確認済み — 静的なfield処理・writerは確認済み、meter値の意味と演奏中の動的変化は未確定。
+- **根拠資料:** [11-record-meter-writer-and-snapshot.md](11-record-meter-writer-and-snapshot.md)、[12-record-d7-counter-lifecycle.md](12-record-d7-counter-lifecycle.md)、[17-d7-d6-cleanup-selection.md](17-d7-d6-cleanup-selection.md)。
+
 ### 2.4 Dispatch／callback tableの最終接続
 
 - dispatch stubを実際に登録するtable／descriptor slotと、対象callback addressとの対応。
@@ -159,9 +198,15 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 
 詳細: [08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md)、[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md)。
 
+- **確度:** 未確定 — 16要素制限と現行描画構造は確認済み、64値UIの設計判断は未実施。
+- **根拠資料:** [10-native-b-side-meter-path.md](10-native-b-side-meter-path.md)、[01-display-and-meter-core.md](01-display-and-meter-core.md) §1.4。
+
 ### 2.5 実機信号経路
 
 - PLGのMELI音声振幅が本体Firmwareの表示値へ反映されるか。
 - 実機の最終MEGルーティングと物理信号形式。
 
 詳細: [06-body-plugin-signal-path.md](06-body-plugin-signal-path.md)。
+
+- **確度:** 一部確認済み — MAME接続定義と仮想実装は確認済み、実機の物理信号経路は未確認。
+- **根拠資料:** [06-body-plugin-signal-path.md](06-body-plugin-signal-path.md)。
