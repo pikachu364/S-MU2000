@@ -291,12 +291,12 @@ helper 0x001385B6 はliteral 0x01070884 をbaseとするword tableを参照し�
 | 項目 | 状態 | 根拠 |
 |---|---|---|
 | 0x00139800 が +0xF6/+0xF7 をbyte storeする | 確認済み | 0x0013984C、0x00139858 |
-| 0x0013A3D2 が 0x00139800 を呼ぶ | 確認済み | 0x0013A450 JSR、literal 0x0013A480 |
+| 0x0013A3D2 が 0x00139800 を呼ぶ | 確認済み | 0x0013A454 JSR、0x0013A450はliteral load、literal pool 0x0013A480 |
 | callerが +0xDA/+0xDB/+0xDD 由来のindexと +0xD8 state gateを使う | 確認済み | 0x0013A3D2-0x0013A456 |
 | 0x00139800 が 0x001396B4 と同じrecordを更新する | 未確認 | runtime pointer identity未確認 |
 | 0x00139800 が 0x0012CFB8 のdispatch入力recordを更新する | 未確認 | dispatchとのcaller chain未確認 |
 | 0x00139800 がPART+／PART-で実行される | 未確認 | 実行trace／操作差分なし |
-| 0x00139800 の全caller監査 | 未完了 | 今回確認した直接callsiteは 0x0013A450。ROM全域のxref監査は未実施 |
+| 0x00139800 の全caller監査 | 未完了 | 直接callsiteは 0x0013A454。対象32 chunkのabsolute literal xrefは既知caller内の1箇所のみ。indirect／computed／callback経路は未監査 |
 
 **更新された結論:** record+0xF6 への静的writer候補は、少なくとも4系統確認できた。0x001396B4 は 0x0106AC00 由来の16-word groupを32 byteへ展開し、0x00139800 は 0x001385B6 helperの戻り値を2 byteへpackする。これらを単一writer・単一sourceとして扱わない。両者のR4が同じ実行時record baseか、dispatch readerと接続するかは依然未確定。
 
