@@ -258,3 +258,6 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 - indirect call／callback table経路は未監査であり、上位callerは未確定。
 
 詳細: [21-record-f6-writer-and-base-followup.md](21-record-f6-writer-and-base-followup.md) §2.18.4–§2.18.5。
+- 隣接halfword `0x0011, 0x32DE` として格納された32-bit absolute pointer候補も対象32 chunkでは検出なし。relative-offset／encoded pointer／RAM callback registrationは未確定。
+
+詳細: [21-record-f6-writer-and-base-followup.md](21-record-f6-writer-and-base-followup.md) §2.18.6。
