@@ -32,7 +32,7 @@ S-MU2000のレベルメーターを実機MU2000の16／32／64パート構成に
 ## 絶対に守ること
 
 1. **事実・推定・未確認を混ぜない。** 命令列で確認した動作と製品上の意味を区別する。
-2. 過去節の「未解決」「次の調査」は当時の履歴である。後続節の訂正と現在の作業指示を確認する。
+2. 過去節・ACTIVE-TASK-historyの「未解決」「次の調査」は当時の履歴である。現在の作業指示はACTIVE-TASK.md、現行結論はCURRENT-FINDINGS.mdを確認する。
 3. 一部の呼び出し元だけを確認した場合、全件確認済みと書かない。
 4. アドレス・関数・データ構造を説明するときは、参照したファイル、範囲、SHA、確認範囲を記録する。
 5. RAM/ROMダンプ本体を公開文書へ貼り付けない。private-dataリポジトリのパス・アドレス範囲・ハッシュで参照する。
@@ -46,7 +46,8 @@ S-MU2000のレベルメーターを実機MU2000の16／32／64パート構成に
 |---|---|
 | [README.md](README.md) | ディレクトリ全体の概要、文書一覧、基本的な読み方 |
 | [AI-START-HERE.md](AI-START-HERE.md) | ChatGPT向けの入口、固定前提、厳守事項、参照順 |
-| [ACTIVE-TASK.md](ACTIVE-TASK.md) | 現在の作業、手順、完了条件、直近の調査履歴 |
+| [ACTIVE-TASK.md](ACTIVE-TASK.md) | 現在の焦点、次の調査、未解決事項 |
+| [ACTIVE-TASK-history.md](ACTIVE-TASK-history.md) | 完了済みRound 1～67の旧記録。過去の経緯が必要な場合のみ参照 |
 | [CURRENT-FINDINGS.md](CURRENT-FINDINGS.md) | 現在有効な結論、確認済み事項、推定、未解決事項 |
 | [SECTION-MAP.md](SECTION-MAP.md) | 原本節と分割先、各資料の役割、後続資料の依存関係 |
 | [TECHNICAL-INDEX.md](TECHNICAL-INDEX.md) | アドレス・関数・構造・関連資料の索引 |
