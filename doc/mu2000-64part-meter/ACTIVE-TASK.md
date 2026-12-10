@@ -23,7 +23,7 @@
 
 - `0x0012CFB8` → record `+0xF6` read → `0x000D0C40` の静的な命令経路。
 - `0x0106AC00` が0x400-wordのsentinel付きslot tableとして初期化・割当され、`0x001396B4` が16-word groupを読み出して `+0xF6..+0x115` の32 byteを書き込む処理、および `0x0013A372` 内の条件付きcall（実際のJSRは `0x0013A3C0`、直前のliteral loadが `0x0013A3BC`）。
-- 別writer `0x00139800` が `+0xF6/+0xF7` の2 byteを更新し、helper `0x001385B6`／table `0x01070884` をsource経路に使うこと。直接callsiteは `0x0013A3D2` 内の `0x0013A450`。
+- 別writer `0x00139800` が `+0xF6/+0xF7` の2 byteを更新し、helper `0x001385B6`／table `0x01070884` をsource経路に使うこと。直接callsiteは `0x0013A3D2` 内の `0x0013A454`（JSR）。`0x0013A450` はliteral load。
 - `0x00139570` が `+0xF6..+0xFA` を更新し、`0x0106BE04` の36-byte entryを参照すること。直接callsiteは `0x0013A246` 内の `0x0013A294`。
 - `0x0013932A` が `+0xF6..+0xFC` を初期化・更新すること。直接callsiteは `0x0013A6A2` 内の `0x0013A6CA`。
 - ROM listing `0x100000..0x17FFFF` の32 chunkを対象にした4 writer addressのabsolute literal xref監査。各writer addressのliteral表記は既知callerの1箇所ずつで、他chunkでは未検出。relative/computed/callback経路は対象外。
