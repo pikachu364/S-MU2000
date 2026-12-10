@@ -1103,3 +1103,12 @@ No static call link between `0x000D3D1C` and this path has been established; it 
 - table内容は`0x20`および`0x80–0xCF`。CGRAM上のglyph形状・UI意味は未確定。
 - 詳細：[20-16mode-lcd-lookup-tables.md](20-16mode-lcd-lookup-tables.md)。Round 56以前の「table未収録」はarchive更新前の状態。
 
+
+### 1.5.14 `0x0042158F`の別writer `0x000D3ED4`（Round 61）
+
+- `0x000D3ED4`は`u8(0xF0 + 16*byte[0x0043DE52] + byte[0x0043DE50])`を`0x0042158F`へstoreする。
+- 同じpathの`0x000D3EDA`は`byte[0x0043DE50]`を`0x0042158D`へstoreする。
+- 既存PART+ snapshotのDE52=00／DE50=FFを式へ代入した出力EFは、snapshot実測の2158F=00/10/20/30/40/41と一致しない。従ってこのwriterは別stateの経路である可能性があり、PART+操作時のwriterとは断定しない。
+- `0x000D0C8A`はR14を2158Fへ直接storeする別候補で、PART+ snapshotとは整合するが、実行traceは未取得。
+- 詳細：[01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.74。
+
