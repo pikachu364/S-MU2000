@@ -546,3 +546,14 @@ ROM listing `[0x100000,0x180000)` の32 chunkすべてで、routine entry addres
 このroutineは `0x00138C34` にR12を渡すだけの短いwrapperではなく、global setup call後にも条件付き処理を続ける。少なくとも `0x001132DE` 内ではcall直前にR12を変更する命令がないため、R12はroutine entry時の値をそのまま `0x00138C34` へ渡す。
 
 **今回確認できた範囲:** 対象32 chunkに `0x001132DE` のabsolute literal xrefは見つからなかった。これは上位callerが存在しないことを意味しない。relative／register-indirect call、dispatch table、callback descriptor、computed addressは未監査である。R12のentry値の生成元も依然未確定。次はroutine entryへ到達するindirect dispatch／callback tableと、R12を引数として設定する直前の経路を調べる。
+
+
+### 2.18.5 routine 0x001132DE へのrelative BSR direct-target監査
+
+ROM listing `[0x100000,0x180000)` の32 chunkを対象に、SH `BSR` opcodeの12-bit signed displacementを符号拡張し、`target = instruction_address + 4 + sign_extend(disp12) * 2` で直接targetを算出した。
+
+**結果:** `0x001132DE` を直接targetとするBSRは32 chunk内で検出されなかった。
+
+§2.18.4のabsolute literal xrefなしという結果と合わせても、`0x001132DE` の上位callerが存在しないとは言えない。今回の走査で除外できるのは、対象範囲内のabsolute literal参照とrelative BSR direct-callだけである。JSR/JMP register-indirect、BSRF/BRAF、BRA経由trampoline、RAM callback／function pointer table、ROM範囲外codeは未解決。
+
+**更新した判定:** `0x001132DE` のR12はentry時点で設定済みであることまでは分かったが、そのentryへ到達する経路とR12設定元は依然不明。次はindirect dispatch／callback tableのreader・registration側へ調査対象を移す。
