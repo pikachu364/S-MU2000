@@ -24,7 +24,7 @@
 
 `0x00130ADC` のcallback dispatcher、`0x001F5584` 等のtable候補、object `+0x24`、receive queue／buffer parserの経路を追跡している。ただし、addressの重複やsnapshot上のpointer値だけでtable alias・callback entryの意味を確定しない。
 
-現在のPART selector dispatchの入口・record `+0xF6` 経路は [08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md) と [ACTIVE-TASK.md](ACTIVE-TASK.md) Round 66を参照する。AA8 handlerのR4 record pointer経路と、CFB8 dispatchのrecord `+0xF6` 入力を同一の経路と決めつけない。
+現在のPART selector dispatchの入口・record `+0xF6` 経路は [08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md) と [01-display-and-meter-core.md](01-display-and-meter-core.md) §1.6の図を参照する。AA8 handlerのR4 record pointer経路と、CFB8 dispatchのrecord `+0xF6` 入力を同一の経路と決めつけない。
 
 ## 4. 現在の未解決事項
 
