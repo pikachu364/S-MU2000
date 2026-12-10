@@ -37,7 +37,7 @@
 | `0x001291BE` | `0x001F528C`の64-byte permutationを64件走査し、全recordの`+0x131`をlogical index順にlocal bufferへ展開 | logical orderとpanel/MIDI/A-D表記の対応、record+0x131の意味 | [19-mapping-table-1f528c-data-and-readers.md](19-mapping-table-1f528c-data-and-readers.md) |
 | `0x000D152C`／`0x000D156E` | `0x0043E00C` gateに基づく`0x0043E240[index]`のstep update。条件成立時+8、上限127 | gate byteのwriter／意味、非ゼロ時の実機挙動 | [01 §21.24.71](01-display-and-meter-core.md) |
 | `0x000D1574`／`0x000D1588` | 16-mode loopで`0x0043E240+index`と`0x0043E282+index`を平均し、後者へ書き戻す。indexは0～15 | `0x0043E240`の全writer、入力byteの製品上の意味 | [01 §21.24.70](01-display-and-meter-core.md) |
-| `0x000D136A` | 16-mode callerはR4=16。selector `0x0042158F`からbank offset 0/16/32/48を作り、`0x001291BE`の64-byte map bufferから16件を選択。2組の17×17 tableでupper/lower LCD buffer byteを選択・比較し、必要時に両source bufferを更新 | bank 0～3とA/B/C/Dの対応、CGRAM glyphの見た目・意味 | [19-mapping-table-1f528c-data-and-readers.md](19-mapping-table-1f528c-data-and-readers.md) §7、[20-16mode-lcd-lookup-tables.md](20-16mode-lcd-lookup-tables.md)、[01 §21.24.73](01-display-and-meter-core.md) |
+| `0x000D136A` | 16-mode callerはR4=16。selector `0x0042158F`からbank offset 0/16/32/48を作り、`0x001291BE`の64-byte map bufferから16件を選択。2組の17×17 tableでupper/lower LCD buffer byteを選択・比較し、必要時に両source bufferを更新 | bank 0～3とA/B/C/Dの対応、CGRAM glyphの見た目・意味 | [19-mapping-table-1f528c-data-and-readers.md](19-mapping-table-1f528c-data-and-readers.md) §7、[20-16mode-lcd-lookup-tables.md](20-16mode-lcd-lookup-tables.md)、[01 §21.24.73–§21.24.74](01-display-and-meter-core.md) |
 | `0x000CEE76` | RAM `0x0043E098 + (u8)R4` のbyteを返すhelper。16-mode pathではR4=R14+R12 | `0x0043E098` lookup gateの意味 | [01 §21.24.69～§21.24.70](01-display-and-meter-core.md) |
 | `0x0014523C` | DIV0S／DIV1列によるsoftware division helper。16-mode pathのselector計算に使用 | 呼び出し元での除数・商の製品上の意味 | [01 §21.24.69](01-display-and-meter-core.md) |
 | `0x000D1F04` | 64件走査。index0～31→buffer17～33（LCD 2行目）、32～63→buffer0～16（LCD 1行目） | GUI A/B/C/Dラベルと内部indexの対応 | [01 §21.16～§21.18、§21.24.67](01-display-and-meter-core.md) |
@@ -342,3 +342,5 @@ Address表記注意：chunk `0x014000-0x017FFF`は`0x14000-0x17FFF`であり、t
 
 | `0x001D2860` | 17×17／289-byte table 1。16-modeの`selector*17+slot`で上段buffer用byteを取得 | selector／slotの製品上の意味、CGRAM glyphの見た目 | [20-16mode-lcd-lookup-tables.md](20-16mode-lcd-lookup-tables.md) |
 | `0x001D2981` | 17×17／289-byte table 2。table 1と同indexで下段buffer用byteを取得 | selector／slotの製品上の意味、CGRAM glyphの見た目 | [20-16mode-lcd-lookup-tables.md](20-16mode-lcd-lookup-tables.md) |
+
+| `0x000D3D1C` / `0x000D3ED4` | `0x0042158F`へ`u8(0xF0 + 16*byte[0x0043DE52] + byte[0x0043DE50])`をstoreし、`0x0042158D`へDE50をstoreする別writer。PART+ snapshot値とは一致しない | PART+時に使われるwriterか、別state専用pathか | [01 §21.24.74](01-display-and-meter-core.md) |
