@@ -111,9 +111,9 @@ ROM/RAMの実体はprivate-dataリポジトリに置く。調査時は対象ア�
 
 | ROM位置 | 確認できた動作 | 未解決事項 | 詳細 |
 |---|---|---|---|
-| `0x0012CF98`／`0x0012CFB8` | `0x0012CF98`はrecord offset `0xDE`／`0xDD`由来のR4／R5を生成し`0x000CA0D0`へtail jump | 上位呼び出し元、レコード基点・index・fieldの意味 | [01 §21.23、§21.24.47](01-display-and-meter-core.md) |
+| `0x0012CF9A`／`0x0012CFB8` | `0x0012CF9A`はrecord offset `0xDE`／`0xDD`由来のR4／R5を生成し`0x000CA0D0`へtail jump。`0x0012CFB8`は`record+0xF6`をR4へ読み`0x000D0C40`へtail jump | 両entryの上位caller、record base生成元、field writer | [01 §21.24.78～§21.24.79](01-display-and-meter-core.md) |
 | `0x0012CFB2`／`0x0012CFB4` | `0x000CA0D0` へ間接tail jump。R4／R5を直前のレコードfieldから生成 | PART操作との対応 | [01 §21.23](01-display-and-meter-core.md) |
-| `0x0012CFBA`／`0x0012CFBC` | `0x000D0C40` へ間接tail jump。R4をレコードfield・index計算から生成 | 上位呼び出し元、入口R4の番号体系 | [01 §21.23](01-display-and-meter-core.md) |
+| `0x0012CFBA`／`0x0012CFBC` | `0x0012CFBA`はliteral`0x000D0C40`、`0x0012CFBC`はtail JMP。delay slot`0x0012CFBE`で`byte[record+0xF6]`をR4へ設定 | stubの上位caller、record base生成元、+0xF6 writer | [01 §21.24.79](01-display-and-meter-core.md) |
 
 ## BパートMIDI受信・音量経路（2026-12-07追加）
 | 対象 | 参照先 | 確認内容 |
@@ -347,4 +347,4 @@ Address表記注意：chunk `0x014000-0x017FFF`は`0x14000-0x17FFF`であり、t
 
 | `0x000D3D1C` / `0x000D3ED4` | `0x0042158F`へ`u8(0xF0 + 16*byte[0x0043DE52] + byte[0x0043DE50])`をstoreし、`0x0042158D`へDE50をstoreする別writer。PART+ snapshot値とは一致しない | PART+時に使われるwriterか、別state専用pathか | [01 §21.24.74](01-display-and-meter-core.md) |
 
-| `0x000D0C40` / `0x000D0C8A` | `0x0012CFBA`から間接dispatch。R4=`byte[record+0xF6]`、R14へ保持後、helper戻り値・65上限・`0x0043E23A`状態でstoreを制御 | `0x0012CF9A`上位caller、record pointer生成元、+0xF6 writer、PART操作との動的接続 | [01 §21.24.75](01-display-and-meter-core.md) |
+| `0x000D0C40` / `0x000D0C8A` | `0x000D0C8A`はstore命令。`0x0012CFB8`のdelay slotで`byte[record+0xF6]`をR4へ渡し、`0x000D0C40`へtail dispatch | `0x0012CFB8`上位caller、record base生成元、+0xF6 writer、PART+／PART-との動的接続 | [01 §21.24.75、§21.24.79](01-display-and-meter-core.md) |
