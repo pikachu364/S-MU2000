@@ -145,13 +145,15 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 - listing coverage `[0x000000, 0x1F6000)` を走査したabsolute literal pair検索では、`0x001396B4`への参照はcaller内literal pool `0x13A47C-0x13A47E` のみで、`0x0013A372`へのabsolute literal xrefは未検出。RAM callback table・relative branch等の上位callerは未解決。
 - writer `0x001396B4` は `+0xDB` をindex材料として `0x0106AC00` tableから16 wordを取得し、各wordを7-bit単位に分けて32 byteへ展開する。
 - 別writer `0x00139800` は `+0xF6/+0xF7` の2 byteを更新する。caller `0x0013A3D2` は `((byte[R4+0xDA] & 0x0F) << 6) | byte[R4+0xDB]` を基礎に `+0xDD` bit 6を使ってindexを構成し、`0x1000` 未満および `(byte[R4+0xD8] & 0xF0) == 0x20` の条件でwriterを呼ぶ。writerはhelper `0x001385B6` を呼び、helperは `0x01070884` tableを参照する。直接callsiteは `0x0013A450`。
+- writer `0x00139570` は `+0xF6..+0xFA` の5 byteを更新し、`+0xDA/+0xDB` 由来のindexを36-byte strideへ変換して `0x0106BE04` tableを参照する。caller `0x0013A246` は `(byte[R4+0xD8] & 0xF0) == 0x20` のstate gate後、`0x0013A294` でwriterをcallする。
+- writer `0x0013932A` は `+0xF6..+0xFC` の7 byteを初期化・更新する。caller `0x0013A6A2` は `+0xDD` と `+0xC0` pointerを更新した後、`(byte[R4+0xD8] & R5) == 0x20` の条件で `0x0013A6CA` からwriterをcallする。R5 maskの生成元は未確認。
 - これは `+0xF6` の静的writer候補を確認した結果である。R4が `0x00428D64` 基点の64件recordのいずれかであること、`0x0012CFB8` が同じrecordを読むこと、PART+／PART-からこのwriterへ到達することは未確認。
-- `0x001396B4`／`0x00139800` の全caller監査と、両writerのR4が同じrecord baseかどうかは未確認。`0x0106AC00`／`0x01070884` tableの論理構造・登録値の意味も未確定。
+- 4系統のwriter（`0x001396B4`／`0x00139800`／`0x00139570`／`0x0013932A`）のROM全域caller監査と、各writerのR4が同じrecord baseかどうかは未確認。`0x0106AC00`／`0x01070884`／`0x0106BE04`／`0x01051A28` tableの論理構造・登録値の意味も未確定。
 - `0x0106AC00` は `0x001359BA` により `0x400` word（0x800 byte）が `0x0FFF` で初期化され、`0x0013AA0E` が同領域を0x400 entryの空き値検索・R4登録に使う。`0x001396B4` は同領域を `+0xDB << 5` のbyte offsetで参照する。tableの論理構造・登録値の意味・`+0xDB`の有効範囲は未確定。
 
 詳細: [21-record-f6-writer-and-base-followup.md](21-record-f6-writer-and-base-followup.md)。
 
-- **確度:** 高（2系統のwriter命令列と各1件の直接callerの静的関係）／dispatch入力recordとの同一性・各writerの全caller・PART操作との動的接続は未確定。
+- **確度:** 高（4系統のwriter命令列と各1件の直接callerの静的関係）／dispatch入力recordとの同一性・各writerの全caller・PART操作との動的接続は未確定。
 - **根拠資料:** private-data `ram-dumps/chunks-0x4000-0x00100000-0x00180000/0x138000-0x13BFFF.txt`、[21-record-f6-writer-and-base-followup.md](21-record-f6-writer-and-base-followup.md)。
 
 ## 2. 誤解防止の注意
