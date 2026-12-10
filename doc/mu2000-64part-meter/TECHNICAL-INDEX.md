@@ -23,7 +23,7 @@
 | アドレス／構造 | 確認できたこと | 未確定事項 | 詳細 |
 |---|---|---|---|
 | `0x00424364` | 128-slot／stride `0x94` linked-list node pool。node`+0x20`=list header/owner pointer、`+0x24`=next link。7 snapshot全128 ownerが`0x00428D64 + index*0x134`を指す | node list topologyの実行時状態、各nodeの製品上の用途 | [09 Round 21](09-132aa8-caller-record-pointer.md) |
-| `0x00428D64` | 64件・stride `0x0134`。`+0xEC`=mapping、`+0xED`=index（`0x00130D54`がpopulate）、`+0x12E`=meter scale input。AA8の特定branchからnode ownerとして登録され、7 RAM snapshotsで0x94 node全128 ownerがこの配列を指す | AA8入口時の具体的index生成元、fieldの製品上の意味 | [01 §20.57～§20.58、§21.24.54、§21.24.56](01-display-and-meter-core.md)、[09 Round 21](09-132aa8-caller-record-pointer.md) |
+| `0x00428D64` | 64件・stride `0x0134`。`+0xDB`=mapping-key candidate（source object先頭byteから複数pathでstore）、`+0xEC`=mapping、`+0xED`=index（`0x00130D54`がpopulate）、`+0x12E`=meter scale input。AA8の特定branchからnode ownerとして登録され、7 RAM snapshotsで0x94 node全128 ownerがこの配列を指す | AA8入口時の具体的index生成元、fieldの製品上の意味 | [01 §20.57～§20.58、§21.24.54、§21.24.56](01-display-and-meter-core.md)、[09 Round 21](09-132aa8-caller-record-pointer.md) |
 | `0x0042104E` | 3件候補レコード、stride `0x10` | 識別情報と値の製品上の意味 | [01 §20.47.9、§21.10～§21.12](01-display-and-meter-core.md) |
 | `0x0041F788` | 候補レコードと照合される識別情報、stride `0x0841` | テーブルwriterと識別IDの意味 | [01 §20.47.9、§21.10～§21.13](01-display-and-meter-core.md) |
 
@@ -34,7 +34,7 @@
 | `0x000D16A0` | 32件走査。part offset0／32を選択し、表示buffer index17～33へ配置（LCD 2行目1～17列） | `0x0042158F`の操作上の意味、GUI A/B/C/Dラベルとの対応 | [01 §20.47.5、§21.24.67](01-display-and-meter-core.md) |
 | `0x000C0BDA` | part index16以上は0を返す。16未満では3 slotのactive／PartAssign一致を検索 | 16未満の候補判定と64件record fallbackの使い分け | [01 §21.10.1、§21.24.72](01-display-and-meter-core.md) |
 | `0x000D151C` | 0x000C0BDA不一致時、R9[R12+R14]のrecord source byteを0x0043E240[R14]へ供給 | 0x001F528C map値とrecord+0x131の意味 | [01 §21.24.72](01-display-and-meter-core.md) |
-| `0x001291BE` | `0x001F528C` mapを64件走査し、record `0x00428D64 + map*0x134 + 0x131`のbyteをlocal bufferへ展開 | map table実値、record+0x131の意味 | [01 §21.24.72](01-display-and-meter-core.md) |
+| `0x001291BE` | `0x001F528C`の64-byte permutationを64件走査し、全recordの`+0x131`をlogical index順にlocal bufferへ展開 | logical orderとpanel/MIDI/A-D表記の対応、record+0x131の意味 | [19-mapping-table-1f528c-data-and-readers.md](19-mapping-table-1f528c-data-and-readers.md) |
 | `0x000D152C`／`0x000D156E` | `0x0043E00C` gateに基づく`0x0043E240[index]`のstep update。条件成立時+8、上限127 | gate byteのwriter／意味、非ゼロ時の実機挙動 | [01 §21.24.71](01-display-and-meter-core.md) |
 | `0x000D1574`／`0x000D1588` | 16-mode loopで`0x0043E240+index`と`0x0043E282+index`を平均し、後者へ書き戻す。indexは0～15 | `0x0043E240`の全writer、入力byteの製品上の意味 | [01 §21.24.70](01-display-and-meter-core.md) |
 | `0x000D136A` | 16モード処理。R14=0～15を走査。buffer index0～8／17～25を比較後に条件付き更新。2 tableをselector*17+slotで参照 | ROM table実値、R5 indirect map、画面値の意味 | [01 §21.24.68～§21.24.69](01-display-and-meter-core.md) |
