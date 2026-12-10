@@ -37,7 +37,7 @@
 | `0x001291BE` | `0x001F528C`の64-byte permutationを64件走査し、全recordの`+0x131`をlogical index順にlocal bufferへ展開 | logical orderとpanel/MIDI/A-D表記の対応、record+0x131の意味 | [19-mapping-table-1f528c-data-and-readers.md](19-mapping-table-1f528c-data-and-readers.md) |
 | `0x000D152C`／`0x000D156E` | `0x0043E00C` gateに基づく`0x0043E240[index]`のstep update。条件成立時+8、上限127 | gate byteのwriter／意味、非ゼロ時の実機挙動 | [01 §21.24.71](01-display-and-meter-core.md) |
 | `0x000D1574`／`0x000D1588` | 16-mode loopで`0x0043E240+index`と`0x0043E282+index`を平均し、後者へ書き戻す。indexは0～15 | `0x0043E240`の全writer、入力byteの製品上の意味 | [01 §21.24.70](01-display-and-meter-core.md) |
-| `0x000D136A` | 16モード処理。R14=0～15を走査。buffer index0～8／17～25を比較後に条件付き更新。2 tableをselector*17+slotで参照 | ROM table実値、R5 indirect map、画面値の意味 | [01 §21.24.68～§21.24.69](01-display-and-meter-core.md) |
+| `0x000D136A` | 16-mode callerはR4=16。selector `0x0042158F`からbank offset 0/16/32/48を作り、`0x001291BE`の64-byte map bufferから16件を選択。後段でLCD buffer index0～8／17～25を比較更新 | bank 0～3とA/B/C/Dの対応、`0x001D2860`／`0x001D2981`の17×17 LCD-position table実値 | [19-mapping-table-1f528c-data-and-readers.md](19-mapping-table-1f528c-data-and-readers.md) §7、[01 §21.24.68～§21.24.69](01-display-and-meter-core.md) |
 | `0x000CEE76` | RAM `0x0043E098 + (u8)R4` のbyteを返すhelper。16-mode pathではR4=R14+R12 | `0x0043E098` lookup gateの意味 | [01 §21.24.69～§21.24.70](01-display-and-meter-core.md) |
 | `0x0014523C` | DIV0S／DIV1列によるsoftware division helper。16-mode pathのselector計算に使用 | 呼び出し元での除数・商の製品上の意味 | [01 §21.24.69](01-display-and-meter-core.md) |
 | `0x000D1F04` | 64件走査。index0～31→buffer17～33（LCD 2行目）、32～63→buffer0～16（LCD 1行目） | GUI A/B/C/Dラベルと内部indexの対応 | [01 §21.16～§21.18、§21.24.67](01-display-and-meter-core.md) |
