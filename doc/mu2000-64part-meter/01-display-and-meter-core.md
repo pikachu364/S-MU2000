@@ -5825,3 +5825,20 @@ Private-data READMEのfront-panel label（A-port 01、B-port 01、C-port 01、D-
 **未解決:** mapping table 0x001F528Cの実値、record field+0x131の製品上の意味、0x000C0BDAが1を返すA-bank pathの全条件、0x0043E240への他writer。
 
 この調査では製品ソース、ROM dump、RAM snapshotを変更していない。
+
+
+### §21.24.73 16-mode 17×17 LCD lookup table実データ復元（Round 60）
+
+Round 56時点では`0x001D2860`／`0x001D2981`のtable内容はarchive未収録だったが、private-data branchの拡張listing`0x1D0000-0x1D3FFF.txt`で両tableを取得した。
+
+- `0x001D2860`と`0x001D2981`のbase差は`0x121=17*17`。各289 byte、17×17。
+- `0x000D15E6–0x000D15F6`は`selector*17+slot`を計算し、両baseへ加える。
+- `0x000D15F8`はtable1 byte、`0x000D160A`はtable2 byteを読む。table1 byteは上段buffer位置`floor((R11+1)/2)`、table2 byteは下段位置`floor((R11+1)/2)+17`の比較値として使われる。
+- 上段は`0x000D160C–0x000D1636`、下段は`0x000D1638–0x000D1676`で既存bufferと比較し、不一致時のみ`0x0043DC99`と`0x0043DCE9`の両source bufferへ書き込む。
+- table1／2の値域は`0x20`および`0x80–0xCF`。文字コードの具体的なglyph形状はCGRAM定義との照合が必要。
+- これは`0x001F528C`の64-record permutationとは別レイヤー。前者はLCD上段／下段の表示byte、後者は64-record sourceの順序を変換する。
+
+**判定:** 17×17 tableの実データとreaderの比較・条件付き書き込みは確認済み。selector／slotの製品上の意味、CGRAM glyphの視覚的意味、4 bankとGUI A/B/C/Dの対応は未確定。
+
+詳細：[20-16mode-lcd-lookup-tables.md](20-16mode-lcd-lookup-tables.md)。
+
