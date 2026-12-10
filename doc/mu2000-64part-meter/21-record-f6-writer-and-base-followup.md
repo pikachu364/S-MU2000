@@ -41,7 +41,7 @@ private-data listing:
 
 **判定:** `0x001396B4` は `R4+0xF6` を含む領域へのwriterであることを静的に確認。これが `0x0012CFB8` のdispatchで使われるrecord baseに対するwriterかどうかは、まだ未確定。
 
-### 2.2 直接caller `0x0013A3BC`
+### 2.2 writer callsite `0x0013A3C0` とliteral pool
 
 同じlistingの `0x13A32A` 付近に、次のcall sequenceがある。
 
@@ -69,7 +69,7 @@ private-data listing:
 - `0x12CFBC`: `JMP @R3`。
 - delay slot `0x12CFBE`: `MOV.B @(R0,R4),R4`（R4 = byte[record+0xF6]）。
 
-これはreaderの静的動作を確認するものであり、`0x13A3BC → 0x1396B4` writerが同じrecord pointerに対して実行されることまでは示さない。
+これはreaderの静的動作を確認するものであり、`0x13A3C0 → 0x1396B4` writerが同じrecord pointerに対して実行されることまでは示さない。
 
 ## 4. 現在の確度
 
@@ -77,15 +77,15 @@ private-data listing:
 |---|---|---|
 | `0x0012CFB8` が `record+0xF6` を読む | 確認済み | `0x12C000-0x12FFFF.txt` |
 | `0x001396B4` が `R4+0xF6..+0x115` を書く | 確認済み | `0x138000-0x13BFFF.txt` |
-| `0x0013A3BC` が `0x001396B4` を呼び、`R4+0xC0` に `R4+0xF6` を保存 | 確認済み | 同上 |
-| `0x0013A3BC` のR4が64件record arrayのbaseである | 未確認 | 上位caller／pointer生成元が未追跡 |
+| `0x0013A372` 内の `0x0013A3C0` が `0x001396B4` を呼び、`R4+0xC0` に `R4+0xF6` を保存 | 確認済み | 同上 |
+| `0x0013A372` のR4が64件record arrayのbaseである | 未確認 | 上位caller／pointer生成元が未追跡 |
 | `0x0012CFB8` と `0x001396B4` が同一recordを扱う | 未確認 | 実行時接続・caller chain未確認 |
 | `0x001396B4` がPART+／PART-で実行される | 未確認 | snapshot相関だけでは判定不可 |
 | `0x0106AC00` tableの実データと値の意味 | 未確認 | ROM listingの外部RAM pointer。table内容・生成元の追跡が必要 |
 
 ## 5. 次の調査
 
-1. `0x0013A32A`／`0x0013A3BC` を呼ぶ上位callerまたはcallback tableを特定し、R4の設定箇所まで遡る。
+1. `0x0013A372` を呼ぶ上位callerまたはcallback tableを特定し、R4の設定箇所まで遡る。
 2. `0x001396B4` の全callerをROM全域で監査する。現時点で直接callsiteとして確認したのは `0x0013A3BC` のみで、全域網羅は未完了。
 3. `0x0106AC00` のtableがRAM上でどのように生成・初期化されるかを調べ、先頭wordのupper 7-bit値がどの条件で変化するか確認する。
 4. `0x0012CFB8` の上位callerとR4 record base生成元を独立に追う。AA8 handler／`0x00428D64`配列と安易に同一視しない。
@@ -120,11 +120,17 @@ call直前の条件・更新 sequence:
 
 **注意:** これは `0x0013A372` 内部の条件と更新順序の静的解析である。routine `0x0013A372` の上位caller、R4の生成元、PART+／PART-との接続は依然未確定。したがって `0x20` を製品UI上のPART番号・selector値と解釈しない。
 
-## 2.5 ROM listing coverageの修正
+## 2.5 ROM listing全域のabsolute literal xref監査
 
-前回の調査メモでは高位chunkのpathを誤って想定していた。private-data repositoryのmanifestでは、`0x160000-0x17FFFF` の8 chunkは既存directory `chunks-0x4000-0x00100000-0x00180000/` に置かれ、`0x180000` 以降は別directory `chunks-0x4000-0x00180000-0x00200000/` に置かれる。
+private-data repositoryのmanifestに記載されたlisting coverage `[0x000000, 0x1F6000)` を16KB chunk単位で走査し、32-bit absolute addressがword pair `0013` + `A372`／`96B4` として格納された箇所を検索した。
 
-- `chunks-0x4000-0x160000-0x1F6000-manifest.json` Git blob SHA-1: `f645d8e3a01a723a9672e3e1be53d4cb680543af`
-- manifest記載coverage: `[0x160000, 0x1F6000)`、307,200 lines、unclassified 0。
-- 今回はこのmanifestを確認し、`0x13C000-0x17FFFF` のchunkを検索したが、`0x001396B4`／`0x0013A372` を指すliteral xref候補は見つからなかった。
-- これは全ROM caller監査の完了を意味しない。間接table経由、別encoding、manifest外のlisting領域は別途検証が必要。
+- `0x001396B4` へのabsolute literalは `0x13A47C-0x13A47E` の1箇所のみ。これは同じchunk内の `0x0013A3BC` が参照するliteral pool entryで、writerの直接callsite `0x0013A3C0` に対応する。
+- `0x0013A372` へのabsolute literal xrefはlisting全域で見つからなかった。
+- したがって、`0x0013A372` の上位callerはROM内の単純なabsolute function-pointer literalとしては見つかっていない。RAM上callback table、相対branch、index/table dispatch等の可能性を残す。
+- この走査は指定した32-bit absolute literal表現の検索であり、間接tableの内容・runtime登録、relative call targetの網羅解析を証明するものではない。
+
+## 6. 注意
+
+- この資料は新たな静的writer候補とwriter call gateを記録したもので、PART selectorの動的入力元を確定したものではない。
+- `+0xF6` が16個のword由来データの先頭byteとして書かれることは確認したが、製品上の意味・値のbit fieldは未確定。
+- private dumpの内容は公開docsへ複製しない。上記のpath・address range・Git blob SHA-1で参照する。
