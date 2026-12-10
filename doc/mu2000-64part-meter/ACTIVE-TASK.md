@@ -15,15 +15,15 @@
 
 1. **上位caller／callback選択元:** `0x0012CFB8` を選ぶruntime dispatchまたはcallback登録元を追跡する。
 2. **record pointer:** dispatch時にR4へ渡されるrecord baseとrecord indexの生成元を特定する。
-3. **入力byte writer:** `0x001396B4` の全callerをROM全域で監査し、`+0xF6` を書く他routineの有無と更新条件を調べる。
+3. **入力byte writer:** `0x001396B4` の全callerをROM全域で監査し（`0x13C000-0x17FFFF`でliteral xref候補なしを確認済み）、`+0xF6` を書く他routineの有無と更新条件を調べる。
 4. **操作差分:** PART+／PART-を個別に操作した前後のRAM差分または実行traceを取得し、両操作が共通経路か別経路かを判定する。
 5. **別writerの切り分け:** `0x000D3ED4` の `0x0042158F` writerがどのstateで動くかを、PART操作側のwriterと分けて調べる。
 
 ## 確認済みの足場
 
 - `0x0012CFB8` → record `+0xF6` read → `0x000D0C40` の静的な命令経路。
-- `0x001396B4` がR4基点の `+0xF6..+0x115` を32 byte書き込む処理、および `0x0013A3BC` からの直接call。
-- `0x0013A3BC` のdelay slotで `[R4+0xC0] = R4+0xF6` を保存してからwriterを呼ぶ処理。
+- `0x001396B4` がR4基点の `+0xF6..+0x115` を32 byte書き込む処理、および `0x0013A372` 内の条件付きcall（実際のJSRは `0x0013A3C0`、直前のliteral loadが `0x0013A3BC`）。
+- `0x0013A372` 内で `(byte[R4+0xD8] & 0xF0) == 0x20` のbranchに入り、`+0xDD` を更新した後、`0x0013A3C0` のJSR delay slotで `[R4+0xC0] = R4+0xF6` を保存してwriterを呼ぶ処理。
 - `0x000D0C40` 内のhelper／入力範囲／state gateと `0x0042158F` store。
 - PART+ snapshotで `0x0042158F` が `00 / 10 / 20 / 30 / 40 / 41` と観測されたこと。
 - `0x000D3ED4` に別writerが存在し、既存PART+ snapshot値とは一致しないこと。
@@ -32,7 +32,7 @@
 ## 現時点で確定していないこと
 
 - PART+／PART-操作から `0x0012CFB8` へ至る動的caller chain。
-- R4のrecord base／record index生成元。`0x0013A3BC` のR4と `0x0012CFB8` のR4が同一record系かも未確認。
+- R4のrecord base／record index生成元。`0x0013A372` のR4と `0x0012CFB8` のR4が同一record系かも未確認。
 - record `+0xF6` のwriterと、PART操作時の更新有無。
 - `0x0042158F` の正式なbit field・製品上の番号体系。
 - `0x000D3ED4` とPART操作時のselector更新との関係。
