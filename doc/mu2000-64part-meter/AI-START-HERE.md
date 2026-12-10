@@ -55,7 +55,8 @@ S-MU2000のレベルメーターを実機MU2000の16／32／64パート構成に
 | [01-display-and-meter-core-history.md](01-display-and-meter-core-history.md) | 過去の詳細調査本文・根拠・訂正履歴。現行結論の判断には使わず、必要箇所だけ参照 |
 | [02-lcd-cgram-pipeline.md](02-lcd-cgram-pipeline.md) | LCD転送、表示バッファ、CGRAM、ROMパターン |
 | [02-lcd-cgram-pipeline-history.md](02-lcd-cgram-pipeline-history.md) | 過去の詳細調査本文・逆アセンブル根拠・ROM table解析・snapshot照合・訂正履歴。現行結論の判断には使わず、必要箇所だけ参照 |
-| [03-firmware-state-and-tables.md](03-firmware-state-and-tables.md) | 周辺Firmware状態・テーブル・callback等 |
+| [03-firmware-state-and-tables.md](03-firmware-state-and-tables.md) | 周辺Firmwareの現在有効なテーマ別要約・確認済み構造・注意点 |
+| [03-firmware-state-and-tables-history.md](03-firmware-state-and-tables-history.md) | §20.43～§20.46、§20.51～§20.62の過去の詳細調査本文・根拠・訂正履歴。各節の未解決事項・次の調査は当時の記録 |
 | [04-voice-records.md](04-voice-records.md) | Voice recordの配置・初期化・読み書き |
 | [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) | 実機PLGと仮想ボードの音量取得・表示経路 |
 | [06-body-plugin-signal-path.md](06-body-plugin-signal-path.md) | MU本体とPLG間の制御SysEx、演奏MIDI、音声信号経路 |
