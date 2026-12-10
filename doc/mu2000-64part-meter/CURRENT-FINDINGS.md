@@ -1112,3 +1112,12 @@ No static call link between `0x000D3D1C` and this path has been established; it 
 - `0x000D0C8A`はR14を2158Fへ直接storeする別候補で、PART+ snapshotとは整合するが、実行traceは未取得。
 - 詳細：[01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.74。
 
+
+
+### 1.5.15 `0x000D0C8A` writerのdispatchとR14入力条件（Round 62）
+
+- `0x000D0C8A`は`0x000D0C40`内のstore。明示的dispatch site `0x0012CFBA`から間接JMPされ、delay slotで`byte[record+0xF6]`をR4へ渡す。
+- `0x000D0C48`でR4をR14へ保持。helper `0x000CF044`の戻り値=1、R14<=65が必要。
+- 状態byte `0x0043E23A`が55ならR14>=64を拒否。状態0／1／その他では上記条件を満たせばstore経路へ進む。状態0は`0x0043E095=2)、状態1は`0x0043DFF8`／`0x0043E0ED`をclear。
+- 上位caller、record pointer生成元、`record+0xF6` writer、PART+／PART-との実行時対応は未解決。snapshot値との整合は候補性を補強するだけで、writerの確定にはならない。
+- 詳細：[01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.75。
