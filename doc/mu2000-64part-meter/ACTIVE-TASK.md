@@ -15,7 +15,7 @@
 
 1. **上位caller／callback選択元:** `0x0012CFB8` を選ぶruntime dispatchまたはcallback登録元を追跡する。
 2. **record pointer:** dispatch時にR4へ渡されるrecord baseとrecord indexの生成元を特定する。
-3. **入力byte writer:** `0x001396B4` の全callerをROM全域で監査し（`0x13C000-0x17FFFF`でliteral xref候補なしを確認済み）、`+0xF6` を書く他routineの有無と更新条件を調べる。
+3. **入力byte writer:** `0x001396B4` の全callerをROM全域で監査し（listing全域 `[0x000000, 0x1F6000)` のabsolute literal pair検索でwriter addressはcaller literal poolの1箇所のみ、`0x0013A372`へのabsolute literal xrefは未検出）、`+0xF6` を書く他routineの有無と更新条件を調べる。
 4. **操作差分:** PART+／PART-を個別に操作した前後のRAM差分または実行traceを取得し、両操作が共通経路か別経路かを判定する。
 5. **別writerの切り分け:** `0x000D3ED4` の `0x0042158F` writerがどのstateで動くかを、PART操作側のwriterと分けて調べる。
 
