@@ -83,7 +83,7 @@ Observed instruction sequence:
 2. `0x000D15F0` loads table 2 base `0x001D2981`.
 3. `0x000D15E6–0x000D15F6` calculates `selector*17 + slot` and adds it to each base.
 4. `0x000D15F8` reads table 1 byte into R4.
-5. `0x000D160A` reads table 2 byte into R5.
+5. `0x000D160A` zero-extends table 1 byte from R4 into R3. The table 2 pointer remains in R5; the byte is loaded at `0x000D1614` in the branch delay slot of `0x000D1612`.
 6. `0x000D160C–0x000D1612` compares table 1 byte with the current upper-row buffer byte at `0x0043DC99 + floor((R11+1)/2)`.
 7. If different, `0x000D1632–0x000D1636` writes the table 1 byte to the same position in both source buffers `0x0043DC99` and `0x0043DCE9`.
 8. `0x000D1638–0x000D1650` compares table 2 byte with the lower-row buffer byte at `0x0043DC99 + floor((R11+1)/2) + 17`.
