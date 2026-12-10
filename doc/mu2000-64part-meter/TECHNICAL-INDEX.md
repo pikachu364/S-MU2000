@@ -464,3 +464,10 @@ Address表記注意：chunk `0x014000-0x017FFF`は`0x14000-0x17FFF`であり、t
 |---|---|---|---|
 | `[0x100000,0x180000)` 32 listing chunks | 既知caller entry `0x0013A372`／`0x0013A3D2`／`0x0013A246`／`0x0013A6A2` とdispatch reader `0x0012CFB8` を直接targetとするBSRは検出なし | JSR／JMP indirect、BSRF／BRAF、trampoline、callback registration | [21 §2.17](21-record-f6-writer-and-base-followup.md) |
 | `0x0013A450`／`0x0013A454` | `0x0013A450`はwriter `0x00139800` のliteral load、`0x0013A454`が実際のJSR | caller routineの上位callerとR4生成元 | [21 §2.9、§2.16](21-record-f6-writer-and-base-followup.md) |
+
+
+## record +0xF6 adjacent payload updater（2026-12-11）
+
+| 対象 | 確認できたこと | 未解決事項 | 詳細 |
+|---|---|---|---|
+| `0x001390BC` → `0x00139C00` | caller `0x0013A0EC`内の`0x0013A13A`から呼ばれ、R5=`record+0xF6`基点で+0xF7..+0xFAへ4 byte store。sourceは`[0x01070604]+0xFF000000`。 | absolute literal xref、全caller、他writer／dispatch readerとのrecord base同一性、PART操作との接続 | [21 §2.18](21-record-f6-writer-and-base-followup.md) |
