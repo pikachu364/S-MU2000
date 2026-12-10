@@ -226,3 +226,16 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 
 - **確度:** 一部確認済み — MAME接続定義と仮想実装は確認済み、実機の物理信号経路は未確認。
 - **根拠資料:** [06-body-plugin-signal-path.md](06-body-plugin-signal-path.md)。
+
+### 1.12 `0x0106AC00` shared slot table
+
+- `0x001359BA` は `0x0106AC00` から0x400 halfword（1024 word、0x800 byte）を `0x0FFF` で初期化する。呼び出し元は `0x00135994` 内の `0x001359A2`。
+- `0x0013AA14` は同じ1024-word領域を走査し、最初の `0x0FFF` slotへR4を保存してslot indexを返す。空きがなければ `0xFFFFFFFF`。
+- `0x001396B4` は `byte[R4+0xDB] * 32` をtable baseへ加え、16 halfwordを読み出してrecord `+0xF6..+0x115` へ展開する。1024-word tableは16-word ×64-groupとして読めるが、`+0xDB` の実際の値域0～63は未確認。
+- `0x000B8520`、`0x00134C4E`、`0x00136EFC`、`0x0013ACA8`にも同tableのreader／更新経路がある。
+- これは `0x0106AC00` table内部の64-group構造に関する確認であり、`0x00428D64` 基点の64-entry record arrayとの同一性・対応を示すものではない。
+
+詳細: [21-record-f6-writer-and-base-followup.md](21-record-f6-writer-and-base-followup.md) §2.6。
+
+- **確度:** 高（初期化範囲、sentinel、allocator動作、writerのgroup読み出し）／`+0xDB`の有効範囲と製品上の用途は未確定。
+- **根拠資料:** private-data `0x134000-0x137FFF.txt`、`0x138000-0x13BFFF.txt`、`0x0B8000-0x0BBFFF.txt`。
