@@ -566,3 +566,34 @@ absolute literalの完全表記だけでなく、ROM listing 32 chunkの隣接ha
 **結果:** 対象32 chunk内に、連続するhalfword `0x0011`／`0x32DE` のpairは検出されなかった。
 
 この結果は、対象listing内にそのまま格納された32-bit absolute function pointer候補が見つからなかったという限定的なもの。relative-offset table、encoded pointer、RAM runtime registration、別bank／範囲外tableは未監査である。よってcallback経路を除外する根拠にはならない。
+
+
+### 2.18.7 global [0x01070604] の追加xrefと複数store path
+
+ROM listing `[0x100000,0x180000)` の32 chunkで `0x01070604` のabsolute literal参照を検索した。該当はchunk `0x134000-0x137FFF` と `0x138000-0x13BFFF` のみで、次の追加経路を確認した。
+
+#### 初期化・range管理（chunk 0x134000-0x137FFF）
+
+- `0x0013688C` はliteral `0x01000000` をloadし、`0x00136892` でglobal `[0x01070604]` へstoreする。
+- 同じroutineで `0x00136894`／`0x00136896` は `[0x01070608]` へ `0x01100000` をstoreする。
+- `0x001368E2`／`0x001368F2` は `[0x01070604]` と `[0x01070608]` の値を読み、差分を計算する。
+- `0x00136900` は両globalを読み、current側にsizeを加えた値をend側と比較し、範囲内なら `[0x01070604]` を更新する。
+- `0x001377D6` routineでは `0x0106BE04 + index*36 + 0x10` のwordを読み、`0x001377EE` で `[0x01070604]` にstoreする。その後 `0x001368A0` をcallする。
+
+この範囲では `0x01070604`／`0x01070608` がbase/endまたはcurrent/endのように扱われるrange管理経路を確認できる。ただし、globalの全利用時に同一の意味を持つかは別途確認が必要。
+
+#### record +0xF6 payloadのpack path（chunk 0x138000-0x13BFFF）
+
+- `0x001390A0` はR4 record baseを受け、`0x001390A6` で `0x00139C40` をBSRする。
+- delay slot `0x001390A8` でR4へ `0xF6` を加える。helper `0x00139C40` はrecord +0xF6..+0xFAのbyte群を読み、4-bit + 7-bit×4の32-bit値としてR0へpackする。
+- `0x001390AA` でR0をR4へ移し、`0x001390AC`／`0x001390AE` で `0x01000000` を加える。
+- `0x001390B0` でglobal address `0x01070604` をloadし、`0x001390B2` で上記値をstoreする。
+- 反対向きの `0x001390BC` は `[0x01070604]` をreadし、`0xFF000000` を加えてtag/base分を戻し、`0x00139C00` でpayload byteへunpackする。
+
+したがって、`[0x01070604]` は少なくともこのrecord payload pathでは、record +0xF6..+0xFAをpackした32-bit値に `0x01000000` を加えた表現を保持する。一方、前項のrange管理pathでは `[0x01070608]` と組み合わせたcurrent/end風の演算にも使われる。両pathの状態・排他条件・同時利用関係は未確定であり、globalを単一用途のsource pointerと断定しない。
+
+#### 追加のmanager側参照（chunk 0x138000-0x13BFFF）
+
+`0x0013B0F8`、`0x0013B186`、`0x0013B280`、`0x0013B2E8`、`0x0013B328` なども `[0x01070604]` と `[0x01070608]` を読み、差分・range関連の処理に使う。これらはbuffer/range manager系の処理に見えるが、製品上の役割とpayload pathとの共有条件は未確定。
+
+**更新した結論:** `0x00138C88` は `[0x01070604]` のstore siteの一つに過ぎない。少なくとも `0x00136892`、`0x001377EE`、`0x001390B2` にもstoreがある。したがってR12の生成元だけを追ってもglobalの全ライフサイクルは説明できない。各store pathのcaller・実行条件と、`0x001132DE`からの接続を分けて追う。
