@@ -1,3 +1,15 @@
+## 2026-12-10 Round 64 — 上位ROMとRAM snapshotを含めてCFB8 callerを再探索
+
+- 低位ROM `0x00000000–0x160000` と上位ROM `0x160000–0x1F6000` を検索。両方のlistingで `0x0012CF98`／`0x0012CFB8` を指す明示的32-bit absolute pointer pairは未検出。computed/runtime dispatchは否定しない。
+- `0x000D0C40` の明示literal参照は `0x0012CFBA` の1件（literal storage `0x0012D028`）。
+- 保存済み7 RAM snapshotでは、`0x00428D64 + index*0x134` の64-recordすべてで `+0xF6=00`。この64-record arrayをCFB8のsource baseとする仮説は、PART+ snapshotのselector値を説明しない。
+- 同7 snapshotのRAM内に、`0x0012CFB8`／`0x0012CF98`／`0x000D0C40`／`0x000D0C8A` のbig-endian 32-bit pointer sequenceは見つからなかった。
+- 別reader `0x0011EF6E` はR4+0xF6から32 bytesを読み、条件成立時に `0x00428D64` 基点のrecord列へstride `0x134` で転送する。`0x0012CFB8`とのcaller接続は未確認。同じoffsetだけで同じ構造とは判断しない。
+- PART- snapshot／操作前後差分は現行ram-dumps一覧にない。PART+／PART-が共通処理か別処理かは未確定。
+- 詳細：[01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.77。
+
+**次:** 64-record array以外のrecord base候補、`record+0xF6` writerと上位callerを調査。PART- snapshotが追加されればPART+と同条件で比較する。
+
 ## 2026-12-10 Round 63 — D0C8A helper gateとdispatch entryを再照合
 
 - `0x000CF044`は `0x0043DAC0=00` または `03–FF` で1、`01`で2、`02`で3を返す。PART+ snapshot 7点のDAC0=00はwriter gate通過条件と整合するが、実行traceではない。
