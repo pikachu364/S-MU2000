@@ -9,19 +9,21 @@
 
 **PART selector `0x0042158F` の動的な入力元を確定する。**
 
-コード上では、`0x0012CFB8` がrecord pointerを受け取り、record `+0xF6` のbyteをR4へ渡して `0x000D0C40` へtail dispatchする。`0x000D0C40` は条件判定後に `0x0042158F` を更新する。一方、PART+／PART-操作からこのdispatchへ到達する上位caller、record baseの生成元、`+0xF6` writerは未確認。snapshot上の値の相関を実行時の因果関係として扱わない。
+コード上では、`0x0012CFB8` がrecord pointerを受け取り、record `+0xF6` のbyteをR4へ渡して `0x000D0C40` へtail dispatchする。`0x000D0C40` は条件判定後に `0x0042158F` を更新する。一方、`0x001396B4` がR4基点の `+0xF6..+0x115` を書く静的writer候補として見つかった。ただし、そのR4がdispatch入力recordと同一か、PART+／PART-操作からwriter・dispatchへ到達するか、record baseがどこで生成されるかは未確認。snapshot上の値の相関を実行時の因果関係として扱わない。
 
 ## 次に行う調査
 
 1. **上位caller／callback選択元:** `0x0012CFB8` を選ぶruntime dispatchまたはcallback登録元を追跡する。
 2. **record pointer:** dispatch時にR4へ渡されるrecord baseとrecord indexの生成元を特定する。
-3. **入力byte writer:** record `+0xF6` の全writerと更新条件を調べる。
+3. **入力byte writer:** `0x001396B4` の全callerをROM全域で監査し、`+0xF6` を書く他routineの有無と更新条件を調べる。
 4. **操作差分:** PART+／PART-を個別に操作した前後のRAM差分または実行traceを取得し、両操作が共通経路か別経路かを判定する。
 5. **別writerの切り分け:** `0x000D3ED4` の `0x0042158F` writerがどのstateで動くかを、PART操作側のwriterと分けて調べる。
 
 ## 確認済みの足場
 
 - `0x0012CFB8` → record `+0xF6` read → `0x000D0C40` の静的な命令経路。
+- `0x001396B4` がR4基点の `+0xF6..+0x115` を32 byte書き込む処理、および `0x0013A3BC` からの直接call。
+- `0x0013A3BC` のdelay slotで `[R4+0xC0] = R4+0xF6` を保存してからwriterを呼ぶ処理。
 - `0x000D0C40` 内のhelper／入力範囲／state gateと `0x0042158F` store。
 - PART+ snapshotで `0x0042158F` が `00 / 10 / 20 / 30 / 40 / 41` と観測されたこと。
 - `0x000D3ED4` に別writerが存在し、既存PART+ snapshot値とは一致しないこと。
@@ -30,7 +32,7 @@
 ## 現時点で確定していないこと
 
 - PART+／PART-操作から `0x0012CFB8` へ至る動的caller chain。
-- R4のrecord base／record index生成元。
+- R4のrecord base／record index生成元。`0x0013A3BC` のR4と `0x0012CFB8` のR4が同一record系かも未確認。
 - record `+0xF6` のwriterと、PART操作時の更新有無。
 - `0x0042158F` の正式なbit field・製品上の番号体系。
 - `0x000D3ED4` とPART操作時のselector更新との関係。
@@ -42,6 +44,7 @@
 - [01-display-and-meter-core.md](01-display-and-meter-core.md) — selectorと16／32／64表示処理の全体像
 - [08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md) — dispatch entry／descriptor／callback構造
 - [09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md) — record pointerと別handler経路
+- [21-record-f6-writer-and-base-followup.md](21-record-f6-writer-and-base-followup.md) — `+0xF6` writer候補と未解決caller chain
 - [ACTIVE-TASK-history.md](ACTIVE-TASK-history.md) — 完了済みRound 1～67の旧記録をそのまま保存
 
 ## 完了済みRoundの扱い
