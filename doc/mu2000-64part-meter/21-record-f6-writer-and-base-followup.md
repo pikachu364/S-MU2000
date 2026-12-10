@@ -2,7 +2,7 @@
 
 最終更新: 2026-12-10  
 ソース解析基準: `4032712f56184d795e8d739036dd6b4915d524ab`  
-調査状態: **静的writer候補を1経路確認。dispatch対象recordとの同一性・上位callerは未確定。**
+調査状態: **静的writer候補を2系統確認。dispatch対象recordとの同一性・上位callerは未確定。**
 
 ## 1. 調査対象
 
@@ -299,3 +299,16 @@ helper 0x001385B6 はliteral 0x01070884 をbaseとするword tableを参照し�
 | 0x00139800 の全caller監査 | 未完了 | 今回確認した直接callsiteは 0x0013A450。ROM全域のxref監査は未実施 |
 
 **更新された結論:** record+0xF6 への静的writer候補は、少なくとも2系統確認できた。0x001396B4 は 0x0106AC00 由来の16-word groupを32 byteへ展開し、0x00139800 は 0x001385B6 helperの戻り値を2 byteへpackする。これらを単一writer・単一sourceとして扱わない。両者のR4が同じ実行時record baseか、dispatch readerと接続するかは依然未確定。
+
+
+## 2.10 private-data listing取得エラーの原因訂正
+
+2.8ではprivate-data listingのContents取得が404となったことを記録したが、その後、原因を切り分けた。既知のファイルpath自体は正しく、fetch時にdata branch refを指定していなかったことが原因だった。
+
+- Repository: pikachu364/S-MU2000-private-data
+- Branch/ref: data/split-rom-dump-0x4000
+- Path: ram-dumps/chunks-0x4000-0x00100000-0x00180000/0x138000-0x13BFFF.txt
+- 再取得結果のGit blob SHA-1: cc02e9cb799c2251a643e485b1b779f3974789ca
+- 同じref指定で 0x134000-0x137FFF.txt（SHA-1 abd346a2bee6a57ab3b48b98b17df316d67df2cd）および 0x12C000-0x12FFFF.txt（SHA-1 12a0f92143a025d22c5ceae5f0bbbebe332a106e）も取得できた。
+
+したがって、2.8の「再取得できなかった」という記録は初回取得時点の事実として残すが、現在の取得状態は**ref明示により成功**へ更新する。private-data repositoryの不存在や権限不足を示す404ではなかった。これにより、今回の追加writer解析は上記listingの実命令列を根拠としている。
