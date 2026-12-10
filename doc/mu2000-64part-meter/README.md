@@ -45,7 +45,7 @@ MU2000の16／32／64パートメーター表示について、実機仕様・RA
 | [09-132aa8-caller-record-pointer-history.md](09-132aa8-caller-record-pointer-history.md) | 詳細調査本文・解析根拠・snapshot照合・訂正履歴。本文中の未解決事項／次の調査は記録当時の状態であり、現行結論ではない。 | 詳細根拠・過去の経緯が必要な場合のみ |
 | [10-native-b-side-meter-path.md](10-native-b-side-meter-path.md) | B側Native／Firmware fallbackの音量記録、64パートslot集計、`draw_meter()`の16要素境界と必要な変更箇所 | B側が動作しない原因とC++側の変更範囲を確認するとき |
 | [10-native-b-side-meter-path-history.md](10-native-b-side-meter-path-history.md) | 詳細調査本文・解析根拠・snapshot照合・訂正履歴。本文中の未解決事項／次の調査は記録当時の状態であり、現行結論ではない。 | 詳細根拠・過去の経緯が必要な場合のみ |
-| [11-record-meter-writer-and-snapshot.md](11-record-meter-writer-and-snapshot.md) | 64件part recordの`+0x131` writer／clear、`+0xD7` gate、6 RAM snapshotの全件照合。mapping tableの未取得範囲も整理 | record meter sourceの更新条件とwriterを調べるとき |
+| [11-record-meter-writer-and-snapshot.md](11-record-meter-writer-and-snapshot.md) | 64件part recordの`+0x131` writer／clear、`+0xD7` gate、6 RAM snapshotの全件照合。mapping table実データは後続19で回収済み | record meter sourceの更新条件とwriterを調べるとき |
 | [11-record-meter-writer-and-snapshot-history.md](11-record-meter-writer-and-snapshot-history.md) | 詳細調査本文・解析根拠・snapshot照合・訂正履歴。本文中の未解決事項／次の調査は記録当時の状態であり、現行結論ではない。 | 詳細根拠・過去の経緯が必要な場合のみ |
 | [12-record-d7-counter-lifecycle.md](12-record-d7-counter-lifecycle.md) | record `+0xD7`のincrement／decrement、node `+0x20` pointer、`+0x131` writer gateとの関係とsnapshot照合 | record lifecycleとmeter sourceの更新条件を調べるとき |
 | [12-record-d7-counter-lifecycle-history.md](12-record-d7-counter-lifecycle-history.md) | 詳細調査本文・解析根拠・snapshot照合・訂正履歴。本文中の未解決事項／次の調査は記録当時の状態であり、現行結論ではない。 | 詳細根拠・過去の経緯が必要な場合のみ |
