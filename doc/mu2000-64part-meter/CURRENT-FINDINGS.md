@@ -145,7 +145,8 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 - listing coverage `[0x000000, 0x1F6000)` を走査したabsolute literal pair検索では、`0x001396B4`への参照はcaller内literal pool `0x13A47C-0x13A47E` のみで、`0x0013A372`へのabsolute literal xrefは未検出。RAM callback table・relative branch等の上位callerは未解決。
 - writerは `+0xDB` をindex材料として `0x0106AC00` tableから16 wordを取得し、各wordを7-bit単位に分けて32 byteへ展開する。
 - これは `+0xF6` の静的writer候補を確認した結果である。R4が `0x00428D64` 基点の64件recordのいずれかであること、`0x0012CFB8` が同じrecordを読むこと、PART+／PART-からこのwriterへ到達することは未確認。
-- `0x001396B4` の全caller監査と `0x0106AC00` tableの生成元・実データ確認は未完了。
+- `0x001396B4` の全caller監査と `0x0106AC00` tableの論理構造・登録値の意味・`+0xDB`との対応確認は未完了。
+- `0x0106AC00` は `0x001359BA` により `0x400` word（0x800 byte）が `0x0FFF` で初期化され、`0x0013AA14` が同領域を0x400 entryの空き値検索・R4登録に使う。`0x001396B4` は同領域を `+0xDB << 5` のbyte offsetで参照する。tableの論理構造・登録値の意味・`+0xDB`の有効範囲は未確定。
 
 詳細: [21-record-f6-writer-and-base-followup.md](21-record-f6-writer-and-base-followup.md)。
 
