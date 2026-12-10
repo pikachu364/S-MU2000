@@ -2,7 +2,7 @@
 
 ## 位置づけ
 
-実機PLGとの通信、S-MU2000内の仮想ボード音声ピーク、本体Firmwareのパート表示値を区別するための要約。詳細な調査ラウンド、逆アセンブル根拠、ソース参照、訂正履歴は [05-plugin-board-volume-path-history.md](05-plugin-board-volume-path.md) に保存している。
+実機PLGとの通信、S-MU2000内の仮想ボード音声ピーク、本体Firmwareのパート表示値を区別するための要約。詳細な調査ラウンド、逆アセンブル根拠、ソース参照、訂正履歴は [05-plugin-board-volume-path-history.md](05-plugin-board-volume-path-history.md) に保存している。
 
 ## 1. 混同してはいけない3つの経路
 
