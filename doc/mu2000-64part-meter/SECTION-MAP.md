@@ -32,7 +32,8 @@ ChatGPTで調査を再開する場合は、[README.md](README.md) と [AI-START-
 
 | 分割先 | 元文書の対象・主な範囲 | 主な内容 |
 |---|---|---|
-| [01-display-and-meter-core.md](01-display-and-meter-core.md) | 冒頭の目的・調査分割、§1～§14、§20.47～§20.50、§21.1～§21.21、§21.24.50以降のメーター関連追記 | 表示モード、RAM比較、Nativeメーター、Firmwareの16/32/64処理、PLAYモード別分岐、LCD配置、64-record meter source、16-mode lookup・fallback等 |
+| [01-display-and-meter-core.md](01-display-and-meter-core.md) | 現在有効なテーマ別要約。旧調査記録の冒頭整理・現行結論・解決済み事項・現在の未解決事項 | 表示モード、RAM状態、Nativeメーター、Firmware表示・meter経路の現行整理 |
+| [01-display-and-meter-core-history.md](01-display-and-meter-core-history.md) | 旧01文書から分離した§1～§14、§20.47～§20.50、§21.1～§21.21、§21.24.50以降の詳細調査本文・根拠・訂正履歴 | 過去の解析経緯、逆アセンブル根拠、snapshot照合を確認するとき。履歴中の未解決事項は現行状態を示さない |
 | [02-lcd-cgram-pipeline.md](02-lcd-cgram-pipeline.md) | §15～§20、§20.15～§20.42 | LCD I/O転送、表示バッファ、CGRAM、ROMパターン、変換・合成関数 |
 | [03-firmware-state-and-tables.md](03-firmware-state-and-tables.md) | §20.43～§20.46、§20.51～§20.62 | 共通helper、queue、timer/task、状態byte、table、callback、管理record、memory copy等 |
 | [04-voice-records.md](04-voice-records.md) | §20.63～§20.68 | Voice recordの配置、初期化、番号、8-byte読み書き、呼び出し元、関連アドレス経路 |
@@ -62,10 +63,10 @@ ChatGPTで調査を再開する場合は、[README.md](README.md) と [AI-START-
 
 ## 原本の節割り当て詳細
 
-### A. 表示仕様・メーター本体 — 01
+### A. 表示仕様・メーター本体 — 01／01-history
 
-- 冒頭の「目的」「調査の分割」
-- §1 表示モードの仕様
+- `01-display-and-meter-core.md`: 現在有効なテーマ別要約・結論・解決済み事項・現在の未解決事項
+- `01-display-and-meter-core-history.md`: 冒頭の「目的」「調査の分割」、§1 表示モードの仕様
 - §2 RAM dumpによる確認
 - §3 既存コードの調査結果
 - §4 現時点の結論
