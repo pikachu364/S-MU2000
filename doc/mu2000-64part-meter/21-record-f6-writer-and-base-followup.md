@@ -505,3 +505,15 @@ ROM listing `[0x100000,0x180000)` の32 chunkすべてで `001390BC` のabsolute
 - それ以外の31 chunkおよび同chunk内の他箇所にabsolute literal表記は検出されなかった。
 
 この結果は対象listing範囲内のabsolute literal xrefに限る。relative branch、register-indirect transfer、computed dispatch、RAM callback／function pointer registrationを網羅していないため、callerが1件だけと確定したわけではない。
+
+
+### 2.18.2 payload source global pointer `0x01070604` のstore側
+
+同一listing chunkで `0x01070604` の参照を追い、少なくとも次のstoreを確認した。
+
+- `0x00138C86 MOV.L @(184,PC),R3` がliteral pool `0x00138D40` の `0x01070604` をR3へload。
+- `0x00138C88 MOV.L R12,@R3` により、R12の値をglobal `[0x01070604]` へstoreする。
+- このstoreはroutine `0x00138C34` 内にあり、直前の `0x00138C44` から `0x00138C9C` をBSRする。callee `0x00138C9C` はR12をstackへ退避・復元するため、caller側のR12値を維持する。
+- 追加payload updater `0x001390BC` は `[0x01070604]` を読み、その値に `0xFF000000` を加えた32-bit wordをsourceとして `0x00139C00` へ渡す。
+
+したがって、`0x01070604` はpayload updaterのsource pointerを保持するglobalであり、少なくとも `0x00138C88` がその値のstore siteである。**R12がどこで生成・設定されて `0x00138C34` に入るか、`0x00138C34` の上位caller、global pointerが更新されるタイミングは未確定。** 今回のBSR direct-target走査では `0x00138C34` へのcallerは同chunk内で検出されず、indirect／callback経路は未調査。
