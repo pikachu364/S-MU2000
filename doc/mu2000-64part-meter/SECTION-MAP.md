@@ -34,7 +34,8 @@ ChatGPTで調査を再開する場合は、[README.md](README.md) と [AI-START-
 |---|---|---|
 | [01-display-and-meter-core.md](01-display-and-meter-core.md) | 現在有効なテーマ別要約。旧調査記録の冒頭整理・現行結論・解決済み事項・現在の未解決事項 | 表示モード、RAM状態、Nativeメーター、Firmware表示・meter経路の現行整理 |
 | [01-display-and-meter-core-history.md](01-display-and-meter-core-history.md) | 旧01文書から分離した§1～§14、§20.47～§20.50、§21.1～§21.21、§21.24.50以降の詳細調査本文・根拠・訂正履歴 | 過去の解析経緯、逆アセンブル根拠、snapshot照合を確認するとき。履歴中の未解決事項は現行状態を示さない |
-| [02-lcd-cgram-pipeline.md](02-lcd-cgram-pipeline.md) | §15～§20、§20.15～§20.42 | LCD I/O転送、表示バッファ、CGRAM、ROMパターン、変換・合成関数 |
+| [02-lcd-cgram-pipeline.md](02-lcd-cgram-pipeline.md) | 現在有効なLCD/CGRAMテーマ別整理 | LCD転送、40-byte表示buffer、64-byte CGRAMパターン、変換経路の結論と現在の未解決事項 |
+| [02-lcd-cgram-pipeline-history.md](02-lcd-cgram-pipeline-history.md) | 旧02文書の§15～§20、§20.15～§20.42および末尾の訂正履歴 | LCD I/O転送、表示buffer、CGRAM、ROMパターン、変換・合成関数の詳細根拠と過去の調査経緯。履歴中の未解決事項は現行状態を示さない |
 | [03-firmware-state-and-tables.md](03-firmware-state-and-tables.md) | §20.43～§20.46、§20.51～§20.62 | 共通helper、queue、timer/task、状態byte、table、callback、管理record、memory copy等 |
 | [04-voice-records.md](04-voice-records.md) | §20.63～§20.68 | Voice recordの配置、初期化、番号、8-byte読み書き、呼び出し元、関連アドレス経路 |
 
