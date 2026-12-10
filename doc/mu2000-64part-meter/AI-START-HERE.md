@@ -54,6 +54,7 @@ S-MU2000のレベルメーターを実機MU2000の16／32／64パート構成に
 | [01-display-and-meter-core.md](01-display-and-meter-core.md) | 表示モード、メーター本体、Native／Firmware経路 |
 | [01-display-and-meter-core-history.md](01-display-and-meter-core-history.md) | 過去の詳細調査本文・根拠・訂正履歴。現行結論の判断には使わず、必要箇所だけ参照 |
 | [02-lcd-cgram-pipeline.md](02-lcd-cgram-pipeline.md) | LCD転送、表示バッファ、CGRAM、ROMパターン |
+| [02-lcd-cgram-pipeline-history.md](02-lcd-cgram-pipeline-history.md) | 過去の詳細調査本文・逆アセンブル根拠・ROM table解析・snapshot照合・訂正履歴。現行結論の判断には使わず、必要箇所だけ参照 |
 | [03-firmware-state-and-tables.md](03-firmware-state-and-tables.md) | 周辺Firmware状態・テーブル・callback等 |
 | [04-voice-records.md](04-voice-records.md) | Voice recordの配置・初期化・読み書き |
 | [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) | 実機PLGと仮想ボードの音量取得・表示経路 |
