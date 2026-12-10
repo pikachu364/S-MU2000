@@ -1,3 +1,16 @@
+
+
+## 2026-12-10 Round 62 — 0x000D0C8Aのdispatch入口とR14入力条件を追跡
+
+- `0x000D0C8A`は独立関数ではなく、`0x000D0C40`内のR14→`0x0042158F` byte store。
+- 明示的dispatch siteは`0x0012CFBA`。literal `0x000D0C40`をR3へロードして間接JMPし、delay slotで`byte[record+0xF6]`をR4へ渡す。
+- `0x000D0C48` delay slotでR4をR14へ保持。helper `0x000CF044`の戻り値が1、R14<=65を満たさない場合はstoreしない。
+- `0x0043E23A`が55の場合はR14>=64も拒否。それ以外の状態では追加状態処理後または直接storeへ進む。状態0は`0x0043E095=2)、状態1は`0x0043DFF8`／`0x0043E0ED`をclear。
+- full listingで`0x000D0C40`のliteral参照は`0x0012CFBA`の1件。上位caller、record pointer生成元、`record+0xF6` writer、PART+／PART-との動的接続は未解決。computed dispatchは否定しない。
+- PART+ snapshot値00/10/20/30/40/41はwriterの許容範囲と整合するが、実行traceなしにこのwriterが書いたとは確定しない。
+- 詳細：[01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.75。
+
+**次:** `0x0012CF9A`の上位callerとrecord pointer R4の生成元を追い、`record+0xF6`のwriterを洗い出す。PART- snapshot／操作差分は別途必要。
 # 現在の作業 — 64パートメーター調査
 
 最終更新: 2026-12-10  
