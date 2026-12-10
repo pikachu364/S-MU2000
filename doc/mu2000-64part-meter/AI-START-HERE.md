@@ -52,6 +52,7 @@ S-MU2000のレベルメーターを実機MU2000の16／32／64パート構成に
 | [TECHNICAL-INDEX.md](TECHNICAL-INDEX.md) | アドレス・関数・構造・関連資料の索引 |
 | [00-current-status.md](00-current-status.md) | 旧入口との互換用案内。通常は参照不要 |
 | [01-display-and-meter-core.md](01-display-and-meter-core.md) | 表示モード、メーター本体、Native／Firmware経路 |
+| [01-display-and-meter-core-history.md](01-display-and-meter-core-history.md) | 過去の詳細調査本文・根拠・訂正履歴。現行結論の判断には使わず、必要箇所だけ参照 |
 | [02-lcd-cgram-pipeline.md](02-lcd-cgram-pipeline.md) | LCD転送、表示バッファ、CGRAM、ROMパターン |
 | [03-firmware-state-and-tables.md](03-firmware-state-and-tables.md) | 周辺Firmware状態・テーブル・callback等 |
 | [04-voice-records.md](04-voice-records.md) | Voice recordの配置・初期化・読み書き |
