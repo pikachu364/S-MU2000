@@ -4,7 +4,7 @@
 基準ブランチ: `feature/mu2000-64part-meter`  
 ソース解析基準コミット: `4032712f56184d795e8d739036dd6b4915d524ab`  
 この文書の更新日: 2026-12-10  
-現在の調査状態: [ACTIVE-TASK.md](ACTIVE-TASK.md) を正とする（2026-12-10 Round 66まで記録）
+現在の調査状態: [ACTIVE-TASK.md](ACTIVE-TASK.md) を正とする（2026-12-10 Round 67完了、次の調査項目を整理済み）
 
 ## 目的と位置づけ
 
@@ -24,7 +24,8 @@ ChatGPTで調査を再開する場合は、[README.md](README.md) と [AI-START-
 |---|---|---|
 | [README.md](README.md) | ディレクトリ全体の案内、文書一覧、読み方、更新ルール | 文書体系の入口 |
 | [AI-START-HERE.md](AI-START-HERE.md) | ChatGPT向けの最小入口、調査目的、固定前提、厳守事項、読み込み順 | 新しい調査チャットで最初に読む |
-| [ACTIVE-TASK.md](ACTIVE-TASK.md) | 現在の最優先作業、直近の調査履歴、次の作業 | 現在の作業指示の正 |
+| [ACTIVE-TASK.md](ACTIVE-TASK.md) | 現在の焦点、次の調査、未解決事項 | 現在の作業指示の正 |
+| [ACTIVE-TASK-history.md](ACTIVE-TASK-history.md) | 旧ACTIVE-TASKに記録されていた完了済みRound 1～67の記録 | 調査経緯の参照用。記載された当時の「次」「未解決」は現行作業指示ではない |
 | [CURRENT-FINDINGS.md](CURRENT-FINDINGS.md) | 現在有効な結論、確認済み事項、推定、未解決事項 | 現在の結論の正 |
 | [TECHNICAL-INDEX.md](TECHNICAL-INDEX.md) | アドレス、関数、構造、関連資料・ダンプの索引 | 技術情報の所在検索 |
 | [00-current-status.md](00-current-status.md) | 旧入口との互換用案内 | 新しい入口文書へ誘導。通常は参照不要 |
