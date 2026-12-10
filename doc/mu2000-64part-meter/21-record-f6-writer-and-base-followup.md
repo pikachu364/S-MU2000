@@ -389,3 +389,41 @@ listing範囲 0x0013963A-0x0013968A にはrecord +0xF6を使う処理がある�
 - これは 0x001396B4 が逆方向に 0x0106AC00 tableからwordを読み、record +0xF6..+0x115へ展開する処理と対になる可能性はあるが、同じslot／recordの対応関係は未確認。
 
 この区別により、+0xF6を参照する命令をすべてwriterとして数えない。今回の4候補一覧は、record +0xF6以降を実際に更新するstoreを確認したroutineに限定している。
+
+
+## 2.15 4 writerのabsolute literal xref監査 — ROM listing 0x100000..0x17FFFF
+
+### 対象と方法
+
+- Repository: pikachu364/S-MU2000-private-data
+- Ref: data/split-rom-dump-0x4000
+- Directory: ram-dumps/chunks-0x4000-0x00100000-0x00180000/
+- 対象範囲: 0x100000..0x17FFFF、0x4000-byte単位の32 listing files
+- 各listingのテキスト全体を取得し、writer entry addressの完全な16進表記を検索した。
+- 0x138000-0x13BFFF.txt blob SHA-1: cc02e9cb799c2251a643e485b1b779f3974789ca
+- それ以外の31 chunkもdata refを明示して取得。全chunkで対象4 addressのliteral表記を確認した。
+
+### 結果
+
+4 addressとも、今回のROM範囲でabsolute literalとして現れるのは0x138000-0x13BFFF.txt内の1箇所だけだった。
+
+| writer entry | 唯一検出したliteral pool load | literal pool address | callsite |
+|---|---|---|---|
+| 0x001396B4 | 0x0013A3BC MOV.L @(188,PC),R3 | 0x0013A47C | 0x0013A3C0 JSR @R3 |
+| 0x00139800 | 0x0013A450 MOV.L @(44,PC),R3 | 0x0013A480 | 0x0013A454 JSR @R3 |
+| 0x00139570 | 0x0013A290 MOV.L @(172,PC),R3 | 0x0013A340 | 0x0013A294 JSR @R3 |
+| 0x0013932A | 0x0013A6C8 MOV.L @(152,PC),R2 | 0x0013A764 | 0x0013A6CA JSR @R2 |
+
+### 結論と限界
+
+**確認できたこと:** ROM listing 0x100000..0x17FFFFにおける、上記4 writer addressのabsolute literal表記は各1箇所であり、いずれも0x138000-0x13BFFF chunk内の既知callerに対応する。
+
+**確認できていないこと:** この検索はwriter addressを値として格納するabsolute literal／表示上の完全なaddress表記を対象とする。次は網羅していない。
+
+- relative branch/callや、別addressからの共通dispatcher経由call
+- writer addressを演算で生成するcomputed branch
+- RAM上のcallback table／descriptorへのruntime登録
+- function pointerのコピー・間接参照
+- ROM範囲外のcode／別bankからの参照
+
+従って「ROM全域でcallerが各1件だけ」とは結論しない。正確には「この32 listing内のabsolute literal xrefは各1件」。次の調査は各caller routineの上位caller、callback registration、R4の由来を追うこと。
