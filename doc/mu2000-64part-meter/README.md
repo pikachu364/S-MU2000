@@ -9,9 +9,10 @@ MU2000の16／32／64パートメーター表示について、実機仕様・RA
 1. [AI-START-HERE.md](AI-START-HERE.md) — 調査目的、固定前提、厳守事項、全体の読み方
 2. [ACTIVE-TASK.md](ACTIVE-TASK.md) — 今取り組む作業、手順、完了条件
 3. [CURRENT-FINDINGS.md](CURRENT-FINDINGS.md) — 現在有効な確定事項と未解決事項
-4. [TECHNICAL-INDEX.md](TECHNICAL-INDEX.md) — アドレス・関数・データ構造から詳細資料を探す
-5. 対象テーマ別資料の該当節だけを読む
-6. 必要な場合だけ統合調査記録とprivate-dataの該当ダンプを読む
+4. [SECTION-MAP.md](SECTION-MAP.md) — 原本の節と各資料の対応、資料間の依存関係を確認する
+5. [TECHNICAL-INDEX.md](TECHNICAL-INDEX.md) — アドレス・関数・データ構造から詳細資料を探す
+6. 対象テーマ別資料・継続調査資料の該当節だけを読む
+7. 必要な場合だけ統合調査記録とprivate-dataの該当ダンプを読む
 
 ## 文書の役割
 
@@ -20,9 +21,10 @@ MU2000の16／32／64パートメーター表示について、実機仕様・RA
 | [AI-START-HERE.md](AI-START-HERE.md) | ChatGPT向けの最小入口。調査目的、固定前提、厳守事項、読み込み順を定義 | 毎回最初 |
 | [ACTIVE-TASK.md](ACTIVE-TASK.md) | 現在の最優先作業、調査手順、完了条件 | 毎回 |
 | [CURRENT-FINDINGS.md](CURRENT-FINDINGS.md) | 現在有効な結論、確認済み事項、推定、未解決事項 | 毎回 |
+| [SECTION-MAP.md](SECTION-MAP.md) | 原本節と分割先、後続資料の役割・依存関係を示す構成マップ | 資料体系や節の所在を確認するとき |
 | [TECHNICAL-INDEX.md](TECHNICAL-INDEX.md) | アドレス・関数・構造・関連資料の索引 | 対象や参照先を探すとき |
 | [00-current-status.md](00-current-status.md) | 旧入口との互換用案内。新しい入口文書へ誘導 | 通常は不要 |
-| [01-section-map.md](01-section-map.md) | 統合調査記録の節番号と分割先の対応表 | 節の所在確認・監査時 |
+| [SECTION-MAP.md](SECTION-MAP.md) | 統合調査記録の節番号と分割先、後続資料の構成・依存関係 | 節の所在確認・資料体系の把握時 |
 | [01-display-and-meter-core.md](01-display-and-meter-core.md) | 表示モード、メーター本体、Native／Firmwareの音量・表示経路 | メーター本体・表示値の調査時 |
 | [02-lcd-cgram-pipeline.md](02-lcd-cgram-pipeline.md) | LCD転送、表示バッファ、CGRAM | LCD表示・文字パターン経路の調査時 |
 | [03-firmware-state-and-tables.md](03-firmware-state-and-tables.md) | 周辺Firmware状態・テーブル | 関連状態や共通処理の調査時 |
@@ -51,10 +53,10 @@ MU2000の16／32／64パートメーター表示について、実機仕様・RA
 - **現在の作業:** `ACTIVE-TASK.md`。
 - **現在有効な結論:** `CURRENT-FINDINGS.md`。
 - **詳細な命令列・根拠:** テーマ別資料。
-- **節の所在:** `01-section-map.md`。
+- **節・資料構成の所在:** `SECTION-MAP.md`。
 - **技術的な参照先:** `TECHNICAL-INDEX.md`。
 
-過去節の「未解決」「次の調査」は、その節が書かれた時点の履歴である。後続節の訂正と現在の作業指示を優先する。文書間で食い違いがあれば、該当する原文・根拠まで戻って確認し、独断でどちらかを正しいとしない。
+ファイル名の数字は資料識別用であり、新旧・優先度・正確性を示さない。特に18はRound 56時点のarchive監査記録で、Round 57以降の実データとreaderは19を参照する。過去節の「未解決」「次の調査」は、その節が書かれた時点の履歴である。後続節の訂正と現在の作業指示を優先する。文書間で食い違いがあれば、該当する原文・根拠まで戻って確認し、独断でどちらかを正しいとしない。
 
 ## 解析・文書更新ルール
 
