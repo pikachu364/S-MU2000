@@ -9,7 +9,7 @@
 3. [CURRENT-FINDINGS.md](CURRENT-FINDINGS.md) — 現時点で有効な結論、確認済み事項、推定、未解決事項を確認する。
 4. [SECTION-MAP.md](SECTION-MAP.md) — 原本の節と分割先、各資料の役割、後続調査資料の依存関係を確認する。
 5. [TECHNICAL-INDEX.md](TECHNICAL-INDEX.md) — 対象アドレス・関数・配列・詳細資料の所在を探す。
-6. 対象に必要なテーマ別資料・継続調査資料の該当節だけを読む。
+6. 対象に必要なテーマ別資料・継続調査資料の現行要約を読む。元の命令列・snapshot・訂正経緯が必要な場合だけ対応する `-history.md` を開く。
 7. 命令列・根拠の再確認が必要なときだけ、統合調査記録またはprivate-dataの該当ダンプを読む。
 
 **毎回すべての詳細資料を一括で読み込まないこと。** 現在の作業と結論を確認してから、SECTION-MAPとTECHNICAL-INDEXで必要な資料を特定する。
@@ -58,22 +58,39 @@ S-MU2000のレベルメーターを実機MU2000の16／32／64パート構成に
 | [03-firmware-state-and-tables.md](03-firmware-state-and-tables.md) | 周辺Firmwareの現在有効なテーマ別要約・確認済み構造・注意点 |
 | [03-firmware-state-and-tables-history.md](03-firmware-state-and-tables-history.md) | §20.43～§20.46、§20.51～§20.62の過去の詳細調査本文・根拠・訂正履歴。各節の未解決事項・次の調査は当時の記録 |
 | [04-voice-records.md](04-voice-records.md) | Voice recordの配置・初期化・読み書き |
+| [04-voice-records-history.md](04-voice-records-history.md) | 詳細調査本文・解析根拠・snapshot照合・訂正履歴。本文中の未解決事項／次の調査は記録当時の状態であり、現行結論ではない。 | 詳細根拠・過去の経緯が必要な場合のみ |
 | [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) | 実機PLGと仮想ボードの音量取得・表示経路 |
+| [05-plugin-board-volume-path-history.md](05-plugin-board-volume-path-history.md) | 詳細調査本文・解析根拠・snapshot照合・訂正履歴。本文中の未解決事項／次の調査は記録当時の状態であり、現行結論ではない。 | 詳細根拠・過去の経緯が必要な場合のみ |
 | [06-body-plugin-signal-path.md](06-body-plugin-signal-path.md) | MU本体とPLG間の制御SysEx、演奏MIDI、音声信号経路 |
+| [06-body-plugin-signal-path-history.md](06-body-plugin-signal-path-history.md) | 詳細調査本文・解析根拠・snapshot照合・訂正履歴。本文中の未解決事項／次の調査は記録当時の状態であり、現行結論ではない。 | 詳細根拠・過去の経緯が必要な場合のみ |
 | [07-plugin-board-volume-rom-followup.md](07-plugin-board-volume-rom-followup.md) | PLGのPartAssign関連イベント値から本体表示値へのFirmware経路 |
+| [07-plugin-board-volume-rom-followup-history.md](07-plugin-board-volume-rom-followup-history.md) | 詳細調査本文・解析根拠・snapshot照合・訂正履歴。本文中の未解決事項／次の調査は記録当時の状態であり、現行結論ではない。 | 詳細根拠・過去の経緯が必要な場合のみ |
 | [08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md) | 間接dispatcher、descriptor、callback登録・選択機構 |
+| [08-dispatch-stub-registration-followup-history.md](08-dispatch-stub-registration-followup-history.md) | 詳細調査本文・解析根拠・snapshot照合・訂正履歴。本文中の未解決事項／次の調査は記録当時の状態であり、現行結論ではない。 | 詳細根拠・過去の経緯が必要な場合のみ |
 | [09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md) | `0x00132AA8` handlerの引数・meter入力・record配列候補 |
+| [09-132aa8-caller-record-pointer-history.md](09-132aa8-caller-record-pointer-history.md) | 詳細調査本文・解析根拠・snapshot照合・訂正履歴。本文中の未解決事項／次の調査は記録当時の状態であり、現行結論ではない。 | 詳細根拠・過去の経緯が必要な場合のみ |
 | [10-native-b-side-meter-path.md](10-native-b-side-meter-path.md) | B側Native／Firmware fallbackと64-part slot集計 |
+| [10-native-b-side-meter-path-history.md](10-native-b-side-meter-path-history.md) | 詳細調査本文・解析根拠・snapshot照合・訂正履歴。本文中の未解決事項／次の調査は記録当時の状態であり、現行結論ではない。 | 詳細根拠・過去の経緯が必要な場合のみ |
 | [11-record-meter-writer-and-snapshot.md](11-record-meter-writer-and-snapshot.md) | 64件part recordのmeter writer／clearとRAM snapshot |
+| [11-record-meter-writer-and-snapshot-history.md](11-record-meter-writer-and-snapshot-history.md) | 詳細調査本文・解析根拠・snapshot照合・訂正履歴。本文中の未解決事項／次の調査は記録当時の状態であり、現行結論ではない。 | 詳細根拠・過去の経緯が必要な場合のみ |
 | [12-record-d7-counter-lifecycle.md](12-record-d7-counter-lifecycle.md) | record `+0xD7` counterとnode pointer、writer gate |
+| [12-record-d7-counter-lifecycle-history.md](12-record-d7-counter-lifecycle-history.md) | 詳細調査本文・解析根拠・snapshot照合・訂正履歴。本文中の未解決事項／次の調査は記録当時の状態であり、現行結論ではない。 | 詳細根拠・過去の経緯が必要な場合のみ |
 | [13-record-counter-registration-callers.md](13-record-counter-registration-callers.md) | D6／D7 registration・de-registration caller |
+| [13-record-counter-registration-callers-history.md](13-record-counter-registration-callers-history.md) | 詳細調査本文・解析根拠・snapshot照合・訂正履歴。本文中の未解決事項／次の調査は記録当時の状態であり、現行結論ではない。 | 詳細根拠・過去の経緯が必要な場合のみ |
 | [14-counter-reset-and-first-registration.md](14-counter-reset-and-first-registration.md) | counter reset、first-registration helper、initializer |
+| [14-counter-reset-and-first-registration-history.md](14-counter-reset-and-first-registration-history.md) | 詳細調査本文・解析根拠・snapshot照合・訂正履歴。本文中の未解決事項／次の調査は記録当時の状態であり、現行結論ではない。 | 詳細根拠・過去の経緯が必要な場合のみ |
 | [15-counter-readers-and-reset-paths.md](15-counter-readers-and-reset-paths.md) | counter reader、node cleanup、reset sequence |
+| [15-counter-readers-and-reset-paths-history.md](15-counter-readers-and-reset-paths-history.md) | 詳細調査本文・解析根拠・snapshot照合・訂正履歴。本文中の未解決事項／次の調査は記録当時の状態であり、現行結論ではない。 | 詳細根拠・過去の経緯が必要な場合のみ |
 | [16-d6-d7-distinct-lifetimes.md](16-d6-d7-distinct-lifetimes.md) | D6／D7のpartial・full cleanupとlifecycle差 |
+| [16-d6-d7-distinct-lifetimes-history.md](16-d6-d7-distinct-lifetimes-history.md) | 詳細調査本文・解析根拠・snapshot照合・訂正履歴。本文中の未解決事項／次の調査は記録当時の状態であり、現行結論ではない。 | 詳細根拠・過去の経緯が必要な場合のみ |
 | [17-d7-d6-cleanup-selection.md](17-d7-d6-cleanup-selection.md) | D7>D6判定、node選択、pool traversal、full cleanup |
+| [17-d7-d6-cleanup-selection-history.md](17-d7-d6-cleanup-selection-history.md) | 詳細調査本文・解析根拠・snapshot照合・訂正履歴。本文中の未解決事項／次の調査は記録当時の状態であり、現行結論ではない。 | 詳細根拠・過去の経緯が必要な場合のみ |
 | [18-mapping-table-1f528c-archive-audit.md](18-mapping-table-1f528c-archive-audit.md) | Round 56時点の過去archive監査。現行データの参照先ではない |
+| [18-mapping-table-1f528c-archive-audit-history.md](18-mapping-table-1f528c-archive-audit-history.md) | 詳細調査本文・解析根拠・snapshot照合・訂正履歴。本文中の未解決事項／次の調査は記録当時の状態であり、現行結論ではない。 | 詳細根拠・過去の経緯が必要な場合のみ |
 | [19-mapping-table-1f528c-data-and-readers.md](19-mapping-table-1f528c-data-and-readers.md) | mapping table実データ、reader、16-mode bank選択の現行資料 |
+| [19-mapping-table-1f528c-data-and-readers-history.md](19-mapping-table-1f528c-data-and-readers-history.md) | 詳細調査本文・解析根拠・snapshot照合・訂正履歴。本文中の未解決事項／次の調査は記録当時の状態であり、現行結論ではない。 | 詳細根拠・過去の経緯が必要な場合のみ |
 | [20-16mode-lcd-lookup-tables.md](20-16mode-lcd-lookup-tables.md) | 16-mode LCD lookup tableと比較・更新処理 |
+| [20-16mode-lcd-lookup-tables-history.md](20-16mode-lcd-lookup-tables-history.md) | 詳細調査本文・解析根拠・snapshot照合・訂正履歴。本文中の未解決事項／次の調査は記録当時の状態であり、現行結論ではない。 | 詳細根拠・過去の経緯が必要な場合のみ |
 | [統合調査記録](../mu2000-64part-meter-investigation.md) | 原文・過去の調査経緯・訂正履歴 |
 
 ## 更新ルール
@@ -86,4 +103,4 @@ S-MU2000のレベルメーターを実機MU2000の16／32／64パート構成に
 - `SECTION-MAP.md` は構成と参照関係、`README.md` は利用者向けの概要と入口案内を担当する。両者に詳細解析本文を重複させない。
 - ファイル番号だけから資料の新旧・権威性を推測しない。過去の調査記録と現在有効な結論を区別する。
 - 同じ解析本文を複数の入口文書へ繰り返しコピーしない。
-- 原本・テーマ別詳細資料の既存証拠や訂正履歴を、整理目的だけで削除・短縮しない。
+- 原本・テーマ別詳細資料の既存証拠や訂正履歴を、整理目的だけで削除・短縮しない。番号付き資料ではhistory fileへ原文を保持し、要約側には現在有効な整理を置く。
