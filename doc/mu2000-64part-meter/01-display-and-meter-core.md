@@ -6026,7 +6026,7 @@ PART- snapshot、PART+／PART-の単発操作前後差分、命令traceは未取
 
 #### 3. snapshot内のコードpointer探索
 
-7 snapshotの全byte列について、big-endian 32-bit sequence `00 12 CF B8`、`00 12 CF 98`、`00 0D 0C 40`、`00 0D 0C 8A` を検索したが、該当sequenceはなかった。
+7 snapshotの全byte列について、big-endian 32-bit sequence `00 12 CF B8`、`00 12 CF 9A`、`00 0D 0C 40`、`00 0D 0C 8A` を検索したが、該当sequenceはなかった。
 
 この不検出は7 snapshotに含まれるRAM領域と採取時点に限る。実行時のcallback tableが別領域にある可能性、採取時にtableが未設定である可能性、pointerが別表現で保持される可能性は残る。
 
