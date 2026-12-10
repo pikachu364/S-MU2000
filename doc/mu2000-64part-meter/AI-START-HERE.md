@@ -1,15 +1,18 @@
 # MU2000 16／32／64パートメーター調査 — ChatGPT再開ガイド
 
-この文書は、新しいChatGPTチャットで調査を再開するときの最初の入口である。ここに詳細解析を重複掲載せず、必要な資料へ段階的に案内する。
+この文書は、新しいChatGPTチャットで調査を再開するときの最初の入口である。詳細解析をここへ重複掲載せず、現在の作業・結論・資料構成・技術的な参照先へ段階的に案内する。
 
 ## 最初に読む順番
 
-1. **この文書** — 調査の目的・厳守事項・読み込み順を確認する。
-2. [ACTIVE-TASK.md](ACTIVE-TASK.md) — 現在の最優先作業と完了条件を確認する。
-3. [CURRENT-FINDINGS.md](CURRENT-FINDINGS.md) — 現時点で有効な確定事項と未解決事項を確認する。
-4. [TECHNICAL-INDEX.md](TECHNICAL-INDEX.md) — 対象アドレス・関数・配列・詳細資料の所在を探す。
-5. 対象に必要なテーマ別資料の該当節だけを読む。
-6. 命令列・根拠の再確認が必要なときだけ、統合調査記録またはprivate-dataの該当ダンプを読む。
+1. **この文書** — 調査目的、固定前提、厳守事項、読み込み順を確認する。
+2. [ACTIVE-TASK.md](ACTIVE-TASK.md) — 現在の最優先作業、手順、完了条件を確認する。
+3. [CURRENT-FINDINGS.md](CURRENT-FINDINGS.md) — 現時点で有効な結論、確認済み事項、推定、未解決事項を確認する。
+4. [SECTION-MAP.md](SECTION-MAP.md) — 原本の節と分割先、各資料の役割、後続調査資料の依存関係を確認する。
+5. [TECHNICAL-INDEX.md](TECHNICAL-INDEX.md) — 対象アドレス・関数・配列・詳細資料の所在を探す。
+6. 対象に必要なテーマ別資料・継続調査資料の該当節だけを読む。
+7. 命令列・根拠の再確認が必要なときだけ、統合調査記録またはprivate-dataの該当ダンプを読む。
+
+**毎回すべての詳細資料を一括で読み込まないこと。** 現在の作業と結論を確認してから、SECTION-MAPとTECHNICAL-INDEXで必要な資料を特定する。
 
 ## 調査目的
 
@@ -23,6 +26,8 @@ S-MU2000のレベルメーターを実機MU2000の16／32／64パート構成に
 - `feature/mu2000-64part-meter` はソース解析・開発側、docsブランチは調査文書の整理・更新側として扱う。
 - ブランチHEADのSHAが異なることだけを理由に、解析対象ソースが異なると判断しない。ソースの説明・検証は固定基準コミットに対して行う。
 - 元の統合調査記録とテーマ別詳細資料は証拠・経緯の保管先であり、入口文書へ長文を複製しない。
+- **ファイル名の数字は資料識別用であり、新旧・優先度・正確性を示さない。** 番号順だけで読む順序や結論の優先順位を決めない。
+- 18はRound 56時点のarchive監査記録である。Round 57でraw dataが回収されているため、mapping tableの現行データとreaderは19を参照する。18の旧結論を現行事実として扱わない。
 
 ## 絶対に守ること
 
@@ -39,23 +44,43 @@ S-MU2000のレベルメーターを実機MU2000の16／32／64パート構成に
 
 | 文書 | 役割 |
 |---|---|
-| [ACTIVE-TASK.md](ACTIVE-TASK.md) | 今やる作業、手順、完了条件 |
-| [CURRENT-FINDINGS.md](CURRENT-FINDINGS.md) | 現在有効な結論、未解決事項 |
-| [TECHNICAL-INDEX.md](TECHNICAL-INDEX.md) | アドレス・関数・構造・参照先索引 |
-| [00-current-status.md](00-current-status.md) | 旧入口との互換用。新しい入口文書へ誘導 |
-| [01-section-map.md](01-section-map.md) | 統合調査記録の節番号と分割先の対応 |
-| [01-display-and-meter-core.md](01-display-and-meter-core.md) | 表示モード、メーター本体、Native/Firmware経路 |
-| [02-lcd-cgram-pipeline.md](02-lcd-cgram-pipeline.md) | LCD転送、表示バッファ、CGRAM |
-| [03-firmware-state-and-tables.md](03-firmware-state-and-tables.md) | 周辺Firmware状態・テーブル |
-| [04-voice-records.md](04-voice-records.md) | Voiceレコード。メーターとの直接接続は未確認 |
+| [README.md](README.md) | ディレクトリ全体の概要、文書一覧、基本的な読み方 |
+| [AI-START-HERE.md](AI-START-HERE.md) | ChatGPT向けの入口、固定前提、厳守事項、参照順 |
+| [ACTIVE-TASK.md](ACTIVE-TASK.md) | 現在の作業、手順、完了条件、直近の調査履歴 |
+| [CURRENT-FINDINGS.md](CURRENT-FINDINGS.md) | 現在有効な結論、確認済み事項、推定、未解決事項 |
+| [SECTION-MAP.md](SECTION-MAP.md) | 原本節と分割先、各資料の役割、後続資料の依存関係 |
+| [TECHNICAL-INDEX.md](TECHNICAL-INDEX.md) | アドレス・関数・構造・関連資料の索引 |
+| [00-current-status.md](00-current-status.md) | 旧入口との互換用案内。通常は参照不要 |
+| [01-display-and-meter-core.md](01-display-and-meter-core.md) | 表示モード、メーター本体、Native／Firmware経路 |
+| [02-lcd-cgram-pipeline.md](02-lcd-cgram-pipeline.md) | LCD転送、表示バッファ、CGRAM、ROMパターン |
+| [03-firmware-state-and-tables.md](03-firmware-state-and-tables.md) | 周辺Firmware状態・テーブル・callback等 |
+| [04-voice-records.md](04-voice-records.md) | Voice recordの配置・初期化・読み書き |
+| [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) | 実機PLGと仮想ボードの音量取得・表示経路 |
+| [06-body-plugin-signal-path.md](06-body-plugin-signal-path.md) | MU本体とPLG間の制御SysEx、演奏MIDI、音声信号経路 |
+| [07-plugin-board-volume-rom-followup.md](07-plugin-board-volume-rom-followup.md) | PLGのPartAssign関連イベント値から本体表示値へのFirmware経路 |
+| [08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md) | 間接dispatcher、descriptor、callback登録・選択機構 |
+| [09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md) | `0x00132AA8` handlerの引数・meter入力・record配列候補 |
+| [10-native-b-side-meter-path.md](10-native-b-side-meter-path.md) | B側Native／Firmware fallbackと64-part slot集計 |
+| [11-record-meter-writer-and-snapshot.md](11-record-meter-writer-and-snapshot.md) | 64件part recordのmeter writer／clearとRAM snapshot |
+| [12-record-d7-counter-lifecycle.md](12-record-d7-counter-lifecycle.md) | record `+0xD7` counterとnode pointer、writer gate |
+| [13-record-counter-registration-callers.md](13-record-counter-registration-callers.md) | D6／D7 registration・de-registration caller |
+| [14-counter-reset-and-first-registration.md](14-counter-reset-and-first-registration.md) | counter reset、first-registration helper、initializer |
+| [15-counter-readers-and-reset-paths.md](15-counter-readers-and-reset-paths.md) | counter reader、node cleanup、reset sequence |
+| [16-d6-d7-distinct-lifetimes.md](16-d6-d7-distinct-lifetimes.md) | D6／D7のpartial・full cleanupとlifecycle差 |
+| [17-d7-d6-cleanup-selection.md](17-d7-d6-cleanup-selection.md) | D7>D6判定、node選択、pool traversal、full cleanup |
+| [18-mapping-table-1f528c-archive-audit.md](18-mapping-table-1f528c-archive-audit.md) | Round 56時点の過去archive監査。現行データの参照先ではない |
+| [19-mapping-table-1f528c-data-and-readers.md](19-mapping-table-1f528c-data-and-readers.md) | mapping table実データ、reader、16-mode bank選択の現行資料 |
+| [20-16mode-lcd-lookup-tables.md](20-16mode-lcd-lookup-tables.md) | 16-mode LCD lookup tableと比較・更新処理 |
 | [統合調査記録](../mu2000-64part-meter-investigation.md) | 原文・過去の調査経緯・訂正履歴 |
 
 ## 更新ルール
 
-- 新しい調査結果の詳細根拠は、対応するテーマ別資料と統合調査記録へ記録する。
+- 新しい調査結果の詳細根拠は、対応するテーマ別資料と必要に応じて統合調査記録へ記録する。
 - 現在の結論が変わった場合は `CURRENT-FINDINGS.md` を更新する。
 - 次の作業が変わった場合は `ACTIVE-TASK.md` を更新する。
 - アドレス・関数の所在が増えた場合は `TECHNICAL-INDEX.md` を更新する。
-- 節の追加・移動があった場合は `01-section-map.md` も更新する。
+- 原本節の追加・移動、資料の追加・廃止・役割変更があった場合は `SECTION-MAP.md` と `README.md` を同期更新する。
+- `SECTION-MAP.md` は構成と参照関係、`README.md` は利用者向けの概要と入口案内を担当する。両者に詳細解析本文を重複させない。
+- ファイル番号だけから資料の新旧・権威性を推測しない。過去の調査記録と現在有効な結論を区別する。
 - 同じ解析本文を複数の入口文書へ繰り返しコピーしない。
 - 原本・テーマ別詳細資料の既存証拠や訂正履歴を、整理目的だけで削除・短縮しない。
