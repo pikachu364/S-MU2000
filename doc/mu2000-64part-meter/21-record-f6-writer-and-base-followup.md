@@ -557,3 +557,12 @@ ROM listing `[0x100000,0x180000)` の32 chunkを対象に、SH `BSR` opcodeの12
 §2.18.4のabsolute literal xrefなしという結果と合わせても、`0x001132DE` の上位callerが存在しないとは言えない。今回の走査で除外できるのは、対象範囲内のabsolute literal参照とrelative BSR direct-callだけである。JSR/JMP register-indirect、BSRF/BRAF、BRA経由trampoline、RAM callback／function pointer table、ROM範囲外codeは未解決。
 
 **更新した判定:** `0x001132DE` のR12はentry時点で設定済みであることまでは分かったが、そのentryへ到達する経路とR12設定元は依然不明。次はindirect dispatch／callback tableのreader・registration側へ調査対象を移す。
+
+
+### 2.18.6 split 16-bit word pairとしてのfunction pointer候補検索
+
+absolute literalの完全表記だけでなく、ROM listing 32 chunkの隣接halfwordも走査し、連続する `0x0011` → `0x32DE`（big-endian 32-bit値 `0x001132DE` に相当）を検索した。
+
+**結果:** 対象32 chunk内に、連続するhalfword `0x0011`／`0x32DE` のpairは検出されなかった。
+
+この結果は、対象listing内にそのまま格納された32-bit absolute function pointer候補が見つからなかったという限定的なもの。relative-offset table、encoded pointer、RAM runtime registration、別bank／範囲外tableは未監査である。よってcallback経路を除外する根拠にはならない。
