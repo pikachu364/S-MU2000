@@ -109,7 +109,7 @@ The newly available `0x0D0000-0x0D3FFF` listing connects the 64-entry permutatio
 
 This establishes the data-flow relationship between selector high nibble, 16-entry bank offset, the 64-entry mapping table, and the 16-mode meter source. It does **not** establish that bank 0/1/2/3 are officially named GUI inputs A/B/C/D. That label mapping is consistent with the four 16-part GUI input ranges but still requires a direct UI/firmware label cross-reference.
 
-The two separate 17×17 ROM lookup tables used later for LCD buffer-position comparison remain at `0x001D2860` and `0x001D2981`; their contents are still missing. They are a later display-position mapping layer, not the `0x001F528C` record-index permutation.
+The two separate 17×17 ROM lookup tables used later for LCD buffer comparison have now been recovered from `0x1D0000-0x1D3FFF.txt`. See [20-16mode-lcd-lookup-tables.md](20-16mode-lcd-lookup-tables.md) for all 578 bytes and the reader sequence. They are a later LCD-byte mapping layer, not the `0x001F528C` record-index permutation.
 
 ## 8. What this proves — and what it does not
 
