@@ -1,3 +1,14 @@
+## 2026-12-10 Round 63 — D0C8A helper gateとdispatch entryを再照合
+
+- `0x000CF044`は `0x0043DAC0=00) または `03–FF` で1、`01`で2、`02`で3を返す。PART+ snapshot 7点のDAC0=00はwriter gate通過条件と整合するが、実行traceではない。
+- `0x0012CFB8`は `byte[record+0xF6]` をR4へ渡して `0x000D0C40`へtail dispatchする。
+- 隣接する `0x0012CF9A` は `record+0xDE`／`+0xDD`／`+0xF6`を使う別entryで、`0x000CA0D0`へtail dispatchする。D0C40のcallerと混同しない。
+- `0x0012CFB8`の上位caller／callback登録元、record pointer生成元、`record+0xF6` writerは未解決。明示literal参照の未検出はcomputed dispatchを否定しない。
+- PART+ snapshot値はD0C40の入力許容範囲と状態条件に整合するが、実際のwriterは未確定。PART- snapshot、操作前後差分、実行traceも未取得。PART+／PART-が共通処理か別処理かは保留。
+- 詳細：[01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.76。
+
+**次:** CFB8を選択するdispatch/callback登録元、record base生成元、record+0xF6 writerを追跡。PART- snapshotと単発操作差分を比較する。
+
 
 
 ## 2026-12-10 Round 62 — 0x000D0C8Aのdispatch入口とR14入力条件を追跡
