@@ -1,6 +1,6 @@
 ## 2026-12-10 Round 63 — D0C8A helper gateとdispatch entryを再照合
 
-- `0x000CF044`は `0x0043DAC0=00) または `03–FF` で1、`01`で2、`02`で3を返す。PART+ snapshot 7点のDAC0=00はwriter gate通過条件と整合するが、実行traceではない。
+- `0x000CF044`は `0x0043DAC0=00` または `03–FF` で1、`01`で2、`02`で3を返す。PART+ snapshot 7点のDAC0=00はwriter gate通過条件と整合するが、実行traceではない。
 - `0x0012CFB8`は `byte[record+0xF6]` をR4へ渡して `0x000D0C40`へtail dispatchする。
 - 隣接する `0x0012CF9A` は `record+0xDE`／`+0xDD`／`+0xF6`を使う別entryで、`0x000CA0D0`へtail dispatchする。D0C40のcallerと混同しない。
 - `0x0012CFB8`の上位caller／callback登録元、record pointer生成元、`record+0xF6` writerは未解決。明示literal参照の未検出はcomputed dispatchを否定しない。
