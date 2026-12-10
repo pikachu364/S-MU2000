@@ -529,3 +529,20 @@ ROM listing `[0x100000,0x180000)` の32 chunkすべてで `001390BC` のabsolute
 - `0x00138C34` は `0x00138C44` で `0x00138C9C` をBSRした後、`0x00138C86`／`0x00138C88` でR12をglobal `[0x01070604]` へstoreする。
 
 このため、`0x00138C34` の直近callerは `0x001132DE` と確認できた。一方、`0x001132DE` 自体の上位caller、R12が `0x001132DE` に入る前の設定元、global pointerの初期化タイミングは未確定。したがって `[0x01070604]` の値がPART操作時にどのsource bufferを指すかもまだ断定しない。
+
+
+### 2.18.4 routine 0x001132DE のabsolute literal xrefと後続処理
+
+ROM listing `[0x100000,0x180000)` の32 chunkすべてで、routine entry address `0x001132DE` のabsolute literal表記を検索した。検出された `1132DE` はchunk `0x110000-0x113FFF.txt` 内のroutine entry行自身のみで、他chunkを含め、entry addressを値として持つabsolute literal xrefは検出されなかった。
+
+該当routineの命令列では、
+
+- `0x001132DE`: PRをstackへ保存。
+- `0x001132E0`: literal pool `0x00113374` から `0x00138C34` をR3へload。
+- `0x001132E2`: `JSR @R3`。
+- `0x001132E4`: delay slotはNOP。
+- その後 `0x0043E23A` のbyteを読み、値がdecimal 84（`0x54`）かを判定。match branchでは `0x0042155E`／`0x0042155F` を参照し、R5=0x28の条件値を使うloop処理へ進む。
+
+このroutineは `0x00138C34` にR12を渡すだけの短いwrapperではなく、global setup call後にも条件付き処理を続ける。少なくとも `0x001132DE` 内ではcall直前にR12を変更する命令がないため、R12はroutine entry時の値をそのまま `0x00138C34` へ渡す。
+
+**今回確認できた範囲:** 対象32 chunkに `0x001132DE` のabsolute literal xrefは見つからなかった。これは上位callerが存在しないことを意味しない。relative／register-indirect call、dispatch table、callback descriptor、computed addressは未監査である。R12のentry値の生成元も依然未確定。次はroutine entryへ到達するindirect dispatch／callback tableと、R12を引数として設定する直前の経路を調べる。
