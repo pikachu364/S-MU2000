@@ -26,10 +26,17 @@
 4. `0x0004B83C` の製品上の役割、およびtype32／33 BC callback経路と元のstub groupとの正確な対応。
 5. descriptor／callback tableの実entryと、snapshot上の値が静的構造に対応する条件。
 
-## 4. 現行状態の優先順位
+
+## 4. PART selector経路の図
+
+PART操作から `0x0042158F` 更新までの全体図（実線＝静的に確認済み、破線＝動的caller未確認）は [01-display-and-meter-core.md](01-display-and-meter-core.md) §1.6 を参照する。
+
+この資料で確認しているのは `0x0012CFB8` entry以降の命令経路である。PART+／PART-操作がどのcallback／runtime dispatchを経てentryへ到達するか、R4のrecord baseがどこで生成されるか、record `+0xF6` がどこで書かれるかは未確認であり、図中でも破線として扱う。
+
+## 5. 現行状態の優先順位
 
 最新のdispatch入口・caller境界・PART接続の整理は [ACTIVE-TASK.md](ACTIVE-TASK.md) のRound 62～66、および [CURRENT-FINDINGS.md](CURRENT-FINDINGS.md) §1.9～§1.10を参照する。古いRound内の仮説・未解決一覧を現行結論として再利用しない。
 
-## 5. 詳細履歴
+## 6. 詳細履歴
 
 全Roundの調査記録、候補dispatcherの除外理由、table境界、dump coverage、訂正は [08-dispatch-stub-registration-followup-history.md](08-dispatch-stub-registration-followup-history.md) に保持している。Round 22のdump未取得結論は、後続archive拡張によって更新された。
