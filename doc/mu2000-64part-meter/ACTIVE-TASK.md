@@ -4,6 +4,17 @@
 ソース解析基準: `4032712f56184d795e8d739036dd6b4915d524ab`  
 詳細根拠: [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.20～§21.21、§21.24.50～§21.24.72、[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md)
 
+## 2026-12-10 Round 61 — 0x0042158Fの別writerとsnapshot不一致を確認
+
+- `0x000D3D1C`内の`0x000D3ED4`は`0x0042158F`へ`u8(0xF0 + 16*byte[0x0043DE52] + byte[0x0043DE50])`をstore。
+- 同じ経路の`0x000D3EDA`は`byte[0x0043DE50]`を`0x0042158D`へstore。
+- 既存PART+ snapshotではDE52=00、DE50=FFなので、このwriter式の出力はEFとなり、同snapshotで観測した2158F=00/10/20/30/40/41とは一致しない。
+- よってこのpathは別stateのwriter候補。PART+時の値と整合する既知の直接store候補`0x000D0C8A`と区別し、実行traceなしにwriterを断定しない。
+- §21.24.69のtable2 load addressと、selector>=64 branch時のR12解釈も修正。R14はloop前に0なのでR12=0。
+- 詳細：[01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.74。製品ソース変更なし。
+
+**次:** `0x000D0C8A`のcallerとPART+イベントからR14へ至る値経路を追う。別writer`0x000D3ED4`のstate machineも必要な範囲で追跡する。
+
 ## 2026-12-10 Round 60 — 16-mode LCD lookup table 2組の実データを復元
 
 - archiveの`0x1D0000-0x1D3FFF.txt`から`0x001D2860`と`0x001D2981`を含むデータを取得。
