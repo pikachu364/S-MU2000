@@ -16,14 +16,14 @@
 - work base、descriptor列、B8／BC object、callback array、wrapperなど複数の間接dispatch機構を確認している。
 - これらの構造が存在することと、特定stub群への最終接続が確定したことは区別する。
 - `0x0004B946` はlongword table `0x00162BBC` を使い、index 0～20を許可してdispatchする。index 3のentry addressは `0x00162BC8`。
-- 現在確認できるarchiveでは `0x00162BC8` の実entry値を取得できておらず、対象stub groupへの最終接続は未確定。
+- 2026-12-10に追加されたprivate-data listing `0x160000-0x163FFF.txt` で、entry 3のlongwordは `0x0004B83C` と確認できた。対象routineの命令列も `0x048000-0x04BFFF.txt` で確認できる。従って、entry実値未取得というRound 22の結論は解消済み。
 
 ## 3. 現在の未解決事項
 
 1. `0x0012CFB8` に至る上位caller／runtime dispatchの全体。
 2. dispatch時にR4へ渡されるrecord baseの生成元と、対象record indexの決定方法。
 3. record `+0xF6` のwriterと、PART操作時に値が変化する条件。
-4. `0x00162BC8` の実値と、対象stub群への最終接続。
+4. `0x0004B83C` の製品上の役割、およびtype32／33 BC callback経路と元のstub groupとの正確な対応。
 5. descriptor／callback tableの実entryと、snapshot上の値が静的構造に対応する条件。
 
 ## 4. 現行状態の優先順位
@@ -32,4 +32,4 @@
 
 ## 5. 詳細履歴
 
-全Roundの調査記録、候補dispatcherの除外理由、table境界、dump coverage、訂正は [08-dispatch-stub-registration-followup-history.md](08-dispatch-stub-registration-followup-history.md) に保持している。
+全Roundの調査記録、候補dispatcherの除外理由、table境界、dump coverage、訂正は [08-dispatch-stub-registration-followup-history.md](08-dispatch-stub-registration-followup-history.md) に保持している。Round 22のdump未取得結論は、後続archive拡張によって更新された。
