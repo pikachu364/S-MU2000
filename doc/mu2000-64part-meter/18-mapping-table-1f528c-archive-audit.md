@@ -1,3 +1,11 @@
+## 0. Round 57 update — archive extension and mapping data recovered (2026-12-10)
+
+**This audit's original conclusion is superseded.** The private-data branch was extended after Round 56. The new source interval is `[0x160000, 0x1F6000)`, and the new chunk `ram-dumps/chunks-0x4000-0x00180000-0x00200000/0x1F4000-0x1F5FFF.txt` includes `0x001F528C`. See [19-mapping-table-1f528c-data-and-readers.md](19-mapping-table-1f528c-data-and-readers.md) for the recovered bytes and reader analysis.
+
+The first 64 bytes at `0x001F528C` are a permutation of values `0x00–0x3F`, each exactly once. `0x001291BE` iterates these 64 entries and reads record `+0x131` through the mapped record index. Additional `0x00122900`-family routines use the same table with record `+0xDB` as lookup index and reject mapped values `>=64`.
+
+The old archive inventory below records the state before the range extension; retain it as historical audit context, not as the current archive state. Product source remains unchanged.
+
 # mapping table 0x001F528C — GitHub archive audit
 
 調査日: 2026-12-10  
