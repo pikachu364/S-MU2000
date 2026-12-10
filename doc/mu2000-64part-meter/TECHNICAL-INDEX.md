@@ -435,4 +435,4 @@ Address表記注意：chunk `0x014000-0x017FFF`は`0x14000-0x17FFF`であり、t
 |---|---|---|---|
 | `0x0013A372` | `+0xD8`上位nibbleが`0x2`のbranchで`+0xDD`を更新し、`0x001396B4`をcall。delay slotで`[R4+0xC0]=R4+0xF6` | routine上位caller、R4の生成元、PART+／PART-との接続 | [21 §2.4](21-record-f6-writer-and-base-followup.md) |
 | `0x0013A3BC`／`0x0013A3C0` | `0x0013A3BC`はwriter address literal load、`0x0013A3C0`が実際のJSR | 同一record baseか、他caller経路 | [21 §2.4](21-record-f6-writer-and-base-followup.md) |
-| `0x13C000-0x17FFFF` | manifest記載pathを修正しchunkを検索。target literal xref候補なし | 間接table caller、全ROM網羅 | [21 §2.5](21-record-f6-writer-and-base-followup.md) |
+| `[0x000000, 0x1F6000)` | 全listing chunkでabsolute literal pairを走査。`0x001396B4`はcaller literal poolの1箇所のみ、`0x0013A372`へのliteral xrefなし | RAM callback table／relative branch等のcaller | [21 §2.5](21-record-f6-writer-and-base-followup.md) |
