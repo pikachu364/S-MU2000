@@ -95,7 +95,23 @@ A related reader at `0x00133130–0x00133148` loads record `+0xDB` and compares 
 
 The exact semantic identity of that source byte is not yet established. In particular, do not label it as a MIDI channel, panel part number, or A/B/C/D selector without tracing the source-object construction and its upstream writers. The lookup table's role is established at the data-flow level: it converts this stored byte (or the 0–63 logical loop index in `0x001291BE`) to the record index used by the meter reader paths.
 
-## 7. What this proves — and what it does not
+## 7. 16-mode consumer: selector-to-bank offset
+
+The newly available `0x0D0000-0x0D3FFF` listing connects the 64-entry permutation to the 16-part display path:
+
+- In the 16-mode branch, `0x000D1282` sets R5=8 and calls `0x000D136A` at `0x000D1284`; the delay slot sets R4=16.
+- At `0x000D138E–0x000D1396`, the routine reads selector byte `0x0042158F`. If it is below 64, it calls division helper `0x0014523C` with divisor 16 and the selector, then multiplies the quotient by R4 (16) to produce R12.
+- Therefore, for selector values 0x00–0x3F, the bank base is `floor(selector / 16) * 16`: 0x00–0x0F → 0, 0x10–0x1F → 16, 0x20–0x2F → 32, 0x30–0x3F → 48. The low nibble does not affect this bank base.
+- If selector is 64 or greater, the branch sets R12=0.
+- The routine then calls `0x001291BE` at `0x000D13A8` to fill a 64-byte local buffer using the `0x001F528C` permutation.
+- Its 16-iteration loop uses R14=0–15 and, on the local-buffer fallback path at `0x000D151C–0x000D1528`, reads local buffer index `R14 + R12`. Thus the chosen 16-entry bank is selected from the reordered 64-entry buffer.
+- The first 16 indices also pass through `0x000C0BDA` for a separate three-slot candidate path; when that lookup does not return 1, the local 64-entry buffer supplies the source byte.
+
+This establishes the data-flow relationship between selector high nibble, 16-entry bank offset, the 64-entry mapping table, and the 16-mode meter source. It does **not** establish that bank 0/1/2/3 are officially named GUI inputs A/B/C/D. That label mapping is consistent with the four 16-part GUI input ranges but still requires a direct UI/firmware label cross-reference.
+
+The two separate 17×17 ROM lookup tables used later for LCD buffer-position comparison remain at `0x001D2860` and `0x001D2981`; their contents are still missing. They are a later display-position mapping layer, not the `0x001F528C` record-index permutation.
+
+## 8. What this proves — and what it does not
 
 **Confirmed from bytes and instructions**
 - `0x001F528C` is a byte lookup table used by the meter-related reader paths described above.
@@ -112,7 +128,7 @@ The exact semantic identity of that source byte is not yet established. In parti
 
 Do not rename the table as a confirmed A/B/C/D display map until these relationships are traced.
 
-## 8. Source references
+## 9. Source references
 
 - [private-data chunk: 0x1F4000–0x1F5FFF](https://github.com/pikachu364/S-MU2000-private-data/blob/data/split-rom-dump-0x4000/ram-dumps/chunks-0x4000-0x00180000-0x00200000/0x1F4000-0x1F5FFF.txt)
 - [private-data range manifest](https://github.com/pikachu364/S-MU2000-private-data/blob/data/split-rom-dump-0x4000/ram-dumps/chunks-0x4000-0x160000-0x1F6000-manifest.json)
