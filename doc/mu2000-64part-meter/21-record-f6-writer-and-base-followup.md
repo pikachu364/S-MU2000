@@ -2,7 +2,7 @@
 
 最終更新: 2026-12-10  
 ソース解析基準: `4032712f56184d795e8d739036dd6b4915d524ab`  
-調査状態: **静的writer候補を少なくとも4系統確認。全writerの網羅性、dispatch対象recordとの同一性・上位callerは未確定。**
+調査状態: **+0xF6..近傍を更新する静的writer／payload updaterを少なくとも5系統確認。+0xF6 byte自体を直接更新する4系統に加え、+0xF7..+0xFAを更新する追加経路を確認。全網羅性、dispatch対象recordとの同一性・上位callerは未確定。**
 
 ## 1. 調査対象
 
@@ -298,7 +298,7 @@ helper 0x001385B6 はliteral 0x01070884 をbaseとするword tableを参照し�
 | 0x00139800 がPART+／PART-で実行される | 未確認 | 実行trace／操作差分なし |
 | 0x00139800 の全caller監査 | 未完了 | 直接callsiteは 0x0013A454。対象32 chunkのabsolute literal xrefは既知caller内の1箇所のみ。indirect／computed／callback経路は未監査 |
 
-**更新された結論:** record+0xF6 への静的writer候補は、少なくとも4系統確認できた。0x001396B4 は 0x0106AC00 由来の16-word groupを32 byteへ展開し、0x00139800 は 0x001385B6 helperの戻り値を2 byteへpackする。これらを単一writer・単一sourceとして扱わない。両者のR4が同じ実行時record baseか、dispatch readerと接続するかは依然未確定。
+**更新された結論:** record+0xF6 byte自体を直接更新するwriter候補は少なくとも4系統（0x001396B4／0x00139800／0x00139570／0x0013932A）。さらに0x001390BCはrecord+0xF6を基点として+0xF7..+0xFAの4 byte payloadを更新する別経路である。各経路のsource・処理幅は異なるため単一writer・単一sourceとして扱わない。R4が同じ実行時record baseか、dispatch readerと接続するかは依然未確定。
 
 
 ## 2.10 private-data listing取得エラーの原因訂正
@@ -375,8 +375,9 @@ helper 0x001385B6 はliteral 0x01070884 をbaseとするword tableを参照し�
 | 0x00139800 | +0xF6/+0xF7（2 byte） | helper 0x001385B6、table 0x01070884 | 0x0013A3D2内の0x0013A454（JSR）。0x0013A450はliteral load |
 | 0x00139570 | +0xF6..+0xFA（5 byte） | table 0x0106BE04、36-byte entry stride | 0x0013A246内の0x0013A294 |
 | 0x0013932A | +0xF6..+0xFC（7 byte） | table 0x01051A28等、helper 0x001360DA | 0x0013A6A2内の0x0013A6CA |
+| 0x001390BC → 0x00139C00 | +0xF7..+0xFA（4 byte。R5=record+0xF6を基点） | global pointer `[0x01070604]`から得た32-bit sourceを7-bit単位に分割 | 0x0013A0EC内の0x0013A13A。0x0013A138でliteral load |
 
-この4系統は同一chunk内で静的に確認したwriter候補と直接callerであり、ROM全域の全writer／全callerを網羅したという意味ではない。各routineのR4が同一record baseを指すこと、または 0x0012CFB8 が読むrecordと一致することは未確認。PART+／PART-との動的接続も未確認であり、snapshotの一致だけで補完しない。
+上記4系統はrecord+0xF6 byte自体を更新するwriterであり、追加の0x001390BC経路は隣接payload +0xF7..+0xFAを更新する。これらは同一chunk内で静的に確認した経路であり、ROM全域の全writer／全callerを網羅したという意味ではない。各routineのR4が同一record baseを指すこと、または 0x0012CFB8 が読むrecordと一致することは未確認。PART+／PART-との動的接続も未確認であり、snapshotの一致だけで補完しない。
 
 
 ## 2.14 同一chunk内の近接候補の除外 — reader 0x0013963A
@@ -469,3 +470,27 @@ private-data repositoryのref `data/split-rom-dump-0x4000` にあるROM listing 
 - 今回のlisting範囲外にあるcode／bankからの参照
 
 したがって、現段階では4 callerの上位callerは未特定のまま。次はcaller entry addressを格納するliteral/table dataと、indirect call／callback registrationのreader・writerを追う。R4は各routineのentry時点で引数として受け取られているように見えるが、その設定元はこのBSR監査からは分からない。
+
+
+## 2.18 追加payload updater 0x001390BC — record +0xF6基点の+0xF7..+0xFA更新
+
+### caller 0x0013A0EC／callsite 0x0013A13A
+
+private listing `0x138000-0x13BFFF.txt` で、次の命令列を確認した。
+
+- `0x0013A0EC` がrecord-like baseをR4で受け取る。
+- `0x0013A116`以降で `byte[R4+0xD8] & 0xF0 == 0x20` を判定する。
+- branch内で `byte[R4+0xB8]` が指すobjectの `+0x10` byteを取得し、`byte[R4+0xDD]` を減算更新する。
+- `0x0013A138` でliteral pool `0x0013A204` から `0x001390BC` をR3へload。
+- `0x0013A13A` で `JSR @R3`。
+- delay slot `0x0013A13C` で `[R4+0xC0] = R4+0xF6` をstore。
+
+### callee 0x001390BCとtail helper 0x00139C00
+
+`0x001390BC` は、stackへ保存した元のR4（record base）をR5へ戻し、R5に `0x00F6` を加える。R4はglobal pointer `[0x01070604]` の値に `0xFF000000` を加えたsource wordへ置き換えられ、`0x00139C00` へtail branchする。
+
+`0x00139C00` はsource wordの7-bit単位を抽出し、R5基点のoffset +1、+2、+3、+4へbyte storeする。したがって、この経路がrecord上で直接更新する範囲は **+0xF7..+0xFAの4 byte** であり、+0xF6 byteそのものへのstoreはこのcallee内では確認できない。R5はrecord+0xF6を指すため、+0xF6を基点とする隣接payload updaterとして分類する。
+
+### 判定と限界
+
+この経路は、既知4 writerと同様に `+0xD8` 上位nibbleが `0x20` のbranch内で動き、`+0xC0` に `record+0xF6` pointerを保存する。ただし、既知4 writerと同じrecord baseか、dispatch reader `0x0012CFB8` が読むrecordか、PART+／PART-から動的に呼ばれるかは未確認。また、今回の過去4 writer absolute literal xref監査には `0x001390BC` は含まれていないため、この追加calleeのROM-wide caller数も未監査である。
