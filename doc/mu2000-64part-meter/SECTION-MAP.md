@@ -12,6 +12,8 @@
 
 このディレクトリは、当初の統合調査記録をテーマ別に分割した資料だけでなく、分割後に独立して進めたFirmware追跡、RAM snapshot照合、ROM table解析などの継続調査資料も含む。したがって、**READMEに列挙された全資料をこのマップの対象とする**。後続資料のすべてが統合調査記録の特定節から単純に切り出されたものとは限らない。
 
+04〜20の番号付き資料は、現行結論・確認済み事項・現在の未解決事項をまとめた通常参照用の要約ファイルと、元の詳細調査本文・根拠・訂正履歴を保持する `-history.md` に分かれている。現行状態はCURRENT-FINDINGS／ACTIVE-TASKと要約側を優先し、history内の未解決事項・次の調査は当時の記録として読む。
+
 ChatGPTで調査を再開する場合は、[README.md](README.md) と [AI-START-HERE.md](AI-START-HERE.md) の案内に従う。現在の作業・結論・索引はそれぞれ [ACTIVE-TASK.md](ACTIVE-TASK.md)、[CURRENT-FINDINGS.md](CURRENT-FINDINGS.md)、[TECHNICAL-INDEX.md](TECHNICAL-INDEX.md) を正とする。このマップは節・資料の所在を確認するためのものであり、最新の結論や作業指示を重複管理しない。
 
 ## 文書体系の全体像
@@ -39,6 +41,7 @@ ChatGPTで調査を再開する場合は、[README.md](README.md) と [AI-START-
 | [03-firmware-state-and-tables.md](03-firmware-state-and-tables.md) | 現在有効なテーマ別要約 | 周辺Firmwareの共通helper、queue、timer/task、状態byte、table、callback、管理record、memory copy等の確認済み構造・注意点・未確定論点 |
 | [03-firmware-state-and-tables-history.md](03-firmware-state-and-tables-history.md) | §20.43～§20.46、§20.51～§20.62 | 詳細調査本文、逆アセンブル根拠、table／snapshot照合、訂正履歴。節内の「未解決」「次の調査」は当時の記録 |
 | [04-voice-records.md](04-voice-records.md) | §20.63～§20.68 | Voice recordの配置、初期化、番号、8-byte読み書き、呼び出し元、関連アドレス経路 |
+| [04-voice-records-history.md](04-voice-records-history.md) | 詳細調査本文・解析根拠・snapshot照合・訂正履歴。本文中の未解決事項／次の調査は記録当時の状態であり、現行結論ではない。 | 原文根拠・過去の調査経緯を確認するときだけ参照 |
 
 ### 分割後に追加された継続調査資料
 
@@ -47,21 +50,37 @@ ChatGPTで調査を再開する場合は、[README.md](README.md) と [AI-START-
 | 文書 | 主な対象・内容 | 位置づけ・参照時の注意 |
 |---|---|---|
 | [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) | 実機PLG通信とS-MU2000仮想ボードの音量取得・表示経路 | 実機と仮想ボードの音量情報取得方式を比較する基礎資料 |
+| [05-plugin-board-volume-path-history.md](05-plugin-board-volume-path-history.md) | 詳細調査本文・解析根拠・snapshot照合・訂正履歴。本文中の未解決事項／次の調査は記録当時の状態であり、現行結論ではない。 | 原文根拠・過去の調査経緯を確認するときだけ参照 |
 | [06-body-plugin-signal-path.md](06-body-plugin-signal-path.md) | MU本体とPLG間の制御SysEx、演奏MIDI、SWP30経由の音声信号経路 | 音声信号経路とFirmware上のイベント値処理を別経路として扱う |
+| [06-body-plugin-signal-path-history.md](06-body-plugin-signal-path-history.md) | 詳細調査本文・解析根拠・snapshot照合・訂正履歴。本文中の未解決事項／次の調査は記録当時の状態であり、現行結論ではない。 | 原文根拠・過去の調査経緯を確認するときだけ参照 |
 | [07-plugin-board-volume-rom-followup.md](07-plugin-board-volume-rom-followup.md) | 実機PLGのPartAssignに関連するイベント値から本体Firmwareのパート表示値へ渡る処理 | ROM dumpによる継続調査。PLG音声波形の実測ピークを示す資料ではない |
+| [07-plugin-board-volume-rom-followup-history.md](07-plugin-board-volume-rom-followup-history.md) | 詳細調査本文・解析根拠・snapshot照合・訂正履歴。本文中の未解決事項／次の調査は記録当時の状態であり、現行結論ではない。 | 原文根拠・過去の調査経緯を確認するときだけ参照 |
 | [08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md) | 間接dispatcher、descriptor列、callback登録・選択機構、関連stub群 | 未確認事項は候補と確定事項を区別する |
+| [08-dispatch-stub-registration-followup-history.md](08-dispatch-stub-registration-followup-history.md) | 詳細調査本文・解析根拠・snapshot照合・訂正履歴。本文中の未解決事項／次の調査は記録当時の状態であり、現行結論ではない。 | 原文根拠・過去の調査経緯を確認するときだけ参照 |
 | [09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md) | `0x00132AA8` handlerの引数・meter入力経路、`0x00428D64`基点の64件・stride `0x134`のrecord配列候補 | 上位caller／dispatch登録元は未解決。R5=note number、R6=velocityは強い推定として扱う |
+| [09-132aa8-caller-record-pointer-history.md](09-132aa8-caller-record-pointer-history.md) | 詳細調査本文・解析根拠・snapshot照合・訂正履歴。本文中の未解決事項／次の調査は記録当時の状態であり、現行結論ではない。 | 原文根拠・過去の調査経緯を確認するときだけ参照 |
 | [10-native-b-side-meter-path.md](10-native-b-side-meter-path.md) | B側Native／Firmware fallbackの音量記録、64-part slot集計、`draw_meter()`の16要素境界 | B側が動作しない原因とC++側の変更範囲を確認する資料 |
+| [10-native-b-side-meter-path-history.md](10-native-b-side-meter-path-history.md) | 詳細調査本文・解析根拠・snapshot照合・訂正履歴。本文中の未解決事項／次の調査は記録当時の状態であり、現行結論ではない。 | 原文根拠・過去の調査経緯を確認するときだけ参照 |
 | [11-record-meter-writer-and-snapshot.md](11-record-meter-writer-and-snapshot.md) | 64件part recordの`+0x131` writer／clear、`+0xD7` gate、RAM snapshot照合 | meter sourceの更新条件とwriterを調べる |
+| [11-record-meter-writer-and-snapshot-history.md](11-record-meter-writer-and-snapshot-history.md) | 詳細調査本文・解析根拠・snapshot照合・訂正履歴。本文中の未解決事項／次の調査は記録当時の状態であり、現行結論ではない。 | 原文根拠・過去の調査経緯を確認するときだけ参照 |
 | [12-record-d7-counter-lifecycle.md](12-record-d7-counter-lifecycle.md) | record `+0xD7`のincrement／decrement、node `+0x20` pointer、`+0x131` writer gate | record lifecycleとmeter source更新条件の関係を扱う |
+| [12-record-d7-counter-lifecycle-history.md](12-record-d7-counter-lifecycle-history.md) | 詳細調査本文・解析根拠・snapshot照合・訂正履歴。本文中の未解決事項／次の調査は記録当時の状態であり、現行結論ではない。 | 原文根拠・過去の調査経緯を確認するときだけ参照 |
 | [13-record-counter-registration-callers.md](13-record-counter-registration-callers.md) | `+0xD7`／`+0xD6`のregistration／de-registration、direct callsite、node setup後のcounter更新 | counterの増加元とnode生成経路 |
+| [13-record-counter-registration-callers-history.md](13-record-counter-registration-callers-history.md) | 詳細調査本文・解析根拠・snapshot照合・訂正履歴。本文中の未解決事項／次の調査は記録当時の状態であり、現行結論ではない。 | 原文根拠・過去の調査経緯を確認するときだけ参照 |
 | [14-counter-reset-and-first-registration.md](14-counter-reset-and-first-registration.md) | `+0xD6`／`+0xD7`とglobal counter、first-registration helper、initializer | counter初期化とzero→nonzero transition |
+| [14-counter-reset-and-first-registration-history.md](14-counter-reset-and-first-registration-history.md) | 詳細調査本文・解析根拠・snapshot照合・訂正履歴。本文中の未解決事項／次の調査は記録当時の状態であり、現行結論ではない。 | 原文根拠・過去の調査経緯を確認するときだけ参照 |
 | [15-counter-readers-and-reset-paths.md](15-counter-readers-and-reset-paths.md) | 64-record counter scan、node cleanupとの接続、global counter／meter sourceのreset sequence | counter readerとreset path |
+| [15-counter-readers-and-reset-paths-history.md](15-counter-readers-and-reset-paths-history.md) | 詳細調査本文・解析根拠・snapshot照合・訂正履歴。本文中の未解決事項／次の調査は記録当時の状態であり、現行結論ではない。 | 原文根拠・過去の調査経緯を確認するときだけ参照 |
 | [16-d6-d7-distinct-lifetimes.md](16-d6-d7-distinct-lifetimes.md) | D6／D7のpartial・full cleanupの違い、node flagsとmeter source gate | D6/D7のlifecycle上の差。製品上の意味は未確定事項と区別する |
+| [16-d6-d7-distinct-lifetimes-history.md](16-d6-d7-distinct-lifetimes-history.md) | 詳細調査本文・解析根拠・snapshot照合・訂正履歴。本文中の未解決事項／次の調査は記録当時の状態であり、現行結論ではない。 | 原文根拠・過去の調査経緯を確認するときだけ参照 |
 | [17-d7-d6-cleanup-selection.md](17-d7-d6-cleanup-selection.md) | D7>D6判定、record node listの候補選択、node pool traversal、full cleanup | cleanup selectionと後段回収経路 |
+| [17-d7-d6-cleanup-selection-history.md](17-d7-d6-cleanup-selection-history.md) | 詳細調査本文・解析根拠・snapshot照合・訂正履歴。本文中の未解決事項／次の調査は記録当時の状態であり、現行結論ではない。 | 原文根拠・過去の調査経緯を確認するときだけ参照 |
 | [18-mapping-table-1f528c-archive-audit.md](18-mapping-table-1f528c-archive-audit.md) | `0x001F528C` mapping tableのarchive収録範囲監査 | Round 56時点の監査記録。Round 57でraw dataが回収され、当初の「未収録」結論はsupersede。現行データは19を参照 |
+| [18-mapping-table-1f528c-archive-audit-history.md](18-mapping-table-1f528c-archive-audit-history.md) | 詳細調査本文・解析根拠・snapshot照合・訂正履歴。本文中の未解決事項／次の調査は記録当時の状態であり、現行結論ではない。 | 原文根拠・過去の調査経緯を確認するときだけ参照 |
 | [19-mapping-table-1f528c-data-and-readers.md](19-mapping-table-1f528c-data-and-readers.md) | `0x001F528C`の64-byte permutation、128-byte lookup block、reader、16-mode bank選択 | Round 57以降のmapping table実データとreader解析。製品上の対応関係には未確定事項が残る |
+| [19-mapping-table-1f528c-data-and-readers-history.md](19-mapping-table-1f528c-data-and-readers-history.md) | 詳細調査本文・解析根拠・snapshot照合・訂正履歴。本文中の未解決事項／次の調査は記録当時の状態であり、現行結論ではない。 | 原文根拠・過去の調査経緯を確認するときだけ参照 |
 | [20-16mode-lcd-lookup-tables.md](20-16mode-lcd-lookup-tables.md) | `0x001D2860`／`0x001D2981`の17×17 LCD lookup table実データと`0x000D136A`の比較・更新処理 | 16-mode LCD buffer位置・文字変換を調べる資料 |
+| [20-16mode-lcd-lookup-tables-history.md](20-16mode-lcd-lookup-tables-history.md) | 詳細調査本文・解析根拠・snapshot照合・訂正履歴。本文中の未解決事項／次の調査は記録当時の状態であり、現行結論ではない。 | 原文根拠・過去の調査経緯を確認するときだけ参照 |
 
 ## 原本の節割り当て詳細
 
@@ -137,7 +156,7 @@ ChatGPTで調査を再開する場合は、[README.md](README.md) と [AI-START-
 - Private dataの実体やROM/RAM binaryを公開文書へ複製しない。file path・address範囲・hashで参照する。
 - 分割完了後も元の統合調査記録は削除しない。移行漏れ・差分確認が終わるまでは原本として残す。
 - 詳細な解析本文を入口文書や複数の資料へ重複コピーしない。共通事項は一か所に置き、相互linkする。
-- 訂正履歴は該当するテーマ文書内に保持する。履歴専用fileへ再コピーして二重管理しない。
+- 番号付き資料の現行要約には現在有効な結論・未解決事項を置き、元の詳細本文・根拠・訂正履歴は対応するhistory fileに保持する。履歴を要約側へ重複掲載しない。
 - 節の移動・追加、後続資料の追加・廃止、資料のsupersedeがあった場合はREADME.mdとこのマップを同時に更新する。
 - このマップとREADME.mdの役割は異なる。READMEは読み始める人向けの案内、このマップは原本節・継続調査資料の対応と依存関係を示す。
 
