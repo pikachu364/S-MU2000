@@ -427,3 +427,12 @@ Address表記注意：chunk `0x014000-0x017FFF`は`0x14000-0x17FFF`であり、t
 | `0x000D3D1C` / `0x000D3ED4` | `0x0042158F`へ`u8(0xF0 + 16*byte[0x0043DE52] + byte[0x0043DE50])`をstoreし、`0x0042158D`へDE50をstoreする別writer。PART+ snapshot値とは一致しない | PART+時に使われるwriterか、別state専用pathか | [01 §21.24.74](01-display-and-meter-core.md) |
 
 | `0x000D0C40` / `0x000D0C8A` | `0x000D0C8A`はstore命令。`0x0012CFB8`のdelay slotで`byte[record+0xF6]`をR4へ渡し、`0x000D0C40`へtail dispatch | `0x0012CFB8`上位caller、record base生成元、+0xF6 writer、PART+／PART-との動的接続 | [01 §21.24.75、§21.24.79](01-display-and-meter-core.md) |
+
+
+## 16. record +0xF6 writer call gate（追加追跡）
+
+| 対象 | 確認できたこと | 未確定事項 | 詳細 |
+|---|---|---|---|
+| `0x0013A372` | `+0xD8`上位nibbleが`0x2`のbranchで`+0xDD`を更新し、`0x001396B4`をcall。delay slotで`[R4+0xC0]=R4+0xF6` | routine上位caller、R4の生成元、PART+／PART-との接続 | [21 §2.4](21-record-f6-writer-and-base-followup.md) |
+| `0x0013A3BC`／`0x0013A3C0` | `0x0013A3BC`はwriter address literal load、`0x0013A3C0`が実際のJSR | 同一record baseか、他caller経路 | [21 §2.4](21-record-f6-writer-and-base-followup.md) |
+| `0x13C000-0x17FFFF` | manifest記載pathを修正しchunkを検索。target literal xref候補なし | 間接table caller、全ROM網羅 | [21 §2.5](21-record-f6-writer-and-base-followup.md) |
