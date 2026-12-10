@@ -5996,7 +5996,7 @@ PART- snapshot、PART+／PART-の単発操作前後差分、命令traceは未取
 
 ### §21.24.77 上位ROM領域・RAM snapshotを含めた `0x0012CFB8` caller再探索（Round 64）
 
-2026-12-10、Round 63までの検索範囲を上位ROM領域と保存済みRAM snapshotまで拡張した。目的は `0x0012CFB8`／`0x0012CF98` の静的参照、record base候補、および `record+0xF6` の実データを照合すること。動的traceは取得していない。
+2026-12-10、Round 63までの検索範囲を上位ROM領域と保存済みRAM snapshotまで拡張した。対象stub entryは `0x0012CF9A`（`0x000CA0D0`側）と `0x0012CFB8`（`0x000D0C40`側）。`0x0012CF98`は直前の`RTS`のdelay slotであり、独立entryではない（§21.24.65）。record base候補と `record+0xF6` の実データも照合した。動的traceは取得していない。
 
 #### 参照した一次資料
 
@@ -6008,10 +6008,10 @@ PART- snapshot、PART+／PART-の単発操作前後差分、命令traceは未取
 
 低位ROM `0x00000000–0x160000` と上位ROM `0x160000–0x1F6000` を別々に再検索した。
 
-- `0x0012CF98`／`0x0012CFB8` は、低位listing上でそれぞれの命令定義以外に明示参照を確認できなかった。
+- 実際のstub entry `0x0012CF9A`／`0x0012CFB8` は、低位listing上でそれぞれの命令定義以外に明示参照を確認できなかった。`0x0012CF98`はentryではない。
 - `0x000D0C40` の明示literal参照は `0x0012CFBA` の1件。literal本体は `0x0012D028` の32-bit word pair `000D 0C40`。
-- 32-bit absolute pointerのbig-endian word pair（上位word `0012`、下位word `CF98`／`CFB8`）も、低位・上位ROM listingで検出されなかった。
-- 上位ROMの単語検索で現れた `CFB8` は `0x1F2C0E` の命令wordで、`0x0012CFB8` を指すaddress pairではない。
+- 32-bit absolute pointerのbig-endian word pair（上位word `0012`、下位word `CF9A`／`CFB8`）も、低位・上位ROM listingで有効なpointer table entryとして検出されなかった。
+- 上位ROMで現れた `0012 CF9A` の連続wordは `STC GBR,R0`／`OR.B #154,@(R0,GBR)`、`0x1F2C0C`／`0x1F2C0E` の `0012 CFB8` も `STC GBR,R0`／`OR.B #184,@(R0,GBR)` の命令列であり、address pairではない。
 
 従って、現時点で確認できる静的経路は引き続き `0x0012CFB8` → `0x000D0C40` の一方向のみ。上位callerが存在しないとは断定しない。computed pointer、RAM上のdispatch table、実行時生成entry、listing範囲外の参照方式は残る。
 
@@ -6041,7 +6041,7 @@ ROM `0x0011EF6E–0x0011EFB4` には `R4+0xF6` からbyteを連続読出しす�
 
 #### 5. 現時点の判定と残件
 
-- **確認済み:** 低位ROMと上位ROMを合わせた静的検索で、`0x0012CF98`／`0x0012CFB8` を指す明示的な32-bit absolute pointer pairは検出されなかった。
+- **確認済み:** 低位ROMと上位ROMを合わせた静的検索で、実stub entry `0x0012CF9A`／`0x0012CFB8` を指す有効な32-bit absolute pointer pairは検出されなかった。`0x0012CF98`はentryではない。
 - **確認済み:** `0x000D0C40` への明示literal参照は `0x0012CFBA` の1件。
 - **確認済み:** 保存済み7 snapshotにおいて、`0x00428D64 + index*0x134 + 0xF6`（64件）は全点zero。
 - **確認済み:** 保存済み7 snapshotのRAM内には、検索対象4 addressのbig-endian 32-bit byte sequenceは見つからなかった。
@@ -6051,3 +6051,29 @@ ROM `0x0011EF6E–0x0011EFB4` には `R4+0xF6` からbyteを連続読出しす�
 - **未取得:** PART- snapshotとPART+／PART-単発操作の前後差分。現行ram-dumps一覧にはbaselineとPART+ snapshotのみがあり、PART-系列は見当たらない。
 
 次は、`0x0012CFB8`が使うrecord baseの候補領域を64-record array以外へ広げ、`+0xF6` byteのwriterとその上位callerを限定して調べる。PART-の同条件snapshot／操作前後差分が追加されれば、共通処理か別処理かを比較できる。製品ソースおよびprivate-data原本は変更していない。
+
+
+### §21.24.78 `0x0012CF98` delay slotと実stub entry表記の再統一（Round 65）
+
+§21.24.65で既に訂正したentry境界について、§21.24.77の検索対象と過去の節参照を再確認した。
+
+#### entry境界
+
+- `0x0012CF96`は `RTS`。
+- `0x0012CF98`の `MOV.L @R15+,R14` は、その `RTS` のdelay slotで実行されるstack/register restore命令。独立entryではない。
+- `0x0012CF9A`が次の処理の先頭であり、R4をrecord baseとして `+0xDE`／`+0xDD`／`+0xF6`を使い、`0x000CA0D0`へtail dispatchする。
+- `0x0012CFB8`が別のstub entryであり、`byte[record+0xF6]`をR4へ読み、`0x000D0C40`へtail dispatchする。
+
+#### 表記訂正
+
+従来の§21.23.1、§21.23.3～§21.23.5、§21.24.58などにある「`0x0012CF98` entry／arm」という表現は誤記であり、実際のhandler entryは `0x0012CF9A`。その処理内容（`0x000CA0D0`へ渡すR4／R5の生成式）は変わらないが、entry addressの表記を訂正する。§21.24.65のdelay-slot訂正を優先する。
+
+#### pointer pair検索の再確認
+
+Round 64の上位ROMで見つかった連続word `0012 CF9A`（複数箇所）と `0012 CFB8`（`0x1F2C0C`／`0x1F2C0E`）は、逆アセンブル上それぞれ `STC GBR,R0` と `OR.B #154/#184,@(R0,GBR)` の命令wordである。32-bit function pointerとして数えない。低位・上位ROMの両listingで、有効なbig-endian absolute pointer pairとして `0x0012CF9A`／`0x0012CFB8`を指すものは確認できなかった。
+
+- **確認済み:** `0x0012CF98`はdelay slot、`0x0012CF9A`と`0x0012CFB8`が独立したhandler/stub entry。
+- **確認済み:** `0x0012CF9A`は`0x000CA0D0`、`0x0012CFB8`は`0x000D0C40`へそれぞれtail dispatchする。
+- **未解決:** 両entryを選ぶ上位caller／descriptor、record base生成元、PART操作との動的接続。
+
+以後の記録では `0x0012CF9A`と`0x0012CFB8`をentryとして扱い、`0x0012CF98`はdelay slotとして扱う。製品ソースおよびprivate-data原本は変更していない。
