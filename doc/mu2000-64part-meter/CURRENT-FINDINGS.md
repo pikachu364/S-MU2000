@@ -1066,3 +1066,14 @@ No static call link between `0x000D3D1C` and this path has been established; it 
 - **Round39訂正:** 0x0013AF72はR4=0を0のまま、nonzeroを1へ正規化する。0x0011330CのR4=0はD4 clear。0x001391BCはrecord+0xF6がnonzeroならD4=1。
 - baseline-before-part-01.binの0x0043FB4Cに0x001FB9B0を確認。0x001F55A0 + 0x641*0x10に一致し、16-byte record table branchを補強する。
 - 詳細：[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md) Round 40。
+
+### 1.5.10 mapping table `0x001F528C`の実データとreader（Round 57）
+
+- private-data branchのlisting拡張により、`0x001F528C`を含む`0x1F4000-0x1F5FFF.txt`を確認。source intervalは`[0x160000, 0x1F6000)`で、manifest上307,200行すべて分類済み。
+- table先頭64 byteは0x00～0x3Fのpermutationで、重複・欠落なし。各16値bank内で0値を1～9の後へ移す順序（例: bank0は`01..09,00,0A..0F`）。
+- 続く64 byteは`40 41`および`7F`×62。mapped valueが64以上ならrejectするreaderのsentinel領域と整合する。
+- `0x001291BE`はlogical index 0～63でtableを参照し、mapped record `0x00428D64 + value*0x134`の`+0x131` byteをoutput bufferの同じlogical indexへ格納する。先頭64値は0～63の全recordを一度ずつ訪れる。
+- `0x00122900` familyの複数routineもrecord`+0xDB` byteをlookup indexとして同tableを参照し、mapped valueが64以上なら処理をrejectする。
+- この順序がpanel part番号／MIDI channel番号のどちらを表すか、GUI A/B/C/Dとの対応、16-modeのselector/slot tableとの接続、record`+0x131`の製品上の意味は未確定。
+- 詳細：[19-mapping-table-1f528c-data-and-readers.md](19-mapping-table-1f528c-data-and-readers.md)。Round 56の「raw table未収録」はarchive更新前の状態として扱う。
+
