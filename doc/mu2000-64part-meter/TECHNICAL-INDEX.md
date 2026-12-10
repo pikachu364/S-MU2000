@@ -480,3 +480,5 @@ Address表記注意：chunk `0x014000-0x017FFF`は`0x14000-0x17FFF`であり、t
 
 
 | `0x001132DE` | `0x00138C34`をindirect JSRし、R12を変更せずglobal `[0x01070604]` のstore元へ渡す。32 chunkのabsolute literal xrefはentry自身以外なし。 | entryへのindirect dispatch／callback、R12のentry値生成元 | [21 §2.18.3、§2.18.4](21-record-f6-writer-and-base-followup.md) |
+
+| `0x001132DE` caller xref | 対象32 chunkでabsolute literal xref（entry自身以外）とrelative BSR direct targetはいずれも検出なし。 | register-indirect／BSRF・BRAF／trampoline／callback tableとR12設定元 | [21 §2.18.4、§2.18.5](21-record-f6-writer-and-base-followup.md) |
