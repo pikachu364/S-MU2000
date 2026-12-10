@@ -9,7 +9,7 @@
 
 **PART selector `0x0042158F` の動的な入力元を確定する。**
 
-コード上では、`0x0012CFB8` がrecord pointerを受け取り、record `+0xF6` のbyteをR4へ渡して `0x000D0C40` へtail dispatchする。`0x000D0C40` は条件判定後に `0x0042158F` を更新する。一方、`0x001396B4` がR4基点の `+0xF6..+0x115` を書く静的writer候補として見つかった。writerが読む `0x0106AC00` は `0x001359BA` で0x400 wordを0x0FFF初期化し、`0x0013AA14` が空きentry検索・登録に使う同一RAM領域であることも確認したが、tableの論理構造と `+0xDB` の対応は未確定。ただし、そのR4がdispatch入力recordと同一か、PART+／PART-操作からwriter・dispatchへ到達するか、record baseがどこで生成されるかは未確認。snapshot上の値の相関を実行時の因果関係として扱わない。
+コード上では、`0x0012CFB8` がrecord pointerを受け取り、record `+0xF6` のbyteをR4へ渡して `0x000D0C40` へtail dispatchする。`0x000D0C40` は条件判定後に `0x0042158F` を更新する。一方、`0x001396B4` がR4基点の `+0xF6..+0x115` を書く静的writer候補として見つかった。writerが読む `0x0106AC00` は `0x001359BA` で0x400 wordを0x0FFF初期化し、`0x0013AA0E`（内部のtable base loadは`0x0013AA14`）が空きentry検索・登録に使う同一RAM領域であることも確認したが、tableの論理構造と `+0xDB` の対応は未確定。ただし、そのR4がdispatch入力recordと同一か、PART+／PART-操作からwriter・dispatchへ到達するか、record baseがどこで生成されるかは未確認。snapshot上の値の相関を実行時の因果関係として扱わない。
 
 ## 次に行う調査
 
@@ -24,7 +24,7 @@
 - `0x0012CFB8` → record `+0xF6` read → `0x000D0C40` の静的な命令経路。
 - `0x001396B4` がR4基点の `+0xF6..+0x115` を32 byte書き込む処理、および `0x0013A372` 内の条件付きcall（実際のJSRは `0x0013A3C0`、直前のliteral loadが `0x0013A3BC`）。
 - `0x0013A372` 内で `(byte[R4+0xD8] & 0xF0) == 0x20` のbranchに入り、`+0xDD` を更新した後、`0x0013A3C0` のJSR delay slotで `[R4+0xC0] = R4+0xF6` を保存してwriterを呼ぶ処理。`0x0013A32A` はoffset constant `0x00D8` でありroutine entryではない。
-- `0x001359BA` が `0x0106AC00` から0x400 wordを `0x0FFF` で初期化し、`0x0013AA14` が同じ0x400 word領域を空き値検索・登録に使う静的処理。
+- `0x001359BA` が `0x0106AC00` から0x400 wordを `0x0FFF` で初期化し、`0x0013AA0E` が同じ0x400 word領域を空き値検索・登録に使う静的処理。
 - `0x000D0C40` 内のhelper／入力範囲／state gateと `0x0042158F` store。
 - PART+ snapshotで `0x0042158F` が `00 / 10 / 20 / 30 / 40 / 41` と観測されたこと。
 - `0x000D3ED4` に別writerが存在し、既存PART+ snapshot値とは一致しないこと。
