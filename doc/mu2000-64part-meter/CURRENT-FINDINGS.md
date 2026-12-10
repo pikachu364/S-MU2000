@@ -1077,3 +1077,11 @@ No static call link between `0x000D3D1C` and this path has been established; it 
 - この順序がpanel part番号／MIDI channel番号のどちらを表すか、GUI A/B/C/Dとの対応、16-modeのselector/slot tableとの接続、record`+0x131`の製品上の意味は未確定。
 - 詳細：[19-mapping-table-1f528c-data-and-readers.md](19-mapping-table-1f528c-data-and-readers.md)。Round 56の「raw table未収録」はarchive更新前の状態として扱う。
 
+
+### 1.5.11 record `+0xDB` mapping-key writer（Round 58）
+
+- `0x0013247E–0x00132482`、`0x00132D3C–0x00132D42`、`0x0013333C–0x00133348`、`0x00133AE4–0x00133AF4`で、source object先頭byteをrecord`+0xDB`へstoreする経路を確認。
+- `0x00133130–0x00133148`はrecord`+0xDB`をsource pointer先頭byteと比較する。
+- したがって`+0xDB`は複数のrecord population pathでsource object先頭byteから設定される。source byteの意味は未確定で、MIDI channel／panel part／A-D selectorと断定しない。
+- 詳細：[19-mapping-table-1f528c-data-and-readers.md](19-mapping-table-1f528c-data-and-readers.md) §6。
+
