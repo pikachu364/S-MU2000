@@ -597,3 +597,22 @@ ROM listing `[0x100000,0x180000)` の32 chunkで `0x01070604` のabsolute litera
 `0x0013B0F8`、`0x0013B186`、`0x0013B280`、`0x0013B2E8`、`0x0013B328` なども `[0x01070604]` と `[0x01070608]` を読み、差分・range関連の処理に使う。これらはbuffer/range manager系の処理に見えるが、製品上の役割とpayload pathとの共有条件は未確定。
 
 **更新した結論:** `0x00138C88` は `[0x01070604]` のstore siteの一つに過ぎない。少なくとも `0x00136892`、`0x001377EE`、`0x001390B2` にもstoreがある。したがってR12の生成元だけを追ってもglobalの全ライフサイクルは説明できない。各store pathのcaller・実行条件と、`0x001132DE`からの接続を分けて追う。
+
+
+### 2.18.8 xref監査範囲のROM全listing拡張（0x000000–0x1F5FFF）
+
+前節までのxref監査は `[0x100000,0x180000)` の32 chunkに限定していた。private-data repositoryの他directoryも確認できたため、次の全listingへ対象を拡張した。
+
+- `ram-dumps/chunks-0x4000-0x00000000-0x00080000/`: 32 chunk
+- `ram-dumps/chunks-0x4000-0x00080000-0x00100000/`: 32 chunk
+- `ram-dumps/chunks-0x4000-0x00100000-0x00180000/`: 32 chunk
+- `ram-dumps/chunks-0x4000-0x00180000-0x00200000/`: 30 chunk（最後は `0x1F4000-0x1F5FFF`）
+
+合計126 listing chunk、address range `[0x000000,0x1F6000)` を対象に、次を検索した。
+
+1. absolute literal表記 `001132DE`。
+2. SH BSR opcodeの12-bit signed displacementを復号して得る直接target。
+
+**結果:** absolute literal表記はroutine entry `0x001132DE` 自身のlisting行以外に検出なし。BSR direct targetも126 chunk内で検出なし。
+
+これは以前の32 chunk限定結果を、ROM listing coverage `[0x000000,0x1F6000)` へ拡張したもの。register-indirect JSR/JMP、BSRF/BRAF、computed address、relative-offset table、RAM callback registration、listing範囲外のcodeは引き続き未監査であり、上位caller不存在とは結論しない。
