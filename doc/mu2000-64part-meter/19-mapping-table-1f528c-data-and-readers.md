@@ -80,7 +80,22 @@ The listing also confirms several routines load the same base `0x001F528C`, inde
 
 The observed 128-byte block gives valid mappings for indices 0–63, then invalid values for indices 64–127. The reader code shown does not perform a separate upper-bound check on the original `+0xDB` byte before indexing the table. Therefore, do not assume inputs above 127 are safe; their upstream range constraint or any additional guard remains to be found.
 
-## 6. What this proves — and what it does not
+## 6. record `+0xDB` field writers — initial trace
+
+The expanded listing also reveals several visible writers of record `+0xDB`. In these sequences, a byte at offset zero of a source object is copied into the record's `+0xDB`:
+
+| Writer address | Source byte | Destination record byte |
+|---|---|---|
+| `0x0013247E–0x00132482` | `MOV.B @R14,R3` | `record[R13]+0xDB` |
+| `0x00132D3C–0x00132D42` | `MOV.B @R13,R3` | `record[R14]+0xDB` |
+| `0x0013333C–0x00133348` | `MOV.B @R13,R3` | `record[R12]+0xDB` |
+| `0x00133AE4–0x00133AF4` | `MOV.B @R14,R3` | `record[R13]+0xDB` |
+
+A related reader at `0x00133130–0x00133148` loads record `+0xDB` and compares it with the byte at the source pointer `R13`. These are direct instruction observations; they show that `+0xDB` is copied from a source object's first byte in several record-population paths.
+
+The exact semantic identity of that source byte is not yet established. In particular, do not label it as a MIDI channel, panel part number, or A/B/C/D selector without tracing the source-object construction and its upstream writers. The lookup table's role is established at the data-flow level: it converts this stored byte (or the 0–63 logical loop index in `0x001291BE`) to the record index used by the meter reader paths.
+
+## 7. What this proves — and what it does not
 
 **Confirmed from bytes and instructions**
 - `0x001F528C` is a byte lookup table used by the meter-related reader paths described above.
@@ -97,7 +112,7 @@ The observed 128-byte block gives valid mappings for indices 0–63, then invali
 
 Do not rename the table as a confirmed A/B/C/D display map until these relationships are traced.
 
-## 7. Source references
+## 8. Source references
 
 - [private-data chunk: 0x1F4000–0x1F5FFF](https://github.com/pikachu364/S-MU2000-private-data/blob/data/split-rom-dump-0x4000/ram-dumps/chunks-0x4000-0x00180000-0x00200000/0x1F4000-0x1F5FFF.txt)
 - [private-data range manifest](https://github.com/pikachu364/S-MU2000-private-data/blob/data/split-rom-dump-0x4000/ram-dumps/chunks-0x4000-0x160000-0x1F6000-manifest.json)
