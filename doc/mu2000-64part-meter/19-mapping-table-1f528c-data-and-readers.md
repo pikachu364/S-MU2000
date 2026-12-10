@@ -122,7 +122,7 @@ The two separate 17×17 ROM lookup tables used later for LCD buffer comparison h
 **Not yet established**
 - Whether the 16-value ordering is specifically the MU2000 panel's 1–16 part numbering, MIDI channel numbering, or another internal selector convention.
 - Which bank corresponds to GUI A/B/C/D labels in every mode.
-- How the 64-entry local buffer is selected/reduced by the 16-mode path, including the exact role of the other lookup tables used by `0x000D136A`.
+- Exact product/UI meaning of the four bank labels, selector/slot values used by the 17×17 LCD tables, and the CGRAM glyph represented by each `0x80–0xCF` byte.
 - The product meaning and units of record `+0x131`.
 - The intended handling of original `+0xDB` values above 127.
 
