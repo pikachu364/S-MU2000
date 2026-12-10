@@ -82,6 +82,7 @@ ChatGPTで調査を再開する場合は、[README.md](README.md) と [AI-START-
 | [19-mapping-table-1f528c-data-and-readers-history.md](19-mapping-table-1f528c-data-and-readers-history.md) | 詳細調査本文・解析根拠・snapshot照合・訂正履歴。本文中の未解決事項／次の調査は記録当時の状態であり、現行結論ではない。 | 原文根拠・過去の調査経緯を確認するときだけ参照 |
 | [20-16mode-lcd-lookup-tables.md](20-16mode-lcd-lookup-tables.md) | `0x001D2860`／`0x001D2981`の17×17 LCD lookup table実データと`0x000D136A`の比較・更新処理 | 16-mode LCD buffer位置・文字変換を調べる資料 |
 | [20-16mode-lcd-lookup-tables-history.md](20-16mode-lcd-lookup-tables-history.md) | 詳細調査本文・解析根拠・snapshot照合・訂正履歴。本文中の未解決事項／次の調査は記録当時の状態であり、現行結論ではない。 | 原文根拠・過去の調査経緯を確認するときだけ参照 |
+| [21-record-f6-writer-and-base-followup.md](21-record-f6-writer-and-base-followup.md) | `0x001396B4` の `+0xF6..+0x115` writer、直接caller `0x0013A3BC`、dispatch record baseとの同一性の未解決点 | 後続の継続調査資料。静的writerの確認と動的接続の未確認を区別する |
 
 ## 原本の節割り当て詳細
 
