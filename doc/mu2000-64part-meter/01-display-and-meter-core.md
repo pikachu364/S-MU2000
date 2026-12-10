@@ -92,49 +92,89 @@ RAM `0x0042158D` はPLAY表示モード値として確認されている。
 
 詳細根拠: §21.20～§21.25、§21.24.47～§21.24.79、[ACTIVE-TASK.md](ACTIVE-TASK.md)、[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md)。
 
-## 1.6 PART操作からselector・表示処理までの接続図
+## 1.6 PART selectorの入力・処理・出力フロー
 
-以下は、確認済みの静的なFirmware経路と、まだ実行時に接続できていないPART操作側を分けた図である。**実線はROM listing等で命令上の接続を確認した経路、破線は上位caller／record生成元が未確認の仮説・調査対象**を表す。
+この図は、PART操作側からselector更新までと、selector／表示modeからLCD処理までを一枚にまとめたもの。線種は接続の確度を示す。
+
+- **実線:** ROM listingで命令・データの受け渡しを確認した接続。
+- **破線:** 上位caller、pointer生成、record field writerなど、実行時接続が未確認の箇所。
+- **青色ノード:** 表示modeによる処理分岐。selectorとは別のRAM byteで制御される。
 
 ```mermaid
 flowchart TD
-    OP["PART+ / PART- 操作"]
-    CB["上位callback選択・runtime dispatch"]
-    ENTRY["0x0012CFB8 dispatch site"]
-    BASE["R4 = record base pointer"]
-    BYTE["byte[record + 0xF6] をread"]
-    FUNC["0x000D0C40"]
-    GATE["helper / 入力範囲 / state gate"]
-    SEL["RAM 0x0042158F selector state"]
+    subgraph INPUT["入力：操作・runtime context"]
+      OP["PART+ / PART- 操作"]
+      CB["callback / runtime dispatch"]
+      RP["record base pointer<br/>生成元・index未確認"]
+    end
 
-    OP -. "動的caller chain未確認" .-> CB
-    CB -. "entry選択元未確認" .-> ENTRY
-    ENTRY --> BASE
-    BASE --> BYTE
-    BYTE --> FUNC
-    FUNC --> GATE
-    GATE --> SEL
+    subgraph UPDATE["処理：selector更新"]
+      ENTRY["0x0012CFB8<br/>明示dispatch site"]
+      READ["byte[record + 0xF6] をread"]
+      HANDLER["0x000D0C40<br/>R4 → R14"]
+      CHECK["helper戻り値・入力範囲・state gate"]
+      STORE["0x0042158F<br/>selector state store"]
+    end
 
-    SEL --> M16["16-mode: bank 0 / 16 / 32 / 48"]
-    SEL --> M32["32-mode: bank 0 / 32"]
-    MODE["RAM 0x0042158D mode byte"]
-    MODE --> ROUTE["16 / 32 / 64 mode routing"]
-    ROUTE --> M16
-    ROUTE --> M32
-    ROUTE --> M64["64-mode: 0x000D1F04 が64 recordを走査"]
+    subgraph DISPLAY["出力：表示処理"]
+      MODE["0x0042158D<br/>display mode: 16 / 32 / 64"]
+      ROUTE{"display mode"}
+      F16["0x000D136A<br/>16件処理"]
+      F32["0x000D16A0<br/>32件処理"]
+      F64["0x000D1F04<br/>64件走査"]
+      BANK16["selector 0x0042158F<br/>bank offset 0 / 16 / 32 / 48"]
+      BANK32["selector 0x0042158F<br/>bank offset 0 / 32"]
+      LCD16["17×17 lookup tables<br/>0x001D2860 / 0x001D2981"]
+      LCD32["LCD buffer index 17～33"]
+      LCD64["LCD buffer index 0～33"]
+    end
+
+    OP -. "操作からの動的caller未確認" .-> CB
+    CB -. "entry選択・R4設定元未確認" .-> ENTRY
+    CB -. "record base生成元未確認" .-> RP
+    RP --> READ
+    ENTRY --> READ
+    READ --> HANDLER
+    HANDLER --> CHECK
+    CHECK --> STORE
+
+    MODE --> ROUTE
+    ROUTE --> F16
+    ROUTE --> F32
+    ROUTE --> F64
+    STORE --> BANK16
+    STORE --> BANK32
+    BANK16 --> F16
+    BANK32 --> F32
+    F16 --> LCD16
+    F32 --> LCD32
+    F64 --> LCD64
+
     classDef confirmed fill:#e8f5e9,stroke:#2e7d32,color:#1b1b1b;
     classDef unknown fill:#fff3e0,stroke:#ef6c00,stroke-dasharray:5 4,color:#1b1b1b;
-    classDef separate fill:#e3f2fd,stroke:#1565c0,color:#1b1b1b;
-    class OP,CB unknown;
-    class ENTRY,BASE,BYTE,FUNC,GATE,SEL confirmed;
-    class MODE,ROUTE,M16,M32,M64 separate;
+    classDef mode fill:#e3f2fd,stroke:#1565c0,color:#1b1b1b;
+    class OP,CB,RP unknown;
+    class ENTRY,READ,HANDLER,CHECK,STORE,BANK16,BANK32,F16,F32,F64,LCD16,LCD32,LCD64 confirmed;
+    class MODE,ROUTE mode;
 ```
 
-- **実線で確認済み:** `0x0012CFB8` がR4のrecord pointerを使い、record `+0xF6` をR4へ渡して `0x000D0C40` へtail dispatchすること。helper／range／state gateを経て `0x0042158F` を更新すること。
-- **破線で未確認:** PART+／PART-操作から上位callback／runtime dispatchを経て `0x0012CFB8` が選ばれる動的caller chain。R4のrecord base生成元とrecord `+0xF6` writer。
-- **表示側の区別:** `0x0042158F` は16-mode／32-modeのbank選択に使われる。64-modeは `0x000D1F04` が64 recordを走査する別経路であり、selector byteが64-mode走査を直接選別するとは確認していない。`0x0042158D` は16／32／64の表示mode値で、`0x0042158F` とは別byteである。
+### アドレスごとの入力・処理・出力
 
-詳細: [08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md)、[ACTIVE-TASK.md](ACTIVE-TASK.md)、[CURRENT-FINDINGS.md](CURRENT-FINDINGS.md) §1.9～§1.10。
+| アドレス／対象 | 入力 | 処理 | 出力・次の接続 |
+|---|---|---|---|
+| PART+／PART- | panel操作 | 上位callback／runtime dispatchが対象handlerを選ぶと想定される | `0x0012CFB8`への動的接続は未確認 |
+| `0x0012CFB8` | callerから渡されるrecord pointer | record `+0xF6` byteをreadし、R4へ渡す | `0x000D0C40`へtail dispatch |
+| record `+0xF6` | record base pointerとfield byte | dispatch入力値として読み出される | R4経由でhandlerへ。writerと値の意味は未確認 |
+| `0x000D0C40` | R4の入力byte | R4→R14、helper／range／state gateを評価 | 条件成立時にselector `0x0042158F`を更新 |
+| `0x0042158F` | handlerの条件付きstore、別writerも存在 | 16／32 mode pathのbank selectorとして参照 | 16 modeのoffset 0/16/32/48、32 modeのoffset 0/32 |
+| `0x0042158D` | PLAY表示mode state | 0=16、1=32、2=64の表示処理を選択 | `0x000D136A`／`0x000D16A0`／`0x000D1F04` |
+| `0x000D136A` | 16 mode、selector、64-entry mapped buffer | bankを選び、17×17 lookupを参照 | upper／lower LCD source buffer |
+| `0x000D16A0` | 32 mode、selector | offset 0／32を選び32件走査 | LCD buffer index 17～33 |
+| `0x000D1F04` | 64 mode | index 0～63を走査 | LCD buffer index 0～33。selector `0x0042158F`によるbank選択とは別経路 |
+
+**読み違い防止:** `0x0042158D`は16／32／64の表示mode、`0x0042158F`は16／32 mode pathでbank選択に使われる別byte。64 modeの64件走査を`0x0042158F`が直接選択するとは確認していない。PART操作からcallback、record base、`+0xF6` writerまでの破線は仮説・未確認であり、実線の静的命令経路と同じ確度ではない。
+
+詳細: [08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md)、[19-mapping-table-1f528c-data-and-readers.md](19-mapping-table-1f528c-data-and-readers.md)、[20-16mode-lcd-lookup-tables.md](20-16mode-lcd-lookup-tables.md)、[CURRENT-FINDINGS.md](CURRENT-FINDINGS.md) §1.4／§1.9／§1.10。
 
 ## 2. 解決済み・更新済みとして扱う項目
 
