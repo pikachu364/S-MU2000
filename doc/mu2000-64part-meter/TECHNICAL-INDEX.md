@@ -474,3 +474,6 @@ Address表記注意：chunk `0x014000-0x017FFF`は`0x14000-0x17FFF`であり、t
 
 
 | `0x01070604` | `0x00138C86`でglobal addressをloadし、`0x00138C88`でR12をstore。追加payload updater `0x001390BC`は同globalを読みsource wordを構成。 | R12生成元、`0x00138C34`上位caller、global更新タイミング | [21 §2.18.2](21-record-f6-writer-and-base-followup.md) |
+
+
+| `0x00138C34` caller | `0x001132DE`内の`0x001132E0`でliteral load、`0x001132E2`で`JSR @R3`。R12はcall直前に変更されずcalleeへ引き継がれる。 | `0x001132DE`の上位caller、R12設定元 | [21 §2.18.3](21-record-f6-writer-and-base-followup.md) |
