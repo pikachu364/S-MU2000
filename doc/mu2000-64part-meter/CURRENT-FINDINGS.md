@@ -142,7 +142,7 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 - private-data listing `0x138000-0x13BFFF.txt`（Git blob SHA-1 `cc02e9cb799c2251a643e485b1b779f3974789ca`）で、`0x001396B4` がR4基点の `+0xF6..+0x115` の32 byteを更新するloopを確認した。
 - `0x0013A372` 内の `0x0013A3C0` が実際のJSR callsite。`0x0013A3BC` はR3へ `0x001396B4` をロードするliteral referenceで、delay slotでは `[R4+0xC0] = R4+0xF6` をstoreする。
 - writer callは `(byte[R4+0xD8] & 0xF0) == 0x20` のbranch内にあり、call前に `[R4+0xDD]` を `[R4+0xB8]+0x10` のbyte値で減算更新する。routineの上位callerとPART操作との接続は未確認。
-- `0x13C000-0x17FFFF` の各chunkを確認し、`0x001396B4`／`0x0013A372` のliteral xref候補は見つからなかった。ただし間接table経由を含む全caller監査は未完了。
+- listing coverage `[0x000000, 0x1F6000)` を走査したabsolute literal pair検索では、`0x001396B4`への参照はcaller内literal pool `0x13A47C-0x13A47E` のみで、`0x0013A372`へのabsolute literal xrefは未検出。RAM callback table・relative branch等の上位callerは未解決。
 - writerは `+0xDB` をindex材料として `0x0106AC00` tableから16 wordを取得し、各wordを7-bit単位に分けて32 byteへ展開する。
 - これは `+0xF6` の静的writer候補を確認した結果である。R4が `0x00428D64` 基点の64件recordのいずれかであること、`0x0012CFB8` が同じrecordを読むこと、PART+／PART-からこのwriterへ到達することは未確認。
 - `0x001396B4` の全caller監査と `0x0106AC00` tableの生成元・実データ確認は未完了。
