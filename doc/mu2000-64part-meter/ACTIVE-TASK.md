@@ -81,3 +81,5 @@
 - globalは複数経路で使われるため、単一のsource pointerとは断定しない。各store pathのcaller／実行条件、`0x001132DE`との接続は未確定。
 
 **次:** `[0x01070604]` の各store pathのcallerと状態条件を分離し、`0x001132DE`へのindirect dispatch／R12入力との接続を調べる。
+- xref監査をROM listing `[0x000000,0x1F6000)` の126 chunkへ拡張。absolute literal `001132DE` はroutine entry行以外に検出なし、直接targetとなるrelative `BSR` も検出なし。
+- register-indirect／BSRF・BRAF／computed address／callback tableは未監査。上位caller未特定。
