@@ -43,6 +43,18 @@
 - 詳細：[01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.75。
 
 **次:** `0x0012CF9A`の上位callerとrecord pointer R4の生成元を追い、`record+0xF6`のwriterを洗い出す。PART- snapshot／操作差分は別途必要。
+## 2026-12-10 Round 66 — D0C8Aのcaller境界とPART接続を再整理
+
+- `0x000D0C8A`は関数入口ではなく、`0x000D0C40`内の`MOV.B R14,@R2` store命令。caller探索の対象は`0x000D0C40` entry。
+- 明示dispatch siteは`0x0012CFB8`のみ。delay slotで`byte[record+0xF6]`をR4へ読み、`0x000D0C40`へtail dispatchする。
+- R4→R14→helper／65上限／`0x0043E23A` state gate→`0x0042158F`の経路をROM chunkで再照合。
+- 低位／上位ROMの既存探索でも`0x0012CFB8`の上位callerと有効absolute pointer pairは未検出。computed/runtime dispatchは否定しない。
+- 保存済み7 snapshotの`0x00428D64 + index*0x134` 64-recordでは全`+0xF6=00`。このrecord arrayをstub入力baseとする仮説ではPART+観測値を説明できない。
+- PART+のwriter実行は未証明。PART- snapshot／単発操作差分も未取得。共通処理か別処理かは未確定。
+- 詳細：[01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.79。
+
+**次:** `record+0xF6` writer、record base生成元、`0x0012CFB8`を選ぶ上位caller／runtime dispatchを追跡。PART- snapshotと単発操作前後差分を比較する。
+
 # 現在の作業 — 64パートメーター調査
 
 最終更新: 2026-12-10  
