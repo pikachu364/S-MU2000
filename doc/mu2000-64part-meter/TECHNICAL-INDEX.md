@@ -18,6 +18,36 @@
 | `0x0043E23A` | 条件付きwriterが参照する状態 | 条件の一部。製品上の意味は未確定 | [01 §21.21](01-display-and-meter-core.md) |
 | `0x0043DC99–0x0043DD10` | LCD表示用40byte領域、backup、alternate。保存snapshotでは各40byteが相互一致 | 操作時の実画面との同期、buffer選択条件 | [01 §21.8、§21.24.57](01-display-and-meter-core.md) |
 
+## 1.1 PART selector：入力・処理・出力の関係
+
+アドレスを個別に読む前に、PART操作側から表示処理までの接続を確認する。実線はlistingで確認済み、破線はruntime caller／pointer生成元が未確認である。
+
+```mermaid
+flowchart TD
+  OP["PART+ / PART-"] -. "動的caller未確認" .-> CB["callback / runtime dispatch"]
+  CB -. "entry選択・R4設定元未確認" .-> ENTRY["0x0012CFB8"]
+  CB -. "record base生成元未確認" .-> RP["record pointer"]
+  RP --> READ["record + 0xF6 read"]
+  ENTRY --> READ
+  READ --> H["0x000D0C40"]
+  H --> S["0x0042158F selector store"]
+  S --> P16["16 mode: 0x000D136A<br/>bank 0/16/32/48"]
+  S --> P32["32 mode: 0x000D16A0<br/>bank 0/32"]
+  MODE["0x0042158D mode byte"] --> M{"16 / 32 / 64"}
+  M --> P16
+  M --> P32
+  M --> P64["64 mode: 0x000D1F04<br/>64-entry scan"]
+```
+
+| アドレス | 入力 | 処理 | 出力 |
+|---|---|---|---|
+| `0x0012CFB8` | caller-provided record pointer | `record+0xF6` byteを読む | `0x000D0C40`へtail dispatch |
+| `0x000D0C40` | R4のbyte | R4→R14、helper／range／state gate | 条件成立時 `0x0042158F` store |
+| `0x0042158F` | selector writer | 16／32 modeのbank offsetを指定 | `0x000D136A`／`0x000D16A0`で参照 |
+| `0x0042158D` | display mode state | 16／32／64の表示routineを選択 | `0x000D136A`／`0x000D16A0`／`0x000D1F04` |
+
+64 modeの走査は`0x0042158F`のbank選択とは別経路。PART操作→callback→dispatchの接続、record pointer生成元、`+0xF6` writerは未確認。詳しいノードごとの説明は [01-display-and-meter-core.md](01-display-and-meter-core.md) §1.6、[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md) を参照する。
+
 ## 2. Firmwareの64件レコード・候補レコード
 
 | アドレス／構造 | 確認できたこと | 未確定事項 | 詳細 |
