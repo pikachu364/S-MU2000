@@ -29,7 +29,8 @@ MU2000の16／32／64パートメーター表示について、実機仕様・RA
 | [01-display-and-meter-core-history.md](01-display-and-meter-core-history.md) | 旧01文書から分離した詳細調査本文・逆アセンブル根拠・snapshot照合・訂正履歴 | 過去の調査根拠や経緯を確認するとき。通常は不要 |
 | [02-lcd-cgram-pipeline.md](02-lcd-cgram-pipeline.md) | LCD転送、表示バッファ、CGRAM | LCD表示・文字パターン経路の調査時 |
 | [02-lcd-cgram-pipeline-history.md](02-lcd-cgram-pipeline-history.md) | 旧02文書から分離した詳細調査本文・逆アセンブル根拠・ROM table解析・RAM snapshot照合・訂正履歴 | 過去の解析根拠や経緯を確認するとき。通常は不要 |
-| [03-firmware-state-and-tables.md](03-firmware-state-and-tables.md) | 周辺Firmware状態・テーブル | 関連状態や共通処理の調査時 |
+| [03-firmware-state-and-tables.md](03-firmware-state-and-tables.md) | 周辺Firmware状態・テーブルの現在有効なテーマ別要約 | 関連状態や共通処理の概要を確認するとき |
+| [03-firmware-state-and-tables-history.md](03-firmware-state-and-tables-history.md) | §20.43～§20.46、§20.51～§20.62の詳細調査本文・逆アセンブル根拠・table／snapshot照合・訂正履歴 | 過去の解析根拠や経緯を確認するとき。履歴中の未解決事項は現行状態を示さない |
 | [04-voice-records.md](04-voice-records.md) | Voiceレコードの配置・初期化・読み書き | Voiceレコード調査時 |
 | [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) | 実機PLG通信とS-MU2000仮想ボードの音量取得・表示経路。実機と仮想ボードの方式を比較する基礎資料 | PLGの音量情報取得方式を比較するとき |
 | [06-body-plugin-signal-path.md](06-body-plugin-signal-path.md) | MU本体とPLG間の制御SysEx、演奏MIDI、SWP30経由の音声信号経路。音声信号経路とFirmware上のイベント値処理は別経路として整理 | 本体・ボード間の信号経路や実機配線を調べるとき |
