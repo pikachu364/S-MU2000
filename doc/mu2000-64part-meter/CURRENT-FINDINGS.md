@@ -106,6 +106,7 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 - work baseごとに異なるB8 object／BC descriptor chainがあり、selector tableを介してobject indexを選ぶ構造を確認した。type32／type33の候補baseとobject indexはRAM snapshotおよび命令列で照合した。
 - `0x00130ADC`のcallback selectorは固定値ではなく、object `+0x0E`から生成される0～7の値。part-list indexは`(byte[object+0x12] << 4) + (byte[object+0x0E] & 0x0F)`で0～63の範囲。
 - receive ring buffer readerがobject `+0x0E`へ受信byteを反映し、buffer処理から64-entry part-record array `0x00428D64`へつながる経路を確認した。
+- type32／33 BC callback wrapperがR4=3で`0x0004B946`へ到達し、dispatch table `0x00162BBC`のentry 3（`0x00162BC8`）から`0x0004B83C`へ間接dispatchすることを、後続archiveのROM listingで確認した。`0x0004B83C`の命令列も取得済み。
 
 詳細: [08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md)、[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md)。
 
@@ -152,7 +153,7 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 ### 2.4 Dispatch／callback tableの最終接続
 
 - dispatch stubを実際に登録するtable／descriptor slotと、対象callback addressとの対応。
-- `0x00162BC8` entryの実値および対象stubへの最終接続。
+- `0x0004B83C`の製品上の役割、およびtype32／33 BC callback経路と調査対象stub groupとの正確な対応。
 - callback object／descriptor fieldのwriter、global gate `0x010730D4`の製品上の意味と各callerの到達条件。
 - AA8／A20上位callerとcallback tableの実行時接続、およびR5／R6引数の製品上の意味。
 
