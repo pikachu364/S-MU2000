@@ -1,13 +1,14 @@
 # MU2000 64-part Meter Investigation — Current Status
 
-このファイルは旧入口との互換性のために残している。**新しいChatGPTチャットでの調査再開には、下記の4文書を使用する。**
+このファイルは旧入口との互換性のために残している。**新しいChatGPTチャットでの調査再開には、下記の5文書を使用する。**
 
 ## 読み込み順
 
 1. [AI-START-HERE.md](AI-START-HERE.md) — 調査目的・固定前提・厳守事項
 2. [ACTIVE-TASK.md](ACTIVE-TASK.md) — 現在の最優先作業・手順・完了条件
 3. [CURRENT-FINDINGS.md](CURRENT-FINDINGS.md) — 現在有効な結論・未解決事項
-4. [TECHNICAL-INDEX.md](TECHNICAL-INDEX.md) — アドレス・関数・データ構造の索引
+4. [SECTION-MAP.md](SECTION-MAP.md) — 原本節と資料の対応・依存関係
+5. [TECHNICAL-INDEX.md](TECHNICAL-INDEX.md) — アドレス・関数・データ構造の索引
 
 詳細な根拠はテーマ別資料を参照する。
 
@@ -17,7 +18,7 @@
 - 調査文書の基準ブランチ: `docs/organize-64part-meter-investigation`
 - 現在の整理ブランチ: `docs/ai-readable-meter-docs`
 - 原文・調査履歴: [統合調査記録](../mu2000-64part-meter-investigation.md)
-- 詳細資料の節割当: [01-section-map.md](01-section-map.md)
+- 詳細資料の節割当: [SECTION-MAP.md](SECTION-MAP.md)
 
 ## 現在の最優先課題
 
@@ -37,6 +38,6 @@
 - [LCD転送・CGRAMパイプライン](02-lcd-cgram-pipeline.md)
 - [Firmware状態管理・テーブル](03-firmware-state-and-tables.md)
 - [Voiceレコード](04-voice-records.md)
-- [節マップ](01-section-map.md)
+- [節マップ](SECTION-MAP.md)
 
 旧版にあった詳細な確認事項・未解決事項・調査履歴は、原本およびテーマ別資料に保持する。現在の結論は [CURRENT-FINDINGS.md](CURRENT-FINDINGS.md)、次の作業は [ACTIVE-TASK.md](ACTIVE-TASK.md) を正とする。
