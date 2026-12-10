@@ -471,3 +471,6 @@ Address表記注意：chunk `0x014000-0x017FFF`は`0x14000-0x17FFF`であり、t
 | 対象 | 確認できたこと | 未解決事項 | 詳細 |
 |---|---|---|---|
 | `0x001390BC` → `0x00139C00` | caller `0x0013A0EC`内の`0x0013A13A`から呼ばれ、R5=`record+0xF6`基点で+0xF7..+0xFAへ4 byte store。sourceは`[0x01070604]+0xFF000000`。対象32 chunkのabsolute literal xrefは`0x0013A138` 1箇所。 | indirect／computed／callback経路、他writer／dispatch readerとのrecord base同一性、PART操作との接続 | [21 §2.18、§2.18.1](21-record-f6-writer-and-base-followup.md) |
+
+
+| `0x01070604` | `0x00138C86`でglobal addressをloadし、`0x00138C88`でR12をstore。追加payload updater `0x001390BC`は同globalを読みsource wordを構成。 | R12生成元、`0x00138C34`上位caller、global更新タイミング | [21 §2.18.2](21-record-f6-writer-and-base-followup.md) |
