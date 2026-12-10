@@ -19,7 +19,8 @@ MU2000の16／32／64パートメーター表示について、実機仕様・RA
 | 文書 | 役割 | 読むタイミング |
 |---|---|---|
 | [AI-START-HERE.md](AI-START-HERE.md) | ChatGPT向けの最小入口。調査目的、固定前提、厳守事項、読み込み順を定義 | 毎回最初 |
-| [ACTIVE-TASK.md](ACTIVE-TASK.md) | 現在の最優先作業、調査手順、完了条件 | 毎回 |
+| [ACTIVE-TASK.md](ACTIVE-TASK.md) | 現在の焦点、次の調査、未解決事項 | 毎回 |
+| [ACTIVE-TASK-history.md](ACTIVE-TASK-history.md) | 完了済みRound 1～67の旧ACTIVE-TASK記録。現行作業指示ではない | 過去の調査経緯が必要な場合のみ |
 | [CURRENT-FINDINGS.md](CURRENT-FINDINGS.md) | 現在有効な結論、確認済み事項、推定、未解決事項 | 毎回 |
 | [SECTION-MAP.md](SECTION-MAP.md) | 原本節と分割先、後続資料の役割・依存関係を示す構成マップ | 資料体系や節の所在を確認するとき |
 | [TECHNICAL-INDEX.md](TECHNICAL-INDEX.md) | アドレス・関数・構造・関連資料の索引 | 対象や参照先を探すとき |
