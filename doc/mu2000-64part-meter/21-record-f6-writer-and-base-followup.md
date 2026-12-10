@@ -2,7 +2,7 @@
 
 最終更新: 2026-12-10  
 ソース解析基準: `4032712f56184d795e8d739036dd6b4915d524ab`  
-調査状態: **静的writer候補を2系統確認。dispatch対象recordとの同一性・上位callerは未確定。**
+調査状態: **静的writer候補を少なくとも4系統確認。全writerの網羅性、dispatch対象recordとの同一性・上位callerは未確定。**
 
 ## 1. 調査対象
 
@@ -298,7 +298,7 @@ helper 0x001385B6 はliteral 0x01070884 をbaseとするword tableを参照し�
 | 0x00139800 がPART+／PART-で実行される | 未確認 | 実行trace／操作差分なし |
 | 0x00139800 の全caller監査 | 未完了 | 今回確認した直接callsiteは 0x0013A450。ROM全域のxref監査は未実施 |
 
-**更新された結論:** record+0xF6 への静的writer候補は、少なくとも2系統確認できた。0x001396B4 は 0x0106AC00 由来の16-word groupを32 byteへ展開し、0x00139800 は 0x001385B6 helperの戻り値を2 byteへpackする。これらを単一writer・単一sourceとして扱わない。両者のR4が同じ実行時record baseか、dispatch readerと接続するかは依然未確定。
+**更新された結論:** record+0xF6 への静的writer候補は、少なくとも4系統確認できた。0x001396B4 は 0x0106AC00 由来の16-word groupを32 byteへ展開し、0x00139800 は 0x001385B6 helperの戻り値を2 byteへpackする。これらを単一writer・単一sourceとして扱わない。両者のR4が同じ実行時record baseか、dispatch readerと接続するかは依然未確定。
 
 
 ## 2.10 private-data listing取得エラーの原因訂正
@@ -312,3 +312,68 @@ helper 0x001385B6 はliteral 0x01070884 をbaseとするword tableを参照し�
 - 同じref指定で 0x134000-0x137FFF.txt（SHA-1 abd346a2bee6a57ab3b48b98b17df316d67df2cd）および 0x12C000-0x12FFFF.txt（SHA-1 12a0f92143a025d22c5ceae5f0bbbebe332a106e）も取得できた。
 
 したがって、2.8の「再取得できなかった」という記録は初回取得時点の事実として残すが、現在の取得状態は**ref明示により成功**へ更新する。private-data repositoryの不存在や権限不足を示す404ではなかった。これにより、今回の追加writer解析は上記listingの実命令列を根拠としている。
+
+
+## 2.11 writer 0x00139570 — indexed source table 0x0106BE04 からのmulti-byte writer
+
+### listing根拠
+
+- File: ram-dumps/chunks-0x4000-0x00100000-0x00180000/0x138000-0x13BFFF.txt
+- Git blob SHA-1: cc02e9cb799c2251a643e485b1b779f3974789ca
+- writer範囲: 0x00139570-0x00139638
+- caller範囲: 0x0013A246-0x0013A302
+
+### writerの動作
+
+- 0x00139570 はR4をrecord-like baseとしてR14に保持する。
+- +0xDAの下位4 bitと +0xDB byteからindex materialを作る。コード上の中間値は ((byte[R4+0xDA] & 0x0F) << 6) | byte[R4+0xDB]。
+- indexを36-byte entry strideへ変換し、base 0x0106BE04 に加えてsource entryを参照する。
+- source entryのbyteをrecord +0xF6、+0xF7、+0xF8へstoreする。さらに条件付きhelper callを含む後段で +0xF9、+0xFAも更新する。
+- したがって、このroutineは少なくともrecord +0xF6..+0xFAの5 byteを更新する。
+- これは 0x001396B4 の 0x0106AC00／16-word group source、0x00139800 の 0x001385B6／0x01070884 lookup sourceとは別のsource経路である。
+
+### caller 0x0013A246
+
+- 0x0013A248-0x0013A254 で +0xD8上位nibble（mask 0xF0）を確認する。
+- +0xD8上位nibbleが0でない場合、0x0013A270側で &0xF0 == 0x20 を確認する。
+- 一致した場合、+0xB8 objectのoffset +0x10 byteを使って +0xDDを減算更新する。
+- 0x0013A290 でwriter address 0x00139570をロードし、0x0013A294 でJSRする。
+- JSR delay slot 0x0013A296 は [R4+0xC0] = R4+0xF6 をstoreする。
+
+**判定:** 0x00139570 と直接caller 0x0013A246／0x0013A294の静的接続を確認した。PART操作との実行時接続、R4が他writer／dispatch readerと同一recordを指すかは未確認。
+
+## 2.12 writer 0x0013932A — record +0xF6..+0xFC の初期化・更新
+
+### listing根拠
+
+- File: ram-dumps/chunks-0x4000-0x00100000-0x00180000/0x138000-0x13BFFF.txt
+- Git blob SHA-1: cc02e9cb799c2251a643e485b1b779f3974789ca
+- writer範囲: 0x0013932A-0x00139438
+- caller範囲: 0x0013A6A2-0x0013A6D2
+
+### writerの動作
+
+- 0x0013932A はR4をrecord-like baseとして受け取り、offset 0xF6をR4へ加えてR14を作る。
+- そのR14を基点に +0xF6、+0xF7、+0xF8、+0xF9、および +0xFA..+0xFCに対応するbyte storeを行う。
+- 分岐によって、+0xF6へ0x00、0x7F、またはhelperから得た値を加工したbyteをstoreする。周辺byteもbranchに応じてzero／取得値で更新する。
+- source側には 0x01051A28 table、0x0106BE06等のliteral、helper 0x001360DAへのcallが現れる。これらのentryの製品上の意味は未確定。
+- よって、このroutineは単純な単一byte writerではなく、record +0xF6..+0xFCの初期化・更新処理を含む。
+
+### caller 0x0013A6A2
+
+- callerは +0xB8 objectのoffset +0x10 byteを使って +0xDDを減算更新し、[R4+0xC0]へR4+0xF6 pointerを保存する。
+- 続いて +0xD8 byteとR5のmaskをANDし、結果が0x20の場合に 0x0013A6C8でwriter address 0x0013932Aをロード、0x0013A6CAでJSRする。
+- したがって、0x0013932Aへのcallは +0xD8 state条件にgateされる。ただしこのcallerでR5に設定されるmaskの生成元・上位callerは今回の範囲では未確定。
+
+**判定:** 0x0013932A がrecord +0xF6..+0xFCへstoreすること、およびcaller 0x0013A6A2内の0x0013A6CAから呼ばれることを静的に確認した。PART操作との実行時接続、他writer／dispatch readerと同じrecord baseを使うかは未確認。
+
+## 2.13 writer候補の現時点一覧と調査範囲
+
+| writer | 書き込み範囲 | source／helper経路 | 今回確認した直接caller |
+|---|---|---|---|
+| 0x001396B4 | +0xF6..+0x115（32 byte） | 0x0106AC00、16-word group | 0x0013A372内の0x0013A3C0 |
+| 0x00139800 | +0xF6/+0xF7（2 byte） | helper 0x001385B6、table 0x01070884 | 0x0013A3D2内の0x0013A450 |
+| 0x00139570 | +0xF6..+0xFA（5 byte） | table 0x0106BE04、36-byte entry stride | 0x0013A246内の0x0013A294 |
+| 0x0013932A | +0xF6..+0xFC（7 byte） | table 0x01051A28等、helper 0x001360DA | 0x0013A6A2内の0x0013A6CA |
+
+この4系統は同一chunk内で静的に確認したwriter候補と直接callerであり、ROM全域の全writer／全callerを網羅したという意味ではない。各routineのR4が同一record baseを指すこと、または 0x0012CFB8 が読むrecordと一致することは未確認。PART+／PART-との動的接続も未確認であり、snapshotの一致だけで補完しない。
