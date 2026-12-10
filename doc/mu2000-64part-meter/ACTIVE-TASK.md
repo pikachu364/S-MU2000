@@ -71,3 +71,13 @@
 
 **次:** `0x001132DE` へのindirect dispatch／callback registrationを探し、entry時R12の設定元を特定する。
 - 追加: adjacent halfword pair `0x0011, 0x32DE`（32-bit absolute pointer候補）も対象32 chunkで検出なし。relative-offset／encoded pointer／RAM callback registrationは未監査。
+
+
+## 追加調査 — global [0x01070604] の複数store path
+
+- `0x00138C88` 以外に、`0x00136892`（初期値 `0x01000000`）、`0x001377EE`（`0x0106BE04 + index*36 + 0x10` のword）、`0x001390B2`（record +0xF6..+0xFAをpackした値に `0x01000000` を加えた値）も `[0x01070604]` へstoreする。
+- `0x001368E2`／`0x001368F2`／`0x00136900` は隣接global `[0x01070608]` と組み合わせてrange/current-end風の演算を行う。
+- `0x001390BC` はglobal値から `0x01000000` tag/baseを戻してpayload byteへunpackする。
+- globalは複数経路で使われるため、単一のsource pointerとは断定しない。各store pathのcaller／実行条件、`0x001132DE`との接続は未確定。
+
+**次:** `[0x01070604]` の各store pathのcallerと状態条件を分離し、`0x001132DE`へのindirect dispatch／R12入力との接続を調べる。
