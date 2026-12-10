@@ -12,7 +12,7 @@
 - 表記訂正：`0x0012CF98`は`0x0012CF96 RTS`のdelay slotであり、`0x0012CF9A`が`0x000CA0D0`側のhandler entry。
 - `0x000D0C40` の明示literal参照は `0x0012CFBA` の1件（literal storage `0x0012D028`）。
 - 保存済み7 RAM snapshotでは、`0x00428D64 + index*0x134` の64-recordすべてで `+0xF6=00`。この64-record arrayをCFB8のsource baseとする仮説は、PART+ snapshotのselector値を説明しない。
-- 同7 snapshotのRAM内に、`0x0012CFB8`／`0x0012CF98`／`0x000D0C40`／`0x000D0C8A` のbig-endian 32-bit pointer sequenceは見つからなかった。
+- 同7 snapshotのRAM内に、`0x0012CFB8`／`0x0012CF9A`／`0x000D0C40`／`0x000D0C8A` のbig-endian 32-bit pointer sequenceは見つからなかった。
 - 別reader `0x0011EF6E` はR4+0xF6から32 bytesを読み、条件成立時に `0x00428D64` 基点のrecord列へstride `0x134` で転送する。`0x0012CFB8`とのcaller接続は未確認。同じoffsetだけで同じ構造とは判断しない。
 - PART- snapshot／操作前後差分は現行ram-dumps一覧にない。PART+／PART-が共通処理か別処理かは未確定。
 - 詳細：[01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.77。
