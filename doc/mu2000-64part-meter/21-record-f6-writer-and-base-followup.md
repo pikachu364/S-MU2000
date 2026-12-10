@@ -134,3 +134,38 @@ private-data repositoryのmanifestに記載されたlisting coverage `[0x000000,
 - この資料は新たな静的writer候補とwriter call gateを記録したもので、PART selectorの動的入力元を確定したものではない。
 - `+0xF6` が16個のword由来データの先頭byteとして書かれることは確認したが、製品上の意味・値のbit fieldは未確定。
 - private dumpの内容は公開docsへ複製しない。上記のpath・address range・Git blob SHA-1で参照する。
+
+## 2.6 `0x0013A32A` のアドレス解釈訂正
+
+前節までの記述で「`0x0013A32A`付近」を関数境界のように扱える表現があったため訂正する。listing上の `0x0013A32A` は命令ではなく、直前のroutineが参照するword constant `0x00D8` である。writerを呼ぶroutineのentryは `0x0013A372`、実際のcall instructionは `0x0013A3C0`、その直前のliteral loadは `0x0013A3BC`。以後、caller chainの追跡対象は `0x0013A372` とする。
+
+## 2.7 `0x0106AC00` tableの初期化・slotアクセス候補
+
+同じ `0x134000-0x137FFF.txt` および `0x138000-0x13BFFF.txt` で、writerが読む `0x0106AC00` に対する別routineを確認した。
+
+### 初期化候補 `0x001359BA`
+
+- `0x001359BA` でR6=0、R4=`0x0106AC00`、R7=`0x0400`、R5=`0x0FFF` を設定する。
+- loopではword `0x0FFF` をR4が指す位置へstoreし、R4を2 byte進める。
+- R6を2ずつ進め、`R6 >= 0x0400` でloopを終了する。
+- よって、`0x0106AC00` から `0x0106B1FF` までの `0x400` word（合計 `0x800` byte）を `0x0FFF` で初期化する処理と読める。
+- `0x001359A2` から `0x001359BA` がBSRで呼ばれ、周辺の初期化routine chain内にある。ただし起動時の最上位callerまでは未追跡。
+
+### word slotの検索・登録候補 `0x0013AA14`
+
+- `0x0013AA14` は `0x0106AC00` をR6へロードする。
+- R5を0から始め、`word[R6 + 2*R5]` を読み、`0x0FFF` と比較する。
+- 一致したentryへR4をword storeし、そのindexをR0に返す。一致するentryがなければ `0xFFFFFFFF` を返す。
+- 検索上限は `0x0400` entry。
+- したがって、このtableは少なくとも `0x0FFF` を空き値として扱うword-entry pool／lookup tableとして初期化・検索・登録される。ただし登録値R4の意味、entryの所有者、解放処理、`+0xDB`との対応は未確定。
+
+### writer `0x001396B4` との整合性と未解決点
+
+- `0x001396B4` は `byte[R4+0xDB]` をindex materialにし、`0x0106AC00 + (index << 5)` を起点として16 word（32 byte）を読む。
+- `0x001359BA` は同領域を `0x400` word（0x800 byte）初期化し、`0x0013AA14` は同領域をword entryとして最大0x400件検索する。
+- これらは同一RAM領域を共有することを示すが、tableの論理構造（16-word単位のrecord群か、word単位のfree-entry poolか）、`+0xDB`の有効範囲、登録・解放の対応はまだ確定しない。現段階で「64 slot」等の構造名を確定しない。
+- `0x001359BA`／`0x0013AA14` が `0x001396B4` の入力データを直接生成するとは限らない。writerが読む値の供給元・更新routineの特定が必要。
+
+## 2.7 caller xref scanの補足
+
+今回、directory `chunks-0x4000-0x00100000-0x00180000/` の `0x100000-0x17FFFF` 全32 chunkを取得し、`0x001396B4`、`0x0013A372`、`0x0013A3BC` の文字列xrefを検索した。取得できた全chunkで、`0x001396B4`への直接literal referenceは `0x0013A3BC` のみで、`0x0013A372`への文字列xrefも見つからなかった。これは既存のabsolute literal xref監査とは別形式の文字列検索であり、間接table、計算branch target、runtime登録の網羅を意味しない。
