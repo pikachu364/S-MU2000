@@ -493,4 +493,15 @@ private listing `0x138000-0x13BFFF.txt` で、次の命令列を確認した。
 
 ### 判定と限界
 
-この経路は、既知4 writerと同様に `+0xD8` 上位nibbleが `0x20` のbranch内で動き、`+0xC0` に `record+0xF6` pointerを保存する。ただし、既知4 writerと同じrecord baseか、dispatch reader `0x0012CFB8` が読むrecordか、PART+／PART-から動的に呼ばれるかは未確認。また、今回の過去4 writer absolute literal xref監査には `0x001390BC` は含まれていないため、この追加calleeのROM-wide caller数も未監査である。
+この経路は、既知4 writerと同様に `+0xD8` 上位nibbleが `0x20` のbranch内で動き、`+0xC0` に `record+0xF6` pointerを保存する。ただし、既知4 writerと同じrecord baseか、dispatch reader `0x0012CFB8` が読むrecordか、PART+／PART-から動的に呼ばれるかは未確認。追加callee `0x001390BC` 自体についても、同じROM listing `[0x100000,0x180000)` の32 chunkでabsolute literal表記を検索したところ、`0x0013A138` のliteral load（pool `0x0013A204`）1箇所のみ検出した。これは既知callerのcallsite `0x0013A13A` に対応する。relative/computed/indirect/callback経路は未監査のため、全callerを網羅したとは言えない。
+
+
+### 2.18.1 writer/payload updater 0x001390BC のabsolute literal xref
+
+ROM listing `[0x100000,0x180000)` の32 chunkすべてで `001390BC` のabsolute literal表記を検索した。検出は1箇所のみ。
+
+- `0x0013A138 MOV.L @(200,PC),R3` — literal pool `0x0013A204` の値が `0x001390BC`。
+- 実際のcall instructionは次の `0x0013A13A JSR @R3`。
+- それ以外の31 chunkおよび同chunk内の他箇所にabsolute literal表記は検出されなかった。
+
+この結果は対象listing範囲内のabsolute literal xrefに限る。relative branch、register-indirect transfer、computed dispatch、RAM callback／function pointer registrationを網羅していないため、callerが1件だけと確定したわけではない。
