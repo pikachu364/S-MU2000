@@ -5659,9 +5659,9 @@ ROM listing ram-dumps/chunks-0x4000/0x0D0000-0x0D3FFF.txt（blob SHA f95559f2f0a
 #### 2. table値とbuffer比較の処理
 
 - 0x000D15F8で0x001D2860 + selector*17 + slotのbyteをR4へ読む。
-- 0x000D15FEで0x001D2981 + selector*17 + slotのbyteをR2へ読む。MOV.Bによるsigned byteとして扱い、+1、負値補正、算術右shiftを行ってbuffer indexを作る。
+- 0x000D15F0でsecond table base 0x001D2981をロードし、0x000D15FA–0x000D15FCでselector*17+slotのpointerをR5へ作る。second table byte自体は0x000D1614（0x000D1612 BT/Sのbranch delay slot）でR5へ読み込まれる。
 - 0x000D160Cで0x0043DC99 + mapped_indexの現在byteを読み、first table由来のR4と比較する。
-- 比較が一致した場合はBT/S 0x000D1638へ進み、delay slotのMOV.B @R5,R5も実行される。その後、下段側の比較・更新へ進む。
+- 0x000D1610の上段比較が一致した場合はBT/S 0x000D1638へ進む。delay slot 0x000D1614のMOV.B @R5,R5は分岐成立時にも実行され、second table byteを下段比較用に保持する。
 - 不一致の場合は上段側buffer index floor((R11+1)/2)（0～8）へR4を書き、同じ位置を0x0043DC99と0x0043DCE9の両source bufferへ反映してから下段側処理へ進む。
 - 下段側はbuffer index floor((R11+1)/2)+17（17～25）を現在値とR5で比較し、不一致時に両source bufferへR5を書き込む。
 - よって「毎回上段・下段の両方へ必ず書く」処理ではない。上段側はfirst comparison不一致時のみ書き、下段側も既存値との比較後に必要な場合だけ書く。R5の間接変換（branch delay slotのMOV.B @R5,R5）の製品上の意味は未確定。
@@ -5690,11 +5690,11 @@ Private-data branch data/split-rom-dump-0x4000の6 snapshot（各262,144 bytes�
 - 0x000D15A2のread siteはR8=0～15なので、今回変化した+0x49 byteはこのread siteの直接index範囲外。従ってPART+操作との相関は確認できるが、この16-mode routineがそのbyteを直接読むとは結論しない。
 - 0x0043E098領域がsnapshot上で変化しないことも確認したが、0x000CEE76が実際に参照するR4 indexと返却値の意味は未確定。
 
-#### 5. ROM dump coverageの確定
+#### 5. ROM dump coverageの履歴とRound 60更新
 
-Private-data ram-dumps/manifest.jsonの現行inventoryを確認した。1D領域のtext extractは0x001D02BC-0x001D03BBおよび0x001D0B5C-0x001D0CDBであり、0x001D2860／0x001D2981を含むextractはない。大きなdisassembly listingとchunks-0x4000も0x160000で終端し、対象0x1Dxxxxは範囲外。
+この節のinventory結論は2026-12-09時点のもの。2026-12-10のprivate-data archive拡張で`0x1D0000-0x1D3FFF.txt`が追加され、`0x001D2860`／`0x001D2981`の17×17 table実データを取得できた。旧「table未収録」の結論はsupersedeされた。全289 byte×2の値とreader解釈は[20-16mode-lcd-lookup-tables.md](20-16mode-lcd-lookup-tables.md)を参照。
 
-従って現状のPrivate-data branchからlookup table本体を復元することはできない。必要な入力は0x001D2800-0x001D2B00のROM dump、または少なくとも両tableの全候補範囲を含むraw ROM bytes。テーブルの内容・selectorの意味・R5 indirect mapの用途は未確定のまま保持する。
+残る未確定事項はselector／slotの製品上の意味、各`0x80–0xCF` byteのCGRAM glyph形状、およびGUI上のpart labelとの対応。
 
 この調査では製品ソースと既存ROM/RAM dumpを変更していない。追加・修正したのは解析文書のみ。
 
@@ -5722,7 +5722,7 @@ ROM listing ram-dumps/chunks-0x4000/0x0D0000-0x0D3FFF.txt（blob SHA f95559f2f0a
 - 0x000D158AでR4=R14、0x000D1592のdelay slotでR12を加える。従って0x000D1594または0x000D15BEから呼ばれる0x000CEE76へのindexはR14+R12。
 - 0x000CEE76はbyte[0x0043E098 + (u8)R4]を返す（§21.24.69）。この戻り値zero/nonzeroで16-mode処理の後段が分岐する。
 - R12は0x000D1392-0x000D13A6で作られる。0x000D136Eで関数引数R4=16をR2へzero-extendし、R5にはRAM 0x0042158Fのbyteを読む。R5が64未満なら、0x000D139AでR1=R5、JSR delay slotの0x000D139EでR0=R2=16としてsoftware division helper 0x0014523Cを呼ぶ。返却商にR4=16を乗算しR12へ保存する。従ってこの分岐はR12=floor(R5/16)*16。R5が64以上なら0x000D13A6でR12=R14とする。
-- よって0x0042158Fが00／10／20／30のときR12はそれぞれ0／16／32／48となり、lookup index R14+R12は各16パートgroupを走査する。値が40以上のspecial branchではR12=R14となり、lookup indexは2*R14。これは命令列のindex式であり、A/B/C/Dなどの製品ラベルはRAM snapshotのユーザー報告と照合して扱い、式だけから断定しない。
+- よって0x0042158Fが00／10／20／30のときR12はそれぞれ0／16／32／48となり、lookup index R14+R12は各16パートgroupを走査する。値が40以上のspecial branchでは0x000D13A6でR12=R14が実行される。ただしこの時点のR14は0x000D1376で初期化された0のままで、16-loop開始前にはまだincrementされていないため、R12=0。後続loopのlookup indexはR14（0～15）となる。これは命令列のindex式であり、A/B/C/Dなどの製品ラベルはRAM snapshotのユーザー報告と照合して扱い、式だけから断定しない。
 
 #### 3. PART+ snapshotの該当領域
 
@@ -5841,4 +5841,22 @@ Round 56時点では`0x001D2860`／`0x001D2981`のtable内容はarchive未収録
 **判定:** 17×17 tableの実データとreaderの比較・条件付き書き込みは確認済み。selector／slotの製品上の意味、CGRAM glyphの視覚的意味、4 bankとGUI A/B/C/Dの対応は未確定。
 
 詳細：[20-16mode-lcd-lookup-tables.md](20-16mode-lcd-lookup-tables.md)。
+
+
+
+### §21.24.74 `0x0042158F`の追加writer候補 `0x000D3ED4`とsnapshot不一致（Round 61）
+
+`0x000D3D1C` routine内の`0x000D3EC0–0x000D3EDA`に、`0x0042158F`と`0x0042158D`への別writer経路を確認した。
+
+- `0x000D3D42`でR14にRAM pointer `0x0043DE50`を設定。
+- `0x000D3D54`でR4にRAM pointer `0x0043DE52`を設定。
+- `0x000D3EC0–0x000D3ECE`は`R1=byte[0x0043DE52]`を16倍し、`R2=byte[0x0043DE50]`を加え、さらに`0x00F0`を加算する。
+- `0x000D3ED0`でdestination pointer `0x0042158F`を取得し、`0x000D3ED4`で計算値をbyte storeする。式は`u8(0xF0 + 16*byte[0x0043DE52] + byte[0x0043DE50])`。
+- `0x000D3ED6–0x000D3EDA`は`byte[0x0043DE50]`を`0x0042158D`へstoreする。
+
+**snapshotとの照合:** 既存PART+系列snapshotでは`0x0043DE52=0x00`、`0x0043DE50=0xFF`であり、この式をそのまま代入すると`0x0042158F=0xEF`となる。一方、同snapshot群の実測値は`0x00/0x10/0x20/0x30/0x40/0x41`である。従って、保存時点のDE52/DE50を使う限り、この`0x000D3ED4` pathはPART+ snapshotの値を説明しない。別stateで使われるwriter、またはsnapshot時点とは異なる実行時値を使うpathである可能性は残る。
+
+既知の`0x000D0C8A`はR14を`0x0042158F`へ直接storeする別writer候補で、PART+ snapshot値とは整合する。ただしsnapshotは命令実行traceではないため、どのwriterが各値を設定したかはまだ確定しない。
+
+**判定:** `0x0042158F`には少なくとも複数のwriter pathがある。PART+操作時のwriterは未確定。製品ソース変更なし。
 
