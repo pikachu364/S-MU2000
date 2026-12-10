@@ -55,3 +55,13 @@
 ## 完了済みRoundの扱い
 
 完了済みRoundの詳細説明は上記履歴ファイルへ移管した。現在の作業判断には本書の「現在の焦点」「次に行う調査」「確定していないこと」だけを使用する。過去Roundの「次」「未解決」は当時の記録として読む。
+
+
+## 追加調査結果 — 0x001132DE上位caller（2026-12-11）
+
+- ROM listing `[0x100000,0x180000)` の32 chunkで `0x001132DE` のabsolute literal xrefを検索したが、routine entry自身以外は検出なし。
+- routine entryではR12を変更せず `0x00138C34` をJSRする。従って `[0x01070604]` にstoreされるR12値は `0x001132DE` のentry時点で既に設定されている。
+- `0x001132DE` は `0x00138C34` 呼び出し後も `0x0043E23A == 0x54` 条件に応じた処理を続ける。
+- 上位caller／R12の設定元は未確定。absolute literal xrefなしはindirect dispatch／callback経路の不存在を意味しない。
+
+**次:** `0x001132DE` へのindirect dispatch／callback registrationと、R12 entry値の生成元を追う。
