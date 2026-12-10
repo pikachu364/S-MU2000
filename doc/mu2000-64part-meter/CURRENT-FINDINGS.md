@@ -261,3 +261,14 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 - 隣接halfword `0x0011, 0x32DE` として格納された32-bit absolute pointer候補も対象32 chunkでは検出なし。relative-offset／encoded pointer／RAM callback registrationは未確定。
 
 詳細: [21-record-f6-writer-and-base-followup.md](21-record-f6-writer-and-base-followup.md) §2.18.6。
+
+
+### global `[0x01070604]` の追加確認
+
+- `0x00136892` は `[0x01070604]` を `0x01000000` で初期化し、`[0x01070608]` を `0x01100000` で初期化する。
+- `0x001368E2`／`0x001368F2`／`0x00136900` は両globalを組み合わせてrange/current-end風の演算を行う。
+- `0x001377EE` は `0x0106BE04 + index*36 + 0x10` のwordを `[0x01070604]` へstoreする。
+- `0x001390A0`／`0x00139C40` はrecord +0xF6..+0xFAを32-bit値へpackし、`0x001390B2` で `0x01000000` を加えてglobalへstoreする。逆方向の `0x001390BC`／`0x00139C00` はtag/baseを戻してpayloadをunpackする。
+- したがって `[0x01070604]` は複数の処理経路から更新される共有状態であり、単一用途のsource pointerとはまだ断定できない。
+
+詳細: [21-record-f6-writer-and-base-followup.md](21-record-f6-writer-and-base-followup.md) §2.18.7。
