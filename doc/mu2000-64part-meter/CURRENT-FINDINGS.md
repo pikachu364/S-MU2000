@@ -143,14 +143,15 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 - `0x0013A372` 内の `0x0013A3C0` が実際のJSR callsite。`0x0013A3BC` はR3へ `0x001396B4` をロードするliteral referenceで、delay slotでは `[R4+0xC0] = R4+0xF6` をstoreする。
 - writer callは `(byte[R4+0xD8] & 0xF0) == 0x20` のbranch内にあり、call前に `[R4+0xDD]` を `[R4+0xB8]+0x10` のbyte値で減算更新する。routineの上位callerとPART操作との接続は未確認。
 - listing coverage `[0x000000, 0x1F6000)` を走査したabsolute literal pair検索では、`0x001396B4`への参照はcaller内literal pool `0x13A47C-0x13A47E` のみで、`0x0013A372`へのabsolute literal xrefは未検出。RAM callback table・relative branch等の上位callerは未解決。
-- writerは `+0xDB` をindex材料として `0x0106AC00` tableから16 wordを取得し、各wordを7-bit単位に分けて32 byteへ展開する。
+- writer `0x001396B4` は `+0xDB` をindex材料として `0x0106AC00` tableから16 wordを取得し、各wordを7-bit単位に分けて32 byteへ展開する。
+- 別writer `0x00139800` は `+0xF6/+0xF7` の2 byteを更新する。caller `0x0013A3D2` は `((byte[R4+0xDA] & 0x0F) << 6) | byte[R4+0xDB]` を基礎に `+0xDD` bit 6を使ってindexを構成し、`0x1000` 未満および `(byte[R4+0xD8] & 0xF0) == 0x20` の条件でwriterを呼ぶ。writerはhelper `0x001385B6` を呼び、helperは `0x01070884` tableを参照する。直接callsiteは `0x0013A450`。
 - これは `+0xF6` の静的writer候補を確認した結果である。R4が `0x00428D64` 基点の64件recordのいずれかであること、`0x0012CFB8` が同じrecordを読むこと、PART+／PART-からこのwriterへ到達することは未確認。
-- `0x001396B4` の全caller監査と `0x0106AC00` tableの論理構造・登録値の意味・`+0xDB`との対応確認は未完了。
+- `0x001396B4`／`0x00139800` の全caller監査と、両writerのR4が同じrecord baseかどうかは未確認。`0x0106AC00`／`0x01070884` tableの論理構造・登録値の意味も未確定。
 - `0x0106AC00` は `0x001359BA` により `0x400` word（0x800 byte）が `0x0FFF` で初期化され、`0x0013AA0E` が同領域を0x400 entryの空き値検索・R4登録に使う。`0x001396B4` は同領域を `+0xDB << 5` のbyte offsetで参照する。tableの論理構造・登録値の意味・`+0xDB`の有効範囲は未確定。
 
 詳細: [21-record-f6-writer-and-base-followup.md](21-record-f6-writer-and-base-followup.md)。
 
-- **確度:** 高（writer命令列と直接callerの静的関係）／dispatch入力recordとの同一性・PART操作との動的接続は未確定。
+- **確度:** 高（2系統のwriter命令列と各1件の直接callerの静的関係）／dispatch入力recordとの同一性・各writerの全caller・PART操作との動的接続は未確定。
 - **根拠資料:** private-data `ram-dumps/chunks-0x4000-0x00100000-0x00180000/0x138000-0x13BFFF.txt`、[21-record-f6-writer-and-base-followup.md](21-record-f6-writer-and-base-followup.md)。
 
 ## 2. 誤解防止の注意
