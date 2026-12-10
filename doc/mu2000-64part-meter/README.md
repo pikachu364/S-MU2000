@@ -66,6 +66,7 @@ MU2000の16／32／64パートメーター表示について、実機仕様・RA
 | [19-mapping-table-1f528c-data-and-readers-history.md](19-mapping-table-1f528c-data-and-readers-history.md) | 詳細調査本文・解析根拠・snapshot照合・訂正履歴。本文中の未解決事項／次の調査は記録当時の状態であり、現行結論ではない。 | 詳細根拠・過去の経緯が必要な場合のみ |
 | [20-16mode-lcd-lookup-tables.md](20-16mode-lcd-lookup-tables.md) | `0x001D2860`／`0x001D2981`の17×17 LCD lookup table実データと`0x000D136A`の比較・更新処理 | 16-mode LCD buffer位置・文字変換を調べるとき |
 | [20-16mode-lcd-lookup-tables-history.md](20-16mode-lcd-lookup-tables-history.md) | 詳細調査本文・解析根拠・snapshot照合・訂正履歴。本文中の未解決事項／次の調査は記録当時の状態であり、現行結論ではない。 | 詳細根拠・過去の経緯が必要な場合のみ |
+| [21-record-f6-writer-and-base-followup.md](21-record-f6-writer-and-base-followup.md) | record `+0xF6` の静的writer候補 `0x001396B4`、直接caller `0x0013A3BC`、record base生成元の未解決事項 | PART selector dispatchの入力元を追跡するとき |
 | [統合調査記録](../mu2000-64part-meter-investigation.md) | 調査の原文・調査履歴・訂正履歴をまとめた資料 | 根拠の原文や調査過程・訂正履歴を確認するとき |
 
 ## 原本と結論の優先順位
@@ -102,4 +103,5 @@ MU2000の16／32／64パートメーター表示について、実機仕様・RA
 - [x] D6/D7差分によるcleanup selectionとnode回収経路の調査資料を追加
 - [x] 04〜20の各資料を現行要約と詳細履歴に分離し、旧本文・根拠・訂正履歴を保持
 - [x] 18の旧archive監査、11の旧mapping未取得記述など、後続調査で更新された情報を現行要約から分離
-- [ ] 今後の調査で新しい節・結論が増えた場合、ACTIVE-TASK／CURRENT-FINDINGS／TECHNICAL-INDEX／節マップを同期更新
+- [x] `+0xF6` writer候補の継続調査資料を追加し、ACTIVE-TASK／CURRENT-FINDINGS／TECHNICAL-INDEX／節マップを同期更新
+- [ ] 今後の調査で新しい節・結論が増えた場合、各入口・結論・索引を同期更新
