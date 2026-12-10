@@ -484,3 +484,5 @@ Address表記注意：chunk `0x014000-0x017FFF`は`0x14000-0x17FFF`であり、t
 | `0x001132DE` caller xref | 対象32 chunkでabsolute literal xref（entry自身以外）とrelative BSR direct targetはいずれも検出なし。 | register-indirect／BSRF・BRAF／trampoline／callback tableとR12設定元 | [21 §2.18.4、§2.18.5](21-record-f6-writer-and-base-followup.md) |
 
 | `0x001132DE` pointer-table候補 | 32 chunkで隣接halfword `0x0011,0x32DE` の32-bit absolute pointer候補なし。 | relative-offset／encoded pointer／RAM callback registration | [21 §2.18.6](21-record-f6-writer-and-base-followup.md) |
+
+| `[0x01070604]` additional xrefs | `0x00136892`で`0x01000000`初期化、`0x001377EE`でtable entry+0x10をstore、`0x001390B2`でrecord +0xF6..+0xFAのpack値+baseをstore。隣接`[0x01070608]`とのrange管理readも確認。 | globalの複数用途の共有条件、各store path caller、payload pathとallocator pathの関係 | [21 §2.18.7](21-record-f6-writer-and-base-followup.md) |
