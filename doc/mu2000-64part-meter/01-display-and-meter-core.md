@@ -1,26 +1,173 @@
 <!--
-テーマ別複製文書。元文書の節本文・訂正履歴を原文のまま収録。
+テーマ別詳細資料。現行結論の要約と、過去の解析根拠・訂正履歴を収録する。
+現行状態の正: CURRENT-FINDINGS.md / ACTIVE-TASK.md
 原本: ../mu2000-64part-meter-investigation.md
-この文書は整理作業中の参照用コピーであり、原本を置き換えない。
+ソース解析基準: 4032712f56184d795e8d739036dd6b4915d524ab
 -->
 
 # 表示仕様・メーター本体・Firmware表示経路
 
-元文書からの収録範囲:
-- 冒頭の目的・調査分割、および§1～§14（§7 Firmware準備を含む）
-- §20.47～§20.50（64パート本体・LCD転送接点・32パート位置計算）
-- §21.1～§21.19（Native／Firmware／LCD間のメーター経路、40byte表示バッファのDDRAM対応、64パート走査index・候補レコードの読み書き、descriptor処理、表示位置端点、index 64／65の補助値計算）
-- §21.24.50～§21.24.72（Native 16要素制限、ROM側16／32／64パート表示、buffer indexとLCD物理位置、16モードlookup tableの条件付き更新）
+## この文書の位置づけ
 
-原文の節番号、表、コード、訂正履歴を維持している。現在の確定事項と未解決事項は [00-current-status.md](00-current-status.md) を参照。全体の割当は [SECTION-MAP.md](SECTION-MAP.md) を参照。
+この文書は、MU2000の16／32／64パート表示、Firmware側の表示値生成、S-MU2000 C++ Nativeメーターの制限を扱うテーマ別詳細資料である。
+
+- **現在有効な結論・未解決事項:** [CURRENT-FINDINGS.md](CURRENT-FINDINGS.md)
+- **現在の作業・次の調査:** [ACTIVE-TASK.md](ACTIVE-TASK.md)
+- **アドレス・関数・配列の索引:** [TECHNICAL-INDEX.md](TECHNICAL-INDEX.md)
+- **資料の分割・依存関係:** [SECTION-MAP.md](SECTION-MAP.md)
+- **関連する詳細:** [LCD・CGRAM経路](02-lcd-cgram-pipeline.md)、[Firmware状態・テーブル](03-firmware-state-and-tables.md)、[64件mapping table](19-mapping-table-1f528c-data-and-readers.md)、[16-mode LCD lookup table](20-16mode-lcd-lookup-tables.md)
+
+**読み方の原則:** この文書後半には、調査当時の結論・「未解決事項」・「次の調査」を含む時系列記録が残る。それらは記録日時点の状態であり、現在の未解決事項や作業指示ではない。現行判定は必ず上記CURRENT-FINDINGS.mdとACTIVE-TASK.mdを優先する。解決済みの旧課題を、履歴中に「未解決」と書かれているという理由だけで再び未解決扱いしない。
+
+## 1. 現在有効な整理
+
+### 1.1 PLAY表示モード
+
+RAM `0x0042158D` はPLAY表示モード値として確認されている。
+
+| 値 | 表示 |
+|---:|---|
+| 0 | 16パート |
+| 1 | 32パート |
+| 2 | 64パート |
+
+これは `0x0042158F` のPART selector stateとは別のbyteである。両者を同じ「パート番号」として扱わない。
+
+### 1.2 Firmware側の表示範囲とLCD位置
+
+- **16パート:** `0x000D136A` がselectorに応じてsource bank offset 0／16／32／48を選択し、64-entry mappingを介して16件を処理する。LCD位置・文字更新には17×17 lookup table `0x001D2860`／`0x001D2981`を使う。
+- **32パート:** `0x000D16A0` がselectorからsource bank offset 0／32を選び、32件を処理する。source indexとlocal work indexは別に扱う。
+- **64パート:** `0x000D1F04` がindex 0～63を走査する。40-byte表示buffer上ではindex 0～31が17～33、index 32～63が0～16へ配置される。
+- **LCD物理位置:** buffer 0～16はLCD 1行目1～17列、buffer 17～33は2行目1～17列。これは位置の対応であり、各セルのパート名・内部indexの製品上の意味まで一括して確定したものではない。
+- **補助index:** `0x000D27A8`／`0x000D2920`等がindex 64／65を処理するが、64件のMIDIパート走査とは別の補助処理である。66パートを意味しない。
+
+詳細根拠: §21.16～§21.19、§21.24.67～§21.24.75、[CURRENT-FINDINGS.md §1.4](CURRENT-FINDINGS.md)。
+
+### 1.3 Firmware側のmeter値生成
+
+現在確認できている主要経路は次のとおり。
+
+1. `0x000C0C18` が3候補を走査し、対象indexに一致する候補の最大word値を選ぶ。
+2. `0x001294E8` が64-entry mappingとrecord `0x00428D64 + index × 0x134` の情報を使い、基準値との差分・clamp・係数乗算を行う。
+3. 計算結果を `0x0043E240 + index` へ保存する。
+4. `0x0043E282 + index` はE240側の値と前回値を平均化する。
+5. `0x0043E00C` はper-index lookup／更新判定用の領域であり、meter出力値そのものではない。
+
+64件record、mapping、writer／clearの命令列は確認済み。ただし、E240のbyteが製品上どの単位・表示量を表すか、実音声ピークと同じかは確定していない。保存済みsnapshotではE240／E282の対象範囲がzeroだったため、演奏中の連続captureによる動的確認が残る。
+
+詳細根拠: §20.57～§20.58、§21.24.52、§21.24.54～§21.24.55、§21.24.72、[11-record-meter-writer-and-snapshot.md](11-record-meter-writer-and-snapshot.md)、[19-mapping-table-1f528c-data-and-readers.md](19-mapping-table-1f528c-data-and-readers.md)。
+
+### 1.4 S-MU2000 C++ Nativeメーターの16要素制限
+
+ソース解析基準commit `4032712f56184d795e8d739036dd6b4915d524ab`で確認した現状:
+
+| 配列 | 現在の要素数 | 用途 |
+|---|---:|---|
+| `m_meter_lv` | 16 | Native集計とFirmware委譲値を合成した生値 |
+| `m_meter_smooth` | 16 | LCD描画用平滑化値 |
+| `m_fw_meter` | 16 | Firmware委譲note-onの一時meter値 |
+| `m_fw_meter_at` | 16 | 一時meter値の記録時刻 |
+| `m_fw_notes` | 64 | Firmware発音数 |
+| `m_meter_cell` | 16 | LCD上下8セル分の文字code cache／所有権 |
+
+- Native集計呼び出しは `fill_meter(m_meter_lv, 16)`。関数は `s.part >= n` を除外するため、内部index 16～63は集計されない。
+- Firmware委譲値も `part < 16` の条件内でのみ保存される。
+- 合成・平滑化ループも0～15。
+- `draw_meter()` は16値を8列×左右2値へ配置する固定描画で、16～63を直接描画しない。
+- `m_meter_cell[16]` は音量値ではなくLCDセルの文字cacheであり、数値配列と同じ理由で64要素化しない。
+
+**結論:** Native driverのslot管理上限は64だが、S-MU2000 C++側のmeter保持・集計・平滑化・描画は16要素に制限される。B入力の内部index 16～31が正しく割り当てられても、この後段制限でmeter対象から外れる。配列容量の変更とLCD表示設計は別の作業である。製品ソースは変更していない。
+
+詳細根拠: §21.24.23～§21.24.26、§21.24.37、§21.24.45、[10-native-b-side-meter-path.md](10-native-b-side-meter-path.md)。
+
+### 1.5 PART selector state `0x0042158F`
+
+- PART+系列の保存snapshotでは `0x0042158F` が `00 / 10 / 20 / 30 / 40 / 41` と変化した。ユーザー報告の表示遷移と値は対応するが、snapshotだけでLCD表示ラベルや正式な番号体系まで証明したものではない。
+- `0x000D0C8A` は独立関数ではなく、`0x000D0C40` 内のbyte store命令。
+- 明示dispatch site `0x0012CFB8` は `byte[record+0xF6]` をR4へ渡し、`0x000D0C40` へtail dispatchする。
+- `0x000D0C40` はhelper戻り値・入力値範囲・state byteの条件を確認してからselectorへstoreする。
+- 別writer `0x000D3ED4` も存在するが、PART+ snapshot値とは整合せず、同じ操作経路と断定しない。
+
+**現状:** writer内部とdispatch siteまでは確認済み。dispatchを選ぶ上位caller、record baseの生成元、`record+0xF6` writer、PART+／PART-操作との実行時接続は未解決。PART- snapshotと単発操作前後差分も未取得。
+
+詳細根拠: §21.20～§21.25、§21.24.47～§21.24.79、[ACTIVE-TASK.md](ACTIVE-TASK.md)、[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md)。
+
+## 2. 解決済み・更新済みとして扱う項目
+
+次の項目は、過去の節で「未解決」「未取得」と記録された後、後続調査で確認・訂正されている。過去節の表現を現行状態として再利用しない。
+
+1. **64パート本体の走査範囲:** `0x000D1F04` がindex 0～63を走査することをloop終端まで確認済み。
+2. **64パート表示buffer位置:** 34個のbuffer index 0～33への格納式と、LCDの上下行・列位置を確認済み。
+3. **16-mode mapping table:** `0x001F528C`の実データとreaderを確認済み。Round 56のarchive未収録結論はRound 57でsupersede。
+4. **16-mode LCD lookup table:** `0x001D2860`／`0x001D2981`の実データ（各17×17）と参照・更新処理を確認済み。glyphの画面上の意味は別途未解決。
+5. **Firmware meter sourceの主要計算:** `0x000C0C18`→`0x001294E8`→E240 store→E282平均化の命令列を確認済み。値の製品上の単位・意味は未確定。
+6. **PART selector writerのdispatch site:** `0x000D0C40`への明示dispatch siteが`0x0012CFB8`であることを確認済み。上位callerやrecord生成元まで解決したわけではない。
+7. **B側C++ meter欠落:** MIDI受信index変換ではなく、C++側の16要素境界が後段の欠落箇所であることをソース全体照合で確認済み。
+
+## 3. 現在の未解決事項
+
+以下を、このテーマで現在も残っている課題として扱う。各項目の古い調査ログや個別命令列は、後半の履歴節とリンク先に保持する。
+
+### 3.1 PART selectorの操作経路と番号体系
+
+- `0x0042158F`のbit／field構成と、LCD表示番号・A/B/C/D・A/D入力の正式な対応。
+- `0x0012CFB8`を選択する上位caller／runtime dispatch、record baseの生成元、record `+0xF6`のwriter。
+- PART+／PART-それぞれの単発操作前後RAM差分。PART- snapshotは未取得で、両操作が同一経路か別経路か未確定。
+- `0x000D3ED4`の別writerと、PART操作で観測したselector値との関係。
+
+### 3.2 表示ラベル・mapping・glyphの製品上の対応
+
+- `0x001F528C`のbank 0～3とGUI A/B/C/D、MIDI channel、panel part番号の対応。
+- `0x001D2860`／`0x001D2981`のbyte値とCGRAM glyph形状・画面上の表示内容。
+- index 64／65の補助値が実機画面のどの項目に対応するか。
+
+### 3.3 Firmware meter値の意味と動的更新
+
+- record `+0x131`、`+0xD6`／`+0xD7`、`0x0043E240`／`0x0043E282`の製品上の意味・単位。
+- `0x000C0B96`の上位callerが渡す値の意味（note velocityか、別のevent intensityか）。
+- 実演奏中にsourceがnonzeroとなる条件、D7>D6 cleanup、D7 zero transition、`+0x131` clear timing。
+- E240／E282の短い間隔の連続capture。保存済みsnapshotがzeroであることだけでは、演奏中に更新されないとは結論できない。
+
+### 3.4 C++側64値のUI設計
+
+- 内部meter値を64件保持する場合のbank／page選択、実機表示モードとの対応、LCDセル所有権とFirmware描画との共存。
+- 64件の内部保持と、物理LCD上で同時に64件を表示することを混同しない。現行LCD描画は16値固定。
+
+### 3.5 関連する実機信号経路
+
+- PLGのMELI音声振幅が本体Firmwareの表示値へ反映されるか。
+- 実機の最終MEG routingと物理信号形式。
+- SCI4のSysEx制御通信とSWP30を通る音声streamを別経路として扱う。
+
+詳細: [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md)、[06-body-plugin-signal-path.md](06-body-plugin-signal-path.md)。dispatch／callback table全体の残件は[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md)とCURRENT-FINDINGS.md §3.4を参照。
+
+## 4. 詳細記録の読み方
+
+以下は元の統合調査記録から移した解析本文、後続の逆アセンブル照合、訂正履歴を保持する領域である。証拠を失わないため、当時の記述を履歴として残している。
+
+- 各節の「未解決事項」「次の調査」は、その節を書いた時点の記録であり、現在の未解決一覧ではない。
+- 後続節で訂正・解決された内容は、上記1～3およびCURRENT-FINDINGS.mdを優先する。
+- 古い節の誤記・旧仮説は履歴として残る場合がある。現行仕様として引用する前に、後続の訂正節と現行要約を照合する。
+- 調査round／節番号は資料識別用であり、新旧・優先順位を表さない。
+
+## 5. 元文書からの収録範囲と関連資料
+
+この文書には、冒頭の目的・調査分割、§1～§14、§20.47～§20.58、§21.1～§21.25、および§21.24.50～§21.24.79の詳細記録を収録する。原本の節番号・コード・表・訂正履歴を保持し、原本を置き換えない。
+
+関連資料:
+- [LCD・CGRAM経路](02-lcd-cgram-pipeline.md)
+- [Firmware状態・テーブル](03-firmware-state-and-tables.md)
+- [Voice record](04-voice-records.md)
+- [B側Native meter経路](10-native-b-side-meter-path.md)
+- [64件record meter writer／snapshot](11-record-meter-writer-and-snapshot.md)
+- [mapping table実データとreader](19-mapping-table-1f528c-data-and-readers.md)
+- [16-mode LCD lookup table](20-16mode-lcd-lookup-tables.md)
 
 ---
 
-関連文書: [現在の状態・次の調査](00-current-status.md) ／ [LCD・CGRAM経路](02-lcd-cgram-pipeline.md) ／ [Firmware状態・テーブル](03-firmware-state-and-tables.md) ／ [節マップ](SECTION-MAP.md)。
+## 旧調査記録（当時の本文・根拠・訂正履歴）
 
-この文書は表示モードとメーター処理の根拠を収録する。LCD転送・CGRAM内部の詳細は02、周辺Firmwareの状態管理は03を参照する。
-
-# MU2000 16／32／64パート・レベルメーター調査
+## 旧統合調査記録からの詳細記録
 
 - 対象リポジトリ：pikachu364/S-MU2000
 - 対象ブランチ：feature/mu2000-64part-meter
@@ -6168,3 +6315,4 @@ ROM listing上で確認済みの明示literal参照は`0x0012CFBA`。既存の�
 - **実行traceなし:** 今回の結論は静的命令列と保存snapshotの照合に限る。
 
 **次:** `record+0xF6`を更新する全writer候補と、そのrecord baseを渡すcallerを追う。上位callerがcomputed dispatchで選ばれる場合は、登録table／runtime stateの実値が必要。PART- snapshotとPART+／PART-の単発操作前後差分を追加し、両操作を同じ条件で比較する。製品ソースおよびprivate-data原本は変更していない。
+
