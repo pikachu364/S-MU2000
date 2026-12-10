@@ -377,3 +377,15 @@ helper 0x001385B6 はliteral 0x01070884 をbaseとするword tableを参照し�
 | 0x0013932A | +0xF6..+0xFC（7 byte） | table 0x01051A28等、helper 0x001360DA | 0x0013A6A2内の0x0013A6CA |
 
 この4系統は同一chunk内で静的に確認したwriter候補と直接callerであり、ROM全域の全writer／全callerを網羅したという意味ではない。各routineのR4が同一record baseを指すこと、または 0x0012CFB8 が読むrecordと一致することは未確認。PART+／PART-との動的接続も未確認であり、snapshotの一致だけで補完しない。
+
+
+## 2.14 同一chunk内の近接候補の除外 — reader 0x0013963A
+
+listing範囲 0x0013963A-0x0013968A にはrecord +0xF6を使う処理があるが、writerではなくreader側として分類した。
+
+- R5に record base +0xF6 を設定し、+0xF6／+0xF7の2 byteを読み込む。
+- 2 byteをwordへpackし、R6が指す 0x0106AC00 tableへword storeする。
+- したがってデータ方向は record +0xF6/+0xF7 → 0x0106AC00 tableであり、record +0xF6へのstoreではない。
+- これは 0x001396B4 が逆方向に 0x0106AC00 tableからwordを読み、record +0xF6..+0x115へ展開する処理と対になる可能性はあるが、同じslot／recordの対応関係は未確認。
+
+この区別により、+0xF6を参照する命令をすべてwriterとして数えない。今回の4候補一覧は、record +0xF6以降を実際に更新するstoreを確認したroutineに限定している。
