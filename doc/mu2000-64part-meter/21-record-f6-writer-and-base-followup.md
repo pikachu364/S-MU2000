@@ -96,3 +96,35 @@ private-data listing:
 - この資料は新たな静的writer候補を記録したもので、PART selectorの動的入力元を確定したものではない。
 - `+0xF6` が16個のword由来データの先頭byteとして書かれることは確認したが、製品上の意味・値のbit fieldは未確定。
 - private dumpの内容は公開docsへ複製しない。上記のpath・address range・Git blob SHA-1で参照する。
+
+
+## 2.4 writer呼び出し元 `0x0013A372` の条件とrecord field更新
+
+追加確認したlisting範囲:
+
+- File: `ram-dumps/chunks-0x4000-0x00100000-0x00180000/0x138000-0x13BFFF.txt`
+- Git blob SHA-1: `cc02e9cb799c2251a643e485b1b779f3974789ca`
+- 対象範囲: `0x0013A372-0x0013A3C6`
+
+`0x0013A372` は `STS.L PR,@-R15` で始まり、`0x0013A3C6` でPRを復元してreturnするroutineとして読める。writer callは `0x0013A3BC` のliteral loadではなく、実際には `0x0013A3C0` の `JSR @R3`。直前の `0x0013A3BC` がR3へ `0x001396B4` をロードする。
+
+call直前の条件・更新 sequence:
+
+1. `0x0013A374` でmask `0x00F0` をR5へロードし、`R4+0xD8` のbyteとANDする。
+2. `(byte[R4+0xD8] & 0xF0) != 0` の場合、`0x0013A39C` 側へ進む。
+3. その側で `byte[R4+0xD8] & 0xF0` と `0x20` を比較し、一致しない場合はwriterを呼ばずreturnする。
+4. 一致した場合、`R5 = [R4+0xB8]`、`byte[R5+0x10]` を取得し、`byte[R4+0xDD]` から減算して `[R4+0xDD]` へbyte storeする。
+5. `R2 = R4+0xF6` を作り、`0x0013A3C0` で `0x001396B4` をcallする。delay slot `0x0013A3C2` は `[R4+0xC0] = R4+0xF6`。
+
+したがって、このwriter callは `(byte[R4+0xD8] & 0xF0) == 0x20` のstate branch内にある。call前に `+0xDD` が更新され、call delay slotで `+0xC0` pointerが保存される。
+
+**注意:** これは `0x0013A372` 内部の条件と更新順序の静的解析である。routine `0x0013A372` の上位caller、R4の生成元、PART+／PART-との接続は依然未確定。したがって `0x20` を製品UI上のPART番号・selector値と解釈しない。
+
+## 2.5 ROM listing coverageの修正
+
+前回の調査メモでは高位chunkのpathを誤って想定していた。private-data repositoryのmanifestでは、`0x160000-0x17FFFF` の8 chunkは既存directory `chunks-0x4000-0x00100000-0x00180000/` に置かれ、`0x180000` 以降は別directory `chunks-0x4000-0x00180000-0x00200000/` に置かれる。
+
+- `chunks-0x4000-0x160000-0x1F6000-manifest.json` Git blob SHA-1: `f645d8e3a01a723a9672e3e1be53d4cb680543af`
+- manifest記載coverage: `[0x160000, 0x1F6000)`、307,200 lines、unclassified 0。
+- 今回はこのmanifestを確認し、`0x13C000-0x17FFFF` のchunkを検索したが、`0x001396B4`／`0x0013A372` を指すliteral xref候補は見つからなかった。
+- これは全ROM caller監査の完了を意味しない。間接table経由、別encoding、manifest外のlisting領域は別途検証が必要。
