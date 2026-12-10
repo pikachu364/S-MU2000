@@ -253,3 +253,8 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 - `0x001132DE` はsetup call後に `[0x0043E23A] == 0x54` の条件判定と関連処理を続ける。
 
 詳細: [21-record-f6-writer-and-base-followup.md](21-record-f6-writer-and-base-followup.md) §2.18.4。
+
+- `0x001132DE` へのrelative `BSR` direct targetは対象32 chunk内で検出なし。absolute literal xrefもentry自身以外は検出なし。
+- indirect call／callback table経路は未監査であり、上位callerは未確定。
+
+詳細: [21-record-f6-writer-and-base-followup.md](21-record-f6-writer-and-base-followup.md) §2.18.4–§2.18.5。
