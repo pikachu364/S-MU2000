@@ -28,6 +28,7 @@ MU2000の16／32／64パートメーター表示について、実機仕様・RA
 | [01-display-and-meter-core.md](01-display-and-meter-core.md) | 表示モード、メーター本体、Native／Firmwareの音量・表示経路 | メーター本体・表示値の調査時 |
 | [01-display-and-meter-core-history.md](01-display-and-meter-core-history.md) | 旧01文書から分離した詳細調査本文・逆アセンブル根拠・snapshot照合・訂正履歴 | 過去の調査根拠や経緯を確認するとき。通常は不要 |
 | [02-lcd-cgram-pipeline.md](02-lcd-cgram-pipeline.md) | LCD転送、表示バッファ、CGRAM | LCD表示・文字パターン経路の調査時 |
+| [02-lcd-cgram-pipeline-history.md](02-lcd-cgram-pipeline-history.md) | 旧02文書から分離した詳細調査本文・逆アセンブル根拠・ROM table解析・RAM snapshot照合・訂正履歴 | 過去の解析根拠や経緯を確認するとき。通常は不要 |
 | [03-firmware-state-and-tables.md](03-firmware-state-and-tables.md) | 周辺Firmware状態・テーブル | 関連状態や共通処理の調査時 |
 | [04-voice-records.md](04-voice-records.md) | Voiceレコードの配置・初期化・読み書き | Voiceレコード調査時 |
 | [05-plugin-board-volume-path.md](05-plugin-board-volume-path.md) | 実機PLG通信とS-MU2000仮想ボードの音量取得・表示経路。実機と仮想ボードの方式を比較する基礎資料 | PLGの音量情報取得方式を比較するとき |
