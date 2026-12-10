@@ -70,3 +70,4 @@
 - これらは上位caller不存在の証明ではない。register-indirect／BSRF・BRAF／trampoline／callback tableは未監査。
 
 **次:** `0x001132DE` へのindirect dispatch／callback registrationを探し、entry時R12の設定元を特定する。
+- 追加: adjacent halfword pair `0x0011, 0x32DE`（32-bit absolute pointer候補）も対象32 chunkで検出なし。relative-offset／encoded pointer／RAM callback registrationは未監査。
