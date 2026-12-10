@@ -23,6 +23,27 @@
 
 64件record permutationと17×17 LCD lookupを混同しない。
 
+
+## 2.1 17×17 LCD lookupの入力・処理・出力
+
+```mermaid
+flowchart LR
+  SELECTOR["selector / slot"] --> INDEX["0x000D136A<br/>selector × 17 + slot"]
+  INDEX --> UPPER["0x001D2860<br/>upper lookup"]
+  INDEX --> LOWER["0x001D2981<br/>lower lookup"]
+  UPPER --> UBUF["upper LCD source buffer"]
+  LOWER --> LBUF["lower LCD source buffer"]
+  UBUF --> LCD["LCD buffer update"]
+  LBUF --> LCD
+```
+
+| 入力 | 処理 | 出力 |
+|---|---|---|
+| selectorとslot | `0x000D136A`が`selector*17+slot`を計算 | 両tableの共通index |
+| 共通index | `0x001D2860`／`0x001D2981`をそれぞれ参照し、既存bufferと比較 | 上段／下段のsource buffer byteを必要時に更新 |
+
+`0x001F528C`の64件record permutationとは別のlookup層。ここで得られるbyteがどのCGRAM glyph・製品表示ラベルを意味するかは未確定。
+
 ## 3. 現在の未解決事項
 
 - 2つの17×17 tableにおけるselector／slotの製品UI上の意味。
