@@ -435,7 +435,7 @@ Address表記注意：chunk `0x014000-0x017FFF`は`0x14000-0x17FFF`であり、t
 |---|---|---|---|
 | `0x0013A372` | `+0xD8`上位nibbleが`0x2`のbranchで`+0xDD`を更新し、`0x001396B4`をcall。delay slotで`[R4+0xC0]=R4+0xF6` | routine上位caller、R4の生成元、PART+／PART-との接続 | [21 §2.4](21-record-f6-writer-and-base-followup.md) |
 | `0x0013A3BC`／`0x0013A3C0` | `0x0013A3BC`はwriter address literal load、`0x0013A3C0`が実際のJSR | 同一record baseか、他caller経路 | [21 §2.4](21-record-f6-writer-and-base-followup.md) |
-| `0x0013A3D2`／`0x0013A450` | `+0xDA/+0xDB/+0xDD`からindexを作り、`+0xD8`上位nibbleが`0x2`のbranchで`0x00139800`をJSR。delay slotで`[R4+0xC0]=R4+0xF6` | routine上位caller、R4生成元、PART操作との接続 | [21 §2.9](21-record-f6-writer-and-base-followup.md) |
+| `0x0013A3D2`／`0x0013A454` | `+0xDA/+0xDB/+0xDD`からindexを作り、`+0xD8`上位nibbleが`0x2`のbranchで`0x0013A454`から`0x00139800`をJSR。直前の`0x0013A450`はliteral load。delay slotで`[R4+0xC0]=R4+0xF6` | routine上位caller、R4生成元、PART操作との接続 | [21 §2.9、§2.16](21-record-f6-writer-and-base-followup.md) |
 | `0x0013A246`／`0x0013A294` | `+0xD8`上位nibbleが`0x2`のbranchで`0x00139570`をJSR。delay slotで`[R4+0xC0]=R4+0xF6` | routine上位caller、R4生成元、PART操作との接続 | [21 §2.11](21-record-f6-writer-and-base-followup.md) |
 | `0x0013A6A2`／`0x0013A6CA` | `+0xDD`／`+0xC0`を更新後、`(byte[R4+0xD8] & R5)==0x20`の条件で`0x0013932A`をJSR | R5 mask生成元、routine上位caller、R4生成元 | [21 §2.12](21-record-f6-writer-and-base-followup.md) |
 | `[0x000000, 0x1F6000)` | 全listing chunkでabsolute literal pairを走査。`0x001396B4`はcaller literal poolの1箇所のみ、`0x0013A372`へのliteral xrefなし | RAM callback table／relative branch等のcaller | [21 §2.5](21-record-f6-writer-and-base-followup.md) |
