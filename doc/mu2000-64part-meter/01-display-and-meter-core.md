@@ -92,6 +92,50 @@ RAM `0x0042158D` はPLAY表示モード値として確認されている。
 
 詳細根拠: §21.20～§21.25、§21.24.47～§21.24.79、[ACTIVE-TASK.md](ACTIVE-TASK.md)、[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md)。
 
+## 1.6 PART操作からselector・表示処理までの接続図
+
+以下は、確認済みの静的なFirmware経路と、まだ実行時に接続できていないPART操作側を分けた図である。**実線はROM listing等で命令上の接続を確認した経路、破線は上位caller／record生成元が未確認の仮説・調査対象**を表す。
+
+```mermaid
+flowchart TD
+    OP["PART+ / PART- 操作"]
+    CB["上位callback選択・runtime dispatch"]
+    ENTRY["0x0012CFB8 dispatch site"]
+    BASE["R4 = record base pointer"]
+    BYTE["byte[record + 0xF6] をread"]
+    FUNC["0x000D0C40"]
+    GATE["helper / 入力範囲 / state gate"]
+    SEL["RAM 0x0042158F selector state"]
+
+    OP -. "動的caller chain未確認" .-> CB
+    CB -. "entry選択元未確認" .-> ENTRY
+    ENTRY --> BASE
+    BASE --> BYTE
+    BYTE --> FUNC
+    FUNC --> GATE
+    GATE --> SEL
+
+    SEL --> M16["16-mode: bank 0 / 16 / 32 / 48"]
+    SEL --> M32["32-mode: bank 0 / 32"]
+    MODE["RAM 0x0042158D mode byte"]
+    MODE --> ROUTE["16 / 32 / 64 mode routing"]
+    ROUTE --> M16
+    ROUTE --> M32
+    ROUTE --> M64["64-mode: 0x000D1F04 が64 recordを走査"]
+    classDef confirmed fill:#e8f5e9,stroke:#2e7d32,color:#1b1b1b;
+    classDef unknown fill:#fff3e0,stroke:#ef6c00,stroke-dasharray:5 4,color:#1b1b1b;
+    classDef separate fill:#e3f2fd,stroke:#1565c0,color:#1b1b1b;
+    class OP,CB unknown;
+    class ENTRY,BASE,BYTE,FUNC,GATE,SEL confirmed;
+    class MODE,ROUTE,M16,M32,M64 separate;
+```
+
+- **実線で確認済み:** `0x0012CFB8` がR4のrecord pointerを使い、record `+0xF6` をR4へ渡して `0x000D0C40` へtail dispatchすること。helper／range／state gateを経て `0x0042158F` を更新すること。
+- **破線で未確認:** PART+／PART-操作から上位callback／runtime dispatchを経て `0x0012CFB8` が選ばれる動的caller chain。R4のrecord base生成元とrecord `+0xF6` writer。
+- **表示側の区別:** `0x0042158F` は16-mode／32-modeのbank選択に使われる。64-modeは `0x000D1F04` が64 recordを走査する別経路であり、selector byteが64-mode走査を直接選別するとは確認していない。`0x0042158D` は16／32／64の表示mode値で、`0x0042158F` とは別byteである。
+
+詳細: [08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md)、[ACTIVE-TASK.md](ACTIVE-TASK.md)、[CURRENT-FINDINGS.md](CURRENT-FINDINGS.md) §1.9～§1.10。
+
 ## 2. 解決済み・更新済みとして扱う項目
 
 次の項目は、過去の節で「未解決」「未取得」と記録された後、後続調査で確認・訂正されている。過去節の表現を現行状態として再利用しない。
