@@ -243,3 +243,13 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 
 - **確度:** 高（初期化範囲、sentinel、allocator動作、writerのgroup読み出し）／`+0xDB`の有効範囲と製品上の用途は未確定。
 - **根拠資料:** private-data `0x134000-0x137FFF.txt`、`0x138000-0x13BFFF.txt`、`0x0B8000-0x0BBFFF.txt`。
+
+
+### 追加調査: payload source pointer setup caller
+
+- `0x001132DE` は `0x00138C34` をindirect JSRし、R12を変更せずに引き継ぐ。callee `0x00138C34` はそのR12をglobal `[0x01070604]` へstoreする。
+- ROM listing `[0x100000,0x180000)` の32 chunkで `0x001132DE` のabsolute literal xrefはroutine entry自身以外に検出されなかった。
+- したがってR12値は `0x001132DE` のentry以前に設定されるが、その上位caller／設定元は未確定。indirect dispatch／callback tableは未監査。
+- `0x001132DE` はsetup call後に `[0x0043E23A] == 0x54` の条件判定と関連処理を続ける。
+
+詳細: [21-record-f6-writer-and-base-followup.md](21-record-f6-writer-and-base-followup.md) §2.18.4。
