@@ -517,3 +517,15 @@ ROM listing `[0x100000,0x180000)` の32 chunkすべてで `001390BC` のabsolute
 - 追加payload updater `0x001390BC` は `[0x01070604]` を読み、その値に `0xFF000000` を加えた32-bit wordをsourceとして `0x00139C00` へ渡す。
 
 したがって、`0x01070604` はpayload updaterのsource pointerを保持するglobalであり、少なくとも `0x00138C88` がその値のstore siteである。**R12がどこで生成・設定されて `0x00138C34` に入るか、`0x00138C34` の上位caller、global pointerが更新されるタイミングは未確定。** 今回のBSR direct-target走査では `0x00138C34` へのcallerは同chunk内で検出されず、indirect／callback経路は未調査。
+
+
+### 2.18.3 global pointer setup routine 0x00138C34 のcaller
+
+`0x00138C34` への直接BSRは同chunk内で検出されなかったが、ROM listingの別chunk `0x110000-0x113FFF` に間接call siteを確認した。
+
+- `0x001132DE` routineの `0x001132E0` がliteral pool `0x00113374` から `0x00138C34` をR3へload。
+- `0x001132E2` が `JSR @R3` を実行する。
+- このcallの直前にR12を変更する命令はなく、`0x001132DE` から `0x00138C34` へR12はそのまま引き継がれる。
+- `0x00138C34` は `0x00138C44` で `0x00138C9C` をBSRした後、`0x00138C86`／`0x00138C88` でR12をglobal `[0x01070604]` へstoreする。
+
+このため、`0x00138C34` の直近callerは `0x001132DE` と確認できた。一方、`0x001132DE` 自体の上位caller、R12が `0x001132DE` に入る前の設定元、global pointerの初期化タイミングは未確定。したがって `[0x01070604]` の値がPART操作時にどのsource bufferを指すかもまだ断定しない。
