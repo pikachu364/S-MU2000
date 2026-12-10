@@ -18,6 +18,27 @@
 - `0x00122900` familyの複数routineも同じtableを参照し、record `+0xDB` をlookup keyとして使う。mapped valueが64以上なら無効として扱う。
 - 16-mode consumerは `0x0042158F` からbank offset 0／16／32／48を選び、別段階のLCD lookupへ渡す。
 
+
+## 2.1 `0x001F528C` readerの入力・処理・出力
+
+```mermaid
+flowchart LR
+  REC["64件 record array<br/>0x00428D64 + index × 0x134"] --> MAPREAD["0x001291BE<br/>record indexを読む"]
+  TABLE["mapping table<br/>0x001F528C: 64-byte permutation"] --> MAPREAD
+  MAPREAD --> FIELD["各record + 0x131 byte"]
+  FIELD --> BUFFER["64-entry logical-order<br/>local buffer"]
+  SEL["selector 0x0042158F"] --> BANK["16-entry bank offset<br/>0 / 16 / 32 / 48"]
+  BUFFER --> BANK
+  BANK --> CONSUMER["16-mode consumer<br/>0x000D136A"]
+```
+
+| 入力 | 処理 | 出力 |
+|---|---|---|
+| 64件recordとtable `0x001F528C` | `0x001291BE`がmapping byteをrecord indexとして使い、各recordの`+0x131`を読む | logical orderの64-entry local buffer |
+| local bufferとselector `0x0042158F` | 16-mode側でbank offset 0／16／32／48を選択 | 16件分を`0x000D136A`へ渡す |
+
+この図はmapping tableの静的reader／consumer関係を示す。bankとGUIのA/B/C/D名称との対応は未確定。
+
 ## 3. 他のlookup層との区別
 
 `0x001F528C` は64件recordのindex mapping。LCD lookup tables `0x001D2860`／`0x001D2981` はselector／slotから上段・下段LCD buffer byteを選ぶ別の層である。両者を同一のA/B/C/D表示mappingとみなさない。
