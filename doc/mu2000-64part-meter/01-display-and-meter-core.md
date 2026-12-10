@@ -5992,3 +5992,62 @@ PART- snapshot、PART+／PART-の単発操作前後差分、命令traceは未取
 - **未確定:** PART+とPART-が同じdispatch経路を使用するかどうか。
 
 次は、`0x0012CFB8`を選ぶdispatch/callback登録元とrecord baseの設定元を特定し、`record+0xF6`のwriterを追う。並行してPART- snapshotと操作前後差分を取得し、両操作の経路を比較する。製品ソースおよびprivate-data原本は変更していない。
+
+
+### §21.24.77 上位ROM領域・RAM snapshotを含めた `0x0012CFB8` caller再探索（Round 64）
+
+2026-12-10、Round 63までの検索範囲を上位ROM領域と保存済みRAM snapshotまで拡張した。目的は `0x0012CFB8`／`0x0012CF98` の静的参照、record base候補、および `record+0xF6` の実データを照合すること。動的traceは取得していない。
+
+#### 参照した一次資料
+
+- ROM listing `ram-dumps/0x00000000-0x160000.txt`（Git blob SHA-1: `9286e2818a866fe1d2b27b58c2a677453c295d6a`）。
+- 上位ROM listing `ram-dumps/0x160000-0x96000.txt`（範囲 `0x160000–0x1F6000`、Git blob SHA-1: `b4224f25f2dcff82b9d4ec72e2b19ed75f5737b0`）。
+- RAM snapshot 7点：`baseline-before-part-00.bin`、`baseline-before-part-01.bin`、`after-part-plus-16.bin`、`after-part-plus-32.bin`、`after-part-plus-48.bin`、`after-part-plus-64.bin`、`after-part-plus-65.bin`。いずれも262,144 bytes（0x40000 bytes）。
+
+#### 1. ROM全域でのdispatch address参照
+
+低位ROM `0x00000000–0x160000` と上位ROM `0x160000–0x1F6000` を別々に再検索した。
+
+- `0x0012CF98`／`0x0012CFB8` は、低位listing上でそれぞれの命令定義以外に明示参照を確認できなかった。
+- `0x000D0C40` の明示literal参照は `0x0012CFBA` の1件。literal本体は `0x0012D028` の32-bit word pair `000D 0C40`。
+- 32-bit absolute pointerのbig-endian word pair（上位word `0012`、下位word `CF98`／`CFB8`）も、低位・上位ROM listingで検出されなかった。
+- 上位ROMの単語検索で現れた `CFB8` は `0x1F2C0E` の命令wordで、`0x0012CFB8` を指すaddress pairではない。
+
+従って、現時点で確認できる静的経路は引き続き `0x0012CFB8` → `0x000D0C40` の一方向のみ。上位callerが存在しないとは断定しない。computed pointer、RAM上のdispatch table、実行時生成entry、listing範囲外の参照方式は残る。
+
+#### 2. `0x00428D64` 64-record arrayの `+0xF6` をsnapshot照合
+
+保存済みsnapshotをbase `0x00400000` として読み、64件のrecord候補 `0x00428D64 + index*0x134`（index 0–63）について `+0xF6` byteを抽出した。
+
+- 7 snapshotすべてで、64件すべての `record+0xF6` が `00`。
+- 従って、保存時点のこの64-record arrayのいずれかを `0x0012CFB8` のR4 baseと仮定すると、delay slotからR4へ渡るbyteは `00` となる。
+- これはPART+ snapshotで `0x0042158F=10/20/30/40/41` が観測されたことを直接説明しない。少なくとも、`0x00428D64 + index*0x134` の64件recordを `0x0012CFB8` のsource baseとみなす仮説は、現在のsnapshot値とは整合しない。
+- ただし、snapshot時点と命令実行時点の同期は不明であり、別のrecord/object baseを使う可能性もある。従って `0x0012CFB8` のbase pointer生成元は引き続き未解決。
+
+#### 3. snapshot内のコードpointer探索
+
+7 snapshotの全byte列について、big-endian 32-bit sequence `00 12 CF B8`、`00 12 CF 98`、`00 0D 0C 40`、`00 0D 0C 8A` を検索したが、該当sequenceはなかった。
+
+この不検出は7 snapshotに含まれるRAM領域と採取時点に限る。実行時のcallback tableが別領域にある可能性、採取時にtableが未設定である可能性、pointerが別表現で保持される可能性は残る。
+
+#### 4. `record+0xF6` の別reader候補 `0x0011EF6E`
+
+ROM `0x0011EF6E–0x0011EFB4` には `R4+0xF6` からbyteを連続読出しする別処理がある。
+
+- 先行loopは `R4+0xF6` から32 bytes（16組）を読み、byte値の合計を計算する。
+- 合計が `0x80` 以下の場合、同じ32 bytesを再読出しし、2-byte単位で `0x00428D64` を基点とするrecord列へ書き込む。record strideは `0x134`。
+- これは `0x0012CFB8` のdelay slotが `R4+0xF6` の単一byteを読み、`0x000D0C40` の入力値にする経路とはアクセス形態が異なる。
+- `0x0011EF6E` のR4 baseを `0x0012CFB8` のR4 baseと同一視できる証拠、または両handlerのcaller接続は確認していない。`+0xF6` というoffsetの一致だけで同じfield／構造体と判断しない。
+
+#### 5. 現時点の判定と残件
+
+- **確認済み:** 低位ROMと上位ROMを合わせた静的検索で、`0x0012CF98`／`0x0012CFB8` を指す明示的な32-bit absolute pointer pairは検出されなかった。
+- **確認済み:** `0x000D0C40` への明示literal参照は `0x0012CFBA` の1件。
+- **確認済み:** 保存済み7 snapshotにおいて、`0x00428D64 + index*0x134 + 0xF6`（64件）は全点zero。
+- **確認済み:** 保存済み7 snapshotのRAM内には、検索対象4 addressのbig-endian 32-bit byte sequenceは見つからなかった。
+- **確認済み:** `0x0011EF6E` は別の処理としてR4+0xF6から32 bytesを読み、0x00428D64 record列へ転送する。
+- **未解決:** `0x0012CFB8`の上位caller／runtime dispatch table、R4 record baseの生成元、`record+0xF6` byteのwriter。
+- **未確定:** PART+ snapshotの値が実際に `0x000D0C8A` で書かれたかどうか。
+- **未取得:** PART- snapshotとPART+／PART-単発操作の前後差分。現行ram-dumps一覧にはbaselineとPART+ snapshotのみがあり、PART-系列は見当たらない。
+
+次は、`0x0012CFB8`が使うrecord baseの候補領域を64-record array以外へ広げ、`+0xF6` byteのwriterとその上位callerを限定して調べる。PART-の同条件snapshot／操作前後差分が追加されれば、共通処理か別処理かを比較できる。製品ソースおよびprivate-data原本は変更していない。
