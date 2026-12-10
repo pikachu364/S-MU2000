@@ -270,7 +270,7 @@ private-data repositoryのmanifestに記載されたlisting coverage `[0x000000,
 3. byte[R4+0xDD] のbit 6を調べ、indexを2倍したうえでbit状態に応じて0または1を加える。
 4. 計算indexが 0x1000 以上ならwriter callを行わずreturnする。
 5. byte[R4+0xD8] & 0xF0 が0以外の場合、さらに 0x20 と比較する。一致しなければreturnする。
-6. 0x20 branchでは [R4+0xDD] を [R4+0xB8]+0x10 のbyte値で減算更新し、0x0013A450 で 0x00139800 をJSRする。
+6. 0x20 branchでは [R4+0xDD] を [R4+0xB8]+0x10 のbyte値で減算更新し、0x0013A454 で 0x00139800 をJSRする（直前の0x0013A450はwriter addressのliteral load）。
 7. JSR delay slot 0x0013A456 で [R4+0xC0] = R4+0xF6 をstoreする。
 
 したがって、0x0013A3D2 は +0xDA/+0xDB/+0xDD からindexを作り、+0xD8 の上位nibbleが 0x20 のbranchで別writerを呼ぶ。ここでのR4が 0x0013A372 のR4、または 0x0012CFB8 のdispatch record pointerと同一であることは未確認。
@@ -372,7 +372,7 @@ helper 0x001385B6 はliteral 0x01070884 をbaseとするword tableを参照し�
 | writer | 書き込み範囲 | source／helper経路 | 今回確認した直接caller |
 |---|---|---|---|
 | 0x001396B4 | +0xF6..+0x115（32 byte） | 0x0106AC00、16-word group | 0x0013A372内の0x0013A3C0 |
-| 0x00139800 | +0xF6/+0xF7（2 byte） | helper 0x001385B6、table 0x01070884 | 0x0013A3D2内の0x0013A450 |
+| 0x00139800 | +0xF6/+0xF7（2 byte） | helper 0x001385B6、table 0x01070884 | 0x0013A3D2内の0x0013A454（JSR）。0x0013A450はliteral load |
 | 0x00139570 | +0xF6..+0xFA（5 byte） | table 0x0106BE04、36-byte entry stride | 0x0013A246内の0x0013A294 |
 | 0x0013932A | +0xF6..+0xFC（7 byte） | table 0x01051A28等、helper 0x001360DA | 0x0013A6A2内の0x0013A6CA |
 
@@ -427,3 +427,14 @@ listing範囲 0x0013963A-0x0013968A にはrecord +0xF6を使う処理がある�
 - ROM範囲外のcode／別bankからの参照
 
 従って「ROM全域でcallerが各1件だけ」とは結論しない。正確には「この32 listing内のabsolute literal xrefは各1件」。次の調査は各caller routineの上位caller、callback registration、R4の由来を追うこと。
+
+
+## 2.16 writer 0x00139800 のcallsite表記訂正（2026-12-11）
+
+§2.9および§2.13の一部で、writer 0x00139800の直接callsiteを0x0013A450と記載していたが、これは誤りだったため訂正する。
+
+- 0x0013A450: `MOV.L @(44,PC),R3`。literal poolからwriter address 0x00139800をR3へロードする命令。
+- 0x0013A454: `JSR @R3`。writer 0x00139800への実際のcall instruction。
+- 0x0013A456: JSR delay slot。[`R4+0xC0`]へR4+0xF6 pointerを保存するstore。
+
+したがって、直接callsiteは**0x0013A454**、literal loadは**0x0013A450**として区別する。§2.15のxref表はこの区別を既に正しく記録していた。既存の誤表記を訂正し、命令列とxref表の整合を取った。writerの動作・caller gate・record base同一性に関する結論は変更しない。
