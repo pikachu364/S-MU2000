@@ -2,7 +2,8 @@
 
 - private-data branch `data/split-rom-dump-0x4000` のsource interval `[0x160000, 0x1F6000)` に含まれるchunk `0x160000-0x163FFF.txt` を確認。
 - `0x0004B946` が参照する21-entry longword tableは `0x00162BBC` 基点。R4=3のentry address `0x00162BC8` のbig-endian longwordは `0x0004B83C`。
-- target routine `0x0004B83C` の命令列はchunk `0x048000-0x04BFFF.txt` で確認。従ってRound 20／22の「entry実値未取得」「dump未収録」は後続archive拡張により解消済み。
+- source chunk `0x160000-0x163FFF.txt` のblob SHA-1は `694f272e4f97cf471ab794ba3aaf5c046a355e13`。target routine `0x0004B83C` の命令列を含むchunk `0x048000-0x04BFFF.txt` のblob SHA-1は `9af99a4befa72900cda32a7a36ed938def31aa4e`。
+- 従ってRound 20／22の「entry実値未取得」「dump未収録」は後続archive拡張により解消済み。
 - これはentryの実値とtarget code addressの確認であり、`0x0004B83C`の製品上の役割、元のstub groupとの正確な関係までは確定しない。
 - `0x0012CFB8`の上位caller、record base生成元、record `+0xF6` writer、PART+／PART-操作時の実行traceは引き続き未解決。
 - 詳細：[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md)、[08-history](08-dispatch-stub-registration-followup-history.md)。製品ソース・private-dataは変更していない。
