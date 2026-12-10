@@ -9,7 +9,7 @@
 
 ---
 
-関連文書: [現在の状態・次の調査](00-current-status.md) ／ [表示モード・メーター本体](01-display-and-meter-core.md) ／ [Voiceレコード](04-voice-records.md) ／ [節マップ](01-section-map.md)。
+関連文書: [現在の状態・次の調査](00-current-status.md) ／ [表示モード・メーター本体](01-display-and-meter-core.md) ／ [Voiceレコード](04-voice-records.md) ／ [節マップ](SECTION-MAP.md)。
 
 この文書は周辺Firmwareの状態・テーブル解析を収録する。メーターとの直接関係が未確認の処理を、メーター実装の根拠として扱わない。
 
