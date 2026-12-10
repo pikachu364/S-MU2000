@@ -65,3 +65,8 @@
 - 上位caller／R12の設定元は未確定。absolute literal xrefなしはindirect dispatch／callback経路の不存在を意味しない。
 
 **次:** `0x001132DE` へのindirect dispatch／callback registrationと、R12 entry値の生成元を追う。
+
+- 追加監査: `0x001132DE` を直接targetとするrelative `BSR` はROM listing 32 chunk内で検出なし。absolute literal xrefもentry自身以外はなし。
+- これらは上位caller不存在の証明ではない。register-indirect／BSRF・BRAF／trampoline／callback tableは未監査。
+
+**次:** `0x001132DE` へのindirect dispatch／callback registrationを探し、entry時R12の設定元を特定する。
