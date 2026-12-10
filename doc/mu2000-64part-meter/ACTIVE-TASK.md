@@ -4,6 +4,16 @@
 ソース解析基準: `4032712f56184d795e8d739036dd6b4915d524ab`  
 詳細根拠: [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.20～§21.21、§21.24.50～§21.24.72、[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md)
 
+## 2026-12-10 Round 60 — 16-mode LCD lookup table 2組の実データを復元
+
+- archiveの`0x1D0000-0x1D3FFF.txt`から`0x001D2860`と`0x001D2981`を含むデータを取得。
+- 2 tableはbase差`0x121 = 17*17`、それぞれ289 byte／17×17。2つ目はodd address`0x001D2981`から始まる。
+- `0x000D136A`は`selector*17+slot`で両tableを参照。table1 byteをupper buffer位置、table2 byteをlower buffer位置の期待値として使い、既存bufferと比較して差がある場合に`0x0043DC99`／`0x0043DCE9`の両source bufferへ書き込む。
+- table bytesは`0x20`および`0x80–0xCF`。glyphの見た目・製品上の意味はCGRAM mappingとの照合が必要。
+- 詳細：[20-16mode-lcd-lookup-tables.md](20-16mode-lcd-lookup-tables.md)。製品ソース変更なし。
+
+**次:** `0x0042158F` writerとPART操作を照合してbank 0～3とA/B/C/Dを結び、CGRAM glyph定義から`0x80–0xCF`の表示内容を確認する。
+
 ## 2026-12-10 Round 59 — 16-mode selectorから64-entry mapping bankへの接続を確認
 
 - 16-mode caller `0x000D1282–0x000D1286`はR5=8、R4=16で`0x000D136A`を呼ぶ。
