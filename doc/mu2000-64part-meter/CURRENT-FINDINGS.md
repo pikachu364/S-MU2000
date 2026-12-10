@@ -1085,3 +1085,13 @@ No static call link between `0x000D3D1C` and this path has been established; it 
 - したがって`+0xDB`は複数のrecord population pathでsource object先頭byteから設定される。source byteの意味は未確定で、MIDI channel／panel part／A-D selectorと断定しない。
 - 詳細：[19-mapping-table-1f528c-data-and-readers.md](19-mapping-table-1f528c-data-and-readers.md) §6。
 
+
+### 1.5.12 16-mode selectorと64-entry mapping bank（Round 59）
+
+- 16-mode caller `0x000D1282–0x000D1286`は`0x000D136A`へR4=16を渡す。
+- `0x000D136A`は`0x0042158F`が0x00～0x3Fなら`floor(selector/16)*16`をR12へ設定。bank offsetは0／16／32／48。selectorが64以上ならR12=0。
+- 同routineは`0x001291BE`で`0x001F528C` permutationを使った64-byte local bufferを生成し、16-loopのfallback pathは`R14+R12`で選択bankのsource byteを読む。
+- 従って`0x0042158F`の上位bank選択、64-entry record mapping、16-mode source selectionが命令列上で接続された。
+- bank 0～3とGUI A/B/C/Dの直接対応、selector writerとPART操作の関係、後段LCD lookup table`0x001D2860`／`0x001D2981`の内容は未確定。
+- 詳細：[19-mapping-table-1f528c-data-and-readers.md](19-mapping-table-1f528c-data-and-readers.md) §7。
+
