@@ -272,3 +272,7 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 - したがって `[0x01070604]` は複数の処理経路から更新される共有状態であり、単一用途のsource pointerとはまだ断定できない。
 
 詳細: [21-record-f6-writer-and-base-followup.md](21-record-f6-writer-and-base-followup.md) §2.18.7。
+- `0x001132DE` のxref監査範囲を `[0x000000,0x1F6000)` の126 listing chunkへ拡張。absolute literalはroutine entry行以外なし、relative BSR direct targetもなし。
+- register-indirect／computed／callback経路は未監査であり、上位callerは未確定。
+
+詳細: [21-record-f6-writer-and-base-followup.md](21-record-f6-writer-and-base-followup.md) §2.18.8。
