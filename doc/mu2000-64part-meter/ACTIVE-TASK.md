@@ -1,6 +1,15 @@
+## 2026-12-10 Round 65 — dispatch entryの境界表記を訂正
+
+- `0x0012CF98`は `0x0012CF96 RTS` のdelay slotにある `MOV.L @R15+,R14` であり、独立entryではない。
+- `0x0012CF9A`が `0x000CA0D0` へのhandler entry、`0x0012CFB8`が `0x000D0C40` へのstub entry。
+- 以前の「CF98 entry／arm」という表記は誤記として訂正。処理の引数生成式は変わらない。
+- 上位ROMに見える `0012 CF9A`／`0012 CFB8` の連続wordはSTC／OR.Bの命令列であり、32-bit function pointerではない。
+- 詳細：[01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.78。§21.24.65のdelay-slot訂正を優先する。
+
 ## 2026-12-10 Round 64 — 上位ROMとRAM snapshotを含めてCFB8 callerを再探索
 
-- 低位ROM `0x00000000–0x160000` と上位ROM `0x160000–0x1F6000` を検索。両方のlistingで `0x0012CF98`／`0x0012CFB8` を指す明示的32-bit absolute pointer pairは未検出。computed/runtime dispatchは否定しない。
+- 低位ROM `0x00000000–0x160000` と上位ROM `0x160000–0x1F6000` を検索。実entry `0x0012CF9A`／`0x0012CFB8` を指す有効な32-bit absolute pointer pairは未検出。computed/runtime dispatchは否定しない。
+- 表記訂正：`0x0012CF98`は`0x0012CF96 RTS`のdelay slotであり、`0x0012CF9A`が`0x000CA0D0`側のhandler entry。
 - `0x000D0C40` の明示literal参照は `0x0012CFBA` の1件（literal storage `0x0012D028`）。
 - 保存済み7 RAM snapshotでは、`0x00428D64 + index*0x134` の64-recordすべてで `+0xF6=00`。この64-record arrayをCFB8のsource baseとする仮説は、PART+ snapshotのselector値を説明しない。
 - 同7 snapshotのRAM内に、`0x0012CFB8`／`0x0012CF98`／`0x000D0C40`／`0x000D0C8A` のbig-endian 32-bit pointer sequenceは見つからなかった。
