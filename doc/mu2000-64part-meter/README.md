@@ -41,7 +41,8 @@ MU2000の16／32／64パートメーター表示について、実機仕様・RA
 | [16-d6-d7-distinct-lifetimes.md](16-d6-d7-distinct-lifetimes.md) | D6／D7のpartial・full cleanupの違い、node flagsとmeter source gateのlifecycle関係 | counterの役割の違いとmeter sourceの更新期間を調べるとき |
 | [17-d7-d6-cleanup-selection.md](17-d7-d6-cleanup-selection.md) | D7>D6判定からrecord node listの候補選択、node pool traversal、full cleanupへ進むsweep | D6/D7差分によるcleanup selectionと後段回収経路を調べるとき |
 | [18-mapping-table-1f528c-archive-audit.md](18-mapping-table-1f528c-archive-audit.md) | Round 56時点のarchive監査。Round 57で内容はsupersede | 過去の収録状況を確認するとき |
-| [19-mapping-table-1f528c-data-and-readers.md](19-mapping-table-1f528c-data-and-readers.md) | `0x001F528C`の64-byte permutation、128-byte lookup block、`0x001291BE`／`0x00122900` familyのreaderを解析 | mapping tableとrecord順序を調べるとき |
+| [19-mapping-table-1f528c-data-and-readers.md](19-mapping-table-1f528c-data-and-readers.md) | `0x001F528C`の64-byte permutation、128-byte lookup block、reader、16-mode bank選択を解析 | mapping tableとrecord順序を調べるとき |
+| [20-16mode-lcd-lookup-tables.md](20-16mode-lcd-lookup-tables.md) | `0x001D2860`／`0x001D2981`の17×17 LCD lookup table実データと`0x000D136A`の比較・更新処理 | 16-mode LCD buffer位置・文字変換を調べるとき |
 | [統合調査記録](../mu2000-64part-meter-investigation.md) | 調査の原文・調査履歴・訂正履歴をまとめた資料 | 根拠の原文や調査過程・訂正履歴を確認するとき |
 
 ## 原本と結論の優先順位
