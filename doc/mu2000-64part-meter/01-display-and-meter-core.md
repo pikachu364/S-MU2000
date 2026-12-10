@@ -5624,20 +5624,23 @@ Round 41で残した16パート表示の調査として、同じPrivate ROM chun
 
 従って、16モードのこの関数は16回のindex処理を行う。各反復で下段側index17～25を比較・必要時更新し、上段側index0～8は先行する比較が不一致の場合に更新する条件付き経路である（§21.24.69）。常に各反復で両行へ2値を書き込むわけではない。R4／R5が表す項目や、画面上の各セルがどのパート・A/D・選択状態を表すかは確定しない。
 
-#### 3. 未解決のlookup table
+#### 3. lookup table実データ（Round 60更新）
 
-- `0x000D15DC`側はROM table base`0x001D2860`、`0x000D15F0`側は`0x001D2981`を参照する。
-- 両テーブルのbase差は`0x121 = 17 * 17`。命令列のindexは`selector * 17 + slot`であり、17-byte strideのlookup tableが2組ある。各17×17構成はアドレス差とstrideからの有力な構造推定で、実データによる境界確認は未実施。
-- `selector`はstack local+20から、`slot`はR4のbyte値から作られる。first tableのbyteと、second tableのsigned byteを変換して得た表示buffer位置を使って、既存buffer値を比較する。詳細な条件分岐は§21.24.69。
-- `0x001D2860`／`0x001D2981`の実データは未取得。manifest上、現行ROM text inventoryにある1D領域の個別extractは`0x001D02BC-0x001D03BB`と`0x001D0B5C-0x001D0CDB`のみで、対象テーブル範囲は含まれない。
+- `0x000D15DC`側はtable base `0x001D2860`、`0x000D15F0`側は`0x001D2981`を参照する。
+- base差は`0x121 = 17*17 = 289`。今回のarchive拡張で各289 byteの17×17 table実データを取得した。
+- `0x000D15E6–0x000D15F6`は`selector*17+slot`を作り、両table baseへ加える。table1 byteは`0x000D15F8`でR4へ読む。
+- table2 pointerはR5に保持され、table2 byteは`0x000D1614`（`0x000D1612 BT/S`のbranch delay slot）でR5へ読み込む。
+- table1 byteは上段buffer位置`floor((R11+1)/2)`（0～8）の期待byte、table2 byteは下段位置`floor((R11+1)/2)+17`（17～25）の期待byteとして使う。
+- 両byteは現在の`0x0043DC99` buffer値と比較され、不一致の場合のみ`0x0043DC99`／`0x0043DCE9`両source bufferへ書き込まれる。
+- 17×17全byteは[20-16mode-lcd-lookup-tables.md](20-16mode-lcd-lookup-tables.md)に掲載。値域は`0x20`および`0x80–0xCF`。
 
 #### 4. 判定
 
-**確認済み:** 16モード分岐は`0x000D136A`を呼び、16回処理する。buffer index0～8（LCD 1行目1～9列）と17～25（LCD 2行目1～9列）へ2系統の値を書き込む。
+**確認済み:** 16モード分岐は`0x000D136A`を呼び、16回処理する。buffer index0～8（LCD 1行目1～9列）と17～25（LCD 2行目1～9列）に対し、2つの17×17 tableから得た期待byteを比較し、必要時だけ両source bufferを更新する。
 
-**未解決:** `0x001D2860`／`0x001D2981`のテーブル内容、R4／R5の値の意味、buffer0～8／17～25が画面上で示す具体的な情報、GUI上の16パート番号との対応。
+**未解決:** R4／selector／slotの製品上の意味、`0x80–0xCF`各byteのCGRAM glyph、buffer0～8／17～25とGUI上の16パート番号・A/D表示との対応。
 
-**次:** Private ROMの`0x001D2800-0x001D2B00`を取得し、2組の17-byte-stride lookup tableを復元する。その後、`0x0042158F` writerと実機のPART＋／PART－・画面ラベルを照合する。製品ソースは変更しない。
+**次:** `0x0042158F` writerと実機PART＋／PART－・画面ラベルを照合し、bank選択とLCD tableのselector／slotを接続する。製品ソースは変更しない。
 
 
 
@@ -5664,7 +5667,7 @@ ROM listing ram-dumps/chunks-0x4000/0x0D0000-0x0D3FFF.txt（blob SHA f95559f2f0a
 - 0x000D1610の上段比較が一致した場合はBT/S 0x000D1638へ進む。delay slot 0x000D1614のMOV.B @R5,R5は分岐成立時にも実行され、second table byteを下段比較用に保持する。
 - 不一致の場合は上段側buffer index floor((R11+1)/2)（0～8）へR4を書き、同じ位置を0x0043DC99と0x0043DCE9の両source bufferへ反映してから下段側処理へ進む。
 - 下段側はbuffer index floor((R11+1)/2)+17（17～25）を現在値とR5で比較し、不一致時に両source bufferへR5を書き込む。
-- よって「毎回上段・下段の両方へ必ず書く」処理ではない。上段側はfirst comparison不一致時のみ書き、下段側も既存値との比較後に必要な場合だけ書く。R5の間接変換（branch delay slotのMOV.B @R5,R5）の製品上の意味は未確定。
+- よって「毎回上段・下段の両方へ必ず書く」処理ではない。上段側はfirst comparison不一致時のみ書き、下段側も既存値との比較後に必要な場合だけ書く。R5はsecond table byteをbranch delay slotで読み込んだ値。glyphとしての視覚的意味はCGRAM定義との照合が必要。
 
 #### 3. 関連helperとRAM読み出し
 
