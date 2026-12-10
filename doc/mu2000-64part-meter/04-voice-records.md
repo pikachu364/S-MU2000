@@ -9,7 +9,7 @@
 
 ---
 
-関連文書: [現在の状態・次の調査](00-current-status.md) ／ [Firmware状態・テーブル](03-firmware-state-and-tables.md) ／ [表示モード・メーター本体](01-display-and-meter-core.md) ／ [節マップ](01-section-map.md)。
+関連文書: [現在の状態・次の調査](00-current-status.md) ／ [Firmware状態・テーブル](03-firmware-state-and-tables.md) ／ [表示モード・メーター本体](01-display-and-meter-core.md) ／ [節マップ](SECTION-MAP.md)。
 
 Voiceレコードの詳細根拠は本書、共有Firmware処理との比較は03を参照する。64パートメーターとの直接接続は未確認である。
 
