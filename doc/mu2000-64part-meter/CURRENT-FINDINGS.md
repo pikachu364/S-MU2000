@@ -137,6 +137,19 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 
 詳細: [08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md)、[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md)。
 
+### 1.11 record `+0xF6` writer候補
+
+- private-data listing `0x138000-0x13BFFF.txt`（Git blob SHA-1 `cc02e9cb799c2251a643e485b1b779f3974789ca`）で、`0x001396B4` がR4基点の `+0xF6..+0x115` の32 byteを更新するloopを確認した。
+- `0x0013A3BC` は `R4+0xF6` を計算し、delay slotで `[R4+0xC0] = R4+0xF6` をstoreしたうえで `0x001396B4` を呼ぶ。
+- writerは `+0xDB` をindex材料として `0x0106AC00` tableから16 wordを取得し、各wordを7-bit単位に分けて32 byteへ展開する。
+- これは `+0xF6` の静的writer候補を確認した結果である。R4が `0x00428D64` 基点の64件recordのいずれかであること、`0x0012CFB8` が同じrecordを読むこと、PART+／PART-からこのwriterへ到達することは未確認。
+- `0x001396B4` の全caller監査と `0x0106AC00` tableの生成元・実データ確認は未完了。
+
+詳細: [21-record-f6-writer-and-base-followup.md](21-record-f6-writer-and-base-followup.md)。
+
+- **確度:** 高（writer命令列と直接callerの静的関係）／dispatch入力recordとの同一性・PART操作との動的接続は未確定。
+- **根拠資料:** private-data `ram-dumps/chunks-0x4000-0x00100000-0x00180000/0x138000-0x13BFFF.txt`、[21-record-f6-writer-and-base-followup.md](21-record-f6-writer-and-base-followup.md)。
+
 ## 2. 誤解防止の注意
 
 - `0x0042158D`は16／32／64表示モード値、`0x0042158F`はPART selector stateとして扱われる別byte。両者を混同しない。
