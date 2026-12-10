@@ -151,9 +151,9 @@ private-data repositoryのmanifestに記載されたlisting coverage `[0x000000,
 - よって、`0x0106AC00` から `0x0106B1FF` までの `0x400` word（合計 `0x800` byte）を `0x0FFF` で初期化する処理と読める。
 - `0x001359A2` から `0x001359BA` がBSRで呼ばれ、周辺の初期化routine chain内にある。ただし起動時の最上位callerまでは未追跡。
 
-### word slotの検索・登録候補 `0x0013AA14`
+### word slotの検索・登録候補 `0x0013AA0E`
 
-- `0x0013AA14` は `0x0106AC00` をR6へロードする。
+- routine entryは `0x0013AA0E`（`MOV #0,R5`）。`0x0013AA14` はroutine内で `0x0106AC00` をR6へロードする命令。
 - R5を0から始め、`word[R6 + 2*R5]` を読み、`0x0FFF` と比較する。
 - 一致したentryへR4をword storeし、そのindexをR0に返す。一致するentryがなければ `0xFFFFFFFF` を返す。
 - 検索上限は `0x0400` entry。
@@ -162,9 +162,9 @@ private-data repositoryのmanifestに記載されたlisting coverage `[0x000000,
 ### writer `0x001396B4` との整合性と未解決点
 
 - `0x001396B4` は `byte[R4+0xDB]` をindex materialにし、`0x0106AC00 + (index << 5)` を起点として16 word（32 byte）を読む。
-- `0x001359BA` は同領域を `0x400` word（0x800 byte）初期化し、`0x0013AA14` は同領域をword entryとして最大0x400件検索する。
+- `0x001359BA` は同領域を `0x400` word（0x800 byte）初期化し、`0x0013AA0E` は同領域をword entryとして最大0x400件検索する。
 - これらは同一RAM領域を共有することを示すが、tableの論理構造（16-word単位のrecord群か、word単位のfree-entry poolか）、`+0xDB`の有効範囲、登録・解放の対応はまだ確定しない。現段階で「64 slot」等の構造名を確定しない。
-- `0x001359BA`／`0x0013AA14` が `0x001396B4` の入力データを直接生成するとは限らない。writerが読む値の供給元・更新routineの特定が必要。
+- `0x001359BA`／`0x0013AA0E` が `0x001396B4` の入力データを直接生成するとは限らない。writerが読む値の供給元・更新routineの特定が必要。
 
 ## 2.7 caller xref scanの補足
 
