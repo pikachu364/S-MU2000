@@ -36,7 +36,8 @@ ChatGPTで調査を再開する場合は、[README.md](README.md) と [AI-START-
 | [01-display-and-meter-core-history.md](01-display-and-meter-core-history.md) | 旧01文書から分離した§1～§14、§20.47～§20.50、§21.1～§21.21、§21.24.50以降の詳細調査本文・根拠・訂正履歴 | 過去の解析経緯、逆アセンブル根拠、snapshot照合を確認するとき。履歴中の未解決事項は現行状態を示さない |
 | [02-lcd-cgram-pipeline.md](02-lcd-cgram-pipeline.md) | 現在有効なLCD/CGRAMテーマ別整理 | LCD転送、40-byte表示buffer、64-byte CGRAMパターン、変換経路の結論と現在の未解決事項 |
 | [02-lcd-cgram-pipeline-history.md](02-lcd-cgram-pipeline-history.md) | 旧02文書の§15～§20、§20.15～§20.42および末尾の訂正履歴 | LCD I/O転送、表示buffer、CGRAM、ROMパターン、変換・合成関数の詳細根拠と過去の調査経緯。履歴中の未解決事項は現行状態を示さない |
-| [03-firmware-state-and-tables.md](03-firmware-state-and-tables.md) | §20.43～§20.46、§20.51～§20.62 | 共通helper、queue、timer/task、状態byte、table、callback、管理record、memory copy等 |
+| [03-firmware-state-and-tables.md](03-firmware-state-and-tables.md) | 現在有効なテーマ別要約 | 周辺Firmwareの共通helper、queue、timer/task、状態byte、table、callback、管理record、memory copy等の確認済み構造・注意点・未確定論点 |
+| [03-firmware-state-and-tables-history.md](03-firmware-state-and-tables-history.md) | §20.43～§20.46、§20.51～§20.62 | 詳細調査本文、逆アセンブル根拠、table／snapshot照合、訂正履歴。節内の「未解決」「次の調査」は当時の記録 |
 | [04-voice-records.md](04-voice-records.md) | §20.63～§20.68 | Voice recordの配置、初期化、番号、8-byte読み書き、呼び出し元、関連アドレス経路 |
 
 ### 分割後に追加された継続調査資料
