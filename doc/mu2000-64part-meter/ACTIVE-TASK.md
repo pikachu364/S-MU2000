@@ -26,7 +26,7 @@
 - 別writer `0x00139800` が `+0xF6/+0xF7` の2 byteを更新し、helper `0x001385B6`／table `0x01070884` をsource経路に使うこと。直接callsiteは `0x0013A3D2` 内の `0x0013A454`（JSR）。`0x0013A450` はliteral load。
 - `0x00139570` が `+0xF6..+0xFA` を更新し、`0x0106BE04` の36-byte entryを参照すること。直接callsiteは `0x0013A246` 内の `0x0013A294`。
 - `0x0013932A` が `+0xF6..+0xFC` を初期化・更新すること。直接callsiteは `0x0013A6A2` 内の `0x0013A6CA`。
-- ROM listing `0x100000..0x17FFFF` の32 chunkを対象にした4 writer addressのabsolute literal xref監査。各writer addressのliteral表記は既知callerの1箇所ずつで、他chunkでは未検出。relative/computed/callback経路は対象外。
+- ROM listing `0x100000..0x17FFFF` の32 chunkを対象にした4 writer addressのabsolute literal xref監査。各writer addressのliteral表記は既知callerの1箇所ずつで、他chunkでは未検出。さらに既知caller 4 entryとdispatch reader `0x0012CFB8` をtargetとする直接BSRを同範囲で調べたが検出なし。relative/computed/indirect/callback経路は未監査。
 - `0x0013A372` 内で `(byte[R4+0xD8] & 0xF0) == 0x20` のbranchに入り、`+0xDD` を更新した後、`0x0013A3C0` のJSR delay slotで `[R4+0xC0] = R4+0xF6` を保存してwriterを呼ぶ処理。`0x0013A32A` はoffset constant `0x00D8` でありroutine entryではない。
 - `0x001359BA` が `0x0106AC00` から0x400 wordを `0x0FFF` で初期化し、`0x0013AA0E` が同じ0x400 word領域を空き値検索・登録に使う静的処理。
 - `0x000D0C40` 内のhelper／入力範囲／state gateと `0x0042158F` store。
