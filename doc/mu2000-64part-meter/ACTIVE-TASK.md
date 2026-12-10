@@ -4,6 +4,18 @@
 ソース解析基準: `4032712f56184d795e8d739036dd6b4915d524ab`  
 詳細根拠: [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.20～§21.21、§21.24.50～§21.24.72、[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md)
 
+## 2026-12-10 Round 59 — 16-mode selectorから64-entry mapping bankへの接続を確認
+
+- 16-mode caller `0x000D1282–0x000D1286`はR5=8、R4=16で`0x000D136A`を呼ぶ。
+- `0x000D138E–0x000D13A6`は`0x0042158F`を読み、64未満なら16で除算し、商×16をR12へ設定する。よってselector 0x00–0x0F→bank offset0、0x10–0x1F→16、0x20–0x2F→32、0x30–0x3F→48。64以上ならR12=0。
+- `0x000D13A8`で`0x001291BE`を呼び、`0x001F528C` permutation経由の64-byte local bufferを生成する。
+- 16-loop（R14=0～15）のfallback path `0x000D151C–0x000D1528`はlocal buffer index `R14+R12`を読む。従ってselectorの上位bank選択が64-entry mapping bufferから16件を選ぶ。
+- 最初の16件は別途`0x000C0BDA`の3-slot候補経路も通り、戻り値が1でない場合に64-entry local bufferへfallbackする。
+- 4 bankがGUI A/B/C/Dに対応する可能性は高いが、ラベルとの直接照合は未完了。後段のLCD位置変換ROM table `0x001D2860`／`0x001D2981`も別レイヤーとして未取得。
+- 詳細：[19-mapping-table-1f528c-data-and-readers.md](19-mapping-table-1f528c-data-and-readers.md) §7。製品ソース変更なし。
+
+**次:** `0x0042158F` writerとPART+／PART-操作を照合し、bank 0～3とGUIラベルの対応を確認する。並行して`0x001D2860`／`0x001D2981`を含むlistingを取得し、LCD位置変換を復元する。
+
 ## 2026-12-10 Round 58 — record +0xDB mapping-key writerを初期追跡
 
 - `0x0013247E–0x00132482`はsource object `R14`先頭byteをrecord `R13+0xDB`へstore。
