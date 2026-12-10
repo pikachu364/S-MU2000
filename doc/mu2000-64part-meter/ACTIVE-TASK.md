@@ -4,6 +4,18 @@
 ソース解析基準: `4032712f56184d795e8d739036dd6b4915d524ab`  
 詳細根拠: [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.20～§21.21、§21.24.50～§21.24.72、[09-132aa8-caller-record-pointer.md](09-132aa8-caller-record-pointer.md)
 
+## 2026-12-10 Round 57 — mapping table 0x001F528Cの実データとreaderを確認
+
+- private-data branchのsource intervalが`[0x160000, 0x1F6000)`へ拡張され、`0x1F4000-0x1F5FFF.txt`を取得できることを確認。対象`0x001F528C`を含む。
+- `0x001F528C`からの先頭64 byteは0x00～0x3Fを各1回含むpermutation。4つの16値bankそれぞれで、bank先頭の0値が1～9の後へ移動する順序。
+- 続く64 byteは`40 41`と`7F`×62。readerのmapped-value <64判定ではinvalid扱いになる。
+- `0x001291BE`はlogical index 0～63でtableを引き、mapped recordの`+0x131` byteを64-entry output bufferへ格納する。64 table valuesは全record indexを一度ずつ訪れる。
+- `0x00122900` familyの複数routineもrecord`+0xDB`をlookup indexとして同tableを参照し、mapped valueが64以上ならrejectする。
+- 製品上の意味（パネルpart番号／MIDI channel／A-B-C-Dとの対応）、16-mode側の追加selector tableとの接続、record`+0x131`の意味は未確定。
+- 詳細：[19-mapping-table-1f528c-data-and-readers.md](19-mapping-table-1f528c-data-and-readers.md)。Round 56のarchive不在結論はsupersede。製品ソース変更なし。
+
+**次:** `0x00122900` familyのrecord`+0xDB` writerを追い、lookup indexがどこで設定されるか確認する。次に16-modeの`0x000D136A`が参照するselector/slot tableとこの64-entry順序を接続する。
+
 ## 2026-12-10 Round 56 — mapping table 0x001F528Cのarchive収録範囲を監査
 
 - source／private-data repositoryのcode searchとcommit searchで`1F528C`の一致は未検出。
