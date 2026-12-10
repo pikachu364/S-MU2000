@@ -15,7 +15,7 @@
 
 1. **writer上位caller／R4生成元:** `0x0013A372`（writer `0x001396B4`）、`0x0013A3D2`（writer `0x00139800`）、`0x0013A246`（writer `0x00139570`）、`0x0013A6A2`（writer `0x0013932A`）を別routineとして、それぞれの上位callerとR4生成元を追跡する。`0x0013A32A` はfunctionではなく `0x00D8` constant。
 2. **record pointer:** dispatch時にR4へ渡されるrecord baseとrecord indexの生成元を特定する。
-3. **入力byte writer／隣接payload updater:** 既知4 writerの追加callerを調べる。加えて `0x001390BC`（record+0xF6基点で+0xF7..+0xFAを更新）のabsolute literal xrefと上位callerを調べる。既知4 writer addressに加え `0x001390BC` も同じ32 chunkでabsolute literal xrefを検索し、`0x0013A138` の1箇所のみ検出。indirect／computed／callback経路は未監査。追加payload updaterのsource global `[0x01070604]` は `0x00138C88` がR12をstoreする。次はR12の生成元と `0x00138C34` の上位callerを追う。既知caller 4 entryおよびdispatch reader `0x0012CFB8` を直接targetとするBSRも検出なし。JSR/JMP indirect、BSRF/BRAF、trampoline、RAM callback registrationは未監査。
+3. **入力byte writer／隣接payload updater:** 既知4 writerの追加callerを調べる。加えて `0x001390BC`（record+0xF6基点で+0xF7..+0xFAを更新）のabsolute literal xrefと上位callerを調べる。既知4 writer addressに加え `0x001390BC` も同じ32 chunkでabsolute literal xrefを検索し、`0x0013A138` の1箇所のみ検出。indirect／computed／callback経路は未監査。追加payload updaterのsource global `[0x01070604]` は `0x00138C88` がR12をstoreする。`0x00138C34` の直近callerは `0x001132DE` と判明。次は `0x001132DE` の上位callerと、そこへ入るR12の設定元を追う。既知caller 4 entryおよびdispatch reader `0x0012CFB8` を直接targetとするBSRも検出なし。JSR/JMP indirect、BSRF/BRAF、trampoline、RAM callback registrationは未監査。
 4. **操作差分:** PART+／PART-を個別に操作した前後のRAM差分または実行traceを取得し、両操作が共通経路か別経路かを判定する。
 5. **別writerの切り分け:** `0x000D3ED4` の `0x0042158F` writerがどのstateで動くかを、PART操作側のwriterと分けて調べる。
 
