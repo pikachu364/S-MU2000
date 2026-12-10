@@ -169,7 +169,7 @@ ChatGPTで調査を再開する場合は、[README.md](README.md) と [AI-START-
 1. 新しいChatGPT chatではREADME.mdとAI-START-HERE.mdを入口にし、AI-START-HERE.md → ACTIVE-TASK.md → CURRENT-FINDINGS.mdの順に読む。
 2. 対象addressやfunctionをTECHNICAL-INDEX.mdで探し、必要なテーマ別資料・継続調査資料の該当箇所だけを読む。
 3. 原文節の所在や分割先を確認するときに、このマップを使う。
-4. 解析根拠は対応する詳細資料へ追加し、原本の節番号・根拠情報・訂正履歴も維持する。
+4. 新しい解析根拠・訂正履歴は対応するhistory fileへ追加し、現行要約には更新後の結論と必要な参照先を反映する。原本の節番号・根拠情報・訂正履歴は保持する。
 5. 現在の結論が変わった場合はCURRENT-FINDINGS.md、次の作業が変わった場合はACTIVE-TASK.md、address等が増えた場合はTECHNICAL-INDEX.mdを更新する。
 6. 節の移動・追加や資料構成の変更時は、このマップとREADME.mdのリンク・役割・依存関係を同期更新する。
 7. 原本は履歴・監査用に保持し、縮約・削除しない。
