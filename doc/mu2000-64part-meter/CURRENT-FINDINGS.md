@@ -1095,3 +1095,11 @@ No static call link between `0x000D3D1C` and this path has been established; it 
 - bank 0～3とGUI A/B/C/Dの直接対応、selector writerとPART操作の関係、後段LCD lookup table`0x001D2860`／`0x001D2981`の内容は未確定。
 - 詳細：[19-mapping-table-1f528c-data-and-readers.md](19-mapping-table-1f528c-data-and-readers.md) §7。
 
+
+### 1.5.13 16-mode LCD lookup table実データ（Round 60）
+
+- `0x001D2860`／`0x001D2981`の2 tableを新しい`0x1D0000-0x1D3FFF.txt`から取得。base差`0x121=17*17`、各289 byteの17×17。
+- `0x000D136A`は`selector*17+slot`で参照し、table1をupper-row byte、table2をlower-row byteとして使用。既存LCD source bufferと比較し、不一致時だけ`0x0043DC99`と`0x0043DCE9`の両方を更新する。
+- table内容は`0x20`および`0x80–0xCF`。CGRAM上のglyph形状・UI意味は未確定。
+- 詳細：[20-16mode-lcd-lookup-tables.md](20-16mode-lcd-lookup-tables.md)。Round 56以前の「table未収録」はarchive更新前の状態。
+
