@@ -439,3 +439,13 @@ Address表記注意：chunk `0x014000-0x017FFF`は`0x14000-0x17FFF`であり、t
 
 | `0x001359BA` | `0x0106AC00`から0x400 word（0x800 byte）を `0x0FFF` で初期化 | 初期化上位caller、tableの用途・所有者 | [21 §2.7](21-record-f6-writer-and-base-followup.md) |
 | `0x0013AA0E`（`0x0013AA14`は内部命令） | `0x0106AC00`の0x400 wordを走査し、`0x0FFF` entryへR4を登録してindexを返す | 登録値R4の意味、解放処理、`+0xDB`との対応 | [21 §2.7](21-record-f6-writer-and-base-followup.md) |
+
+
+## 17. `0x0106AC00` slot table（Round follow-up）
+
+| 対象 | 確認できたこと | 未確定事項 | 詳細 |
+|---|---|---|---|
+| `0x001359BA` | `0x0106AC00`から1024 halfwordを`0x0FFF`で初期化 | tableの製品上の意味、他初期化path | [21 §2.6](21-record-f6-writer-and-base-followup.md) |
+| `0x0013AA14` | 同じ1024-word tableからfree slotを探し、R4を書き込んでindex返却 | caller、slotのライフサイクル | [21 §2.6](21-record-f6-writer-and-base-followup.md) |
+| `0x001396B4` | `byte[R4+0xDB]*32`をbaseに16-word groupを読み、record `+0xF6..+0x115`へ展開 | `+0xDB`の生成元・0～63の値域、record baseの種類 | [21 §2.6](21-record-f6-writer-and-base-followup.md) |
+| `0x000B8520`／`0x00134C4E`／`0x00136EFC`／`0x0013ACA8` | shared tableの別reader／更新経路 | 各用途とindex範囲 | [21 §2.6](21-record-f6-writer-and-base-followup.md) |
