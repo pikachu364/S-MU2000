@@ -26,6 +26,7 @@ MU2000の16／32／64パートメーター表示について、実機仕様・RA
 | [00-current-status.md](00-current-status.md) | 旧入口との互換用案内。新しい入口文書へ誘導 | 通常は不要 |
 | [SECTION-MAP.md](SECTION-MAP.md) | 統合調査記録の節番号と分割先、後続資料の構成・依存関係 | 節の所在確認・資料体系の把握時 |
 | [01-display-and-meter-core.md](01-display-and-meter-core.md) | 表示モード、メーター本体、Native／Firmwareの音量・表示経路 | メーター本体・表示値の調査時 |
+| [01-display-and-meter-core-history.md](01-display-and-meter-core-history.md) | 旧01文書から分離した詳細調査本文・逆アセンブル根拠・snapshot照合・訂正履歴 | 過去の調査根拠や経緯を確認するとき。通常は不要 |
 | [02-lcd-cgram-pipeline.md](02-lcd-cgram-pipeline.md) | LCD転送、表示バッファ、CGRAM | LCD表示・文字パターン経路の調査時 |
 | [03-firmware-state-and-tables.md](03-firmware-state-and-tables.md) | 周辺Firmware状態・テーブル | 関連状態や共通処理の調査時 |
 | [04-voice-records.md](04-voice-records.md) | Voiceレコードの配置・初期化・読み書き | Voiceレコード調査時 |
