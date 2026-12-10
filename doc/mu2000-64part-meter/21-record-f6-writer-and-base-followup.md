@@ -248,3 +248,54 @@ private-data repositoryのmanifestに記載されたlisting coverage `[0x000000,
 3. `0x0012CFB8` の上位callerとR4生成を、`0x0013A372` のcaller調査とは独立に進める。
 4. `0x0106AC00` のslot writer／release／readerを相互照合し、`+0xDB` の値がどこで設定されるか追う。
 5. 実行traceまたはPART+／PART-前後のRAM差分が得られた場合のみ、動的接続の確定根拠として採用する。
+
+
+## 2.9 別系統の +0xF6/+0xF7 writer 0x00139800 とcaller 0x0013A3D2
+
+### listing根拠
+
+- File: ram-dumps/chunks-0x4000-0x00100000-0x00180000/0x138000-0x13BFFF.txt
+- Git blob SHA-1: cc02e9cb799c2251a643e485b1b779f3974789ca
+- caller範囲: 0x0013A3D2-0x0013A462
+- writer範囲: 0x00139800-0x0013985C
+- helper範囲: 0x001385B6-0x001385E6
+
+### caller 0x0013A3D2 のindex計算とgate
+
+0x0013A3D2 は前routineのreturn／NOPの後に始まり、PRをstackへ保存する独立routineとして読める。次の計算を行う。
+
+1. byte[R4+0xDA] & 0x0F を取得し、6 bit左shiftする。
+2. byte[R4+0xDB] を取得し、上記値とORする。
+   - 中間index: ((byte[R4+0xDA] & 0x0F) << 6) | byte[R4+0xDB]
+3. byte[R4+0xDD] のbit 6を調べ、indexを2倍したうえでbit状態に応じて0または1を加える。
+4. 計算indexが 0x1000 以上ならwriter callを行わずreturnする。
+5. byte[R4+0xD8] & 0xF0 が0以外の場合、さらに 0x20 と比較する。一致しなければreturnする。
+6. 0x20 branchでは [R4+0xDD] を [R4+0xB8]+0x10 のbyte値で減算更新し、0x0013A450 で 0x00139800 をJSRする。
+7. JSR delay slot 0x0013A456 で [R4+0xC0] = R4+0xF6 をstoreする。
+
+したがって、0x0013A3D2 は +0xDA/+0xDB/+0xDD からindexを作り、+0xD8 の上位nibbleが 0x20 のbranchで別writerを呼ぶ。ここでのR4が 0x0013A372 のR4、または 0x0012CFB8 のdispatch record pointerと同一であることは未確認。
+
+### writer 0x00139800 のstore範囲とsource
+
+- 0x00139800 はR4をrecord-like baseとしてR14に保持する。
+- +0xDA、+0xDB、+0xDD からindexを組み立て、0x1000 未満を確認する。
+- 0x0013983A-0x0013983C でhelper 0x001385B6 を呼び、戻り値R0を受け取る。
+- 戻り値の下位7 bitを record+0xF7、bit 7以降をshiftした下位7 bitとして record+0xF6 にbyte storeする。
+- 実際のstoreは 0x0013984C（+0xF7）と 0x00139858（+0xF6）。
+- したがって、このroutineは +0xF6..+0xF7 の2 byteを更新する。先に確認した 0x001396B4 の +0xF6..+0x115 32-byte展開writerとは書き込み範囲・sourceが異なる。
+
+helper 0x001385B6 はliteral 0x01070884 をbaseとするword tableを参照し、0x0000FFFF sentinelと 0x00008000 bitを使ってlookup／indirectionをたどる処理を含む。現段階ではtable entryの製品上の意味や、helper戻り値がPART selector値へどう対応するかは未確定。少なくとも、このwriterは 0x001396B4 が読む 0x0106AC00 tableをsourceとしていない。
+
+### 既存writerとの関係・確度
+
+| 項目 | 状態 | 根拠 |
+|---|---|---|
+| 0x00139800 が +0xF6/+0xF7 をbyte storeする | 確認済み | 0x0013984C、0x00139858 |
+| 0x0013A3D2 が 0x00139800 を呼ぶ | 確認済み | 0x0013A450 JSR、literal 0x0013A480 |
+| callerが +0xDA/+0xDB/+0xDD 由来のindexと +0xD8 state gateを使う | 確認済み | 0x0013A3D2-0x0013A456 |
+| 0x00139800 が 0x001396B4 と同じrecordを更新する | 未確認 | runtime pointer identity未確認 |
+| 0x00139800 が 0x0012CFB8 のdispatch入力recordを更新する | 未確認 | dispatchとのcaller chain未確認 |
+| 0x00139800 がPART+／PART-で実行される | 未確認 | 実行trace／操作差分なし |
+| 0x00139800 の全caller監査 | 未完了 | 今回確認した直接callsiteは 0x0013A450。ROM全域のxref監査は未実施 |
+
+**更新された結論:** record+0xF6 への静的writer候補は、少なくとも2系統確認できた。0x001396B4 は 0x0106AC00 由来の16-word groupを32 byteへ展開し、0x00139800 は 0x001385B6 helperの戻り値を2 byteへpackする。これらを単一writer・単一sourceとして扱わない。両者のR4が同じ実行時record baseか、dispatch readerと接続するかは依然未確定。
