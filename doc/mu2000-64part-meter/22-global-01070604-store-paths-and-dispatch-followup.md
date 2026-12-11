@@ -459,3 +459,57 @@ SH BSR命令の12-bit signed displacementを復号し、`target = instruction_ad
 
 この結果は対象entryへrelative BSRで直接入るedgeを除外するだけであり、literal-loaded JSR/JMP、register-indirect、BSRF/BRAF、table／descriptor、callback登録は未解決。上位caller不存在とは結論しない。
 
+
+
+### 10.8 既知descriptor cursor候補 0x001E1E84 のROM table内容照合
+
+#### 根拠と読み方
+
+既存資料08では、RAM snapshotの候補work base 0x00422028について、long[0x00422028+0xBC] = 0x001E1E84 が複数snapshotで観測されている。またgeneric dispatcher 0x00121A6Cはdescriptor +0x04をcallback addressとして読み、JSR @R3する。
+
+今回はprivate-data branchのram-dumps/0x001E1800-0x3600.txtを確認し、CPU address 0x001E1E84からのROM listing内容を16-byte strideで再構成した。source file blob SHA-1は ebe0202fa81714d403d73608f3c3790fc2bd8d61。注意: このファイルはram-dumps配下だが、READMEの定義上[0x1E1800,0x1E4E00)のaddress-range disassembly extractであり、runtime RAM descriptor captureではない。以下はROM上の静的bytesのdecodeである。
+
+#### 先頭32 descriptor相当recordのdecode
+
+descriptor形式は既存dispatcher命令列に合わせ、+0x00/+0x04を32-bit pointer、+0x08をslot index byte、+0x09をflags byte、+0x0Cをcontrol byteを含むlongwordとして読んだ。SH listingの16-bit wordをbig-endian byte順に連結した値。
+
+| descriptor address | +0x00 pre-callback | +0x04 callback | +0x08 index | +0x09 flags | +0x0C longword |
+|---|---:|---:|---:|---:|---:|
+| 0x001E1E84 | 0x001208FC | 0x0012090E | 0x00 | 0x00 | 0x40000000 |
+| 0x001E1E94 | 0x00120144 | 0x00120916 | 0x01 | 0x00 | 0x00000000 |
+| 0x001E1EA4 | 0x00120144 | 0x0012091E | 0x02 | 0x00 | 0x00000000 |
+| 0x001E1EB4 | 0x00120144 | 0x00120926 | 0x03 | 0x00 | 0x00000000 |
+| 0x001E1EC4 | 0x00120144 | 0x0012092E | 0x04 | 0x00 | 0x00000000 |
+| 0x001E1ED4 | 0x00120144 | 0x00120936 | 0x05 | 0x00 | 0x00000000 |
+| 0x001E1EE4 | 0x00120144 | 0x0012093E | 0x06 | 0x00 | 0x00000000 |
+| 0x001E1EF4 | 0x00120144 | 0x00120946 | 0x07 | 0x00 | 0x00000000 |
+| 0x001E1F04 | 0x00120144 | 0x00120144 | 0x00 | 0x00 | 0x00000000 |
+| 0x001E1F14 | 0x00120144 | 0x0012094E | 0x09 | 0x00 | 0x00000000 |
+| 0x001E1F24 | 0x00120144 | 0x00120956 | 0x0A | 0x00 | 0x00000000 |
+| 0x001E1F34 | 0x00120144 | 0x0012095E | 0x0B | 0x00 | 0x00000000 |
+| 0x001E1F44 | 0x00120144 | 0x00120144 | 0x00 | 0x00 | 0x00000000 |
+| 0x001E1F54 | 0x00120144 | 0x00120966 | 0x0C | 0x00 | 0x00000000 |
+| 0x001E1F64 | 0x00120144 | 0x0012096E | 0x0D | 0x00 | 0x00000000 |
+| 0x001E1F74 | 0x00120144 | 0x0012097C | 0x0E | 0x00 | 0x00000000 |
+| 0x001E1F84 | 0x00120144 | 0x00120144 | 0x00 | 0x00 | 0x00000000 |
+| 0x001E1F94 | 0x00120144 | 0x00120984 | 0x0F | 0x00 | 0x00000000 |
+| 0x001E1FA4 | 0x00120144 | 0x0012098C | 0x10 | 0x00 | 0x00000000 |
+| 0x001E1FB4 | 0x00120144 | 0x00120994 | 0x11 | 0x00 | 0x00000000 |
+| 0x001E1FC4 | 0x00120144 | 0x0012099C | 0x12 | 0x00 | 0x80000000 |
+| 0x001E1FD4 | 0x00120C38 | 0x00120C72 | 0x00 | 0x00 | 0x40000000 |
+| 0x001E1FE4–0x001E2074 | 0x00120C38 | 0x00120C72 | 0x00 | 0x00 | 0x00000000 |
+
+#### Round 68対象entryとの照合
+
+上記32 record相当範囲([0x001E1E84,0x001E2084))で、+0x00/+0x04 pointerに次のRound 68対象entryは含まれなかった: 0x001132DE、0x00138C34、0x0013909E、0x0010D10A、0x0010FDF2、0x001377D6。
+
+従って、既知generic descriptor cursor候補base+0xBC = 0x001E1E84と、その先頭32 record相当範囲は、Round 68対象routineを直接callbackとして保持するtableとは一致しない。これは「このdescriptor機構が対象routineをdispatchしない」とROM全域・全descriptorについて証明するものではない。runtime snapshotのbase/descriptor pointerと0x00121A6C dispatch callを同一record・同一時点で結ぶ証拠もまだない。
+
+#### 次の調査
+
+1. 0x001E2084以降を含むdescriptor列の終端・cursor進行条件を調べ、先頭32 record範囲外に対象entryがあるか確認する。
+2. 0x0012090E以降のcallback群と0x00120C72のroutineを確認し、このtableの機能範囲を分類する。
+3. 0x001132DEは引き続き別dispatcher／別descriptor／RAM-generated pointerの候補を探す。既知generic descriptor機構と接続済みとは扱わない。
+4. runtime captureでは0x00422028+0xBC、descriptor bytes、0x00121A6C call時のR3/R4を同一時点で取得する。現状のROM listingはdescriptorの静的内容であり、実行時選択recordの証拠ではない。
+
+**確度:** listing上の先頭32 record bytesのdecodeは高。RAM snapshotの0x00422028+0xBCが当該tableを指すという既存候補との関連は中。Round 68対象entryへの接続がないという結論は、確認した32 record範囲に限定。
