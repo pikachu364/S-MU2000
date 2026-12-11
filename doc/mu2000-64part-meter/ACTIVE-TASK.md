@@ -144,3 +144,6 @@
 
 
 - 追加解析: descriptor table先頭側のcallback 0x0012090E/0x00120916/0x0012091E/0x00120926はR5へslot番号を設定し、共通helper 0x000ACC8Cへtail JMPするstub。後半callback 0x00120C72は別helper 0x000C502Eへtail JMPする。Round 68対象entryとの接続はない。詳細 [22 §10.9](22-global-01070604-store-paths-and-dispatch-followup.md)。
+
+
+- 追加解析: descriptor iteratorはdescriptor+0x0C byteのbit7を終端判定に使う。ROM上の0x001E1FC4 control longwordは0x80000000で条件一致し、0x001E1E84～0x001E1FC4の21 recordsがchain候補。先頭pre-callback 0x001208FCはbase+0xA8を0..4へclampし、callback stub群はR5にslot番号、R4=3を設定して0x000ACC8Cへtail JMPする。詳細 [22 §10.10](22-global-01070604-store-paths-and-dispatch-followup.md)。
