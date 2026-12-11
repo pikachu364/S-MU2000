@@ -1752,3 +1752,16 @@ ROM listingの4 chunk（`0x100000-0x103FFF`、`0x104000-0x107FFF`、`0x108000-0x
 また `0x0010C000-0x0010FFFF` と `0x00108000-0x0010BFFF` には、mode 16/17などの分岐に応じてDFF8へbyteをstoreする箇所が複数ある。これはDFF8が固定初期値ではなく、複数のevent/command pathから更新されるstate byteであることを示す。ただし、今回の4 chunkだけの参照抽出でありROM全体のwriter網羅を意味しない。
 
 **次:** `0x001084DE` の関数入口・callerとR13の生成元を追う。併せて `0x0010C790` を含むDFF8 writer候補を、store元registerと分岐条件ごとに分類する。DFF8=5とDFFA=6の同時成立は未確認のまま。
+
+
+### 10.21.10 DFF8 writer 0x001084DEの値確定と0x0010C790の未解決入力（2026-12-12）
+
+`0x001084DE` のstore元R13は、同一routine内の `0x001084BA` でliteral `0x420B0009` からロードされる。`MOV.B R13,@R3` は下位byteのみを保存するため、このwriterが `0x0043DFF8` に書く値は `0x09` である。従ってこのwriterはmode=5を生成しない。これは以前の「R13の生成元未確定」という記述を更新する確定事項である。
+
+store直前の条件は `0x001084CA` の `CMP/EQ #1,R0` と `0x001084CC` の `BF 0x001084FE`。R0が1でない場合はDFF8 storeへ進まず、R0==1の場合は `0x001084D8`–`0x001084DA` で `0x00421154` を2へ更新する可能性がある。その後DFF8へ9をstoreし、`0x000AE372` と `0x000CFE7C` をcallする。callerとR0==1を作る上位条件は未確認。
+
+別writer `0x0010C790` は、`0x0010C78C` でR1=`0x0043DFF8` を得た後、`0x0010C78A` の条件分岐を経由した `MOV.B R11,@R1`。このsiteではR11のdef-useがまだ解決していないため、store値をmode5と断定できない。周辺routine内ではR11が複数の分岐・処理で使用されるため、入口からのregister provenanceとcaller条件を続けて調べる。
+
+なお `0x0010C4B0` 本体の入口は `0x0010C4B0`。R4をstackへbyte storeし、再読込後 `AND #127` で7-bit化する。従来のgate解析と整合するが、今回もこのroutineのcaller／R4 producerは未確定。
+
+**次:** `0x0010C790` を含むroutineの入口まで戻りR11の定義を追跡する。同時に `0x0010C4B0` のregister-indirect callsite／dispatch tableを優先探索し、R4を設定する直前命令を特定する。
