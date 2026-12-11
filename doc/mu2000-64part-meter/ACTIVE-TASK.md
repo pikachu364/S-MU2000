@@ -440,3 +440,7 @@ Round 68-Aで `0x0010C4B0` が `0x0043E1D0` を条件付き更新すること、
 ### Round 69追加 — R8/R10/R13 target追跡
 
 R8=0x001361D6、R10=0x0013B08A、R13=0x0013AF14の固定target callsite群を確認。これらはC4B0 callerではない。残りのindirect callを引き続き調査。
+
+### Round 69追加 — R9/R12/R14 target確認
+
+対象chunkではR9 indirect call 1件（target 0x000C91F8）、R12/R14 target callなし。C4B0 caller未特定。詳細は23-round69メモ。
