@@ -119,3 +119,14 @@
 - literal xref検索範囲を `[0x000000,0x100000)` と `[0x180000,0x1F6000)` に拡張。`0x1169D6`、`0x12C96C`、`0x12E980`、`0x131712`／`0x1317B2`、`0x10D10A`／`0x10FDF2`、`0x13909E` は両範囲でabsolute literal参照なし。間接dispatch／callbackは未否定。
 
 - `0x10D10A` 内のBRAF tableを実証。R5=entry R4 low byteをindexとして43-entry table `0x10D1C0` を参照し、`BRAF` でroutine内handlerへ分岐する。これは `0x001377D6` call pathとは別のglobal-state branch（BRAF側は `0x0043E23B==0`、Store caller側は0/1/2以外）に属する。詳細 [22 §9.17](22-global-01070604-store-paths-and-dispatch-followup.md)。
+
+## 追加調査結果 — Round 68-A caller入力元の分離（2026-12-11）
+
+- `0x00138C34` のdirect callerは少なくとも4箇所：`0x001132E2`、`0x001383A0`、`0x001383D6`、`0x00137A96`。従来の3 caller一覧を更新。
+- `0x001382C6` callerはentry prologueでR12=0を設定し、callまで維持する。`0x001383BC` と `0x001132DE` はcall直前にR12を変更せずentry値を引き継ぐ。`0x00137A96` callerは `0x00137A86` で `R12=long[R13+0x14]` をloadし、`0x001368F2` の戻り値との比較後にcallする。
+- `0x00138C34` はR13件数が1以上なら最後の `0x00138DA0` return値をR12へstoreする。zero iterationならcallerから入ったR12がstoreされる。
+- `0x001377D6` のcaller `0x10D378` は `byte[0x0043E23B]` が0/1/2以外、かつentry R4 low byte由来のR5==16の経路。近傍の43-entry BRAF tableは `byte[0x0043E23B]==0` の別branchであり、このStore callとは別経路。
+- `0x00135994` への既知4 edgeのうち、`0x001317B2` 経由は `0x001169D6` → `0x0012C96C` → `0x0012E980` → `0x001317B2` → `0x00135994` と接続済み。他edgeの上位callerと実行phaseは未確定。
+- `0x001132DE` の上位dispatchは依然未解決。全126 ROM listing chunkでabsolute literal xref／relative BSR direct targetなし。既知generic descriptor callback機構との接続証拠も未確認。
+- 詳細根拠: [22-global-01070604-store-paths-and-dispatch-followup.md](22-global-01070604-store-paths-and-dispatch-followup.md) §10。
+
