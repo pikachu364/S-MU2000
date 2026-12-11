@@ -484,3 +484,58 @@ private-data repo の listing chunk `0x104000–0x107FFF` を走査。
 このchunkで今回解決した上記4 callsiteは `0x0010C4B0` へのcallerではない。特に `0x00108008` は直前chunkから続くtail-callであり、chunk先頭だけを見てR3の値を未定義扱いしないよう、前chunkの末尾まで確認した。
 
 未解決のcallsiteについては、関数境界をまたぐregister provenanceとbranch pathを確認するまでtargetを確定しない。R4引数の追跡はtarget registerの追跡と分離する。
+
+
+## 2026-12-12 追加 — 0x0011267A／0x0011269Aのtarget sourceを確定
+
+参照ROM listing:
+- path: `ram-dumps/chunks-0x4000-0x00100000-0x00180000/0x110000-0x113FFF.txt`
+- ref: `data/split-rom-dump-0x4000`
+- blob SHA-1: `fbdc1669f2ce65818f2d3ce54d135fe24935e00f`
+- 確認範囲: `0x001124FC-0x001126CA`
+
+### A. dispatcher entryとtable address生成
+
+`0x001124FC` routineは次を初期化する。
+
+- `0x00112508`: R12 = `0x00042240`
+- `0x00112510`: R13 = `0x0043E236`
+- `0x00112516`: R14 = `0x0043E194`
+- `0x00112518`: R3 = `0x001261EE`（初期化helper）
+- `0x0011251C`: delay slotでR11 = 2
+
+後段 `0x00112638` では `byte[0x0043E194]` をR4へ読み込み、unsigned byte化する。selector indexは `byte[0x0043E195]` から取得する。
+
+`0x00112660-0x00112670` はselectorを12倍し、base `0x001DCE4C` を加えてR11へrecord addressを設定する。したがってR11はRAM callback slotではなく、ROM上の12-byte stride table entryを指す。
+
+### B. 2つのindirect call経路
+
+- `0x00112672` でrecord `+0x08` を検査。
+- zeroの場合、`0x00112678 MOV.L @R11,R13` → `0x0011267A JSR @R13`。targetはtable record `+0x00` のcallback pointer。
+- nonzeroの場合、`0x00112682` でfallback `0x00115BD2` をcallし、`0x00112688-0x00112698` で同じselectorからrecord pointerを再計算して `MOV.L @(R0,R13),R13`、`0x0011269A JSR @R13`。こちらもrecord `+0x00` のcallback pointerをcallする。
+- indexが35以上なら `0x001126A8` でR13=-1を設定し、table callbackへ進まない。
+
+### C. 0x0010C4B0との照合
+
+既存Round 69でdecode済みの35-entry table（`0x001DCE4C`、12-byte stride）を照合した。
+
+- index 28: callback `0x00113244`
+- index 31: callback `0x001132DE`
+- index 0..34のrecord `+0x00) callback pointerに `0x0010C4B0` は存在しない。
+
+従って `0x0011267A`／`0x0011269A` はselector dispatcherからcallbackを呼ぶ既知経路であり、`0x0010C4B0` のcallerではない。このtableに対する照合結果であり、別table／別callback registration経路の可能性までは否定しない。
+
+### D. R4とindex 28の生成・消費境界
+
+- dispatcher側のR4は `byte[0x0043E194]` の状態byte。callback selectorは別byte `byte[0x0043E195]`。
+- index 28を選択した場合のcallback targetは `0x00113244`。同callbackはentry後にR4=`long[0x0043E1D0]`、R5=`long[0x0043E1BC]` を設定して `0x00137A38` をcallする（既存確認事項）。
+- したがってdispatcher callsiteのR4は、`0x00113244` が後段へ渡すE1D0 indexではない。E1D0はcallback内で別途loadされる。
+- `0x0010C4B0` のR4はcallerから受けるbyteを7-bit化したindexであり、`0x0106BE04` table lookupに使われる。dispatcher側R4（E194 byte）と同一値・同一意味と結論する根拠はない。
+
+### 判定
+
+**確認済み:** dispatcherのindirect target sourceはROM table `0x001DCE4C`。index 28は `0x00113244`、index 31は `0x001132DE`。この35-entry tableに `0x0010C4B0` はない。
+
+**未確認:** `0x0043E195` を28にするwriter／実行条件、`0x001169AC` loopの起動元、`0x0010C4B0` の別dispatch／register-indirect callerとR4 producer、E1D0 writerとreaderのruntime ordering。
+
+**次:** selector=28 writerの探索は `0x0010C4B0` caller探索と分離する。主タスクは他のROM/RAM callback registration・computed dispatch経路に対するC4B0 target追跡を続ける。
