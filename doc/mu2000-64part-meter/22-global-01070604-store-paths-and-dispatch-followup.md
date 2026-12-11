@@ -793,10 +793,10 @@ Round 68-AのR12経路をcaller側へ一段戻し、private-data listingの該�
 - wrapper `0x00113244` は `0x0043E1A0` に0をword storeし、`R5=long[0x0043E1BC]` を設定する。
 - `0x00113252` は `R4=long[0x0043E1D0]` をdelay slotで設定し、`0x00137A38` をindirect JSRする。
 - `0x00137A38` はentry R4をR13へ保持する。
-- `0x00137A86` は `R12=long[R13+0x14]` を実行する。従ってこの経路の `0x00138C34` 呼出し（`0x00137A96`）に渡るR12は、`long[long[0x0043E1D0]+0x14]` に由来する。
+- `0x00137A86` は `R12=long[R13+0x14]` を実行する。従ってこの経路の `0x00138C34` 呼出し（`0x00137A96`）に渡るR12は、`long[0x0106BE04 + signext16(36 * long[0x0043E1D0]) + 0x14]` に由来する。
 - `0x00137A96` のcallは、先行する `0x001368F2` return値とR12の比較を通過したbranchで実行される。後続でも `0x001368F2` を再度callして比較する。
 
-ここで確定したのは静的な値供給式と局所gateである。`0x0043E1D0` が指すobjectのruntime identity、field `+0x14` の製品上の意味、wrapper `0x00113244` の上位callerは未確定。
+ここで確定したのは、`0x0043E1D0` の値を36-byte strideのtable indexとして使い、`0x0106BE04 + index*36` のentry `+0x14` からR12を読む式と局所gateである。`0x0043E1BC` から渡るR5も別entry indexとして同じtable内のflag検査に使われる。table entry `+0x14` の製品上の意味、wrapper `0x00113244` の上位callerは未確定。
 
 ### 10.19.2 `0x001383BA` 経由 — R12はentry値を引き継ぐ
 
@@ -826,3 +826,48 @@ Round 68-AのR12経路をcaller側へ一段戻し、private-data listingの該�
 これら3 wrapperは同じ近傍ROM領域にあるが、`0x001132DE` がこれらをdispatchする、または同一callback tableに登録される証拠はまだない。ROM listing `0x100000-0x13FFFF` のabsolute literal xref検索では、`0x001132DE` を指す外部literalは今回も確認できなかった。register-indirect／BSRF・BRAF／RAM callback経路の不存在は意味しない。
 
 **次:** (1) `0x00113244`／`0x00113286`／`0x001132B2` wrapperの上位callerと登録元を追う、(2) `0x00137A38` のR4 object生成元と `0x0043E1D0` writerを追う、(3) `0x001132DE` 自体のdispatch機構は別途独立に追い、近傍wrapperとの接続を推定で補わない。
+
+
+## 10.20 `0x0043E1D0`／`0x0043E1BC` index writerと`0x00137A38` table lookupの再解析（訂正含む）
+
+§10.19.1の式を、caller `0x00137A38` のindex演算を追って厳密化した。以前の記述にある `long[long[0x0043E1D0]+0x14]` は誤りである。`0x0043E1D0` はpointerではなくtable indexとして使われる。
+
+参照したprivate-data listing（ref `data/split-rom-dump-0x4000`）:
+- `0x108000-0x10BFFF.txt` — SHA `27f5e1c4d6831164e37951dc8a3345b167ce2344`
+- `0x10C000-0x10FFFF.txt` — SHA `a9a4f38ea3cfc6823430b4f12e44e95a23727d5d`
+- `0x134000-0x137FFF.txt` — SHA `abd346a2bee6a57ab3b48b98b17df316d67df2cd`
+- 全ROM extract `0x00000000-0x160000.txt` — SHA `9286e2818a866fe1d2b27b58c2a677453c295d6a`。加えて分割listingの `0x160000-0x1F5FFF` 32 chunkを対象global／routine addressで照合。
+
+### 10.20.1 `0x00137A38` のindex計算
+
+- entry R4をR3へ保存し、R5をR14へ保存する。
+- R13は `R4 * 36` を計算し、`EXTS.W` 後にtable base `0x0106BE04` を加える。従ってentry pointerは `0x0106BE04 + signext16(36 * R4)`。
+- R14も同様に `0x0106BE04 + signext16(36 * R5)` を計算する。
+- `0x00137A60`／`0x00137A78` は各entry `+0x02` のbyteを読み、mask `0x40` を検査する。
+- `0x00137A84` はR13 entryの `+0x10` longwordをR3へloadし、`0x00137A86` はR13 entryの `+0x14` longwordをR12へloadする。
+- 従って `0x00113244` chainのR12供給式は `long[0x0106BE04 + signext16(36 * long[0x0043E1D0]) + 0x14]`。R5側のindexは `long[0x0043E1BC]` で、もう一つのentryのflag gateに使われる。
+
+### 10.20.2 `0x0043E1D0` writer
+
+- routine `0x0010C4B0` はR4のbyteをstackへ保存し、`&0x7F` で7-bit化してR14へ保持する。
+- `0x0010C4C0`～`0x0010C4D8` のgateは `byte[0x0043E23A] == 58`、`byte[0x0043E23B] != 0`、`word[0x0043E1A8] & 1 != 0`。
+- `0x0010C4E4` は `0x00137524` をR4=R14、R5=stack+4でcall。return R0のlow wordが16ならstoreをskipし、それ以外なら `0x0010C4F0` でR14（7-bit化した入力値）を `[0x0043E1D0]` へstoreする。
+- これはindex値の生成・更新条件を示すが、`0x0010C4B0` の上位caller／実行時選択元は未特定。
+
+### 10.20.3 `0x0043E1BC` writer
+
+今回の `[0x000000,0x160000)` 全ROM extractでは、global `0x0043E1BC` のabsolute literal xrefは3箇所:
+- `0x0010AF14` はglobal addressをR3へloadし、`0x0010AF1A` のJSR delay slotでR4をstoreする。直前の `0x0010AEF6` は `0x0011044C` をcallし、そのreturn R0をR4へ移している。さらに `0x0013AF9E` をcallする。後続gateと上位callerは未確定。
+- `0x0010FF1C` はglobal addressをR3へloadし、`0x0010FF20` のBRA delay slotでR11をstoreする。R11の生成元と上位callerは未確定。
+- `0x0011324C` はwrapper `0x00113244` でglobalをreadしR5へ渡す。
+
+`0x0043E1D0` のabsolute literal xrefは今回の全ROM extractで `0x0010C4EE` のwriter側と `0x00113250`／`0x00113278` のread側のみ。`0x0010C4B0` へのabsolute literal xref、および同entryへのrelative BSR direct targetは検出しなかった。これはregister-indirect／computed／BRAF・BSRF／RAM callback経路の不存在を意味しない。
+
+### 10.20.4 修正後のcaller分類
+
+- `0x00113244` → `0x00137A38` → `0x00137A96` → `0x00138C34`：R12は `0x0106BE04 + signext16(36*index[0x0043E1D0]) + 0x14` のlongword。
+- `0x0043E1D0` は `0x0010C4B0` から条件付きで更新される7-bit index。
+- `0x0043E1BC` は少なくとも `0x0010AF1A` と `0x0010FF20` の2 Store siteで更新されるindex候補。
+- `0x0010C4B0` とwrapper `0x00113244` の上位caller／runtime ordering、両globalが同じtable epochを指す条件は未確定。
+
+**訂正範囲:** §10.19.1のR12 source式を修正。製品上のfield意味と上位callerは依然未確定とし、index/table構造の確認を超えて意味づけしない。
