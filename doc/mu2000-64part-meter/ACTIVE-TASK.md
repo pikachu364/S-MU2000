@@ -177,3 +177,12 @@
 - Store直前値／局所条件について既存分類と矛盾なし。新しい上位caller、R12生成元、readerとの実行順序を確定する証拠は得られず、Round 68-Aは未完了。
 - `0x001132DE` はentry内でR12を設定せず `0x00138C34` をindirect JSRするため、R12生成元は上位caller側。indirect dispatch／callback登録元は引き続き未解決。
 - 詳細根拠・再照合命令列: [22 §10.18](22-global-01070604-store-paths-and-dispatch-followup.md)。
+
+
+### Round 68-A追加調査 — `0x00138C34` callerとR12入力（2026-12-11）
+
+- `0x00113244` → `0x00137A38` → `0x00137A96` → `0x00138C34` を接続。R12は `long[long[0x0043E1D0]+0x14]` 由来。wrapper上位caller、object identity、field意味は未確定。
+- `0x00113286` → `0x001383BA` → `0x001383D6` → `0x00138C34` を接続。このchain内でR12は設定されずentry値を引き継ぐ。R12を設定する上位callerは未確定。
+- `0x001132B2` → `0x001382C6` → `0x001383A0` → `0x00138C34` を接続。`0x001382C6` はR12=0を設定してから512-count loopを実行する。
+- 上記3 chainと `0x001132DE` の接続は未確認。近傍にあることだけで同一dispatcher／callback chainと扱わない。
+- 詳細根拠: [22 §10.19](22-global-01070604-store-paths-and-dispatch-followup.md)。
