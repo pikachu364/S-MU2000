@@ -545,3 +545,11 @@ callee `0x00138C34` はR13件数が1以上ならloop最終iterationの `0x00138D
 - 0x0010C4E0–0x0010C4E6でmasked byteをunsigned化して0x00137524へR4として渡す。
 - 0x0010C4F0は0..127の値をlongとして0x0043E1D0へstoreする。
 - callerはR4にpointerではなくbyte値を渡す。call直前のbyte生成元／意味は未解決。詳細 [22 §10.21.13](22-global-01070604-store-paths-and-dispatch-followup.md)。
+
+
+
+### 1.35 Round 69 — 16-bit relative function-offset snapshot scan
+
+- manifest内10 snapshot＋baseline-before-part-01.binの全11点で、C4B0、04B0、byte-swapped B0C4のraw byte一致は0件。
+- これは保存RAM像内の3候補patternの不在に限る。runtime生成、別base、別encoding、未採取時点のdispatch経路は否定しない。
+- 詳細 [22 §10.21.14](22-global-01070604-store-paths-and-dispatch-followup.md)。
