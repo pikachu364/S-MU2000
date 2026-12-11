@@ -705,3 +705,5 @@ undefined
 | Indirect-call target部分追跡 | 代表的R1/R2/R3/R11 callsiteはPC-relative literal由来の固定target | 残りregister、RAM/table由来target | 23-round69-10c4b0-caller-recheck.md |
 
 | R8/R10/R13 target追跡 | R8=0x001361D6、R10=0x0013B08A、R13=0x0013AF14の固定target群 | 残りindirect callのtarget解決 | 23-round69-10c4b0-caller-recheck.md |
+
+| R9/R12/R14 target監査 | R9 call 1件は0x000C91F8、R12/R14 callなし（対象chunk） | 他chunkおよび別形式のindirect target | 23-round69-10c4b0-caller-recheck.md |
