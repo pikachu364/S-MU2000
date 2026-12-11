@@ -709,3 +709,44 @@ private-data repositoryのlistingに対して `0010C4B0` と `0x0010C4B0` のGit
 残りsiteのうち直近windowで定義が見つからないものは、function entryまで戻っていないため未解決。chunk全体のcaller不存在を証明したものではない。
 
 **次:** `0x00124000-0x00127FFF` chunkを同じ方法で走査する。R3の固定literal targetが多い範囲では、call targetと引数R4のdataflowを混同しない。
+
+
+## 2026-12-12 追加 — 0x124000 chunkのindirect-call/jump走査
+
+参照ROM listing:
+- path: `ram-dumps/chunks-0x4000-0x00100000-0x00180000/0x124000-0x127FFF.txt`
+- ref: `data/split-rom-dump-0x4000`
+- blob SHA-1: `2f73da78ffbce8b5f27c35e7b145422f8960be9c`
+
+### Scan result
+
+このchunkから `JSR @Rn`／`JMP @Rn` を210箇所抽出。site数であり、全siteのpath-sensitive def-use解析完了を意味しない。
+
+今回確認したtarget:
+
+- `0x0012400E` R3=`0x000C63E2` → `0x00124010` call。
+- `0x0012406C` R3=`0x00145398` → `0x0012406E` call。
+- `0x0012408C` R3=`0x000C63E2` → `0x0012408E` call。
+- `0x001240D4` R12=`0x0012C5FC`。同routineの `0x001240E2`／`0x001240F2`／`0x00124102`／`0x00124112` はR12固定targetをcallする。
+- `0x0012426A` R2=`0x000C63E2` → `0x0012426C` call。
+- `0x0012433C` R1=`0x0012C94C` → `0x0012433E` call。
+- `0x00124352` R2=`0x000C4DEC` → `0x00124354` call。
+- `0x00124434` R3=`0x00042240`、`0x0012443E` R2=`0x000C502E`、`0x00124448` R3=`0x00145AEC`。
+- `0x001244C6` R2=`0x0014523C`、`0x001244D4` R3=`0x00145398`。後続の同routine内callsも同じ2固定targetを繰り返す。
+- `0x00124490` でR8=`0x00134FA8` を設定し、`0x00124506`／`0x0012454E`／`0x00124596` 等の `JSR @R8` はこの固定targetをcallする。
+- 同routineの他の固定targetは `0x00134AA8`、`0x00134A48`、`0x000432E0`、`0x000423E8`。
+- `0x00124840` R2=`0x0014523C`、`0x0012484C` R2=`0x00145398`。この後の反復callも同じtarget群。
+- `0x00124876` R3=`0x000C502E`、`0x0012487C` R3=`0x00134FA8`、`0x001248A6` R3=`0x000432E0`。
+- `0x001248F8`／`0x00124982`／`0x001249CE` R1=`0x00134E52`。
+- `0x00124A20` R3=`0x00134A48`、`0x00124A28` R2=`0x000432E0`、`0x00124A30` R8=`0x00134FA8`。
+- `0x00124A58` R3=`0x00121252` はdescriptor-like slotへ保存され、`0x00124A5E` R3=`0x00042240`、`0x00124A66` R2=`0x000C502E`。
+
+### 判定
+
+今回解決したtargetはすべて固定literal由来で、`0x0010C4B0` ではない。特に `0x00124506` 等のR8 callはregister-indirect形式だが、routine内でR8=`0x00134FA8` と設定されるためC4B0 callerではない。
+
+`0x00124A58` の `0x00121252` は `0x00C4` offsetのslotへ書き込まれるfunction-like pointerである。これはdispatch registration候補として記録するが、登録先base R1の生成元とslot利用側は未確認。現時点でC4B0との関係はない。
+
+未解決siteはfunction entry／分岐 predecessorまで追跡する必要があり、このchunk全体のcaller不存在を証明したものではない。
+
+**次:** `0x00128000-0x0012BFFF` chunkへ進む。併せて、`0x00121252` が保存される `+0x00C4` slotのbase pointerとconsumerを後続chunkで照合する。
