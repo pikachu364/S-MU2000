@@ -697,3 +697,5 @@ undefined
 | 0x0043E195 selector store追加 | 0x10C000-0x10FFFFで14 site追加、既確認と合計26 site。今回値: 29,4,23,23,23,23,23,22,25,22,25,23,4,32。固定値28は未検出（調査範囲限定） | 残りROM chunkのstore網羅、writer上位caller、index 28の生成経路 | [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md) |
 
 | ROM listing literal横断scan | 0x100000–0x17FFFFの32 chunkで0043E194の明示literalなし。0x0010C4B0を指す明示pointer literal／direct xrefも未検出 | JSR @Rn／JMP @Rnのregister def-use、RAM callback slot、computed target | [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md) |
+
+| Indirect call scan pilot | 0x10C000–0x10FFFFでJSR @Rn／JMP @Rnを256箇所抽出。C4B0 target確定siteはまだ0 | target register def-use、table／RAM callback slot、R4 input生成元 | [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md) |
