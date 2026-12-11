@@ -1219,3 +1219,14 @@ private-data repository `pikachu364/S-MU2000-private-data` のbranch一覧を確
 - **未確認:** repository内の未調査フォルダに別形式のraw binaryや別名extractが存在する可能性までは否定しない。また、実機上のmemory/ROM領域の有無もこのarchive調査からは判断しない。
 - **維持する結論:** `0x0004B946`のindirect dispatchとtable境界は命令列から確定済みだが、entry `0x00162BC8`の値および対象stubとの最終接続は未確定。
 - **次の必要入力:** `0x00162BBC-0x00162C0F`を含む追加dump、または当該addressを含むraw image。
+
+
+## Addendum — 0x001E1E84 descriptor table static decode (2026-12-11)
+
+ram-dumps/0x001E1800-0x3600.txt (blob SHA-1 ebe0202fa81714d403d73608f3c3790fc2bd8d61) was rechecked at CPU address 0x001E1E84. Despite its directory location and filename, README identifies this as a ROM address-range disassembly extract for [0x1E1800,0x1E4E00), not a runtime RAM capture.
+
+Using the 16-byte descriptor stride established by the 0x00121A6C / 0x00121E48 code, the first 32 records in [0x001E1E84,0x001E2084) were decoded from the SH listing words as big-endian bytes: +0x00 pre-callback pointer, +0x04 callback pointer, +0x08 slot index, +0x09 flags, and +0x0C control longword. The first record is {+0x00=0x001208FC, +0x04=0x0012090E, index=0, flags=0, control=0x40000000}. Records 0x001E1E94 through 0x001E1FC4 mostly use pre-callback 0x00120144 and callbacks 0x00120916 through 0x0012099C with indices 1..0x12, with sentinel entries at index 0. Records 0x001E1FD4 through 0x001E2074 repeat pre-callback 0x00120C38, callback 0x00120C72, index 0; the first has control 0x40000000.
+
+None of the first 32 records' +0x00 or +0x04 pointers equals the Round 68 entries 0x001132DE, 0x00138C34, 0x0013909E, 0x0010D10A, 0x0010FDF2, or 0x001377D6. This narrows only the inspected descriptor range. It does not exclude later descriptors, another descriptor base, or RAM-computed dispatch.
+
+The existing RAM-snapshot observation long[0x00422028+0xBC]=0x001E1E84 remains a candidate pointer relationship, not proof that the same record was active at the 0x00121A6C dispatch. Runtime capture must pair the work-base field, descriptor bytes, and dispatch-time R3/R4 to establish that link.
