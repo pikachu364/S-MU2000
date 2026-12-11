@@ -573,3 +573,11 @@ callee `0x00138C34` はR13件数が1以上ならloop最終iterationの `0x00138D
 - 0x001DCA74の21 entryは、index 0..5がDFF8=00／DFFA=FF、index 6..20が全FF sentinel。mode5 sourceはない。
 - dispatchで列挙されたevent values 9/10/11/16/17はsentinel、39/40はhelper上限20を超えるため、この経路の実行分岐からDFF8=5は供給されない。
 - 0x0010C4FAは0x0010C4B0とは別routine。caller関係は未確認。詳細 [22 §10.21.16](22-global-01070604-store-paths-and-dispatch-followup.md)。
+
+
+### 1.29 Round 69 — DFFA writer候補2件
+
+- `0x00107174`: 引数R4==16のbranchで `byte[0x00421574]` を `0x0043DFFA` にstore（`0x00107196`）。
+- `0x0010891C`: 引数R4==16のbranchで `byte[0x00421C51]` を `0x0043DFFA` にstore（`0x0010893E`）。
+- よってindex=6候補はそれぞれ `0x00421574=6` または `0x00421C51=6` の場合に生成可能。ただし実機での同時成立、caller、source writer、mode byte `0x0043DFF8` writerは未確認。
+- 詳細 [22 §10.21.8](22-global-01070604-store-paths-and-dispatch-followup.md)。
