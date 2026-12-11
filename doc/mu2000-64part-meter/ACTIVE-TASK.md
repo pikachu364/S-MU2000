@@ -160,3 +160,6 @@
 
 
 - 追加確定（[22 §10.14](22-global-01070604-store-paths-and-dispatch-followup.md)）: `0x00121F68` はdescriptor+9をbase+0xF3へ保存してbit0を判定。bit0 setなら保存済みR5 callbackをcallし、stub `0x00121E9C` ではR5=`0x00121ED0`のためwrapper経路へ進む。bit0 clearならR6=`0x00122258`をcallする。descriptor+0x0C bit7は別途chain終端判定に使われる。stub選択元とruntime descriptor/baseは未解決。
+
+
+- 追加確定（[22 §10.15](22-global-01070604-store-paths-and-dispatch-followup.md)）: helper `0x00121E48` はdescriptor=`long[base+0xBC]`の+4 callback pointerを+8 byte slot indexでbase内function-pointer slotへ登録する。callback `0x00120144` はsentinelとして登録をskip。callerは `0x00121EC0` と `0x00122114`。登録処理と `0x00121F68` のdescriptor+9 bit0によるR5/R6 callback選択は別段階。stub `0x00121E9C` の最上位選択元は未解決。
