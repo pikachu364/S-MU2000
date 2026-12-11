@@ -231,3 +231,13 @@ Round 68-Aで `0x0010C4B0` が `0x0043E1D0` を条件付き更新すること、
 
 
 - 高位側38 chunkのBRAF 190／BSRF 1,237 siteも32-bit相対offset候補を調査。低位全listing＋siteを含む最大9 chunk群に一致pairなし。ただしchunk群をまたぐ表は未照合で、runtime Rn生成元は未解決。詳細 [22 §10.21.4](22-global-01070604-store-paths-and-dispatch-followup.md)。
+
+
+### Round 69追加確認 — writer gate snapshot照合（2026-12-11）
+
+- manifest内10 snapshotと追加の `baseline-before-part-01.bin` を確認。全11点で `0x0043E23A=00`、`0x0043E23B=00`、`0x0043E1A8=0000`、`0x0043E1D0=00000000`。PART+系列の `0x0042158F` は `00/10/20/30/40/41` と既存値に一致。
+- したがってsnapshot採取時点では `0x0010C4B0` の3 gateは全て不成立。snapshot間の一時的成立・未採取時の動作は否定しない。
+- `0x0043E23A` は既存履歴とROM listingの照合で、`0x000D0C92` の戻りrecord pointer `+1` byteを `0x000F9F4C` がstoreするstate byteと確認。fieldの意味と `0x3A` の設定条件は未確定。
+- 詳細: [22 §10.21.5–10.21.6](22-global-01070604-store-paths-and-dispatch-followup.md)。
+
+**次:** caller探索の主軸を変更せず、実コードの `JSR/JMP @Rn`／`BSRF` target register dataflowとcallback slot writerを追う。並行して `0x0043E23A` に `0x3A` を供給するmode別record fieldのwriterを特定する。
