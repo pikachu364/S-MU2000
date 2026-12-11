@@ -15,7 +15,7 @@
 | `0x004226BC`／`0x004226BE` | 状態・差分計算に使われる値 | 値の確認と参照を確認。製品上の意味は未確定 | [01 §20.56、§20.47.11](01-display-and-meter-core.md) |
 | `0x004226BD` | A14/A20/A2A wrapperが0をstore。別routine `0x0012EE40`が条件成立時に1をstoreし、`0x0012ED52`／`0x0012EE64`がread | flagの製品上の意味、writer/reader全体、A20選択条件との関係は未確定 | [09 Round 22](09-132aa8-caller-record-pointer.md) |
 | `0x0043DE50–0x0043DE52` | `0x0042158F`／モード値の生成入力 | writer候補・初期化候補を確認。各byteの意味は未確定 | [01 §21.21、§21.24.47](01-display-and-meter-core.md) |
-| `0x0043E23A` | `0x000F9F4C` が `0x000D0C92` の戻りpointer `+1` byteをstore。mode5/index6ではentry `0x001D2744` のword `0x003A` により値 `0x3A` を生成可能 | DFF8/DFFAのwriter、mode5/index6到達条件、record field意味 | [01 §21.24.17–18](01-display-and-meter-core.md)、[22 §10.21.6–10.21.7](22-global-01070604-store-paths-and-dispatch-followup.md) |
+| `0x0043E23A` | `0x000F9F4C` が `0x000D0C92` の戻りpointer `+1` byteをstore。mode5/index6ではentry `0x001D2744` のword `0x003A` により値 `0x3A` を生成可能 | DFF8/DFFAのwriterと上位caller、実機到達条件 | [01 §21.24.17–18](01-display-and-meter-core.md)、[22 §10.21.6–10.21.8](22-global-01070604-store-paths-and-dispatch-followup.md) |
 | `0x0043DC99–0x0043DD10` | LCD表示用40byte領域、backup、alternate。保存snapshotでは各40byteが相互一致 | 操作時の実画面との同期、buffer選択条件 | [01 §21.8、§21.24.57](01-display-and-meter-core.md) |
 
 ## 1.1 PART selector：入力・処理・出力の関係
@@ -645,6 +645,7 @@ undefined
 | `0x0010C730` BRAF | table base `0x0010C738` の別dispatchを確認 | 他のdispatch table／runtime callbackとの関係 | [22 §10.21](22-global-01070604-store-paths-and-dispatch-followup.md) |
 | Round 69 snapshot gate照合 | 11 snapshot全点で3 gate不成立 | snapshot間の一時的gate成立、caller／R4生成元 | [22 §10.21.5–10.21.6](22-global-01070604-store-paths-and-dispatch-followup.md) |
 | E23A value source | mode5/index6で `0x001D2744` を選択し、entry `+1` byte `0x3A` をstateへ供給する静的経路 | DFF8/DFFAのwriter・実機到達条件 | [22 §10.21.7](22-global-01070604-store-paths-and-dispatch-followup.md) |
+| DFFA writer candidates | `0x00107196`←`0x00421574`、`0x0010893E`←`0x00421C51`、`0x000F5E7A`←`0x0042156D`、`0x000D4830` reset=0 | source fieldsの全writerと各routineの上位caller | [22 §10.21.8](22-global-01070604-store-paths-and-dispatch-followup.md) |
 
 
 
