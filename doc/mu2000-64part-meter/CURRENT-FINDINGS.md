@@ -595,3 +595,12 @@ callee `0x00138C34` はR13件数が1以上ならloop最終iterationの `0x00138D
 - 今回decodeした35-entry tableの `+0x00`／`+0x04` pointerには `0x0010C4B0` は存在しない。このtableは `0x00113244` のcallerを説明するが、`0x0010C4B0` のcaller evidenceではない。
 - `0x0010C4B0` のregister-indirect caller／R4生成元、`0x0043E195` writer、`0x001169AC` loopの上位起動元、両routineのruntime orderingは未確認。
 - 詳細: [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)。
+
+
+### 1.40 Round 69 — 0x0043E195 selector byteの直接store候補
+
+- 0x0043E195への直接store候補を7 site確認: 0x0010895C=34、0x001091B2=15、0x0010A478=15、0x0010A4CC=15、0x0010AF32=31、0x0010BD6A=33、0x00111142=9。
+- 複数siteでE194 byteのbit0をsetし、その後E195 selector byteを書き換える命令列を確認。
+- これらはselector writer候補であり、製品イベント名・上位caller・dispatcher消費時点は未確定。
+- selector writerの発見は0x0010C4B0のcaller発見を意味しない。R4 producer／indirect caller追跡を継続。
+- 詳細: [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)。
