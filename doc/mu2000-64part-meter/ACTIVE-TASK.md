@@ -169,3 +169,11 @@
 
 
 - 追加確認（[22 §10.17](22-global-01070604-store-paths-and-dispatch-followup.md)）: global `0x01070604` writer `0x0013909E`はrecord+0xF6..FAの5 byte（先頭low nibble＋後続4個の7-bit field）をpackし`0x01000000`を加算してStore。reader `0x001390BC`はglobalから同offsetを減算して5 byteへunpack。全ROM extract内でreaderへのliteral xrefは`0x0013A138`のみ、呼出条件は`byte[base+0xD8] & 0xF0 == 0x20`。writer callerとwriter/readerの同一record実行順序は未解決。
+
+
+### Round 68-A命令列再照合（2026-12-11）
+
+- private-data listingの `0x110000-0x113FFF`、`0x134000-0x137FFF`、`0x138000-0x13BFFF` を再取得し、4 Store siteと `0x001132DE` entryをアドレス範囲で再確認。
+- Store直前値／局所条件について既存分類と矛盾なし。新しい上位caller、R12生成元、readerとの実行順序を確定する証拠は得られず、Round 68-Aは未完了。
+- `0x001132DE` はentry内でR12を設定せず `0x00138C34` をindirect JSRするため、R12生成元は上位caller側。indirect dispatch／callback登録元は引き続き未解決。
+- 詳細根拠・再照合命令列: [22 §10.18](22-global-01070604-store-paths-and-dispatch-followup.md)。
