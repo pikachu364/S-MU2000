@@ -1532,3 +1532,20 @@ private-data listing:
 private-data listingは0x10C000-0x10FFFF.txt、ref data/split-rom-dump-0x4000、blob SHA-1 a9a4f38ea3cfc6823430b4f12e44e95a23727d5d。
 
 **次:** 未判定の0x10Fxxx DFF8 storeのsource registerをprologue／途中defまで追う。DFF8=5が見つからない場合も、register-indirect callerの追跡とは分離して記録する。
+
+
+
+### 10.21.13 0x0010C4B0のR4はbyte値でありpointerではない（2026-12-11）
+
+0x0010C4B0 entryを再確認し、callerから受けるR4の意味を明確化した。
+
+- 0x0010C4B8 MOV.B R4,@R15 は、R4下位byteをstackへ保存する。
+- 0x0010C4BA MOV.B @R15,R0 で同byteを読み戻す。
+- 0x0010C4BC AND #127,R0 でbit7を落とし、0x0010C4BEでmasked byteをstackへ保存する。
+- 0x0010C4E0 MOV.B @R15,R14、0x0010C4E2 EXTU.B R14,R14 により、masked byteをunsigned 0..127へ拡張する。
+- 0x0010C4E4は0x00137524へのJSR、delay slot 0x0010C4E6はR14をR4へ渡す。従ってhelperにも同じunsigned 7-bit値が渡される。
+- gate成立時の0x0010C4F0 MOV.L R14,@R3 は、0..127の値を32-bit longとして0x0043E1D0へstoreする。
+
+**結論:** caller側で生成・設定される必要があるのはR4の下位byte値であり、R4にRAM pointerを渡す呼び出し規約ではない。上位callerの探索では、call直前にR4へ設定されるbyte値と、その値のイベント／状態上の意味を追う。
+
+**未確認:** R4下位byteを設定するcaller、入力値が具体的にどの状態・record field・eventから作られるか、0x0010C4B0がregister-indirect callされる実際のsite。
