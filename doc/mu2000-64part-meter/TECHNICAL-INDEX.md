@@ -626,7 +626,11 @@ undefined
 
 | アドレス | 確認できた処理・接続 | 未確定事項 | 詳細 |
 |---|---|---|---|
-| `0x00113244` | `R4=long[0x0043E1D0]`、`R5=long[0x0043E1BC]` を設定し `0x00137A38` をcall | wrapper上位caller、global pointerのwriter | [22 §10.19](22-global-01070604-store-paths-and-dispatch-followup.md) |
-| `0x00137A38`／`0x00137A96` | R4をR13に保持し、`R12=long[R13+0x14]` を設定後、条件付きで `0x00138C34` をcall | object identity、field意味、上位caller | [22 §10.19](22-global-01070604-store-paths-and-dispatch-followup.md) |
+| `0x00113244` | `R4=long[0x0043E1D0]`、`R5=long[0x0043E1BC]` を設定し `0x00137A38` をcall。両値は36-byte stride tableのindex | index writerの上位caller、runtime ordering | [22 §10.20](22-global-01070604-store-paths-and-dispatch-followup.md) |
+| `0x00137A38`／`0x00137A96` | `R13=0x0106BE04+signext16(36*R4)`、R12=`long[R13+0x14]` を設定後、条件付きで `0x00138C34` をcall | table field意味、wrapper上位caller | [22 §10.20](22-global-01070604-store-paths-and-dispatch-followup.md) |
 | `0x00113286`／`0x001383BA`／`0x001383D6` | wrapperから512-count loop routineへ入り、最後に `0x00138C34` をcall。chain内でR12を設定しない | R12を供給する上位caller | [22 §10.19](22-global-01070604-store-paths-and-dispatch-followup.md) |
 | `0x001132B2`／`0x001382C6`／`0x001383A0` | wrapperからroutineへ入り、R12=0を設定後512-count loopを実行し `0x00138C34` をcall | wrapper上位caller、loop中のR12最終値の条件 | [22 §10.19](22-global-01070604-store-paths-and-dispatch-followup.md) |
+
+
+| `0x0010C4B0`／`0x0010C4F0` | R4 byteを7-bit化し、複数gate後に `[0x0043E1D0]` へindex Store | 上位caller／dispatch source | [22 §10.20](22-global-01070604-store-paths-and-dispatch-followup.md) |
+| `0x0010AF1A`／`0x0010FF20` | `[0x0043E1BC]` へのliteral-based Store site | R4/R11生成元、上位caller | [22 §10.20](22-global-01070604-store-paths-and-dispatch-followup.md) |
