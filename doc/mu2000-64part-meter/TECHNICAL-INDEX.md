@@ -584,3 +584,12 @@ undefined
 |---|---|---|---|
 | wrapper 0x00121ED0 | calls 0x00121D74, restores R4=base, then BRA 0x00121A6C | wrapper registration source, base generation, runtime gate | [22 §10.13](22-global-01070604-store-paths-and-dispatch-followup.md) |
 | pre-dispatch helper 0x00121D74 | checks byte[base+0xD2], descriptor flags at long[base+0xBC]+9, and adjusts metadata around base+0xA8 / +0xE4..+0xE7 | exact product semantics of the fields and all callers | [22 §10.13](22-global-01070604-store-paths-and-dispatch-followup.md) |
+
+
+### 1.22 wrapper callback selection flag
+
+| field/condition | behavior | unresolved point | reference |
+|---|---|---|---|
+| descriptor+9 bit0 set | setup routine calls R5 callback; stub 0x00121E9C sets R5=0x00121ED0 | runtime selection of the stub and descriptor/base identity | [22 §10.14](22-global-01070604-store-paths-and-dispatch-followup.md) |
+| descriptor+9 bit0 clear | same stub calls R6=0x00122258 instead | runtime descriptor contents | [22 §10.14](22-global-01070604-store-paths-and-dispatch-followup.md) |
+| descriptor+0x0C bit7 | separate descriptor-chain termination test | chain ownership/runtime pointer | [22 §10.14](22-global-01070604-store-paths-and-dispatch-followup.md) |
