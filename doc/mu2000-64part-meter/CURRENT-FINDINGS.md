@@ -391,3 +391,13 @@ callee `0x00138C34` はR13件数が1以上ならloop最終iterationの `0x00138D
 - `0x00121D74` は `byte[base+0xD2]` に応じ、`base+0xA8`、`base+0xE4..0xE7`、descriptor `long[base+0xBC]` とdescriptor+9 flagsを使ってbase内metadataを検査・補正する。
 - `0x00121ED0` は `0x00121F68` に渡されるcallback候補の一つ。ただし最上位登録元、base R4生成元、実行条件は未確定。既知 `0x001E1E84` chainとの接続も未証明。
 - 詳細: [22-global-01070604-store-paths-and-dispatch-followup.md](22-global-01070604-store-paths-and-dispatch-followup.md) §10.13。
+
+
+### 1.22 generic dispatcher wrapperのcallback選択条件
+
+- setup routine `0x00121F68` はdescriptor+9 byteをbase+0xF3へ保存し、bit0を判定する。
+- bit0 setならR5 callbackをcall。stub `0x00121E9C` はR5=`0x00121ED0`を設定するため、wrapperへ到達する。
+- bit0 clearならR6 callbackをcall。同stubではR6=`0x00122258`。
+- descriptor+0x0C bit7はchain終端判定であり、descriptor+9 bit0とは別の条件。
+- 確定したのはstub `0x00121E9C` 経由の局所条件。stubのruntime選択元、descriptor内容、base生成元は未解決。
+- 詳細: [22-global-01070604-store-paths-and-dispatch-followup.md](22-global-01070604-store-paths-and-dispatch-followup.md) §10.14。
