@@ -498,3 +498,12 @@ callee `0x00138C34` はR13件数が1以上ならloop最終iterationの `0x00138D
 - DFF8は別のmode byte。部分的writerとして、`0x001084DE` のR13=0、`0x00109642` のR9=1、および `0x00109996`／`0x00109B40` のR11=1を確認。mode=5 writerは未特定。
 - `0x00107168`／`0x0010891C` に対する直接BSRは各entryの±4KiB listing内で未検出。indirect dispatchは未解決。
 - 詳細 [22 §10.21.8](22-global-01070604-store-paths-and-dispatch-followup.md)。
+
+
+
+### 1.30 Round 69 — DFF8–DFFB record copier 0x000FA1C4
+
+- 0x000FA1C4はR4=source base、R5=index（0..20）として、R4+4*R5の4-byte recordをDFF8–DFFBへ適用する。field byteがFFなら該当fieldをskipし、DFF8はFE以上をskipする。
+- 複数callsiteが0x001DB978、0x001DB9CC、0x001DBA20、0x001DBA74、0x001DBE14等の固定baseを使用する。
+- 今回確認した固定ROM tableの先頭entry群ではDFF8 sourceは00またはFF skipであり、mode5を直接供給するentryは未確認。各R5の実行時indexと全tableの全recordは未確認。
+- 詳細 [22 §10.21.9](22-global-01070604-store-paths-and-dispatch-followup.md)。DFF8=5 writer、0x0010C4B0 caller、R4入力元はいずれも未解決。
