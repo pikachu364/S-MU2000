@@ -381,3 +381,13 @@ callee `0x00138C34` はR13件数が1以上ならloop最終iterationの `0x00138D
 
 
 - 0x0012F57Cのcopy byte数はbyte[base+0xD2]のzero-extended値で、0..255 byte。N>0なら正確にN byteをcopyし、N=0ならcopyしない。destination mappingは未解決。詳細: [22 §10.12](22-global-01070604-store-paths-and-dispatch-followup.md)。
+
+
+
+### 1.21 generic dispatcherのwrapper callerとmetadata前処理
+
+- `0x00121A6C`への直接edgeとして、wrapper `0x00121ED0` 内の `0x00121EDC BRA` を確認。
+- wrapperは `0x00121D74` をBSRで呼び、R4=baseを復元してdispatcherへtail-branchする。
+- `0x00121D74` は `byte[base+0xD2]` に応じ、`base+0xA8`、`base+0xE4..0xE7`、descriptor `long[base+0xBC]` とdescriptor+9 flagsを使ってbase内metadataを検査・補正する。
+- `0x00121ED0` は `0x00121F68` に渡されるcallback候補の一つ。ただし最上位登録元、base R4生成元、実行条件は未確定。既知 `0x001E1E84` chainとの接続も未証明。
+- 詳細: [22-global-01070604-store-paths-and-dispatch-followup.md](22-global-01070604-store-paths-and-dispatch-followup.md) §10.13。
