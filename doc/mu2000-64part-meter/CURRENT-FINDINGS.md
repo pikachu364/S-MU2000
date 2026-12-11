@@ -282,7 +282,7 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 
 - `0x00136892`: routine `0x00136870` の512-count loop後にliteral `0x01000000` をstore。同時に `[0x01070608]=0x01100000` を設定し、近接routineが両globalをrange/current-end風に使う。`0x00135994` が `0x001359A8` で `0x00136870` をindirect callし、その直前に `0x001359BA` で `0x0106AC00` tableを初期化する。
 - `0x001377EE`: routine `0x001377D6` が `0x0106BE04 + index*36 + 0x10` のwordを読み、globalへstoreする。
-- `0x00138C88`: routine `0x00138C34` のloopで `0x00138DA0` が返す値をR12へ保持し、loop終了時にstoreする。既知の直接caller routineは `0x001132DE`、`0x001382C6`、`0x001383BC` の3箇所（JSRは `0x001132E2`／`0x001383A0`／`0x001383D6`）。
+- `0x00138C88`: routine `0x00138C34` のloopで `0x00138DA0` が返す値をR12へ保持し、loop終了時にstoreする。既知の直接caller routineは `0x001132DE`、`0x001382C6`、`0x001383BC`、`0x00137A96` の4箇所（JSRは `0x001132E2`／`0x001383A0`／`0x001383D6`／`0x00137A96`）。
 - `0x001390B2`: routine `0x0013909E` がrecord `+0xF6..+0xFA` を `0x00139C40` でpackし、`0x01000000` を加えてstoreする。`0x001390BC` はglobalをreadし、payload `+0xF7..+0xFA` をunpackする。
 - 4経路はStore直前値と局所処理が異なる。globalを単一用途pointerとは断定できない。phase共有scratch／用途切替の可能性はあるが、排他・lifetime・実行時順序は未確認。
 - `0x001132DE` はR12を変更せず `0x00138C34` をindirect JSRする。上位callerとR12設定元は未確定。126 listing chunk `[0x000000,0x1F6000)` でabsolute literal xrefとrelative BSR direct targetは検出なしだが、indirect dispatch／callback経路は未監査。
@@ -321,3 +321,16 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 - literal xref検索範囲を `[0x000000,0x100000)` と `[0x180000,0x1F6000)` に拡張。`0x1169D6`、`0x12C96C`、`0x12E980`、`0x131712`／`0x1317B2`、`0x10D10A`／`0x10FDF2`、`0x13909E` は両範囲でabsolute literal参照なし。間接dispatch／callbackは未否定。
 
 - `0x10D10A` 内のBRAF tableを実証。R5=entry R4 low byteをindexとして43-entry table `0x10D1C0` を参照し、`BRAF` でroutine内handlerへ分岐する。これは `0x001377D6` call pathとは別のglobal-state branch（BRAF側は `0x0043E23B==0`、Store caller側は0/1/2以外）に属する。詳細 [22 §9.17](22-global-01070604-store-paths-and-dispatch-followup.md)。
+
+### 1.14 `0x00138C34` の4 callerとR12入力差
+
+- `0x001132DE`：call直前にR12を変更せずentry値を引き継ぐ。entry値の生成元は未確認。
+- `0x001382C6`：prologueでR12=0を設定し、`0x001383A0` callまで変更しない。
+- `0x001383BC`：R12を設定せず、`0x001383D6` callまでentry値を引き継ぐ。
+- `0x00137A96`：`0x00137A86` で `R12=long[R13+0x14]` をloadし、`0x001368F2` return値との比較後にcallする。
+
+callee `0x00138C34` はR13件数が1以上ならloop最終iterationの `0x00138DA0` return値をR12へstoreする。R13=0ならloopを通らずcaller入力R12がそのままstoreされる。従って `0x00138C88` の値の意味はcallerと件数条件に依存する。
+
+- **確度:** 高 — listing `0x138000-0x13BFFF.txt` の4 callsite、caller prologue、R12代入とcallee loopを確認。
+- **根拠資料:** [22-global-01070604-store-paths-and-dispatch-followup.md](22-global-01070604-store-paths-and-dispatch-followup.md) §10.2。
+
