@@ -9,17 +9,18 @@
 
 **Round 68-A: global `[0x01070604]` の4 Store経路をcaller・条件・値生成元ごとに分離し、`0x001132DE` の上位dispatchとR12入力元を追跡する。**
 
-4つのStore site（`0x00136892`／`0x001377EE`／`0x00138C88`／`0x001390B2`）について、Store直前値とroutine内の局所条件は確認できた。しかし、routineの上位caller、caller側の条件、global readerとの実行時順序は未完了。現段階で `0x01070604` を単一用途pointerと解釈しない。
+4つのStore site（`0x00136892`／`0x001377EE`／`0x00138C88`／`0x001390B2`）について、Store直前値とroutine内の局所条件に加え、一部のcaller chainを追跡中。`0x00135994` については `0x1169D6` → `0x12C96C` → `0x12E980` → `0x1317B2` → `0x135994` の経路を接続した。`0x001377D6` のcallerは `0x10D10A` まで、`0x001383E4` のcallerは `0x10FDF2` まで確認したが、さらに上位のdispatch／引数生成元は未完了。global readerとの実行時順序も未確認。現段階で `0x01070604` を単一用途pointerと解釈しない。
 
 詳細結果: [22-global-01070604-store-paths-and-dispatch-followup.md](22-global-01070604-store-paths-and-dispatch-followup.md)
 
 ## 次に行う調査
 
-1. **Round 68-A caller追跡:** `0x00135994` の上位caller、および `0x001377D6`、`0x0013909E` のcallerを調べ、caller側の実行条件と入力値生成元を特定する。
-2. **`0x00138C34` caller分離:** 既知3 caller routine（`0x001132DE`、`0x001382C6`、`0x001383BC`）それぞれの上位callerとR12設定元を追う。
-3. **`0x001132DE` 上位dispatch:** direct literal／BSRだけでなく、JSR/JMP indirect、BSRF/BRAF、descriptor、callback registration、trampolineを調べる。
-4. **Store/readerの時系列:** `0x001390B2` packと `0x001390BC` unpackのrecord base同一性・実行順序・条件をruntime traceまたはRAM snapshot差分で確認する。
-5. **globalの共有条件:** 4種類の値が同時に有効になり得るか、phaseごとに用途が切り替わるかを確認する。
+1. **caller chain継続:** `0x001169D6` の上位caller、`0x12E98C`／`0x12E992` stubの到達元、`0x10D10A` と `0x10FDF2` の上位dispatch／argument生成元を追う。
+2. **`0x0013909E` caller:** ROM literal xref未検出のため、register-indirect JSR/JMP、BSRF/BRAF、descriptor、callback registration、computed pointer経路を調べる。
+3. **`0x00138C34` caller分離:** 4 caller（`0x001132DE`、`0x001382C6`、`0x001383BC`、`0x00137A96`）それぞれの上位callerとR12設定元を追う。
+4. **`0x001132DE` 上位dispatch:** direct literal／BSR以外に、JSR/JMP indirect、BSRF/BRAF、descriptor、callback registration、trampolineを調べる。
+5. **Store/readerの時系列:** `0x001390B2` packと `0x001390BC` unpackのrecord base同一性・実行順序・条件をruntime traceまたはRAM snapshot差分で確認する。
+6. **globalの共有条件:** 4種類の値が同時に有効になり得るか、phaseごとに用途が切り替わるかを確認する。
 
 **Round 68-A完了条件:** 4 Store経路それぞれについて、値生成元・実行条件・全caller（直接／間接を含む）・readerとの時系列を、確認範囲と未監査範囲を明記して分類できること。
 
