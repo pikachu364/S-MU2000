@@ -517,3 +517,13 @@ callee `0x00138C34` はR13件数が1以上ならloop最終iterationの `0x00138D
 - DFFA側record[2]に05がある場合も、DFF8 sourceとは別fieldとして扱う。
 - これは確認した35 callsite／29 fixed baseに限定した結果。全ROMの別writerやcomputed baseの不存在を示さない。
 - 詳細 [22 §10.21.10](22-global-01070604-store-paths-and-dispatch-followup.md)。
+
+
+
+### 1.32 Round 69 — 0x0F帯のDFF8 setterとmode遷移
+
+- 0x000F3B14/0x000F3B6Aはroutine local R11=1をDFF8へstoreするmode1設定経路。DFFAにはbyte[0x00421563]をstoreする。
+- 0x000F5F2EはDFF8==1かつDFFA==5のgate後にDFF8=2をstoreするmode遷移。
+- 0x000F9758/0x000F975Aはbyte[0x00421570]==0の分岐でDFFA=4、DFF8=1を設定する。
+- 今回確認した3経路はDFF8=5を生成しない。0FAD領域は再検索で直接store siteを確認できず、writer候補に含めない。
+- 詳細 [22 §10.21.11](22-global-01070604-store-paths-and-dispatch-followup.md)。
