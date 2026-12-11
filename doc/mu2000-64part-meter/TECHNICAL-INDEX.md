@@ -693,3 +693,5 @@ undefined
 | 0x0043E195 | direct store候補: 0x0010895C=34、0x001091B2=15、0x0010A478=15、0x0010A4CC=15、0x0010AF32=31、0x0010BD6A=33、0x00111142=9 | writer routine entry／上位caller、dispatcher消費時点 | [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md) |
 
 | 0x0043E195追加store | 0x00110596=4、0x0011081A=12、0x001108AC=10、0x0011098E=14、0x00110B70=0。確認済み全12 siteの固定値に28は未出現 | index 28の生成元、computed store／別経路、各writerの上位caller | [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md) |
+
+| 0x0043E195 selector store追加 | 0x10C000-0x10FFFFで14 site追加、既確認と合計26 site。今回値: 29,4,23,23,23,23,23,22,25,22,25,23,4,32。固定値28は未検出（調査範囲限定） | 残りROM chunkのstore網羅、writer上位caller、index 28の生成経路 | [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md) |
