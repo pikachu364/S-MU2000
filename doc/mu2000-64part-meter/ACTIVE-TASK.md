@@ -422,3 +422,8 @@ Round 68-Aで `0x0010C4B0` が `0x0043E1D0` を条件付き更新すること、
 ### Round 69追加 — ROM listing literal横断scan
 
 0x100000–0x17FFFFの32 listing chunkで `0043E194` の明示literalは0件、`0x0010C4B0` を指す明示関数ポインタliteral／直接xrefも未検出。これは文字列検索の範囲に限られ、register-indirect call／RAM callback slot／computed targetを除外しない。次は `JSR @Rn`／`JMP @Rn` のcallsiteからRn def-useとtable／slot loadを追う。selector writer探索と0x0010C4B0 caller探索は別系統として扱う。詳細は [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)。
+
+
+### Round 69追加 — indirect call scan pilot
+
+0x10C000–0x10FFFF chunkで `JSR @Rn`／`JMP @Rn` を256箇所抽出。近傍確認では `0x0010C4E4` がC4B0からhelper `0x00137524` を呼ぶsiteであることを再確認したが、C4B0へのcallerではない。別のR13 indirect callもtarget=C4B0とは確認できていない。次はcallsiteごとにtarget registerのdef-use／table／RAM slotを追う。現時点でcaller特定は未達。詳細は [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)。
