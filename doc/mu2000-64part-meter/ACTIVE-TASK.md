@@ -444,3 +444,7 @@ R8=0x001361D6、R10=0x0013B08A、R13=0x0013AF14の固定target callsite群を確
 ### Round 69追加 — R9/R12/R14 target確認
 
 対象chunkではR9 indirect call 1件（target 0x000C91F8）、R12/R14 target callなし。C4B0 caller未特定。詳細は23-round69メモ。
+
+### Round 69追加 — 隣接chunkパイロット
+
+0x100000–0x103FFF / 0x110000–0x113FFFで間接callを走査。確認したR12/R13の固定targetは0x000CF3EC、0x000CED52、0x000CF044。いずれもC4B0ではない。0x100C80近辺は未解決。C4B0 caller未特定。
