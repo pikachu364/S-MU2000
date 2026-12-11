@@ -411,3 +411,14 @@ callee `0x00138C34` はR13件数が1以上ならloop最終iterationの `0x00138D
 - これはdescriptor callbackのslot登録段階。別段階の `0x00121F68` はdescriptor+9 bit0によりR5/R6のどちらのcallbackを実行するか選ぶ。
 - `0x00121E9C` はR5=`0x00121ED0`、R6=`0x00122258`を渡す候補stubだが、最上位でstubを選ぶcaller／runtime descriptor identityは未解決。
 - 詳細: [22-global-01070604-store-paths-and-dispatch-followup.md](22-global-01070604-store-paths-and-dispatch-followup.md) §10.15。
+
+
+### 1.24 descriptor iteratorとcallback 0x00121EBCの処理順序
+
+- `0x001220E8`はdescriptor+0 pre-callbackを先にcallし、その後base metadataを更新してから`0x00121E48`でdescriptor+4 callbackをbase内slotへ登録する。
+- `0x00122114`はこのiterator内の登録helper call site。descriptor+0x0C bit7 setでbase+0xC4へ`0x00121252`を設定してchain終了、clearならdescriptor cursorを16 byte進めbase+0xEC countをincrementする。
+- stub `0x00121E94`はR5=`0x00121EBC`、R6=`0x00120144`を設定。descriptor+9 bit0 setなら`0x00121EBC`が選択される。
+- `0x00121EBC`は`0x00121E48` slot登録、`0x00121C2E` descriptor+9 bit1に応じたmetadata補正、`0x00121A54`から`0x0012F57C`へのcopyを順に実行する。copy元はbase+0xA8、destinationはlong[base+0xC0]、countはbyte[base+0xEC]。
+- 別routine `0x0012217C`は`0x00121618`（base+0xC4 != `0x00121252` gate後）と`0x00124E32`からindirect callされる。base+0xDA==3、base+0xDC<4、base+0xDE in [48,66]でreturn 1となり`0x00122200`へ、それ以外は`0x001221C8`へ進む。`0x001221C8`はbase+C0からbase+A8へcopyし、descriptor+9 bit0 setの間cursorを進めてloopする。
+- `0x001220E8`のdescriptor+0x0C bit7終端判定と、`0x001221C8`のdescriptor+9 bit0 loop条件は別routine・別用途として扱う。
+- Round 68対象entryへの接続は未確認。詳細 [22-global-01070604-store-paths-and-dispatch-followup.md](22-global-01070604-store-paths-and-dispatch-followup.md) §10.16。
