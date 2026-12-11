@@ -72,11 +72,12 @@ loop終了後 `0x00138C86` でglobal addressをloadし、`0x00138C88` がR12をs
 
 `0x00138DA0` は `0x0106BE04 + index*36` のentry `+0x10`／`+0x14` を読み、値比較と関連処理を経てR0を返す。よってR12はこのroutine内の最後に実行された `0x00138DA0` の返値である。R13がzeroの場合はloopを通らないため、entry R12値が残る可能性を除外できない。
 
-**直接caller:** ROM listing内で `0x00138C34` へのindirect JSRを次の3 routineから確認した。
+**直接caller:** ROM listing内で `0x00138C34` へのindirect JSRを次の4 routineから確認した。
 
 - `0x001132DE` routineの `0x001132E2`。entry直後にR12を変更せず呼ぶ。
 - caller routine `0x001382C6` の `0x0013839E`（literal load）／`0x001383A0`（JSR）。routine内ではR12をzero初期化する命令があるが、call時の実値と全経路は未検証。
-- caller routine `0x001383BC` の `0x001383D4`（literal load）／`0x001383D6`（JSR）。このcallerのR12生成元は未確認。
+- caller routine `0x001383BC` の `0x001383D4`（literal load）／`0x001383D6`（JSR）。このcallerはR12を変更せずentry値を引き継ぐ。
+- caller routine `0x00137A96` の `0x00137A94`（literal load）／`0x00137A96`（JSR）。`0x00137A86` で `R12=long[R13+0x14]` を設定し、`0x001368F2` return値との比較後にcallする。
 
 このため、`0x001132DE` だけを `0x00138C34` の唯一callerと扱ってはならない。3箇所はいずれも `JSR @Rn` であり、relative BSR検索だけでは見つからない。
 
@@ -370,3 +371,81 @@ literal target文字列検索を `0x140000-0x17FFFF` の16 chunkにも拡張し�
 重要な経路分離：`0x001377D6` のcallsite `0x10D378` は、global byte `0x0043E23B` が0/1/2のどれでもない場合に進む `0x10D364` 側で、R5==16のcaseから呼ばれる。一方BRAF tableは `0x0043E23B==0` のbranch (`0x10D136`→`0x10D17C`側) 内にある。従ってBRAF tableは `0x10D10A` routine内のdispatchと確定したが、index16 table entry `0x10D216` を `0x001377D6` call pathと同一視してはならない。両者はglobal-state分岐で分かれる。
 
 この解析により、以前の「近傍BRAF tableとの接続は未証明」という記述を更新する。ただし `0x10D10A` routine自体の上位caller／dispatch元は依然未確定。
+
+## 10. Round 68-A caller入力とdispatch経路の追加分離（2026-12-11）
+
+### 10.1 調査根拠
+
+今回再確認したprivate-data listing:
+
+| listing | 対象 | Git blob SHA-1 |
+|---|---|---|
+| `0x10C000-0x10FFFF.txt` | `0x10D10A`、`0x10D378)、BRAF table | `a9a4f38ea3cfc6823430b4f12e44e95a23727d5d` |
+| `0x110000-0x113FFF.txt` | `0x001132DE` entryと `0x00138C34` call | `fbdc1669f2ce65818f2d3ce54d135fe24935e00f` |
+| `0x12C000-0x12FFFF.txt` | `0x12C96C`、`0x12E980) dispatch chain | `12a0f92143a025d22c5ceae5f0bbbebe332a106e` |
+| `0x130000-0x133FFF.txt` | `0x131712`／`0x1317B2` callers | `436c6e5362f8f020417e1376afea522169ad33d3` |
+| `0x134000-0x137FFF.txt` | `0x136870)、`0x1377D6)、`0x137A96) | `abd346a2bee6a57ab3b48b98b17df316d67df2cd` |
+| `0x138000-0x13BFFF.txt` | `0x138C34) callers、`0x13909E)／`0x1390BC) | `cc02e9cb799c2251a643e485b1b779f3974789ca` |
+
+### 10.2 `0x00138C34` の4 direct callerとR12入力
+
+従来の3 callerに `0x00137A96` を加え、listing上のdirect callerは少なくとも4箇所と整理する。ここでいうcallerはliteral-loaded register-indirect JSRを含む。
+
+| caller routine | call instruction | call時R12について確認できたこと | caller側条件・注意 |
+|---|---|---|---|
+| `0x001132DE` | `0x001132E2 JSR @R3` | call直前にR12を変更しない。entry時R12をそのまま引き継ぐ | 上位callerとentry R12生成元は未確認 |
+| `0x001382C6` | `0x001383A0 JSR @R2` | entry prologueで `R12=0` を明示設定し、その後callまでR12を変更しない | 内部の512件走査／条件処理後にcall |
+| `0x001383BC` | `0x001383D6 JSR @R2` | prologueでR12を設定せず、callまでR12を変更しない。entry時R12を引き継ぐ | 上位callerとentry R12生成元は未確認 |
+| `0x00137A96` のcaller routine | `0x00137A96 JSR @R2` | `0x00137A86` で `R12=long[R13+0x14]` をloadし、`0x001368F2` の戻り値との比較後にcall | 条件付きcall。R13が指すtable/objectの製品上の意味は未確定 |
+
+callee `0x00138C34` は `0x00138C6A` でR13件数を判定し、R10=0からloopする。iterationごとに `0x00138DA0` の戻り値R0をR12へ代入し、loop終了後 `0x00138C88` でglobalへstoreする。従って、**1回以上iterationした場合は最後の `0x00138DA0` return値がstoreされる。zero iterationの場合はcallerから入ったR12値が残る。**
+
+この区別により、`0x00138C88` の値を常に `0x00138DA0` 由来とする説明は不正確である。callerごとのR12初期値と件数R13の実値が必要になる。
+
+### 10.3 `0x001377EE` のcaller gateとBRAF経路の分離
+
+`0x001377D6` のStore自体には局所gateがないが、既知callsite `0x10D378` はroutine `0x10D10A` 内にあり、次のcaller-side条件を通る。
+
+- `0x10D10A` entry R4のlow byteをR5へzero-extendする。
+- `byte[0x0043E23B]` が0／1／2のいずれでもないbranchへ進む。
+- `R5==16` のcaseで `0x10D376` がtarget `0x001377D6` をloadし、`0x10D378` でindirect JSRする。
+
+同じ `0x10D10A` 内には43-entry BRAF table（base `0x10D1C0`）があるが、これは `byte[0x0043E23B]==0` 側の別branchに属する。BRAF tableの存在をもって `0x001377D6` がそのtableからdispatchされるとは言えない。また `0x10D10A` 自体の上位caller／entry R4生成元は未確認。
+
+### 10.4 `0x00136892` と `0x00135994` のcaller chainの到達範囲
+
+`0x00136870`（Store `0x00136892` を含むroutine）は `0x00135994` の `0x001359A8` からindirect JSRされる。`0x00135994` には、現時点で次の4 edgeを確認している。
+
+- `0x00131712` 内 `0x00131782`（JSR）。
+- `0x001317B2` 内 `0x001317FE`（JSR）。
+- `0x001383E4` 内 `0x001383E8`（JSR）。
+- `0x001391DA`（`byte[R4+0xF6] != 0` のgate後のtail JMP）。
+
+このうち `0x001317B2` へ至る一経路は `0x001169D6` → `0x0012C96C` → `0x0012E980` → `0x001317B2` → `0x00135994` と接続できる。他のedgeも含めた全上位caller／sequence実行条件は未確定であり、`0x00136892` の実行タイミングをPART操作に結び付ける証拠はまだない。
+
+### 10.5 `0x001132DE` の上位dispatch：今回の到達点
+
+再確認できたentry処理は次の通り。
+
+- `0x001132DE` はPRをstackへ保存する。
+- `0x001132E0` でliteral pool `0x00113374` から `0x00138C34` をR3へloadする。
+- `0x001132E2` で `JSR @R3`。この直前にR12を変更しない。
+- call後も `0x0043E23A==0x54` の条件処理を続ける。
+
+既存のROM listing全126 chunk（`[0x000000,0x1F6000)`）監査では、entry自身以外のabsolute literal xrefと、`0x001132DE` を直接targetとするrelative BSRは検出されていない。これはregister-indirect JSR/JMP、BSRF/BRAF、computed address、trampoline、descriptor／callback registrationを除外しない。
+
+Round 35以降の `08-dispatch-stub-registration-followup-history.md` には、別のgeneric callback機構として `base+0xBC` descriptor cursor、descriptor `+0x00/+0x04` callback、`+0x08` slot index、`+0x09/+0x0C` flagsを使う仕組みが記録されている。しかし、そのdescriptor chainが `0x001132DE` を登録・選択するという接続証拠は今回確認していない。既知dispatcherが存在することと、対象entryへの接続が証明されたことを混同しない。
+
+**判定:** `0x001132DE` の上位dispatchとR12 entry値の生成元は未解決のまま。次はROM listing内のindirect transferだけを追加検索するのではなく、候補dispatcherのtable base／registration writerと、runtime時のdescriptor値を同じwork base・同じcapture条件で照合する必要がある。
+
+### 10.6 Store path分類の更新
+
+| Store site | 値生成元 | routine内条件 | caller／入力元の現状 |
+|---|---|---|---|
+| `0x00136892` | literal `0x01000000` | 512-count loop完了後 | `0x00135994` → `0x00136870`。上位callerは複数確認中 |
+| `0x001377EE` | `word[0x0106BE04 + index*36 + 0x10]` | routine内Store前の条件branchなし | `0x10D10A` 内の `R5==16`／global-state gate付きcallsiteを確認 |
+| `0x00138C88` | loop最終iterationの `0x00138DA0` return値。zero iterationならentry R12 | R13件数が0かどうかで入力値の由来が変わる | direct caller 4箇所。R12入力のうち0設定とtable由来loadを確認、2 callerはentry継承 |
+| `0x001390B2` | `0x01000000 + pack(record[+0xF6..+0xFA])` | writer内にstate gateなし | routine caller未特定。reader `0x001390BC` とのrecord同一性・実行順序未確認 |
+
+**Round 68-A状態:** Store直前値・routine内条件に加え、既知callerの一部入力条件を追加できた。全caller／indirect registration／runtime orderが未解決のため、完了ではない。
+
