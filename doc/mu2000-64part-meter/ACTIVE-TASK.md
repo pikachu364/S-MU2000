@@ -185,7 +185,7 @@
 - `0x00113286` → `0x001383BA` → `0x001383D6` → `0x00138C34` を接続。このchain内でR12は設定されずentry値を引き継ぐ。R12を設定する上位callerは未確定。
 - `0x001132B2` → `0x001382C6` → `0x001383A0` → `0x00138C34` を接続。`0x001382C6` はR12=0を設定してから512-count loopを実行する。
 - 上記3 chainと `0x001132DE` の接続は未確認。近傍にあることだけで同一dispatcher／callback chainと扱わない。
-- 詳細根拠: [22 §10.19](22-global-01070604-store-paths-and-dispatch-followup.md)。
+- 詳細根拠: [22 §10.19–10.20](22-global-01070604-store-paths-and-dispatch-followup.md)。
 
 
 ### Round 68-A追加訂正 — 0x00137A38 index table計算（2026-12-11）
