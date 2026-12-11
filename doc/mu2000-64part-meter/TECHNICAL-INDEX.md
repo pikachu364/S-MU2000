@@ -92,7 +92,7 @@ flowchart TD
 
 | `0x00136870`／`0x00136892` | 512-count loop後に `[0x01070604]=0x01000000`、`[0x01070608]=0x01100000` を初期化 | 上位caller・実行phase未確認 | [22 Round 68-A](22-global-01070604-store-paths-and-dispatch-followup.md) |
 | `0x001377D6`／`0x001377EE` | `0x0106BE04+index*36+0x10` のwordを `[0x01070604]` へstore | 上位caller・R4 indexの生成元未確認 | [22 Round 68-A](22-global-01070604-store-paths-and-dispatch-followup.md) |
-| `0x00138C34`／`0x00138C88` | `0x00138DA0` のloop最終返値R12を `[0x01070604]` へstore。既知callerは `0x001132DE`／`0x0013839E`／`0x001383D4` | callerの上位経路、R12生成元、zero iteration時の値は未確定 | [22 Round 68-A](22-global-01070604-store-paths-and-dispatch-followup.md) |
+| `0x00138C34`／`0x00138C88` | `0x00138DA0` のloop最終返値R12を `[0x01070604]` へstore。既知caller routineは `0x001132DE`／`0x001382C6`／`0x001383BC`（JSR callsite: `0x001132E2`／`0x001383A0`／`0x001383D6`） | callerの上位経路、R12生成元、zero iteration時の値は未確定 | [22 Round 68-A](22-global-01070604-store-paths-and-dispatch-followup.md) |
 | `0x0013909E`／`0x001390B2` | record `+0xF6..+0xFA` をpackしtagを加えて `[0x01070604]` へstore | routine callerと `0x001390BC` readerとの実行順序未確認 | [22 Round 68-A](22-global-01070604-store-paths-and-dispatch-followup.md) |
 | `0x001390BC`／`0x00139C00` | globalをreadしてrecord `+0xF7..+0xFA` をunpack。既知callsite `0x0013A13A` | pack writerと同一record baseか、同じphaseか未確認 | [21](21-record-f6-writer-and-base-followup.md)、[22 Round 68-A](22-global-01070604-store-paths-and-dispatch-followup.md) |
 | `0x001132DE` | R12を変更せず `0x00138C34` へindirect JSR。call後に `0x0043E23A==0x54` を判定 | 上位caller・R12 entry値の生成元。indirect dispatch未監査 | [22 Round 68-A](22-global-01070604-store-paths-and-dispatch-followup.md) |
