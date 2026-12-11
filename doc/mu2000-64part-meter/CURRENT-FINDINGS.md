@@ -461,3 +461,12 @@ callee `0x00138C34` はR13件数が1以上ならloop最終iterationの `0x00138D
 - index 6の場合のreturn pointerは `0x001D2744`。private-data listingの先頭word `0x003A` はbig-endian上 `byte[pointer+1]=0x3A` となる。
 - `0x000F9F4A`／`0x000F9F4C` がreturn pointer+1を `0x0043E23A` へ保存するため、mode=5/index=6で最初の `0x0010C4B0` gate値を生成できる静的経路を接続した。
 - 実機でmode 5/index 6が成立する条件、DFF8/DFFAのwriter、recordの製品上の意味は未確認。これでcaller/R4生成元が判明したわけではない。詳細 [22 §10.21.7](22-global-01070604-store-paths-and-dispatch-followup.md)。
+
+
+
+### 1.29 Round 69 — DFFA writer siteとindex入力元
+
+- DFFAのwriter候補4箇所を確認: `0x00107196` は `byte[0x00421574]`、`0x0010893E` は `byte[0x00421C51]`、`0x000F5E7A` は `byte[0x0042156D]` をparameter code 16時にstore。別経路 `0x000D4830` はhelper return==3時にR13=0をstoreするreset path。
+- `0x000F6122`／`0x000F687E`／`0x000F71CE`／`0x000F9306` はDFFAから `0x0042156D` へcopyするread pathでありwriterではない。
+- 11 snapshotではDFFA=全点0。供給元 `0x0042156D`=全点0、`0x00421574`=PART+系列6点とbaseline01で4、boot/play4点で0、`0x00421C51`=全点0。保存時の入力からindex6は観測されない。
+- 上位caller・source fieldsの全writerは未確定。詳細 [22 §10.21.8](22-global-01070604-store-paths-and-dispatch-followup.md)。
