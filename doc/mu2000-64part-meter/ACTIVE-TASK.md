@@ -369,3 +369,10 @@ Round 68-Aで `0x0010C4B0` が `0x0043E1D0` を条件付き更新すること、
 - 0x0010C4B0 callerとは接続していない。詳細 [22 §10.21.16](22-global-01070604-store-paths-and-dispatch-followup.md)。
 
 **次:** 0x000FA1C4へのhelper callsiteを他chunkも含む全ROM範囲へ拡張。0x0010C4B0 indirect caller探索は独立に継続する。
+
+
+### Round 69追加 — DFFAの直接writer
+
+- `0x00107174` は引数16のとき `byte[0x00421574]` をDFFAへstore。
+- `0x0010891C` は引数16のとき `byte[0x00421C51]` をDFFAへstore。
+- 次は両routineのcallerと引数16の供給条件、両source globalのwriter、DFF8 mode byteのwriterを追う。詳細 [22 §10.21.8](22-global-01070604-store-paths-and-dispatch-followup.md)。
