@@ -276,3 +276,17 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 - register-indirect／computed／callback経路は未監査であり、上位callerは未確定。
 
 詳細: [21-record-f6-writer-and-base-followup.md](21-record-f6-writer-and-base-followup.md) §2.18.8。
+
+
+### 1.13 global `[0x01070604]` の4 Store経路（Round 68-A）
+
+- `0x00136892`: routine `0x00136870` の512-count loop後にliteral `0x01000000` をstore。同時に `[0x01070608]=0x01100000` を設定し、近接routineが両globalをrange/current-end風に使う。
+- `0x001377EE`: routine `0x001377D6` が `0x0106BE04 + index*36 + 0x10` のwordを読み、globalへstoreする。
+- `0x00138C88`: routine `0x00138C34` のloopで `0x00138DA0` が返す値をR12へ保持し、loop終了時にstoreする。既知の直接callerは `0x001132DE`、`0x0013839E`、`0x001383D4` の3箇所。
+- `0x001390B2`: routine `0x0013909E` がrecord `+0xF6..+0xFA` を `0x00139C40` でpackし、`0x01000000` を加えてstoreする。`0x001390BC` はglobalをreadし、payload `+0xF7..+0xFA` をunpackする。
+- 4経路はStore直前値と局所処理が異なる。globalを単一用途pointerとは断定できない。phase共有scratch／用途切替の可能性はあるが、排他・lifetime・実行時順序は未確認。
+- `0x001132DE` はR12を変更せず `0x00138C34` をindirect JSRする。上位callerとR12設定元は未確定。126 listing chunk `[0x000000,0x1F6000)` でabsolute literal xrefとrelative BSR direct targetは検出なしだが、indirect dispatch／callback経路は未監査。
+
+詳細: [22-global-01070604-store-paths-and-dispatch-followup.md](22-global-01070604-store-paths-and-dispatch-followup.md)。
+
+- **確度:** 高（Store値の生成命令・局所loop・既知3 direct caller）／globalの製品上の意味、各routineの上位caller、実行時の排他・時系列は未確定。
