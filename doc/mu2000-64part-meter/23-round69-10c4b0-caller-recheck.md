@@ -455,3 +455,32 @@ private-data repo の listing chunk `0x104000–0x107FFF` を走査。
 - 直接リテラルがないことは、RAM callback、テーブル、計算アドレス、レジスタ経由のC4B0呼出しを否定しない。
 
 次段階: 333箇所を関数単位に分割し、chunk境界をまたぐレジスタ定義を含めてターゲットを追跡する。C4B0のcaller探索とselector byte探索は混同しない。
+
+
+## 2026-12-12 追加 — 0x108000 chunkのindirect-call target追跡
+
+参照ROM listing:
+- path: `ram-dumps/chunks-0x4000-0x00100000-0x00180000/0x108000-0x10BFFF.txt`
+- ref: `data/split-rom-dump-0x4000`
+- blob SHA-1: `e0d20a35a234e3c6fe537aaa1606c5ec60749f63`
+
+### 確認したcallsite
+
+1. `0x00108008 JMP @R3`
+   - 直前routine内の `0x00107FFC` がR3へ `0x000FA1C4` をPC-relative literal loadする。
+   - `0x00108000-0x00108006` は保存registerのrestoreであり、R3を変更しない。
+   - よってこのtail-call targetは `0x000FA1C4`。C4B0ではない。
+
+2. `0x00108054`／`0x0010806A`／`0x0010807C JSR @R13`
+   - routine entry `0x0010800C` の処理中、`0x0010801E` でR13へ `0x000D44C0` をPC-relative literal loadする。
+   - 3 callsiteまでの間にR13の再定義はない。
+   - よって3 callsiteのtargetは `0x000D44C0`。C4B0ではない。
+   - call条件はそれぞれ `0x00421579` のbyte値や入力R4の値による分岐で制御されるが、製品上のevent名は未確定。
+
+3. 同chunkのindirect call/jumpは292件を抽出した。今回の個別確認は上記siteを含む一部であり、292件全体のdef-use完了を意味しない。
+
+### 判定
+
+このchunkで今回解決した上記4 callsiteは `0x0010C4B0` へのcallerではない。特に `0x00108008` は直前chunkから続くtail-callであり、chunk先頭だけを見てR3の値を未定義扱いしないよう、前chunkの末尾まで確認した。
+
+未解決のcallsiteについては、関数境界をまたぐregister provenanceとbranch pathを確認するまでtargetを確定しない。R4引数の追跡はtarget registerの追跡と分離する。
