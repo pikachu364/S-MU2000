@@ -641,5 +641,5 @@ undefined
 | 対象 | 確認できたこと | 未解決事項 | 詳細 |
 |---|---|---|---|
 | `0x0010C4B0` | R4 byteを7-bit化し、3条件gateと`0x00137524` return !=16を満たす場合に`0x0043E1D0`へStore | 上位caller、R4生成元、dispatch source | [22 §10.20–10.21](22-global-01070604-store-paths-and-dispatch-followup.md) |
-| `0x0010C4B0` xref audit | `[0x000000,0x160000)`でabsolute literal、split-halfword pointer候補、BSR direct targetはいずれも未検出（BSR 7,547命令をdecode） | register-indirect JSR/JMP、BSRF/BRAF、computed pointer、RAM callback／registration | [22 §10.21](22-global-01070604-store-paths-and-dispatch-followup.md) |
+| `0x0010C4B0` xref audit | `[0x000000,0x160000)`でabsolute literal、split-halfword pointer候補、BSR direct targetはいずれも未検出。近傍 `0x0010C730` BRAF（36-entry、base `0x0010C738`）は別handler群へのdispatchと照合済み | 他のregister-indirect JSR/JMP、BSRF/BRAF、computed pointer、RAM callback／registration、R4生成元 | [22 §10.21–10.21.1](22-global-01070604-store-paths-and-dispatch-followup.md) |
 | `0x0010C730` BRAF | table base `0x0010C738` の別dispatchを確認 | 他のdispatch table／runtime callbackとの関係 | [22 §10.21](22-global-01070604-store-paths-and-dispatch-followup.md) |
