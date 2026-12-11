@@ -581,3 +581,12 @@ callee `0x00138C34` はR13件数が1以上ならloop最終iterationの `0x00138D
 - `0x0010891C`: 引数R4==16のbranchで `byte[0x00421C51]` を `0x0043DFFA` にstore（`0x0010893E`）。
 - よってindex=6候補はそれぞれ `0x00421574=6` または `0x00421C51=6` の場合に生成可能。ただし実機での同時成立、caller、source writer、mode byte `0x0043DFF8` writerは未確認。
 - 詳細 [22 §10.21.8](22-global-01070604-store-paths-and-dispatch-followup.md)。
+
+
+### 1.38 Round 69 — DFF8 writer 0x001084DEは値09
+
+- `0x001084BA` loads R13=`0x420B0009`。`0x001084DE MOV.B R13,@R3` stores only the low byte, therefore this writer sets `0x0043DFF8=0x09` and is not a mode=5 source.
+- The store path is gated by R0==1 at `0x001084CA`–`0x001084CC`; the upper caller and condition producing R0 remain unknown.
+- Another writer is `0x0010C790 MOV.B R11,@R1` after loading DFF8 pointer at `0x0010C78C`. R11 provenance is unresolved; do not infer its value.
+- `0x0010C4B0` entry confirms R4 is byte-copied then masked with `0x7F`; caller/R4 producer remains the primary open question.
+- Detail: [22 §10.21.10](22-global-01070604-store-paths-and-dispatch-followup.md).
