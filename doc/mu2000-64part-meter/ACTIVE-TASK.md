@@ -359,3 +359,13 @@ Round 68-Aで `0x0010C4B0` が `0x0043E1D0` を条件付き更新すること、
 - 詳細 [22 §10.21.15](22-global-01070604-store-paths-and-dispatch-followup.md)。
 
 **次:** R4 indexを設定するupper caller／register-indirect dispatchのdef-useを特定する。
+
+
+
+### Round 69追加確認 — 0x0010C4FA／0x001DCA74
+
+- 0x0010C4FAはR4入力byteをR8/R9に保持し、exitで0x001DCA74と入力byteを0x000FA1C4へtail-callする別routine。
+- 0x001DCA74 index0..5はDFF8=00、DFFA=FF。index6..20はFF sentinelで、mode5 entryはなし。
+- 0x0010C4B0 callerとは接続していない。詳細 [22 §10.21.16](22-global-01070604-store-paths-and-dispatch-followup.md)。
+
+**次:** 0x000FA1C4へのhelper callsiteを他chunkも含む全ROM範囲へ拡張。0x0010C4B0 indirect caller探索は独立に継続する。
