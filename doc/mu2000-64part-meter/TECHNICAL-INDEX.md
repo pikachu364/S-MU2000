@@ -508,3 +508,5 @@ Address表記注意：chunk `0x014000-0x017FFF`は`0x14000-0x17FFF`であり、t
 | `0x00135994` | 追加callsite `0x00131782`／`0x001317FE`／`0x001383E8`。また `0x001391DA` はrecord `+0xF6 != 0` gate後のtail dispatch | 各callerのentry／上位dispatcher、sequence実行条件 | [22 §9.3](22-global-01070604-store-paths-and-dispatch-followup.md) |
 | `0x00138C34` | caller `0x00137A96` を追加確認。`0x001368F2` return値とR12の比較後にcall | R12生成元とcaller上位 | [22 §9.4](22-global-01070604-store-paths-and-dispatch-followup.md) |
 | `0x0013909E`／`0x001132DE` | `0x100000-0x13FFFF` の16 chunkでabsolute literal xrefなし | 間接dispatch、computed address、callback、範囲外caller | [22 §9.5](22-global-01070604-store-paths-and-dispatch-followup.md) |
+
+| `0x001377D6` | routine `0x10D10A` 内の `0x10D378` からcall。entry R4 low byte == 16、かつ `byte[0x0043E23B]` が0/1/2以外の条件 | routine `0x10D10A` の上位caller、R4生成元、global byteの意味 | [22 §9.2、§9.8](22-global-01070604-store-paths-and-dispatch-followup.md) |
