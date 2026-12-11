@@ -568,3 +568,11 @@ undefined
 |---|---|---|---|
 | 0x00121A6C pre-callback | copies bytes from base+0xA8 to address held at base+0xBC via 0x0012F57C | exact copy count/boundary and runtime destination mapping | [22 §10.11](22-global-01070604-store-paths-and-dispatch-followup.md) |
 | callback invocation | reloads descriptor pointer and calls descriptor+0x04 with R4=base | exact runtime descriptor contents and base identity | [22 §10.11](22-global-01070604-store-paths-and-dispatch-followup.md) |
+
+
+### 1.20 0x0012F57C copy length確定
+
+- 0x00121A6Cはbyte[base+0xD2]をR6に読み、0x0012F57Cへ渡す。
+- 0x0012F57CはR6の初期値Nに対してN byteをcopy（N=0なら0 byte）。従って長さは0..255 byte。
+- 未解決なのはdestination pointerのruntime identityとaddress-space属性。
+- 詳細: [22-global-01070604-store-paths-and-dispatch-followup.md](22-global-01070604-store-paths-and-dispatch-followup.md) §10.12。
