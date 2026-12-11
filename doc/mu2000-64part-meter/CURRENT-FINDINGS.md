@@ -488,3 +488,13 @@ callee `0x00138C34` はR13件数が1以上ならloop最終iterationの `0x00138D
 - `[0x174000,0x1F6000)`、BSRF/register-indirect/computed/RAM callback経路は未照合。caller不存在とはしない。
 - E23B非zero writerのlocal gateは分かったが、上位caller／入力生成元／E23A=0x3Aとの同時成立は未確認。詳細 [22 §10.21.10](22-global-01070604-store-paths-and-dispatch-followup.md)。
 - 次は `0x0043E194`／`0x0043E198`／`0x0043E1A8` のwriterと、`0x0010C4B0` 第3gateの生成条件を追う。
+
+
+
+### 1.29 Round 69 — DFFA writerとDFF8 mode writerの分離
+
+- DFFA `0x0043DFFA` は少なくとも2 routineが引数コード16のときにstoreする。`0x00107168` は `byte[0x00421574]`、`0x0010891C` は `byte[0x00421C51]` をsourceにする。
+- 11 snapshotの `0x00421574` はPART+系列6点＋baseline01で04、boot/play4点で00。`0x00421C51` は全点00。`0x0043DFFA` と `0x0043DFF8` も全点00。
+- DFF8は別のmode byte。部分的writerとして、`0x001084DE` のR13=0、`0x00109642` のR9=1、および `0x00109996`／`0x00109B40` のR11=1を確認。mode=5 writerは未特定。
+- `0x00107168`／`0x0010891C` に対する直接BSRは各entryの±4KiB listing内で未検出。indirect dispatchは未解決。
+- 詳細 [22 §10.21.8](22-global-01070604-store-paths-and-dispatch-followup.md)。
