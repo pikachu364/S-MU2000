@@ -537,3 +537,6 @@ Address表記注意：chunk `0x014000-0x017FFF`は`0x14000-0x17FFF`であり、t
 | `0x00135994` | 4 edgeを確認。うち `0x001169D6`→`0x0012C96C`→`0x0012E980`→`0x001317B2`→`0x00135994` を接続 | 他edgeの上位callerと実行phase | [22 §10.4](22-global-01070604-store-paths-and-dispatch-followup.md) |
 | `0x001132DE` | 全126 listing chunkでabsolute literal xref／relative BSR direct targetなし。既知generic descriptor機構との接続証拠なし | indirect dispatch／registration、R12 entry値の生成元 | [22 §10.5](22-global-01070604-store-paths-and-dispatch-followup.md) |
 
+
+| `0x10D10A`／`0x10FDF2` upper caller | 対象entryへのrelative BSR direct targetは到達可能範囲のlistingで未検出 | literal／register-indirect／BSRF・BRAF／table／callback dispatch | [22 §10.7](22-global-01070604-store-paths-and-dispatch-followup.md) |
+
