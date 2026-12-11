@@ -527,3 +527,12 @@ callee `0x00138C34` はR13件数が1以上ならloop最終iterationの `0x00138D
 - 0x000F9758/0x000F975Aはbyte[0x00421570]==0の分岐でDFFA=4、DFF8=1を設定する。
 - 今回確認した3経路はDFF8=5を生成しない。0FAD領域は再検索で直接store siteを確認できず、writer候補に含めない。
 - 詳細 [22 §10.21.11](22-global-01070604-store-paths-and-dispatch-followup.md)。
+
+
+
+### 1.33 Round 69 — 0x10C000–0x10FFFF帯DFF8 writerのprologue照合
+
+- 0x0010C78Cはroutine prologueでR11=1、0x0010D7A8/0x0010D7EAはR14=1、0x0010D874もR14=1、0x0010DA64/0x0010DD5E/0x0010DD72/0x0010DF42はR13=1をstoreする。
+- 0x0010E244/0x0010E574/0x0010E61E/0x0010E926はR12=1、0x0010E9FC/0x0010EA3EはR14=1。0x0010F2BE/0x0010F35Cと0x0010FCA8もprologue上1をstoreする。
+- したがって上記siteはmode5 writerではない。未判定のR13/R12 storeを推測で1と分類せず、個別にdef-useを追う。
+- 詳細 [22 §10.21.12](22-global-01070604-store-paths-and-dispatch-followup.md)。
