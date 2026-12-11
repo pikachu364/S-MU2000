@@ -662,3 +662,6 @@ undefined
 
 
 | 0F帯DFF8 setters | 0x000F3B14/0x000F3B6Aと0x000F975AはDFF8=1、0x000F5F2EはDFF8=1かつDFFA=5から2へ遷移 | DFF8=5 writer、DFFA=5の供給元 | [22 §10.21.11](22-global-01070604-store-paths-and-dispatch-followup.md) |
+
+
+| 10C–10F帯DFF8 register def-use | 0x0010C78C、0x0010Dxxx、0x0010Exxx等でsource registerをprologueまで追跡。確定した各siteはDFF8=1 | 未判定R13/R12 store、DFF8=5 writer | [22 §10.21.12](22-global-01070604-store-paths-and-dispatch-followup.md) |
