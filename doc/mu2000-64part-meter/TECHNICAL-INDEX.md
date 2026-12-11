@@ -576,3 +576,11 @@ undefined
 - 0x0012F57CはR6の初期値Nに対してN byteをcopy（N=0なら0 byte）。従って長さは0..255 byte。
 - 未解決なのはdestination pointerのruntime identityとaddress-space属性。
 - 詳細: [22-global-01070604-store-paths-and-dispatch-followup.md](22-global-01070604-store-paths-and-dispatch-followup.md) §10.12。
+
+
+### 1.21 generic dispatcher wrapper caller
+
+| stage | confirmed operation | unresolved point | reference |
+|---|---|---|---|
+| wrapper 0x00121ED0 | calls 0x00121D74, restores R4=base, then BRA 0x00121A6C | wrapper registration source, base generation, runtime gate | [22 §10.13](22-global-01070604-store-paths-and-dispatch-followup.md) |
+| pre-dispatch helper 0x00121D74 | checks byte[base+0xD2], descriptor flags at long[base+0xBC]+9, and adjusts metadata around base+0xA8 / +0xE4..+0xE7 | exact product semantics of the fields and all callers | [22 §10.13](22-global-01070604-store-paths-and-dispatch-followup.md) |
