@@ -858,7 +858,7 @@ Round 68-AのR12経路をcaller側へ一段戻し、private-data listingの該�
 
 今回の `[0x000000,0x160000)` 全ROM extractでは、global `0x0043E1BC` のabsolute literal xrefは3箇所:
 - `0x0010AF14` はglobal addressをR3へloadし、`0x0010AF1A` のJSR delay slotでR4をstoreする。直前の `0x0010AEF6` は `0x0011044C` をcallし、そのreturn R0をR4へ移している。さらに `0x0013AF9E` をcallする。後続gateと上位callerは未確定。
-- `0x0010FF1C` はglobal addressをR3へloadし、`0x0010FF20` のBRA delay slotでR11をstoreする。R11の生成元と上位callerは未確定。
+- `0x0010FF1C` はglobal addressをR3へloadし、`0x0010FF20` のBRA delay slotでR11をstoreする。このstoreはroutine `0x0010FDF2` 内で、R11はprologue `0x0010FDFE` の `MOV #0,R11` により0初期化され、その間にR11を変更する命令は確認範囲にない。従ってこのpathでは `[0x0043E1BC]=0`。storeに至る上位caller／runtime phaseは未確定。
 - `0x0011324C` はwrapper `0x00113244` でglobalをreadしR5へ渡す。
 
 `0x0043E1D0` のabsolute literal xrefは今回の全ROM extractで `0x0010C4EE` のwriter側と `0x00113250`／`0x00113278` のread側のみ。`0x0010C4B0` へのabsolute literal xrefは今回照合した `[0x000000,0x1F6000)` listingでは検出しなかった。同entryへのrelative BSR direct targetも全ROM extract `[0x000000,0x160000)` では検出しなかった。これはregister-indirect／computed／BRAF・BSRF／RAM callback経路の不存在を意味しない。
