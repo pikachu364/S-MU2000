@@ -540,3 +540,4 @@ Address表記注意：chunk `0x014000-0x017FFF`は`0x14000-0x17FFF`であり、t
 
 | `0x10D10A`／`0x10FDF2` upper caller | 対象entryへのrelative BSR direct targetは到達可能範囲のlistingで未検出 | literal／register-indirect／BSRF・BRAF／table／callback dispatch | [22 §10.7](22-global-01070604-store-paths-and-dispatch-followup.md) |
 
+undefined
