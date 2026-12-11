@@ -439,6 +439,6 @@ callee `0x00138C34` はR13件数が1以上ならloop最終iterationの `0x00138D
 - `0x00113244` は `R4=long[0x0043E1D0]`、`R5=long[0x0043E1BC]` を設定して `0x00137A38` をcallする。
 - `0x00137A38` はR4/R5を `0x0106BE04` baseの36-byte stride table indexへ変換する。R12はR4側entry `+0x14` のlongword、式は `long[0x0106BE04 + signext16(36*long[0x0043E1D0]) + 0x14]`。従って `0x0043E1D0` はpointerではなくindex。
 - `0x0010C4B0` はR4 byteを7-bit化し、`byte[0x0043E23A]==58`、`byte[0x0043E23B]!=0`、`word[0x0043E1A8]&1!=0`、さらに `0x00137524` return low word !=16のgateを満たす場合に `[0x0043E1D0]` へstoreする。
-- `[0x0043E1BC]` には少なくとも `0x0010AF1A` と `0x0010FF20` の2 Store siteを確認。`0x00113244` は同globalをR5へ読む。
+- `[0x0043E1BC]` には少なくとも `0x0010AF1A` と `0x0010FF20` の2 Store siteを確認。後者はroutine `0x0010FDF2` のprologueでR11=0を設定した後のStoreで、このpathではglobalを0にする。`0x0010AF1A` は `0x0011044C` return値由来のR4をstoreする。`0x00113244` は同globalをR5へ読む。
 - 上位caller、indirect/table dispatch、両index更新と `0x00113244` 実行の時系列、table field `+0x14` の製品上の意味は未確定。
 - 以前の `long[long[0x0043E1D0]+0x14]` という式は誤り。詳細根拠・訂正経緯は [22 §10.20](22-global-01070604-store-paths-and-dispatch-followup.md)。
