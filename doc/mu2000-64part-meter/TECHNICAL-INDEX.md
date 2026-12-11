@@ -701,3 +701,5 @@ undefined
 | Indirect call scan pilot | 0x10C000–0x10FFFFでJSR @Rn／JMP @Rnを256箇所抽出。C4B0 target確定siteはまだ0 | target register def-use、table／RAM callback slot、R4 input生成元 | [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md) |
 
 | C4B0 literal再確認 | 0x108000–0x10BFFF、0x10C000–0x10FFFF、0x110000–0x113FFFで明示target literalなし | indirect target registerのtable／RAM slot def-use | [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md) |
+
+| Indirect-call target部分追跡 | 代表的R1/R2/R3/R11 callsiteはPC-relative literal由来の固定target | 残りregister、RAM/table由来target | 23-round69-10c4b0-caller-recheck.md |
