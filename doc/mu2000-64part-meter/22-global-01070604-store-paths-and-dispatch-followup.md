@@ -254,3 +254,35 @@ callsite周辺のprologue／epilogueと制御フローから、今回確認し�
 routine `0x10FDF2` はentry R4をbyteとしてstackへ保存し、`0x10FE14` でR7へ取り出してzero-extendする。`0x10FE1C`～`0x10FE24` では `0x0043E1A8` のwordのbit `0x80` を検査し、setなら別経路へbranchする。clearの場合、`R7==16` または `R7==17` のcaseを選別し、global `0x0043E23B` のbyte値や `0x0043E194` のbit状態をさらに検査する。対象 `0x001383E4` callはこの条件分岐群の後、`0x10FEFA`～`0x10FEFC` で実行される。
 
 従って `0x001383E4` が無条件に呼ばれるわけではなく、少なくともentry R4 low byteのcase分岐と複数のglobal state gateを通る経路にある。call直前の全path predicateを完全に簡約したものではないため、個別のstate値を必須条件と断定しない。`0x10FDF2` 自体の上位caller／dispatch tableと、entry R4の生成元は未解決。
+
+
+### 9.12 `0x00131712`／`0x001317B2` の上位dispatchと `0x001383E4` gate精査
+
+#### `0x00131712`／`0x001317B2` の上位edge
+
+`0x12E980`～`0x12E994` に対象routineへの上位edgeを確認した。
+
+| edge address | target | transfer | 周辺動作 |
+|---|---|---|---|
+| `0x12E986` load／`0x12E988` | `0x001317B2` | `JMP @R2` | `0x12E980` でPRをsaveし、`0x12E982` で `0x12EA40` をBSRした後にtail-jump |
+| `0x12E98C` load／`0x12E98E` | `0x00131712` | `JMP @R3` | R4の新規設定なし。直前の呼び出し側R4を引き継ぐ |
+| `0x12E992` load／`0x12E994` | `0x00131712` | `JMP @R3` | `0x12E990` で `R4=0` を設定してからtail-jump |
+
+`0x12E980` は独立したentry候補（PR save、helper call、tail dispatch）として読める。一方 `0x12E98C`／`0x12E992` は短いdispatch stubであり、これらの上位選択元と厳密なcaller routine境界は未確定。`0x00131712`／`0x001317B2` から `0x00135994` までの呼び出し順序は、各routineの内部で確認した通り。
+
+#### `0x001383E4` callsiteのpredicateを命令経路から精密化
+
+`0x10FDF2` entryでは、引数R4のlow byteをstack経由でR7へzero-extendして保持する（`0x10FE0E`～`0x10FE16`）。別途 `0x0043E23B` のbyteをR4へ読み込む（`0x10FE18`）。callsite `0x10FEFC` は次の分岐経路を通る。
+
+1. `0x0043E1A8` のwordについてbit `0x0080` がsetであるため、`0x10FE22` から `0x10FE7C` 側へ進む。
+2. 保存していたentry R4 low byte（R7）が `16`（`0x10FE8C`～`0x10FE8E`）。
+3. `0x00421C50` のbyte（R6）が `1`（`0x10FE98`～`0x10FEA0` のcase）。
+4. `0x0043E23B` のbyte（R4）が `1`（`0x10FED6`～`0x10FEDE`）。
+5. `0x0043E194` のbyteのbit 0がset（`0x10FEEE`～`0x10FEF2`）。
+6. `0x10FEF4` で `0x00132064` をcallした後、`0x10FEFA`～`0x10FEFC` で `0x001383E4` をcallする。
+
+上記はlisting上の静的control-flowから導いた、当該callsiteへ到達する経路条件である。`0x00132064` がglobal stateを変更する可能性は別途評価が必要で、call時点の値をすべて事前条件と断定しない。また `0x10FDF2` 自体の上位dispatchは未解決。
+
+#### `0x10FDF2`／`0x10D10A` の上位参照範囲
+
+`0x100000-0x13FFFF` の16 chunkに対するliteral target文字列照合では、`0x0010FDF2` と `0x0010D10A` を値とする参照行は検出されなかった。これは当該16 chunk内のabsolute literal xrefに限定した結果であり、`BRAF`／`JMP @Rn`、table entry、pointer copy、ROM範囲外からの参照は未解決。
