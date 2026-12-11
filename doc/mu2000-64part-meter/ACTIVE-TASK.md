@@ -270,3 +270,11 @@ Round 68-Aで `0x0010C4B0` が `0x0043E1D0` を条件付き更新すること、
 - `0x00111782` もE23B=2だが、E23A==0x49が前提なのでE23A==0x3Aとは別状態。
 - reset/decrement sitesも複数確認。E23Bは固定flagではなくstate byteとして扱う。詳細 [22 §10.21.9](22-global-01070604-store-paths-and-dispatch-followup.md)。
 - 次は `0x00109C82`／`0x00111EF8` の上位caller・入力生成元、E23B writerとE23A=0x3A区間の実行順序を調べる。 `0x0010C4B0` caller／R4 sourceも引き続き未解決。
+
+
+### Round 69追加調査 — E23B writerのdirect caller監査
+
+- `0x00109C82`／`0x00111EF8` の印字address／direct BSR/BRA targetをROM listing `[0x000000,0x174000)` の93 chunkで検索。routine entry行以外の一致なし。
+- `[0x174000,0x1F6000)`とregister-indirect／BSRF／callback dispatchは未照合。caller不存在とはしない。
+- 詳細 [22 §10.21.10](22-global-01070604-store-paths-and-dispatch-followup.md)。上位caller・event inputは未解決。
+- 次は `0x0043E194`／`0x0043E198`／`0x0043E1A8` writerと、E1A8 bit0 gateの生成元を追う。
