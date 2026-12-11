@@ -668,3 +668,33 @@ stub `0x00121E94` はR6=`0x00120144`（sentinel）、R5=`0x00121EBC`を設定し
 **重要な区別:** `0x001220E8`はdescriptor+0x00 pre-callbackを実行してからdescriptor+4をslot登録し、+0x0C bit7でchainを終端する。一方、`0x0012217C`はbase+0xC0 sourceからbase+0xA8へのcopy処理を条件付きで選択し、`0x001221C8`側ではdescriptor+9 bit0をloop継続条件として使う。descriptor+9 bit0は `0x00121F68`でもR5/R6 callback選択に使われるため、同じbyteの別用途を混同しないよう各routine単位で記録する。
 
 **Round 68との関係:** 今回のextractで確認した `0x00121EBC`、`0x001220E8`、`0x0012217C`の経路から、Round 68対象Store／`0x001132DE`への直接接続は確認できない。既知generic descriptor機構のcallerと内部処理が増えたが、対象entryへのdispatch sourceが特定されたわけではない。
+
+
+### 10.17 global 0x01070604のwriter/reader変換とreader call gate
+
+ROM listing `ram-dumps/chunks-0x4000-0x00100000-0x00180000/0x138000-0x13BFFF.txt`（blob SHA `cc02e9cb799c2251a643e485b1b779f3974789ca`）および全ROM extract `ram-dumps/0x00000000-0x160000.txt`（blob SHA `9286e2818a866fe1d2b27b58c2a677453c295d6a`、720,897 lines）を照合した。
+
+#### writer 0x0013909E
+
+- `0x001390A6` は `0x00139C40` をcallし、delay slotで入力record pointerに0xF6を加える。従ってhelper入力はrecord+0xF6。
+- `0x00139C40` はrecord+0xF6..+0xFAの5 byteを32-bit値へpackする。先頭byteのlow nibbleと後続4 byteのlow 7 bitsを連結する形式。
+- helper return R0に `0x01000000` を加え、`0x01070604`へlongword Storeする（`0x001390AC`～`0x001390B2`）。
+- 形式を式で書くと、`P = (((((b0 & 0x0F) << 7) | (b1 & 0x7F)) << 7 | (b2 & 0x7F)) << 7 | (b3 & 0x7F)) << 7 | (b4 & 0x7F)`、global値は `P + 0x01000000`。
+
+#### reader 0x001390BC
+
+- `0x001390C4`でglobal `0x01070604`を読み、`0xFF000000`を加算する。32-bit wraparound上これは `global - 0x01000000`。
+- その値をR4、destinationを入力R4+0xF6として `0x00139C00`へtail-branchする。
+- `0x00139C00`はpack値を逆変換し、先頭4-bit nibbleと後続4個の7-bit fieldをrecord+0xF6..+0xFAへbyte storeする。
+- 従ってreaderはwriterの逆変換であり、global値からrecordの5 byte fieldを復元する。
+
+#### readerへの唯一確認できたliteral xrefと条件
+
+全ROM extract `[0x000000,0x160000)`を検索した結果、`0x001390BC`へのabsolute literal xrefは `0x0013A138`の1箇所のみ。`0x0013909E`へのabsolute literal xrefは検出されず、両entryをtargetとするrelative BSRも検出されなかった。これはliteral/relative-BSR xrefの範囲であり、register-indirect・computed dispatch・descriptor callbackを除外しない。
+
+`0x0013A0EC` routine（R4=base）内では、`byte[base+0xD8] & 0xF0`を検査する。mask結果が0x20と等しい場合だけ `0x0013A138`からreader `0x001390BC`をindirect callする。それ以外のnonzero high-nibble caseはreturn 0。mask結果が0の場合は別branchでbase+0xDDを補正し、base+0xC0へbase+0xF6 pointerを設定してreturnする。reader callのdelay slotでも `long[base+0xC0] = base+0xF6`を設定する。
+
+**現時点の分類:**
+- writer: record+0xF6..+0xFA → pack → +0x01000000 → global Store。上位caller／実行gateは未特定。
+- reader: global → -0x01000000 → unpack → record+0xF6..+0xFA。確認できたcall siteは0x0013A138、local gateはbyte[base+0xD8] high nibble == 0x20。
+- writer/readerが同一recordに対してどの順序で実行されるか、またreader後にwriterが走るかは未確認。Store/readerの時間的対応づけは引き続き未解決。
