@@ -507,3 +507,13 @@ callee `0x00138C34` はR13件数が1以上ならloop最終iterationの `0x00138D
 - 複数callsiteが0x001DB978、0x001DB9CC、0x001DBA20、0x001DBA74、0x001DBE14等の固定baseを使用する。
 - 今回確認した固定ROM tableの先頭entry群ではDFF8 sourceは00またはFF skipであり、mode5を直接供給するentryは未確認。各R5の実行時indexと全tableの全recordは未確認。
 - 詳細 [22 §10.21.9](22-global-01070604-store-paths-and-dispatch-followup.md)。DFF8=5 writer、0x0010C4B0 caller、R4入力元はいずれも未解決。
+
+
+
+### 1.31 Round 69 — 0x000FA1C4固定source table全件scan
+
+- 0x0F4000–0x0FFFFFの3 listing chunkで0x000FA1C4へのliteral xrefを計35箇所確認。35 callsiteは29種類の固定source baseを使用する。
+- 各baseのindex 0..20、合計609 recordをbig-endian byteへ展開。record[0] == 0x05は0件で、確認した固定ROM table群からDFF8=5を供給するentryはない。
+- DFFA側record[2]に05がある場合も、DFF8 sourceとは別fieldとして扱う。
+- これは確認した35 callsite／29 fixed baseに限定した結果。全ROMの別writerやcomputed baseの不存在を示さない。
+- 詳細 [22 §10.21.10](22-global-01070604-store-paths-and-dispatch-followup.md)。
