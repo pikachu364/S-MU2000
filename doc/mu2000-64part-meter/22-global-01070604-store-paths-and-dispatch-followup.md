@@ -565,3 +565,10 @@ ROM listing 0x120000-0x123FFF.txt（blob SHA-1 f9c51cd63af4948af7ddd6336447f55b6
 また、既存snapshot候補long[0x00422028+0xBC]=0x001E1E84と、今回のROM listing上の静的table候補0x001E1E84を同一視しない。0x00121A6Cが実行された同一base・同一時点で、copy先pointerが0x001E1E84だったことを示すcaptureは未取得。仮にcopy先がROM領域なら書き込み可否／memory mapの確認も必要になる。snapshotのbase identityとaddress-space mappingを確定するまで、両者の関連は未確定とする。
 
 **次の検証:** (1) 0x00121A6Cの全callerとbase R4の生成元、(2) runtime captureにおけるbase+0xBCとbase+0xA8 bytes、(3) 0x001E1E84のmemory region属性／書き込み可能性、(4) 0x0012F57Cが実際にcopyするbyte countの正確な境界条件。
+
+
+### 10.12 0x0012F57C copy loopのbyte countを確定
+
+前節で保留にしたcopy境界をlistingで再確認した。0x0012F57Cはentryで`R3 = EXTU.W(R6)`としてR6の下位wordを保持し、`CMP/PL R3`で0以下なら即returnする。loop内ではR6を1 decrementし、`@R4+`からbyteを読み`@R5`へstore、R5を1 incrementした後、再度`R3 = EXTU.W(R6)`して`CMP/PL R3`する。従ってR6の初期値をNとすると、N>0の場合は正確にN byteをcopyし、N=0なら0 byteでreturnする。R6はbyte[base+0xD2]からzero-extendしてloadされるため、copy lengthは0..255 byte。
+
+従って0x00121A6C dispatcherのcopy lengthはbyte[base+0xD2]であり、前節の「exact copy count/boundary未確定」は解消。destination address spaceとruntime pointer identityは引き続き未解決。
