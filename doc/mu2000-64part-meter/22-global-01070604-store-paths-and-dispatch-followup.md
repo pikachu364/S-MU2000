@@ -1200,3 +1200,53 @@ manifest掲載10 snapshotと追加 `baseline-before-part-01.bin` の計11点で�
 **未確認:** 各writer routineの最上位caller、`0x00421574`／`0x00421C51`／`0x0042156D` の全writer、実機でDFFA=6になる条件。従ってmode5/index6の静的生成経路は接続できたが、実行時到達は未証明。
 
 **次:** `0x0043DFF8`／`0x0043DFFA` のcaller／source writerを追跡する作業と並行し、`0x0043E23B!=0` のwriter・供給元を特定する。Round 69本来の `0x0010C4B0` indirect callerとR4 def-useも未解決のまま維持する。
+
+
+
+### 10.21.9 `0x0043E23B` writer／increment／clear pathの分類（2026-12-11）
+
+`0x0010C4B0` のgate `byte[0x0043E23B] != 0` について、ROM listingでE23Bを指す絶対アドレスliteralを追い、store／increment／decrementを分離した。以下は確認したchunk範囲の静的命令経路であり、RAM indirect writerを含む全writer一覧ではない。
+
+#### 非zero値を作る候補
+
+| site | 生成値 | 確認できた局所条件 | 判定 |
+|---|---:|---|---|
+| `0x00109D50` | `byte[E23B] + 1`。今回の経路では0→1 | routine `0x00109C82`。入口R4のbyteが17。helper `0x00111164`（R4=1）の戻り値／E23B初期値で分岐するが、increment直前の合流時点ではE23B=0。さらに `byte[0x0043E194]&1 != 0` が必要 | **E23B=1を作る有力な供給経路。E23Aの値を直接条件にしていない。** |
+| `0x00111782` | 定数2 | routine `0x001113A0` 系。まず `byte[E23A] == 0x49`、次に `word[0x0043E1AA]` が0/1/2のいずれか | 非zero writerだが、E23Aは0x49。E23A=0x3Aのgate状態と同時成立する経路ではない |
+| `0x00111F84` | 定数2 | routine `0x00111EF8`。`long[0x0043E198+4] == 0`、`long[0x0043E1A8+8]` が0または `0x00010001`、さらにhelper `0x000B1F6E` の戻り値が1 | **E23Aを直接検査しない非zero writer候補。E23A=0x3Aとの同時成立可能性は残るが、runtime caller／到達は未確認** |
+
+##### `0x00109D50` のincrementデータフロー
+
+- `0x00109C82` はR14=1、R12=0を設定し、R13に `0x0043E23B` のaddressを保持する。
+- `0x00109C9E` は `0x00111164` をR4=1で呼ぶ。
+- 引数byte（R11）が17以外なら `0x00109CAC` の `BF/S` からexitへ進む。R11=17の場合はdelay slot `0x00109CAE MOV.B R12,@R13` を実行し、E23Bを0にする。
+- helper戻り値が0の場合は `0x00109CA6 BT 0x00109CB6` で直接合流し、この経路では合流時点のE23Bが0であることを確認する。helper戻り値がnonzeroの場合も、R11=17経路のdelay slotがE23Bを0にしてから合流する。
+- `0x00109CCE` で `byte[0x0043E194]` を読み、R14=1とのTSTが成立する（bit0 set）場合に後続処理へ進む。
+- `0x00109D4C`～`0x00109D50` がE23Bを1増やす。したがってこの経路は、条件成立時にE23Bを0から1へする。
+- これは `0x0043E23A==0x3A` を直接検査しない。mode5/index6でE23A=0x3Aとなる状態と同時に成立するかは、上位caller・実行順序が未確認。
+
+#### clear／decrement path
+
+| site | 更新 | 確認できた条件・入力 |
+|---|---|---|
+| `0x000DAA80` | 0をstore | `0x000DAA1C` 系。R14=0。helper `0x000CF044` return==2、record wordが8/25/26/39/40のいずれかの分岐後、再選択recordの `+1` byteが現在E23Aと異なる場合 |
+| `0x00109DDA` | R11=0をstore | routine `0x00109DAC` 系。R11はprologueで0。helper `0x00111164` の戻り値がnonzeroとなるbranch |
+| `0x001112DA` | R4をstore（このdispatch pathではR4=0） | `0x00111234` のE23A-index BRAF dispatch。R4は `0x00111252` で0設定。table offset `0x006C` がこのE23B storeへ、`0x0070` はE04E storeへ分岐する。E23A=0x3Aではindex=13、table entry `0x0070` なので、この状態ではE23B store先へ分岐しない |
+| `0x001114F6`／`0x001117D0`／`0x0011181E` | R12=0をstore | routine `0x001113A0` の `0x001113BE MOV #0,R12`（BT/S delay slot）後の処理 |
+| `0x00111EEE` | R3=0をstore | routine `0x00111EC8`。`long[0x0043E198]` がnonzeroとなる経路。続けてDFF8=1をstore |
+| `0x001121F4`／`0x0011223A`／`0x001123C2` | R14=0をstore | 各routine prologueでR14=0を設定した後のreset path |
+| `0x001100EA`／`0x001110F2`／`0x00111A58` | E23Bを1減算 | 各routineの状態処理に伴うdecrement。特に `0x00111A58` は `long[0x0043E198]==1` のときE04E/E051/E050/E04Fを更新後にdecrement |
+
+#### E23A stateとの関係
+
+- `0x00111782` はE23A=0x49（73）を要求するため、E23A=0x3A（58）を要求する `0x0010C4B0` と同じ瞬間のgate供給経路にはならない。
+- `0x00109D50` と `0x00111F84` はE23A=0x3Aを直接条件にしていない。したがって、これらがE23Bをnonzeroにした後、E23Aが0x3Aのまま保持される可能性は静的には排除できない。ただし実行時の同時成立・順序・callerは未確認。
+- `0x000DAA80` や複数のreset/decrement pathがE23Bを0へ戻し得るため、E23Bは単純な固定flagではなく、複数routineから設定・加減算されるstate byteとして扱う。
+
+#### xref scopeと判定
+
+- E23B absolute literalを含む主要listing: `0x0D0000-0x0D3FFF`、`0x0D8000-0x0DBFFF`、`0x108000-0x10BFFF`、`0x10C000-0x10FFFF`、`0x110000-0x113FFF`。
+- `0x114000-0x173FFF` のchunk listingでは追加の `0x0043E23B` absolute literalを検出しなかった。register-held pointer／computed address／範囲外chunkのwriteは排除しない。
+- **確認済み:** E23B=0→1候補 `0x00109D50`、E23B=2候補 `0x00111782`／`0x00111F84`、zero/decrement sites、各local gate。
+- **未確認:** `0x00109C82`／`0x00111EF8`／`0x001113A0` の上位caller、E23B=1/2とE23A=0x3Aの実機同時成立、RAM indirect writer、writer間のruntime ordering。
+- **次:** `0x00109C82` と `0x00111EF8` の上位caller・入力生成元を追い、E23B非zero化がE23A=0x3Aのstate区間に重なる条件を確認する。Round 69主軸の `0x0010C4B0` caller／R4 def-useも引き続き未解決として追う。
