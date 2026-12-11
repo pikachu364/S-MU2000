@@ -48,6 +48,9 @@ flowchart TD
 
 64 modeの走査は`0x0042158F`のbank選択とは別経路。PART操作→callback→dispatchの接続、record pointer生成元、`+0xF6` writerは未確認。詳しいノードごとの説明は [01-display-and-meter-core.md](01-display-and-meter-core.md) §1.6、[08-dispatch-stub-registration-followup.md](08-dispatch-stub-registration-followup.md) を参照する。
 
+| `0x01070604` | 4 Store site: `0x00136892`（`0x01000000`初期値）、`0x001377EE`（`0x0106BE04+index*36+0x10`）、`0x00138C88`（R12計算値）、`0x001390B2`（record +0xF6..+0xFA packed value + `0x01000000`） | 複数形式で更新される。単一用途pointerと断定不可。phase共有・排他・lifetime未確認 | [22 Round 68-A](22-global-01070604-store-paths-and-dispatch-followup.md) |
+| `0x01070608` | `0x00136896` が `0x01100000` をstore。`0x01070604` とrange/current-end風の演算に使用 | 全reader／writerと用途は未確定 | [22 Round 68-A](22-global-01070604-store-paths-and-dispatch-followup.md) |
+
 ## 2. Firmwareの64件レコード・候補レコード
 
 | アドレス／構造 | 確認できたこと | 未確定事項 | 詳細 |
@@ -86,6 +89,13 @@ flowchart TD
 | `0x00132A20` | A20 wrapper。`0x004226BD=0`をstoreしてAA8へbranch。R4/R5/R6は変更しない | A20を選ぶdispatcher／登録元、入口引数の実行時値 | [09 Round 22](09-132aa8-caller-record-pointer.md) |
 | `0x00132AA8` | R4=part record pointer。特定branchでC04→ECE0→F5A0へ渡され、0x94 node poolのowner+0x20にstore。7 snapshot全128 ownerは`0x00428D64 + index*0x134` | A20上位caller／callback選択、入口R4の具体的index生成、R5/R6の製品上の意味 | [01 §21.24.60](01-display-and-meter-core.md)、[09 Round 21](09-132aa8-caller-record-pointer.md) |
 | `0x000D2A96`／`0x000D2B12` | index64／65補助値の計算 | 出力値・表示項目の意味 | [01 §21.19](01-display-and-meter-core.md) |
+
+| `0x00136870`／`0x00136892` | 512-count loop後に `[0x01070604]=0x01000000`、`[0x01070608]=0x01100000` を初期化 | 上位caller・実行phase未確認 | [22 Round 68-A](22-global-01070604-store-paths-and-dispatch-followup.md) |
+| `0x001377D6`／`0x001377EE` | `0x0106BE04+index*36+0x10` のwordを `[0x01070604]` へstore | 上位caller・R4 indexの生成元未確認 | [22 Round 68-A](22-global-01070604-store-paths-and-dispatch-followup.md) |
+| `0x00138C34`／`0x00138C88` | `0x00138DA0` のloop最終返値R12を `[0x01070604]` へstore。既知callerは `0x001132DE`／`0x0013839E`／`0x001383D4` | callerの上位経路、R12生成元、zero iteration時の値は未確定 | [22 Round 68-A](22-global-01070604-store-paths-and-dispatch-followup.md) |
+| `0x0013909E`／`0x001390B2` | record `+0xF6..+0xFA` をpackしtagを加えて `[0x01070604]` へstore | routine callerと `0x001390BC` readerとの実行順序未確認 | [22 Round 68-A](22-global-01070604-store-paths-and-dispatch-followup.md) |
+| `0x001390BC`／`0x00139C00` | globalをreadしてrecord `+0xF7..+0xFA` をunpack。既知callsite `0x0013A13A` | pack writerと同一record baseか、同じphaseか未確認 | [21](21-record-f6-writer-and-base-followup.md)、[22 Round 68-A](22-global-01070604-store-paths-and-dispatch-followup.md) |
+| `0x001132DE` | R12を変更せず `0x00138C34` へindirect JSR。call後に `0x0043E23A==0x54` を判定 | 上位caller・R12 entry値の生成元。indirect dispatch未監査 | [22 Round 68-A](22-global-01070604-store-paths-and-dispatch-followup.md) |
 
 ## 4. Native Engine・LCD
 
