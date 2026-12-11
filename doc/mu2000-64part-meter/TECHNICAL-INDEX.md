@@ -526,3 +526,14 @@ Address表記注意：chunk `0x014000-0x017FFF`は`0x14000-0x17FFF`であり、t
 | `0x0013909E` | `record+0xF6` を `0x139C40` でpackしtagを加えてglobal store。直後の `0x1390BC` はunpack reader | caller、indirect dispatch、readerとのrecord同一性・実行順序 | [22 §9.16](22-global-01070604-store-paths-and-dispatch-followup.md) |
 
 | `0x10D10A` | `0x10D1A8` MOVA table base `0x10D1C0` → `0x10D1AA` indexed word → `0x10D1AC` BRAF。R5=entry R4 low byte | routineの上位caller。BRAF table branchと `0x001377D6` caller branchは別state path | [22 §9.17](22-global-01070604-store-paths-and-dispatch-followup.md) |
+
+## Round 68-A caller input follow-up（2026-12-11）
+
+| 対象 | 追加確認 | 未確定事項 | 詳細 |
+|---|---|---|---|
+| `0x00138C34` | direct callerは `0x001132DE`／`0x001382C6`／`0x001383BC`／`0x00137A96` の4箇所。`0x001382C6` はR12=0、`0x00137A96` はR12=`long[R13+0x14]`、残り2 callerはentry R12を引継ぎ | caller上位経路、entry R12の実値、R13=0となる実行条件 | [22 §10.2](22-global-01070604-store-paths-and-dispatch-followup.md) |
+| `0x00138C88` | R13件数>0なら最後の `0x00138DA0` return値、R13=0ならcaller入力R12をstore | runtime件数とcaller別の値の意味 | [22 §10.2](22-global-01070604-store-paths-and-dispatch-followup.md) |
+| `0x001377D6` | `0x10D378` callは `byte[0x0043E23B]` が0/1/2以外、R5=16のbranch。BRAF tableはstate==0の別branch | `0x10D10A` 上位callerとentry R4生成元 | [22 §10.3](22-global-01070604-store-paths-and-dispatch-followup.md) |
+| `0x00135994` | 4 edgeを確認。うち `0x001169D6`→`0x0012C96C`→`0x0012E980`→`0x001317B2`→`0x00135994` を接続 | 他edgeの上位callerと実行phase | [22 §10.4](22-global-01070604-store-paths-and-dispatch-followup.md) |
+| `0x001132DE` | 全126 listing chunkでabsolute literal xref／relative BSR direct targetなし。既知generic descriptor機構との接続証拠なし | indirect dispatch／registration、R12 entry値の生成元 | [22 §10.5](22-global-01070604-store-paths-and-dispatch-followup.md) |
+
