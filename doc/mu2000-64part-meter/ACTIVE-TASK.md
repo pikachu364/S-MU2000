@@ -241,3 +241,12 @@ Round 68-Aで `0x0010C4B0` が `0x0043E1D0` を条件付き更新すること、
 - 詳細: [22 §10.21.5–10.21.6](22-global-01070604-store-paths-and-dispatch-followup.md)。
 
 **次:** caller探索の主軸を変更せず、実コードの `JSR/JMP @Rn`／`BSRF` target register dataflowとcallback slot writerを追う。並行して `0x0043E23A` に `0x3A` を供給するmode別record fieldのwriterを特定する。
+
+
+### Round 69追加調査 — `0x0043E23A=0x3A` の静的生成条件
+
+- `0x000D0C92` mode 5分岐で、`byte[0x0043DFFA]=6` をindexとして `0x001D26FC + 6*12 = 0x001D2744` を選ぶ。
+- `0x001D2744` の先頭wordは `0x003A`。return pointer+1を `0x000F9F4C` が `0x0043E23A` に保存するため、mode5/index6で `0x3A` を生成できる。
+- **確認済み:** 静的分岐・stride計算・table entry・store経路。
+- **未確認:** 実機のmode/index状態、DFF8/DFFAのwriter、上位caller、record fieldの製品上の意味。詳細 [22 §10.21.7](22-global-01070604-store-paths-and-dispatch-followup.md)。
+- 次はDFF8/DFFA writerとindirect callerを並行追跡する。R4入力元と `0x0010C4B0` upper callerは未解決。
