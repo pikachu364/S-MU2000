@@ -626,3 +626,45 @@ ROM listing `0x120000-0x123FFF.txt`（blob SHA-1 `f9c51cd63af4948af7ddd6336447f5
 - 同chunk内のrelative BSR全件をtarget計算式 `instruction+4+sign_extend(disp12)*2` で照合したところ、`0x00121E48` へのBSRは上記2箇所のみ。`0x00121F68`／`0x00121E9C`へのrelative BSRは検出されず、stub群からはBRAで共通setupへ入る構造と一致する。
 
 **判定:** descriptor+4 callbackをdescriptor+8 slotへ登録する処理は確認できた。descriptor+9 bit0は登録先slot番号ではなく、共通setup内でR5/R6のどちらを実行するか決めるflag。stub `0x00121E9C` の最上位選択元とruntime descriptor/baseの同定は未解決。
+
+
+### 10.16 descriptor iterator 0x001220E8とcallback 0x00121EBCの実体
+
+private-data listing `ram-dumps/0x00120000-0x6000.txt`（blob SHA `ec8122b759bbd9d43b452e3428c72a7529e447d3`）を取得し、従来の0x120000-0x123FFF範囲を含むlarger extractで命令列を再確認した。
+
+#### 0x001220E8 iterator内の0x00122114
+
+- `0x001220E8` はR4=baseをR14へ保持し、descriptor pointer=`long[base+0xBC]`を取得する。
+- `0x001220F2`～`0x001220F4` でdescriptor+0x00 pre-callback pointerをindirect callする。したがって、pre-callbackはslot登録より先に実行される。
+- 続いてbase+0xF3をzero clearし、base+0xDFへbyte[base+0xE0]を加算、word[base+0xCE]を1 decrementする。
+- `0x00122114` はここで `0x00121E48` をBSR callし、delay slotでR4=baseを渡す。従って0x00122114は独立した登録ルーチンではなく、このdescriptor iteratorの各record処理中にslot登録helperを呼ぶ箇所。
+- 登録後、descriptor+0x0C byteに `TST #0x80`。bit7 setならbase+0xC4へ `0x00121252` を設定してreturn。bit7 clearならdescriptor cursorを16 byte進め、base+0xEC countをincrementしてreturnする。
+- したがって0x001220E8のrecord順序は、pre-callback → base metadata更新 → descriptor+4 callbackのslot登録 → +0x0C bit7によるchain終端判定。bit7 set recordは終端recordとして扱われる。
+
+#### callback候補0x00121EBCの後続処理
+
+stub `0x00121E94` はR6=`0x00120144`（sentinel）、R5=`0x00121EBC`を設定して `0x00121F68`へ入る。既確認のbit選択に従い、descriptor+9 bit0 setならR5 callbackの `0x00121EBC`、clearならsentinel側を選ぶ。
+
+`0x00121EBC` callback本体は次の順序。
+
+1. `0x00121EC0` で `0x00121E48` をcallし、descriptor+4 callbackをdescriptor+8 slot indexに従ってbase内slotへ登録。
+2. `0x00121EC4` で `0x00121C2E` をcall。helperはdescriptor+9 bit1をtestし、descriptor fieldsとbase+0xA8／base+0xAC／base+0xB0周辺を参照してmetadata補正を行う。全製品上の意味は未確定。
+3. `0x00121ECC` から `0x00121A54`へtail-branch。
+4. `0x00121A54` はbyte[base+0xEC]をcount、long[base+0xC0]をdestination、base+0xA8をsourceとして `0x0012F57C`へtail-jumpする。copy helperはcount分のbyteをsourceからdestinationへcopyする。したがってこのcallbackは、slot登録とmetadata補正の後、base+0xA8からbase+0xC0が指す領域へbase+0xEC byteをcopyする構造。
+
+この経路は `0x00121ED0` wrapperとは別のcallback候補である。どの上位descriptor/tableがstub `0x00121E94`を選択し、どのruntime base/descriptorで呼ぶかは依然未確定。
+
+#### 0x0012217Cの上位callerと分岐条件
+
+同extractでliteral pool xrefを照合したところ、`0x0012217C`へのindirect-call siteは少なくとも次の2箇所。
+
+- `0x00121618`: routine `0x00121600`内。先にlong[base+0xC4]を `0x00121252` と比較し、一致する場合はdispatcher callをskip。一致しない場合に `0x0012217C`をcallする。
+- `0x00124E32`: routine `0x00124DCE`内。metadataを書き込んだ後に `0x001223E0`をcallし、その後 `0x0012217C`をcallする。`0x00124DCE`は今回確認した範囲で `0x00124D64`、`0x00124D8E`、`0x00124DB8`から呼ばれる。
+
+`0x0012217C`自身は `0x00122146`のpredicateを実行し、base+0xDA==3、base+0xDC<4、base+0xDEが48..66の範囲内という全条件を満たす場合にreturn 1。それ以外は0を返す。return 0なら `0x001221C8`、return 1なら `0x00122200`へ分岐する。
+
+`0x001221C8`側はlong[base+0xC0]が指すsourceからbase+0xA8へbyteをcopyし、source pointerを進める。各iterationでdescriptor+9 bit0をtestし、bit0 setの間はdescriptor cursorを16 byte進めてloopを継続、bit0 clearで終了してcopy countをbase+0xD2へ保存する。これは `0x001220E8`のdescriptor+0x0C bit7終端判定とは別routine・別条件である。両者を同じflag／同じiteratorとして扱わないこと。
+
+**重要な区別:** `0x001220E8`はdescriptor+0x00 pre-callbackを実行してからdescriptor+4をslot登録し、+0x0C bit7でchainを終端する。一方、`0x0012217C`はbase+0xC0 sourceからbase+0xA8へのcopy処理を条件付きで選択し、`0x001221C8`側ではdescriptor+9 bit0をloop継続条件として使う。descriptor+9 bit0は `0x00121F68`でもR5/R6 callback選択に使われるため、同じbyteの別用途を混同しないよう各routine単位で記録する。
+
+**Round 68との関係:** 今回のextractで確認した `0x00121EBC`、`0x001220E8`、`0x0012217C`の経路から、Round 68対象Store／`0x001132DE`への直接接続は確認できない。既知generic descriptor機構のcallerと内部処理が増えたが、対象entryへのdispatch sourceが特定されたわけではない。
