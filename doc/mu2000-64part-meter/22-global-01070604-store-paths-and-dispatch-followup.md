@@ -1648,3 +1648,60 @@ helperはentry +0x1C..+0x23 をSP+4へcopyするが、0x0010C4B0 callerはreturn
 - call直前にR4へ設定されるindex byteの生成元と、E1D0の値がどのPART eventで使われるか。
 
 **次:** ROM側でR4を設定するdispatch candidateのRn def-useとslot writerを追う。tableのruntime entry contentsが採取可能なら、E1D0候補indexとentry +2 bit6を同時に照合する。
+
+
+
+### 10.21.16 0x0010C4FAから0x000FA1C4へのtail-callとsource base 0x001DCA74（2026-12-11）
+
+#### 0x0010C4FAのR4/R8 input
+
+private-data listing:
+- path: ram-dumps/chunks-0x4000-0x00100000-0x00180000/0x10C000-0x10FFFF.txt
+- ref: data/split-rom-dump-0x4000
+- blob SHA-1: a9a4f38ea3cfc6823430b4f12e44e95a23727d5d
+
+routine 0x0010C4FAのprologue後:
+- 0x0010C510でbyte[0x0043E0E6]を読む。
+- 0x0010C514 BT/Sのdelay slot 0x0010C516でR8=R4を設定する。
+- 0x0010C522でR9=EXTU.B(R8)。
+- その後、R9を9、10、11、16、17、39、40などと比較してイベント別の分岐へ進む。
+
+exit直前:
+- 0x0010C9B8でR4へsource base 0x001DCA74をload。
+- 0x0010C9BCでhelper 0x000FA1C4のaddressをR2へload。
+- 0x0010C9BEでR5=R8を設定。
+- 0x0010C9D0 JMP @R2で0x000FA1C4へtail-callする（delay slot側でcallerのregisterをrestore）。
+
+従ってこの経路のhelper引数はR4=0x001DCA74、R5=入力R4由来のbyte index。0x0010C4FAは0x0010C4B0とは別entry／別処理であり、今回のlisting範囲では0x0010C4B0をcallしていない。
+
+#### 0x001DCA74のsource table全21-entry
+
+source listing:
+- path: ram-dumps/chunks-0x4000-0x00180000-0x00200000/0x1DC000-0x1DFFFF.txt
+- ref: data/split-rom-dump-0x4000
+- blob SHA-1: 8ae90c2502c1908319b3dd7ddb516f7b58196afd
+
+4-byte strideで21 entriesをbig-endian byte列に再構成した結果:
+
+| index | record bytes | DFF8 source | DFFA source |
+|---:|---|---:|---:|
+| 0 | 00 00 FF FF | 00 | FF |
+| 1 | 00 04 FF FF | 00 | FF |
+| 2 | 00 FF FF FF | 00 | FF |
+| 3 | 00 01 FF FF | 00 | FF |
+| 4 | 00 02 FF FF | 00 | FF |
+| 5 | 00 03 FF FF | 00 | FF |
+| 6–20 | FF FF FF FF | FF (skip) | FF (skip) |
+
+helper 0x000FA1C4はindex 0..20を許可するため、table index 6..20はentry自体がsentinelで全field更新なし。index 0..5はDFF8=0をsourceとし、DFFA/DFFBはFF sentinelでskipする。
+
+0x0010C4FAがdispatch比較で扱うR9 values（9、10、11、16、17、39、40）は、R8=R4の同値byteから来る。これらの値をR5 indexに渡した場合、9/10/11/16/17はtableのsentinel entry、39/40はhelperのindex上限20を超える。従って今回確認したtableとdispatch条件の範囲では、このtail-callによるDFF8=5またはDFFA=6の生成根拠はない。
+
+#### Round 69への影響
+
+- 0x000FA1C4のliteral callsite監査を0F帯だけに限定すると、0x0010C9D0のような別chunkからのtail-callを取りこぼす。今回のcallsiteは新規追加の範囲外callerとして記録する。
+- 0x001DCA74はmode5/index6供給元ではない。
+- 0x0010C4FAはイベント別handlerを持つが、0x0010C4B0との同一性・親子関係は未確認。
+- 0x0010C4B0の上位caller、register-indirect dispatch、R4 byte生成元は引き続き未解決。
+
+**次:** 0x000FA1C4へのliteral-based tail-call/callsiteを0F帯以外も含むROM全範囲で追加確認し、helper source baseの一覧を拡張する。別途、0x0010C4B0のregister-indirect callerを探す。
