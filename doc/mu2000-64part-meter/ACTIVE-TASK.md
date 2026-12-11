@@ -7,17 +7,21 @@
 
 ## 現在の焦点
 
-**PART selector `0x0042158F` の動的な入力元を確定する。**
+**Round 68-A: global `[0x01070604]` の4 Store経路をcaller・条件・値生成元ごとに分離し、`0x001132DE` の上位dispatchとR12入力元を追跡する。**
 
-コード上では、`0x0012CFB8` がrecord pointerを受け取り、record `+0xF6` のbyteをR4へ渡して `0x000D0C40` へtail dispatchする。`0x000D0C40` は条件判定後に `0x0042158F` を更新する。一方、+0xF6 byte自体を更新する静的writerは少なくとも4系統ある。さらに+0xF6を基点に+0xF7..+0xFAを更新する別経路 `0x001390BC` も確認した。`0x001396B4` はR4基点の `+0xF6..+0x115` を32 byte更新し、`0x0106AC00` の16-word groupをsourceにする。別の `0x00139800` は `+0xF6/+0xF7` の2 byteを更新し、`0x001385B6` helper／`0x01070884` tableを経由する。さらに `0x00139570` は `+0xF6..+0xFA`、`0x0013932A` は `+0xF6..+0xFC` を更新し、それぞれ `0x0106BE04`、`0x01051A28` 等の別source経路を持つ。前者のtable `0x0106AC00` は `0x001359BA` で0x400 wordを0x0FFF初期化し、`0x0013AA0E`（内部のtable base loadは`0x0013AA14`）が空きentry検索・登録に使う同一RAM領域であるが、tableの論理構造と `+0xDB` の対応は未確定。ただし、そのR4がdispatch入力recordと同一か、PART+／PART-操作からwriter・dispatchへ到達するか、record baseがどこで生成されるかは未確認。snapshot上の値の相関を実行時の因果関係として扱わない。
+4つのStore site（`0x00136892`／`0x001377EE`／`0x00138C88`／`0x001390B2`）について、Store直前値とroutine内の局所条件は確認できた。しかし、routineの上位caller、caller側の条件、global readerとの実行時順序は未完了。現段階で `0x01070604` を単一用途pointerと解釈しない。
+
+詳細結果: [22-global-01070604-store-paths-and-dispatch-followup.md](22-global-01070604-store-paths-and-dispatch-followup.md)
 
 ## 次に行う調査
 
-1. **writer上位caller／R4生成元:** `0x0013A372`（writer `0x001396B4`）、`0x0013A3D2`（writer `0x00139800`）、`0x0013A246`（writer `0x00139570`）、`0x0013A6A2`（writer `0x0013932A`）を別routineとして、それぞれの上位callerとR4生成元を追跡する。`0x0013A32A` はfunctionではなく `0x00D8` constant。
-2. **record pointer:** dispatch時にR4へ渡されるrecord baseとrecord indexの生成元を特定する。
-3. **入力byte writer／隣接payload updater:** 既知4 writerの追加callerを調べる。加えて `0x001390BC`（record+0xF6基点で+0xF7..+0xFAを更新）のabsolute literal xrefと上位callerを調べる。既知4 writer addressに加え `0x001390BC` も同じ32 chunkでabsolute literal xrefを検索し、`0x0013A138` の1箇所のみ検出。indirect／computed／callback経路は未監査。追加payload updaterのsource global `[0x01070604]` は `0x00138C88` がR12をstoreする。`0x00138C34` の直近callerは `0x001132DE` と判明。次は `0x001132DE` の上位callerと、そこへ入るR12の設定元を追う。既知caller 4 entryおよびdispatch reader `0x0012CFB8` を直接targetとするBSRも検出なし。JSR/JMP indirect、BSRF/BRAF、trampoline、RAM callback registrationは未監査。
-4. **操作差分:** PART+／PART-を個別に操作した前後のRAM差分または実行traceを取得し、両操作が共通経路か別経路かを判定する。
-5. **別writerの切り分け:** `0x000D3ED4` の `0x0042158F` writerがどのstateで動くかを、PART操作側のwriterと分けて調べる。
+1. **Round 68-A caller追跡:** `0x00136870`、`0x001377D6`、`0x0013909E` の上位callerを調べ、caller側の実行条件と入力値生成元を特定する。
+2. **`0x00138C34` caller分離:** 既知3 caller（`0x001132DE`、`0x0013839E`、`0x001383D4`）それぞれの上位callerとR12設定元を追う。
+3. **`0x001132DE` 上位dispatch:** direct literal／BSRだけでなく、JSR/JMP indirect、BSRF/BRAF、descriptor、callback registration、trampolineを調べる。
+4. **Store/readerの時系列:** `0x001390B2` packと `0x001390BC` unpackのrecord base同一性・実行順序・条件をruntime traceまたはRAM snapshot差分で確認する。
+5. **globalの共有条件:** 4種類の値が同時に有効になり得るか、phaseごとに用途が切り替わるかを確認する。
+
+**Round 68-A完了条件:** 4 Store経路それぞれについて、値生成元・実行条件・全caller（直接／間接を含む）・readerとの時系列を、確認範囲と未監査範囲を明記して分類できること。
 
 ## 確認済みの足場
 
