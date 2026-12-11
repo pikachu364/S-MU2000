@@ -261,3 +261,12 @@ Round 68-Aで `0x0010C4B0` が `0x0043E1D0` を条件付き更新すること、
 - 11 snapshotのDFFAは全点0。上記source値も0または4で、index6は未観測。
 - 詳細 [22 §10.21.8](22-global-01070604-store-paths-and-dispatch-followup.md)。上位callerは未確定。
 - 次はE23Bのwriterと供給元、およびDFF8/DFFA writerの上位callerを追跡する。
+
+
+### Round 69追加調査 — E23B nonzero path（2026-12-11）
+
+- `0x00109D50` は `0x00109C82` 内でE23Bを0→1へincrementする候補。入口byte=17、`0x0043E194` bit0 set等のlocal gateがある。E23Aを直接条件にしない。
+- `0x00111F84` は `long[0x0043E194+4]==0`、`long[0x0043E1A8+8]` が0/0x00010001、helper `0x000B1F6E` return==1でE23B=2。
+- `0x00111782` もE23B=2だが、E23A==0x49が前提なのでE23A==0x3Aとは別状態。
+- reset/decrement sitesも複数確認。E23Bは固定flagではなくstate byteとして扱う。詳細 [22 §10.21.9](22-global-01070604-store-paths-and-dispatch-followup.md)。
+- 次は `0x00109C82`／`0x00111EF8` の上位caller・入力生成元、E23B writerとE23A=0x3A区間の実行順序を調べる。 `0x0010C4B0` caller／R4 sourceも引き続き未解決。
