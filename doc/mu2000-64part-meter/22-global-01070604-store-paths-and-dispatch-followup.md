@@ -604,3 +604,25 @@ ROM listing `0x120000-0x123FFF.txt`（blob SHA-1 `f9c51cd63af4948af7ddd6336447f5
 - 同routineはdescriptor+0x0Cのbit7も終端判定に使い、終端時はbase+0xC4へ `0x00121252` を設定する。bit7 clear時は `0x00121F10` の判定を経てdescriptor cursorを16 byte進める経路がある。descriptor+9 bit0（callback選択）とdescriptor+0x0C bit7（chain終端）は別field／別判定として扱う。
 
 **判定:** `0x00121ED0` の直接呼出条件として、少なくともこのsetup経路ではdescriptor+9 bit0 setが確認できた。最上位のstub選択元、descriptorのruntime address/content、base生成元は未確定。
+
+
+
+### 10.15 callback slot登録helper 0x00121E48を解析
+
+ROM listing `0x120000-0x123FFF.txt`（blob SHA-1 `f9c51cd63af4948af7ddd6336447f55b6af6b9e0`）から、`0x00121E48`の処理とcallerを確認した。
+
+- callerは少なくとも `0x00121EC0` と `0x00122114` の2箇所（relative BSR）。このhelperはR4=baseを受け取る。
+- `0x00121E48` は `descriptor = long[base+0xBC]` を取得し、`descriptor+4` のcallback pointerを `0x00120144` と比較する。一致すれば `0x00121E66 RTS` で登録せず終了。
+- 一致しない場合、descriptor+8のbyteをslot indexとしてzero-extendし、index*4 + baseをcallback slot addressとして計算する。descriptor+4のcallback pointerをそのslotへlongword storeする（`0x00121E54`～`0x00121E64`）。
+- したがって、このhelperはdescriptor+4 callbackをbase内のfunction-pointer slotへ登録する処理。slot番号はdescriptor+8 byte由来。sentinel callback `0x00120144` は登録対象外。
+- callback候補stub群は次の組で構成される。各stubはR6にalternate callback、R5に登録候補callbackを設定し、共通setup `0x00121F68`へbranchする。
+  - `0x00121E94`: R6=`0x00120144`, R5=`0x00121EBC`
+  - `0x00121E9C`: R6=`0x00122258`, R5=`0x00121ED0`
+  - `0x00121EA4`: R6=`0x00122258`, R5=`0x00121EE0`
+  - `0x00121EAC`: R6=`0x00122258`, R5=`0x00121EF0`
+  - `0x00121EB4`: R6=`0x00120144`, R5=`0x00121F00`
+- `0x00121F68` はdescriptor+9をbase+0xF3へ保存してbit0をtestし、setならR5 callback、clearならR6 callbackを実行する。これは登録slotへの登録処理（`0x00121E48`）と別段階のcallback実行選択である。
+- `0x00121E48` の直接caller `0x00121EC0` は `0x00121EBC` callback内、もう一つの `0x00122114` は別routine内にある。今回のlisting範囲で `0x00121E9C` への直接BSRや外部literal xrefは確認できない。stub addressは共通setupに渡されるcallback値として現れるが、どの上位descriptor／tableがこのstubを選ぶかは依然未確定。
+- 同chunk内のrelative BSR全件をtarget計算式 `instruction+4+sign_extend(disp12)*2` で照合したところ、`0x00121E48` へのBSRは上記2箇所のみ。`0x00121F68`／`0x00121E9C`へのrelative BSRは検出されず、stub群からはBRAで共通setupへ入る構造と一致する。
+
+**判定:** descriptor+4 callbackをdescriptor+8 slotへ登録する処理は確認できた。descriptor+9 bit0は登録先slot番号ではなく、共通setup内でR5/R6のどちらを実行するか決めるflag。stub `0x00121E9C` の最上位選択元とruntime descriptor/baseの同定は未解決。
