@@ -553,3 +553,13 @@ callee `0x00138C34` はR13件数が1以上ならloop最終iterationの `0x00138D
 - manifest内10 snapshot＋baseline-before-part-01.binの全11点で、C4B0、04B0、byte-swapped B0C4のraw byte一致は0件。
 - これは保存RAM像内の3候補patternの不在に限る。runtime生成、別base、別encoding、未採取時点のdispatch経路は否定しない。
 - 詳細 [22 §10.21.14](22-global-01070604-store-paths-and-dispatch-followup.md)。
+
+
+
+### 1.36 Round 69 — 0x00137524 table lookupとreturn 16 gate
+
+- 0x00137524はR4をindexとして、0x0106BE04 + signext16(36*R4) の36-byte entryを選ぶ。
+- entry+2 byteのbit6がclearならR0=16でreturn。bit6がsetならentry+0x1C..+0x23の8 bytesをR5 destinationへcopyし、別status pathを返す。
+- 0x0010C4B0はSP+4をR5に、7-bit化したR4 indexを渡し、return lowword !=16ならE1D0へ同indexをlong Storeする。
+- よってE1D0 writerの追加gateは、選択されたtable entry+2 bit6がsetであること。製品上のbit名とentryの意味は未確定。
+- 詳細 [22 §10.21.15](22-global-01070604-store-paths-and-dispatch-followup.md)。
