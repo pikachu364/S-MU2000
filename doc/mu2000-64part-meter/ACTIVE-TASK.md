@@ -133,3 +133,11 @@
 
 - 追加監査：`0x10D10A` は `0x10C000-0x10FFFF`、`0x10FDF2` は `0x10C000-0x10FFFF` と `0x110000-0x113FFF` のlistingでrelative BSR direct targetなし。indirect/table dispatchは未解決。詳細 [22 §10.7](22-global-01070604-store-paths-and-dispatch-followup.md)。
 
+
+
+### 追加調査 — descriptor tableの静的内容を照合
+
+- 0x001E1800-0x3600.txtはROM listing extractであり、RAM snapshotではないことを明記した上で、0x001E1E84から16-byte strideの先頭32 record相当範囲をdecodeした。
+- +0x00/+0x04 callback pointerは主に0x001208FC、0x00120144、0x0012090E～0x0012099C、0x00120C38／0x00120C72。Round 68対象entry（0x001132DE、0x00138C34、0x0013909E、0x10D10A、0x10FDF2、0x001377D6）はこの範囲にない。
+- 既知generic descriptor機構と0x001132DEの接続は未確認のまま。今回の結果は先頭32 record範囲だけを除外し、別descriptor列／後続record／RAM-computed dispatchは除外しない。
+- 詳細: [22-global-01070604-store-paths-and-dispatch-followup.md](22-global-01070604-store-paths-and-dispatch-followup.md) §10.8、[08-dispatch-stub-registration-followup-history.md](08-dispatch-stub-registration-followup-history.md) Addendum。
