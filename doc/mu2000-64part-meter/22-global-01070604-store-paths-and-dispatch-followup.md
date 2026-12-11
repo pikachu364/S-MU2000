@@ -1022,3 +1022,39 @@ Round 68-AのR12経路をcaller側へ一段戻し、private-data listingの該�
 - ただし、高位側の別chunk群にあるword pairとの全組合せ照合は行っていない。また、実コードsiteの判定とRnのdef-use追跡も未完了である。
 
 **判定:** 高位側の今回照合範囲から `0x0010C4B0` への固定32-bit relative offset表は発見できなかったが、chunk群をまたぐtable参照とruntime計算を排除した結論ではない。upper caller／R4生成元は未確定のまま。
+
+
+
+### 10.21.5 保存済みRAM snapshot内のexact pointer scan（2026-12-11）
+
+#### 目的と方法
+
+ROM listing側のabsolute literal／split-halfword pointer／direct branch監査では `0x0010C4B0` への静的edgeを確認できていないため、保存済みRAM snapshotに同routineの32-bit addressがcallback／function-pointer値として残っているかを限定的に確認した。
+
+- 対象manifest: `ram-dumps/manifest.json`、ref `data/split-rom-dump-0x4000`、blob SHA-1 `2c68af10c466a82b63a39e83f3b6fe85c18da437`。
+- manifestに登録された10個の `.bin` snapshotを対象に、raw byte列 `00 10 C4 B0`（32-bit big-endian表現）の完全一致を検索した。
+- 対象ファイルとGit blob SHA-1:
+  - `ram-dumps/baseline-before-part-00.bin`: `6b0e50c2e57d3c2ec8f7e5a2587ed7b12b17d12a`
+  - `ram-dumps/after-part-plus-16.bin`: `c73b91d17c9164749698651400c56e6627e077e`
+  - `ram-dumps/after-part-plus-32.bin`: `aed3fbf81d6ad869580a7cd7ae9faf86c3c43587`
+  - `ram-dumps/after-part-plus-48.bin`: `abdf387ccecfdcc7ef0770199a6de3c352dded14`
+  - `ram-dumps/after-part-plus-64.bin`: `7e1b92704a1e14ca355841ada414acff77ea2dd4`
+  - `ram-dumps/after-part-plus-65.bin`: `6c003a36709c9570a95633a4099fdeb10aa9ea63`
+  - `ram-dumps/boot-check.bin`: `cd6e0d5d4f9b13cea30b1578acd46aacd3bfff9a`
+  - `ram-dumps/play1-check.bin`: `256fe95f7b287b55c2d0a3e2e48c0c487a96b89a`
+  - `ram-dumps/play2-check.bin`: `5264208b6e7001fa0349166901faaa88d364bbc2`
+  - `ram-dumps/play3-check.bin`: `95d796905c1965bd1623ddd905cea17230a5024a`
+
+#### 結果
+
+- 10 snapshotすべてで `00 10 C4 B0` の一致数は0件。
+- したがって、今回のsnapshot採取時点に、`0x0010C4B0` の完全な32-bit addressがそのままbyte列として保存されていた証拠は得られなかった。
+
+#### 判定と制限
+
+- これは保存済み10 snapshotに対する完全一致検索の結果であり、RAM上の全callback slot・全時点を網羅した調査ではない。
+- function pointerが相対値／分割field／実行時計算値として保持される場合、またはsnapshot採取時点でslotが未登録・別値である場合は、この検索では検出できない。
+- READMEに記録されたとおり、boot/play snapshotの詳細capture条件は不明。各binaryのmemory mappingもこの検索だけでは確定しない。
+- よって、`0x0010C4B0` へのregister-indirect call／RAM callback経路の不存在を意味しない。callerとR4生成元は引き続き未確定。
+
+**次:** ROM listing上の `JSR @Rn`／`JMP @Rn`／実コード `BSRF` のtarget register dataflow、およびcallback slotのwriter／readerを調査する。snapshot検索は追加の否定的根拠として扱い、caller不存在の根拠へ拡張しない。
