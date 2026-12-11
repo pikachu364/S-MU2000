@@ -150,3 +150,58 @@ ROM listing coverage `[0x000000,0x1F6000)` の126 chunkについて、`0x001132D
 - **高:** 4つのStore直前値の生成命令、局所loop／branch、各Store instruction、`0x00135994`→`0x00136870` の直接caller関係、`0x001390BC` のunpack範囲。
 - **中:** `0x00136892` のrange base初期化という解釈、`0x001377EE` のtable entry wordという役割。
 - **未確定:** globalの単一の製品上の意味、4 path間の排他・lifetime、上位caller、`0x001132DE` のindirect dispatch、storeとreaderの動的順序。
+
+
+## 9. 追加caller xref調査（2026-12-11）
+
+### 9.1 調査範囲と根拠
+
+private-data repositoryのROM listing chunk directory `ram-dumps/chunks-0x4000-0x00100000-0x00180000/` から、`0x100000-0x13FFFF` の16 chunkを取得し、対象addressのliteral参照行を検索した。今回の新規caller確認に直接関係するlistingは次の通り。
+
+| listing | Git blob SHA-1 | 今回確認した参照 |
+|---|---|---|
+| `0x10C000-0x10FFFF.txt` | `a9a4f38ea3cfc6823430b4f12e44e95a23727d5d` | `0x001377D6` へのliteral load |
+| `0x130000-0x133FFF.txt` | `436c6e5362f8f020417e1376afea522169ad33d3` | `0x00135994` への2箇所のliteral load |
+| `0x138000-0x13BFFF.txt` | `cc02e9cb799c2251a643e485b1b779f3974789ca` | `0x00135994` への2箇所、`0x00138C34` への2箇所 |
+
+### 9.2 `0x001377D6` のcaller側条件
+
+新規に `0x10D376` のliteral load、`0x10D378` の `JSR @R3` を確認した。直前の条件列は次の通り。
+
+- `0x10D364`: `R5` をR0へcopy。
+- `0x10D366`: `R0 == 16` をcompare。
+- `0x10D368`: equalなら `0x10D376` へbranch。
+- `0x10D36A`／`0x10D36C`: `R0 == 17` の別case。
+- `0x10D36E`／`0x10D370`: `R0 == 19` の別case。
+- `0x10D376`: `0x001377D6` をR3へload。
+- `0x10D378`: `JSR @R3`。
+- `0x10D37C`: 戻り値R0をstackへ保存し、zero/nonzeroに応じて後続処理を分岐。
+
+したがって、少なくともこのcallsiteでは `R5 == 16` が `0x001377D6` 呼び出しの条件である。これはroutine `0x001377D6` 自体の無条件Storeに対するcaller側gateの具体例となる。呼び出し元routineのentryとR5の製品上の意味はまだ確定していない。
+
+### 9.3 `0x00135994` の追加callsite
+
+`0x00135994` へのindirect callを追加で3箇所確認した（既知 `0x001359A8` とは別）。
+
+| callsite | literal load | call形式 | 周辺条件／順序 |
+|---|---|---|---|
+| `0x00131782` | `0x00131780` | `JSR @R1` | 直前に `0x0011D918` をcall。後続で `0x0013ADA4`、`0x00130BA6`、`0x00132950` 等を順次call |
+| `0x001317FE` | `0x001317FC` | `JSR @R3` | `0x0011D9EC`、`0x0012EB52` のcall後。後続で `0x0013AD94`、`0x00130BA6`、`0x00132950` 等をcall |
+| `0x001383E8` | `0x001383E6` | `JSR @R3` | caller sequenceの後、`0x00132068` へtail jump |
+
+さらに `0x001391D8` のliteral load、`0x001391DA` の `JMP @R3` を確認した。これは `byte[R4+0xF6]` をreadする `0x001391D0`～`0x001391D6` の条件列の後にあり、`byte[R4+0xF6] != 0` の場合だけ `0x00135994` へtail-dispatchする。zeroなら `0x001391DE` でreturnする。従って `0x00135994` には既知の `0x001359A8` を含め少なくとも5つのcall edgeがあり、`0x001391D8` 経路にはrecord field gateがある。
+
+### 9.4 `0x00138C34` の別caller
+
+既知3 callerに加え、`0x00137A94` のliteral load、`0x00137A96` の `JSR @R2` を確認した。直前では `0x001368F2` の戻り値をR4へ移し、R12との比較を行い、条件成立時に `0x00138C34` をcallする。よって `0x00138C34` の直接callerは少なくとも4箇所。
+
+### 9.5 未検出の扱い
+
+今回の `0x100000-0x13FFFF` 16 chunk内では、`0x0013909E` および `0x001132DE` を値とするabsolute literal loadは見つからなかった。これは当該範囲のliteral xref検索結果に限る。relative branch、register-indirect dispatch、BSRF/BRAF、descriptor、callback table、範囲外chunkはこの結果だけでは否定できない。また `0x0013909E` のcaller不存在を意味しない。
+
+### 9.6 次の調査優先順位
+
+1. `0x001377D6` のcaller `0x10D378` を含むroutineのentry、R5生成元、case 16の上位条件を追う。
+2. `0x00135994` の各callsite（`0x00131782`、`0x001317FE`、`0x001383E8`、`0x001391DA`）のcaller entryと共通上位dispatcherを調べる。
+3. `0x00138C34` の4 caller（`0x001132DE`、`0x001383A0`、`0x001383D6`、`0x00137A96`）それぞれのR12生成元を追う。
+4. `0x0013909E` は残りROM範囲のliteral xrefだけでなく、indirect dispatch／callback／relative branch経路を継続調査する。
