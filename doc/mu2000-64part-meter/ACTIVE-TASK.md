@@ -448,3 +448,7 @@ R8=0x001361D6、R10=0x0013B08A、R13=0x0013AF14の固定target callsite群を確
 ### Round 69追加 — 隣接chunkパイロット
 
 0x100000–0x103FFF / 0x110000–0x113FFFで間接callを走査。確認したR12/R13の固定targetは0x000CF3EC、0x000CED52、0x000CF044。いずれもC4B0ではない。0x100C80近辺は未解決。C4B0 caller未特定。
+
+### Round 69追加 — 0x100C80 R13解決
+
+0x100BF4開始関数の0x100C0EでR13=0x000CED52。0x100C80等のJSR @R13はこのtarget。C4B0 callerではない。0x100C32–0x100C3AのBRAF相対分岐テーブルは別系統として調査。
