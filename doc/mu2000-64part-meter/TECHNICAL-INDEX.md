@@ -620,3 +620,13 @@ undefined
 | writer 0x0013909E | packs record+0xF6..+0xFA and adds 0x01000000 before Store to global 0x01070604 | upper caller and runtime gate | [22 §10.17](22-global-01070604-store-paths-and-dispatch-followup.md) |
 | reader 0x001390BC | subtracts 0x01000000 from global and unpacks five fields to record+0xF6..+0xFA | post-read path and temporal relation to writer | [22 §10.17](22-global-01070604-store-paths-and-dispatch-followup.md) |
 | reader call site 0x0013A138 | only literal xref found in [0x000000,0x160000); called when byte[base+0xD8] & 0xF0 equals 0x20 | upper caller of 0x0013A0EC and record identity | [22 §10.17](22-global-01070604-store-paths-and-dispatch-followup.md) |
+
+
+## Round 68-A追加caller索引（2026-12-11）
+
+| アドレス | 確認できた処理・接続 | 未確定事項 | 詳細 |
+|---|---|---|---|
+| `0x00113244` | `R4=long[0x0043E1D0]`、`R5=long[0x0043E1BC]` を設定し `0x00137A38` をcall | wrapper上位caller、global pointerのwriter | [22 §10.19](22-global-01070604-store-paths-and-dispatch-followup.md) |
+| `0x00137A38`／`0x00137A96` | R4をR13に保持し、`R12=long[R13+0x14]` を設定後、条件付きで `0x00138C34` をcall | object identity、field意味、上位caller | [22 §10.19](22-global-01070604-store-paths-and-dispatch-followup.md) |
+| `0x00113286`／`0x001383BA`／`0x001383D6` | wrapperから512-count loop routineへ入り、最後に `0x00138C34` をcall。chain内でR12を設定しない | R12を供給する上位caller | [22 §10.19](22-global-01070604-store-paths-and-dispatch-followup.md) |
+| `0x001132B2`／`0x001382C6`／`0x001383A0` | wrapperからroutineへ入り、R12=0を設定後512-count loopを実行し `0x00138C34` をcall | wrapper上位caller、loop中のR12最終値の条件 | [22 §10.19](22-global-01070604-store-paths-and-dispatch-followup.md) |
