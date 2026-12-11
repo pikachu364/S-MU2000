@@ -338,3 +338,13 @@ Round 68-Aで `0x0010C4B0` が `0x0043E1D0` を条件付き更新すること、
 - 詳細 [22 §10.21.13](22-global-01070604-store-paths-and-dispatch-followup.md)。
 
 **次:** R4下位byteを設定する上位caller／register-indirect dispatchを特定する。
+
+
+
+### Round 69追加確認 — 16-bit relative offset候補
+
+- 11 RAM snapshotすべてでC4B0、04B0、B0C4の隣接byte一致は0件。
+- module-relative callback offset説は未立証。snapshot間のruntime生成や別encodingは未排除。
+- 詳細 [22 §10.21.14](22-global-01070604-store-paths-and-dispatch-followup.md)。
+
+**次:** 0x00137524の入力／returnを調べ、0x0010C4B0が処理するbyte値の意味を絞る。
