@@ -1705,3 +1705,32 @@ helper 0x000FA1C4はindex 0..20を許可するため、table index 6..20はentry
 - 0x0010C4B0の上位caller、register-indirect dispatch、R4 byte生成元は引き続き未解決。
 
 **次:** 0x000FA1C4へのliteral-based tail-call/callsiteを0F帯以外も含むROM全範囲で追加確認し、helper source baseの一覧を拡張する。別途、0x0010C4B0のregister-indirect callerを探す。
+
+
+
+### 10.21.8 `0x0043DFFA` の2つの実Store経路と条件（2026-12-12）
+
+private-data ROM listingで `0x0043DFFA` の直接storeを再確認し、2つの関数内経路を特定した。
+
+#### A. `0x00107174`（listing chunk `0x104000-0x107FFF`）
+
+- `0x00107178` で `R14=0x00421574`、`0x00107194` で `R4=0x0043DFF8` を得る。
+- `0x0010717A`～`0x0010717E` で引数R4をstack byte経由でR0へ戻し、unsigned byte化する。
+- `0x0010718A`～`0x0010718E` の比較により、引数が16のとき `0x00107192` へ進む。
+- `0x00107192` でR5=引数16のケースに対応する `byte[0x00421574]`。`0x00107194` が `R4=0x0043DFF8` をloadし、`0x00107196` `MOV.B R0,@(2,R4)` が `byte[0x0043DFFA]=R5` をstoreする。
+- 従ってこの経路のDFFA値は `byte[0x00421574]` であり、引数R4==16が必要。以降の `0x0010719A`～は別のflag／mode条件で後続処理を制御する。
+
+#### B. `0x0010891C`（listing chunk `0x108000-0x10BFFF`）
+
+- `0x00108924` で `R4=0x00421C51`、`0x0010892E` delay slotで `R5=byte[0x00421C51]` を読む。
+- 引数R4==16の分岐は `0x00108938` のCMPと `0x0010893A` BFで選択される。
+- `0x0010893C` で `R3=0x0043DFFA`、`0x0010893E` `MOV.B R5,@R3` が `byte[0x0043DFFA]=byte[0x00421C51]` をstoreする。
+- その後 `byte[0x00421C51]` が2かどうかを検査し、2の場合だけ別処理へ進む（`0x00108940`～`0x0010894E`）。それ以外は `0x001089B0` 側へ進む。
+
+#### 解釈・制約
+
+両方ともDFFAのwriterであるが、入力sourceは別global。Aは `0x00421574`、Bは `0x00421C51`。Aでは関数引数16、Bでも関数引数16のdispatch branchがDFFA storeの入口条件となる。mode5/index6候補に必要なindex=6は、Aなら `byte[0x00421574]=6`、Bなら `byte[0x00421C51]=6` のとき生成され得る。
+
+現時点で未確認なのは、両関数の上位caller、引数16を渡すcall site、source globalのwriterと実際のイベント意味。なお `0x0043DFF8` mode byteのwriterも未特定であり、DFFA=6だけではmode5 branch成立を証明しない。
+
+**次:** `0x00107174`／`0x0010891C` のcaller callsiteを探し、引数R4とsource globalの生成元を追う。同時にDFF8 writerを独立に追跡する。
