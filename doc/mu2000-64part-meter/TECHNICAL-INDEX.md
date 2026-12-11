@@ -648,7 +648,7 @@ undefined
 | Round 69 snapshot gate照合 | 11 snapshot全点で3 gate不成立 | snapshot間の一時的gate成立、caller／R4生成元 | [22 §10.21.5–10.21.6](22-global-01070604-store-paths-and-dispatch-followup.md) |
 | E23A value source | mode5/index6で `0x001D2744` を選択し、entry `+1` byte `0x3A` をstateへ供給する静的経路 | DFF8=5/DFFA=6の実機到達条件 | [22 §10.21.7](22-global-01070604-store-paths-and-dispatch-followup.md) |
 | DFFA writer | `0x00107168` は `0x00421574`、`0x0010891C` は `0x00421C51` から `0x0043DFFA` へstore（引数コード16） | 上位caller、引数コード16の生成元、両source globalのwriter | [22 §10.21.8](22-global-01070604-store-paths-and-dispatch-followup.md) |
-| DFF8 writer | `0x001084DE` が0、`0x00109642`／`0x00109996`／`0x00109B40` が1をstoreする部分経路を確認 | DFF8=5のwriterと上位caller | [22 §10.21.8](22-global-01070604-store-paths-and-dispatch-followup.md) |
+| DFF8 writer | `0x001084DE` はDFF8=09、`0x0010C790` はDFF8=01。ほかに `0x00109642`／`0x00109996`／`0x00109B40` 等の部分writer候補あり | DFF8=5のwriterと上位caller | [22 §10.21.9–10.21.11](22-global-01070604-store-paths-and-dispatch-followup.md) |
 | DFFA writer candidates | `0x00107196`←`0x00421574`、`0x0010893E`←`0x00421C51`、`0x000F5E7A`←`0x0042156D`、`0x000D4830` reset=0 | source fieldsの全writerと各routineの上位caller | [22 §10.21.8](22-global-01070604-store-paths-and-dispatch-followup.md) |
 
 
