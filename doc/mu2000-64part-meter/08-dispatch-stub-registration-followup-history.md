@@ -1263,3 +1263,10 @@ The callback-selection stub at `0x00121E9C` supplies `0x00121ED0` as the callbac
 ## Addendum — descriptor+9 bit0 selects wrapper callback
 
 In setup routine `0x00121F68`, the byte at descriptor+9 is copied to base+0xF3 and bit0 is tested. If set, the routine calls the saved R5 callback; selection stub `0x00121E9C` supplies R5=`0x00121ED0`, reaching the wrapper into dispatcher `0x00121A6C`. If clear, it calls the saved R6 callback; that stub supplies R6=`0x00122258`. Separately, descriptor+0x0C bit7 is tested as a chain terminator. Do not conflate the callback-selection bit with the chain-termination bit. The runtime source selecting stub `0x00121E9C`, and the descriptor/base identity, remain unresolved.
+
+
+## Addendum — callback pointer registration into base slots
+
+Helper `0x00121E48` reads the descriptor pointer from `long[base+0xBC]`. It compares descriptor+4 with sentinel callback `0x00120144`; if equal, it returns without registration. Otherwise, the byte at descriptor+8 is zero-extended as a slot index, and the descriptor+4 callback pointer is stored at `base + 4*index`. The two direct relative-BSR callers found in this ROM chunk are `0x00121EC0` and `0x00122114`.
+
+Keep this registration stage separate from `0x00121F68` execution selection: the latter tests descriptor+9 bit0 and chooses the saved R5 or R6 callback. The ultimate source selecting candidate stub `0x00121E9C` remains unknown.
