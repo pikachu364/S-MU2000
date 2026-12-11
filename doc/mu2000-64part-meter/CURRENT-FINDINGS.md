@@ -616,3 +616,12 @@ callee `0x00138C34` はR13件数が1以上ならloop最終iterationの `0x00138D
 ### 1.42 Round 69 — selector store site追加14件
 
 0x10C000-0x10FFFF listingから0x0043E195への直接storeを14 site追加確認: 0x0010C5A6=29、0x0010D73C=4、0x0010D7DA=23、0x0010D90E=23、0x0010DAA8=23、0x0010DDA4=23、0x0010DF86=23、0x0010E288=22、0x0010E5AE=25、0x0010E662=22、0x0010E99A=25、0x0010EA2E=23、0x0010EC0E=4、0x0010FE64=32。既確認12 siteと合わせ26 site。今回分にも固定値28はない。これは調査済みsiteに限る結果であり、全ROMの不在証明ではない。詳細は23-round69-10c4b0-caller-recheck.md。
+
+
+### 1.43 Round 69 — ROM listing 0x100000–0x17FFFF literal横断scan
+
+- 0x4000-byte listing chunk 32個（0x100000–0x17FFFF）で `0043E194` の明示literal検索は0件。
+- 同範囲で `0x0010C4B0` を指す明示関数ポインタliteral／直接xrefは検出できていない。`C4B0` の他の一致は別listing address（例: 0x0012C4B0等）で、target pointerではない。
+- これは明示literal検索の結果に限定され、register-indirect call、RAM callback slot、computed targetを否定しない。
+- 既確認selector direct store siteは26件のまま。selector=28の固定値writerは未発見。
+- 詳細: [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)。
