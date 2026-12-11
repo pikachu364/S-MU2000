@@ -278,3 +278,14 @@ Round 68-Aで `0x0010C4B0` が `0x0043E1D0` を条件付き更新すること、
 - `[0x174000,0x1F6000)`とregister-indirect／BSRF／callback dispatchは未照合。caller不存在とはしない。
 - 詳細 [22 §10.21.10](22-global-01070604-store-paths-and-dispatch-followup.md)。上位caller・event inputは未解決。
 - 次は `0x0043E194`／`0x0043E198`／`0x0043E1A8` writerと、E1A8 bit0 gateの生成元を追う。
+
+
+### Round 69追加確認 — DFFA setter source（2026-12-11）
+
+- `0x00107168`: argument code 16で `byte[0x00421574]` を `0x0043DFFA` にstore。
+- `0x0010891C`: argument code 16で `byte[0x00421C51]` を `0x0043DFFA` にstore。
+- DFF8は独立mode byte。現時点の部分的writer例は0/1のみで、mode5のwriterは未特定。
+- 11 snapshotでDFFA/DFF8は全点zero。PART+系列の `0x00421574=04` は採取時点の値であり、writerの実行証拠ではない。
+- 詳細 [22 §10.21.8](22-global-01070604-store-paths-and-dispatch-followup.md)。
+
+**次:** DFF8=5のstore source、DFF8/DFFA両writerのindirect caller、R4引数コード16の生成経路を追う。
