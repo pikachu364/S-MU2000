@@ -378,3 +378,6 @@ callee `0x00138C34` はR13件数が1以上ならloop最終iterationの `0x00138D
 - よってROM上の0x001E1E84 descriptor listingとruntime descriptor内容は別物として扱う。既存snapshotの0x00422028+0xBC=0x001E1E84が同じdispatcher/base/時点を示す証拠は未取得。
 - pointerが実際にROM領域ならcopy storeとの整合にmemory map確認が必要。base identity、address-space属性、実行時bytesが未解決。
 - 詳細: [22-global-01070604-store-paths-and-dispatch-followup.md](22-global-01070604-store-paths-and-dispatch-followup.md) §10.11。
+
+
+- 0x0012F57Cのcopy byte数はbyte[base+0xD2]のzero-extended値で、0..255 byte。N>0なら正確にN byteをcopyし、N=0ならcopyしない。destination mappingは未解決。詳細: [22 §10.12](22-global-01070604-store-paths-and-dispatch-followup.md)。
