@@ -401,3 +401,13 @@ callee `0x00138C34` はR13件数が1以上ならloop最終iterationの `0x00138D
 - descriptor+0x0C bit7はchain終端判定であり、descriptor+9 bit0とは別の条件。
 - 確定したのはstub `0x00121E9C` 経由の局所条件。stubのruntime選択元、descriptor内容、base生成元は未解決。
 - 詳細: [22-global-01070604-store-paths-and-dispatch-followup.md](22-global-01070604-store-paths-and-dispatch-followup.md) §10.14。
+
+
+### 1.23 descriptor callback slot登録と実行選択の分離
+
+- `0x00121E48` は `long[base+0xBC]` descriptorの+4 callback pointerを取得し、+8 byteをslot indexとしてbase+index*4へlongword登録する。
+- callback pointerが `0x00120144` の場合は登録をskipするsentinel扱い。
+- 直接callerは `0x00121EC0` と `0x00122114`。
+- これはdescriptor callbackのslot登録段階。別段階の `0x00121F68` はdescriptor+9 bit0によりR5/R6のどちらのcallbackを実行するか選ぶ。
+- `0x00121E9C` はR5=`0x00121ED0`、R6=`0x00122258`を渡す候補stubだが、最上位でstubを選ぶcaller／runtime descriptor identityは未解決。
+- 詳細: [22-global-01070604-store-paths-and-dispatch-followup.md](22-global-01070604-store-paths-and-dispatch-followup.md) §10.15。
