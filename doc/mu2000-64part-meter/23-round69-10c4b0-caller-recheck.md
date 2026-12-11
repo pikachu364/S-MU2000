@@ -563,3 +563,78 @@ private-data repo の listing chunk `0x104000–0x107FFF` を走査。
 またdispatcher側のR4は `byte[0x0043E194]` をunsigned byteとして読み込んだ状態値であり、selector index `byte[0x0043E195]` とは別である。index 28 callback `0x00113244` は内部で `long[0x0043E1D0]` をR4へ再loadする。従ってdispatcherのR4をE1D0の生成元と解釈しない。
 
 **次:** C4B0 caller探索は別のcomputed dispatch／callback registration経路へ戻す。既知 `0x001DCE4C` dispatcherはC4B0 caller候補から除外し、R4 byte producerはcaller targetが確定したsiteに限定して逆追跡する。
+
+
+## 2026-12-12 追加 — 0x001DDEFC jump tableの新規確認
+
+重複確認:
+- Round 69記録内に `0x001DDEFC`／`0x0011AAC0` の記録なし。
+- GitHub docs branch内検索でも両addressの既存記録なし。
+
+参照ROM listing:
+- code: `ram-dumps/chunks-0x4000-0x00100000-0x00180000/0x118000-0x11BFFF.txt`
+- table: `ram-dumps/chunks-0x4000-0x00180000-0x00200000/0x1DC000-0x1DFFFF.txt`
+- ref: `data/split-rom-dump-0x4000`
+
+### Dispatch sequence
+
+`0x0011AABC-0x0011AACA`:
+
+- `0x0011AABC`: R3 = `0x0043E8D7`
+- `0x0011AABE`: R0 = byte[`0x0043E8D7`]
+- `0x0011AAC2`: EXTU.B R0,R0
+- `0x0011AAC4`: SHLL2 R0 (index * 4)
+- `0x0011AAC6`: R0 = long[`0x001DDEFC` + index*4]
+- `0x0011AAC8`: JMP @R0
+
+これはbyte selectorによる4-byte strideのjump tableである。selector上限チェックはこのstub内では見えず、index byteが有効範囲に制限されるかはwriter／呼出側を別途調べる必要がある。
+
+### Table contents
+
+`0x001DDEFC` から連続する32-bit entriesを確認。index 0..32はすべてROM code addressを指し、targetは以下。
+
+| index | target |
+|---:|---:|
+| 0 | 0x00117968 |
+| 1 | 0x00117B86 |
+| 2 | 0x00117D50 |
+| 3 | 0x00117EF4 |
+| 4 | 0x00118106 |
+| 5 | 0x001182F8 |
+| 6 | 0x00118850 |
+| 7 | 0x00118854 |
+| 8 | 0x00118858 |
+| 9 | 0x0011885C |
+| 10 | 0x001188A6 |
+| 11 | 0x00118BE2 |
+| 12 | 0x00118CEA |
+| 13 | 0x00119060 |
+| 14 | 0x001191BA |
+| 15 | 0x001194F6 |
+| 16 | 0x001196CC |
+| 17 | 0x0011929E |
+| 18 | 0x00119868 |
+| 19 | 0x0011986C |
+| 20 | 0x00119870 |
+| 21 | 0x00119874 |
+| 22 | 0x00119878 |
+| 23 | 0x0011987C |
+| 24 | 0x00119880 |
+| 25 | 0x00119884 |
+| 26 | 0x00119888 |
+| 27 | 0x0011988C |
+| 28 | 0x00119890 |
+| 29 | 0x00119894 |
+| 30 | 0x0011A2AA |
+| 31 | 0x0011AEFC |
+| 32 | 0x0011AFA4 |
+
+index 33以降は `0x32303030` 等のASCII／データ領域に移るため、この連続領域全体をfunction pointer tableと誤認しない。少なくとも0..32が連続したcode target群である。
+
+### C4B0 caller hypothesisとの関係
+
+index 0..32の全targetは `0x0010C4B0` ではない。従ってこのtableは今回の目的addressへの直接jump sourceではない。別のtable base／別selectorのdispatchが存在する可能性は残る。
+
+`0x0043E8D7` のwriter、index有効範囲、`0x0011AABC` へのcaller、および各target内からの二次callは未確認。これらはC4B0 caller探索の優先順位を下げ、まず他のindirect target sourceを探す。
+
+**次:** `0x0011C000-0x0011FFFF` chunkを走査し、indirect call/jumpのtarget register provenanceを分類する。既知の `0x001DCE4C` dispatcherおよび `0x001DDEFC` jump tableは照合済み候補として除外する。
