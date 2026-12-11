@@ -675,3 +675,37 @@ index 0..32の全targetは `0x0010C4B0` ではない。従ってこのtableは�
 private-data repositoryのlistingに対して `0010C4B0` と `0x0010C4B0` のGitHub検索も行ったが、該当結果なし。これはlisting内の表記・index制約に依存するため、網羅的な不在証明ではない。
 
 **次:** `0x0011C000` chunkの未解決register provenanceをfunction entryまで遡って分類し、特にR9/R10/R11/R12/R13のindirect siteを解決する。その後、次chunkへ進む。既知の固定target群はC4B0 caller候補から除外する。
+
+
+## 2026-12-12 追加 — 0x120000 chunkのindirect-call/jump走査
+
+参照ROM listing:
+- path: `ram-dumps/chunks-0x4000-0x00100000-0x00180000/0x120000-0x123FFF.txt`
+- ref: `data/split-rom-dump-0x4000`
+- blob SHA-1: `f9c51cd63af4948af7ddd6336447f55b6af6b9e0`
+
+### Scan result
+
+このchunkから `JSR @Rn`／`JMP @Rn` を173箇所抽出。site数であり、全173件の全path解析完了を意味しない。
+
+優先して確認したtarget provenance:
+
+- `0x001200E6` R2=`0x00134354` → `0x001200E8 JSR @R2`。R4はdelay slotでR14。
+- `0x001200F8` R2=`0x00134478` → `0x001200FA JSR @R2`。
+- `0x0012013E` R3=`0x00132150` → `0x00120140` call。
+- `0x0012021A` R3=`0x000AD2E8`、`0x00120266` R3=`0x000AD336`、`0x0012029C` R3=`0x000AD384` はそれぞれ固定target。
+- `0x001202E2`／`0x00120328` のR3=`0x000C0A94`。同じroutine周辺の別R3 callは `0x0012A7C2`。
+- `0x001204EC` R3=`0x000AD20C` → `0x00120512 JSR @R3`。直前にR4は `0x00410F24` の2-byte valueを連結して生成されるが、call target R3はこの値から作られていない。
+- `0x001206EC` R3=`0x0012A852` → `0x001206F2 JSR @R3`。R13は `0x00410F6D` をbaseとするbyte tableから取得し、delay slotでR4へ渡す。
+- `0x0012072C`／`0x0012073C` R3=`0x000C0A94`。
+- `0x00120A34`／`0x00120A3A`／`0x00120A40` はそれぞれ `0x0012A570`／`0x00130D3E`／`0x0012BE30` へのtail jump。
+- `0x00120A5C` R3=`0x00130942`、`0x00120A78` R3=`0x00130910`。これらはR4に `0x00428D64 + index*0x0134` のrecord addressを作ってtail jumpするが、targetは固定である。
+- `0x00120A84`／`0x00120A90`／`0x00120A98` は `0x000ACC8C`／`0x0012A570`／`0x0012A81C` への固定call/jump。
+
+### 判定
+
+今回解決した上記siteのtargetはすべて固定literal由来で、`0x0010C4B0` ではない。record addressやindexをR4に構築していても、indirect target registerとは別である点を確認した。
+
+残りsiteのうち直近windowで定義が見つからないものは、function entryまで戻っていないため未解決。chunk全体のcaller不存在を証明したものではない。
+
+**次:** `0x00124000-0x00127FFF` chunkを同じ方法で走査する。R3の固定literal targetが多い範囲では、call targetと引数R4のdataflowを混同しない。
