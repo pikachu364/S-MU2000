@@ -921,3 +921,35 @@ Round 68-AのR12経路をcaller側へ一段戻し、private-data listingの該�
 - RAM callback／function pointer registrationのwriterとreaderを調べる。
 - callerが見つかった場合は、R4設定命令、直前のevent/state gate、call時点の `0x0043E23A`／`0x0043E23B`／`0x0043E1A8` を同じ経路上で記録する。
 - `0x00113244` wrapperとの実行時順序は、静的な近接・index値の一致だけで結び付けず、別途検証する。
+
+
+### 10.21.1 近傍BRAF dispatchの照合（Round 69継続、2026-12-11）
+
+追加でprivate-dataの分割listingを再取得し、全ROM extractの該当範囲と照合した。
+
+- listing: `ram-dumps/chunks-0x4000-0x00100000-0x00180000/0x10C000-0x10FFFF.txt`
+- ref: `data/split-rom-dump-0x4000`
+- blob SHA-1: `a9a4f38ea3cfc6823430b4f12e44e95a23727d5d`
+- 全ROM extract: `ram-dumps/0x00000000-0x160000.txt`、blob SHA-1 `9286e2818a866fe1d2b27b58c2a677453c295d6a`
+
+#### `0x0010C4B0` entryの再照合
+
+`0x0010C4B0` は `MOV.L R14,@-R15`、`STS.L PR,@-R15` で始まり、直後にR4のbyteをstackへ保存して7-bit化する。R4自体を別値で上書きする前に入力byteを取得しているため、少なくともこのroutineのentry ABI上、R4はbyte入力として渡される。routineはR14とPRを退避・復元する。これは入力レジスタと局所処理の再確認であり、呼出元や製品上のイベント種別を示すものではない。
+
+#### 近傍 `0x0010C730` BRAF tableの範囲確認
+
+- `0x0010C714` でglobal `0x00421F08` のbyteを読み、`0x0010C71A` でR9由来値から7を引く。
+- `0x0010C71E`～`0x0010C722` で36-entry範囲を検査する。
+- `0x0010C728` でindexを2倍し、`0x0010C72C` のMOVAでtable base `0x0010C738` を取得する。
+- `0x0010C72E` がtableからword offsetを読み、`0x0010C730` の `BRAF R0` で分岐する。
+- tableは `0x0010C738-0x0010C77E` の36 halfword。確認できるentry値は正のoffsetで、branch先は `0x0010C7D4`～`0x0010C9B8` のhandler領域に収まる。`0x0010C4B0` はこのtableのbranch先ではない。
+
+**判定:** 近傍の36-entry BRAFは `0x00421F08`／R9由来indexで選択される別dispatchであり、`0x0010C4B0` のcallerを示さない。Round 69のcallerは今回も特定できていない。
+
+#### 今回の追加監査で未解決の範囲
+
+- 全ROM extractには多数のregister-indirect `JSR/JMP` と `BSRF/BRAF` が存在する。命令の存在だけでは、どのregisterに `0x0010C4B0` が設定されるかは分からない。
+- 各indirect callsiteの直前まで遡ったregister dataflow、ROM/RAM table entryの生成・登録、runtime callback内容の照合は未完了。
+- `0x00113244` wrapperと `0x0010C4B0` writerの実行順序・同一table epochも未確認。
+
+**次:** `JSR @Rn`／`JMP @Rn`／`BSRF`／`BRAF` のうち、target registerへROM/RAM table由来の値を設定する経路を絞り込み、`0x0010C4B0` またはそのtrampolineへの到達可能性を検証する。R4生成元はcallerが特定できるまで未確定とする。
