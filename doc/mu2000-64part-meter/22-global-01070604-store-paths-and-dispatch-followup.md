@@ -356,3 +356,17 @@ literal target文字列検索を `0x140000-0x17FFFF` の16 chunkにも拡張し�
 これらのうち `0x0012C96C`、`0x0012E980`、`0x00131712`／`0x001317B2`、`0x0010D10A`／`0x0010FDF2`、`0x0013909E` については、既存の `[0x100000,0x180000)` literal xref監査結果も併用する。`0x001169D6` は `[0x100000,0x180000)` 内の `0x1169A0` からのBSRが存在するが、これより上位のliteral callerは今回追加した範囲では検出なし。
 
 この監査はdisassembly listing内のtarget文字列／absolute literal参照を対象とする。register-indirect JSR/JMP、BSRF/BRAF、computed address、relative dispatch、pointer copy、descriptor／callback table、RAM registrationは否定しない。従って `0x0013909E` を含む各routineのcaller不在とは結論しない。
+
+
+### 9.17 `0x10D10A` のBRAF table dispatchを実証（ただし `0x001377D6` call pathとは別）
+
+`0x10D10A` routine内の近傍BRAFは、同routine内のtable dispatchであることを確認した。
+
+- `0x10D198` でR5をR0へ移し、`0x10D19A`～`0x10D1A0` で `R5 < 43` を確認。
+- `0x10D1A4` でR0を2倍、`0x10D1A8` の `MOVA` がtable base `0x10D1C0` を取得、`0x10D1AA` が `table[R5]` のsigned word offsetを読み、`0x10D1AC` の `BRAF R0` で分岐する。
+- tableは43 entries（index 0..42）。offsetはBRAF後PC基準で、index 0..5は `0x10D286`、6..9は `0x10D2BE`、10は `0x10D264`、11は `0x10D276`、12は `0x10D28E`、13は `0x10D298`、14は `0x10D2A6`、15は `0x10D2AA`、16は `0x10D216`、17は `0x10D260`、18..40は `0x10D2BE`、41は `0x10D2AE`、42は `0x10D2B8`。
+- R5はentry R4のlow byteから生成される（`0x10D10A`～`0x10D12E`）。従ってこのtable indexはentry R4 low byteと同値。
+
+重要な経路分離：`0x001377D6` のcallsite `0x10D378` は、global byte `0x0043E23B` が0/1/2のどれでもない場合に進む `0x10D364` 側で、R5==16のcaseから呼ばれる。一方BRAF tableは `0x0043E23B==0` のbranch (`0x10D136`→`0x10D17C`側) 内にある。従ってBRAF tableは `0x10D10A` routine内のdispatchと確定したが、index16 table entry `0x10D216` を `0x001377D6` call pathと同一視してはならない。両者はglobal-state分岐で分かれる。
+
+この解析により、以前の「近傍BRAF tableとの接続は未証明」という記述を更新する。ただし `0x10D10A` routine自体の上位caller／dispatch元は依然未確定。
