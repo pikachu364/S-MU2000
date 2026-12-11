@@ -1320,3 +1320,61 @@ DFFAとDFF8を混同しないため、同じlisting群でDFF8の直接store例�
 **未確認:** 両routineの最上位caller、R4引数コード16の生成元、`0x00421574`／`0x00421C51` の全writer、DFF8=5のwriter、mode5/index6の実機到達条件。
 
 **次:** DFF8への値5のstore siteとその入力元を特定する。並行して `0x00107168`／`0x0010891C` のindirect target registerとcallback slot writerを調べる。
+
+
+
+### 10.21.9 DFF8–DFFB 4-byte record copier 0x000FA1C4 と呼び出し元tableの照合（2026-12-11）
+
+#### helperの確定動作
+
+private-data listing ram-dumps/chunks-0x4000-0x00080000-0x00100000/0x0F8000-0x0FBFFF.txt（ref data/split-rom-dump-0x4000、blob SHA-1 ed3e43fb2df51f099ec0db0e7c413784d9c4191d）の 0x000FA1C4–0x000FA208 を確認した。
+
+- R4はsource record配列のbase、R5はbyte index。
+- R5をunsigned化し、21以上なら即returnするため有効indexは0～20。
+- R6 = R4 + 4*R5。従ってsourceは4-byte stride。
+- byte[R6+1]、byte[R6+2]、byte[R6+3] をそれぞれDFF9、DFFA、DFFBへコピーする。ただし各source byteが 0xFF の場合は該当destinationを更新しない。
+- byte[R6+0] は 0xFE 以上なら更新をskipし、0xFE未満ならDFF8へcopyする。
+- したがって本helperはDFF8/DFF9/DFFA/DFFBの4-byte state recordを、fieldごとの0xFF sentinelを考慮して適用する汎用writerである。
+
+#### 確認できた呼び出しsiteとsource base
+
+listing上のliteral-based callsiteを確認した。少なくとも以下ではR4へ固定source baseを設定し、JSR delay slotまたは直前命令でR5 indexを渡す。
+
+| callsite | source base (R4) | index (R5) | listing |
+|---|---|---|---|
+| 0x000F42B4 | 0x001DB978 | R11 | 0x0F4000-0x0F7FFF.txt |
+| 0x000F46A0 | 0x001DB9CC | stack byte @(4,R15) | 同上 |
+| 0x000F4BA8 | 0x001DB9CC | stack byte @R15 | 同上 |
+| 0x000F503C | 0x001DBA20 | R11 | 同上 |
+| 0x000F537A | 0x001DBA74 | R11 | 同上 |
+| 0x000F92FC | 0x001DBE14 | stack byte @R15 | 0x0F8000-0x0FBFFF.txt |
+| 0x000F97B2 | 0x001DBE68 | stack byte @(4,R15) | 同上 |
+| 0x000F9D8A | 0x001DBEBC | stack byte @(4,R15) | 同上 |
+| 0x000FA8EC | 0x001DBF10 | stack byte @R15 | 同上 |
+| 0x000FAC80 | 0x001DBF64 | stack byte @R15 | 同上 |
+| 0x000FB0A0 | 0x001DBFB8 | stack byte @R15 | 同上 |
+| 0x000FB524 | 0x001DC00C | stack byte @R15 | 同上 |
+| 0x000FB7A0 | 0x001DC060 | stack byte @R15 | 同上 |
+
+追加確認したlisting SHA:
+- 0x0F4000-0x0F7FFF.txt: 5ff3ce1e8e8ccad29260127b94bbd12d8ce93004
+- 0x0F8000-0x0FBFFF.txt: ed3e43fb2df51f099ec0db0e7c413784d9c4191d
+- source table 0x1D8000-0x1DBFFF.txt: dbe5e2aeb4a3eda145dbf2f08042fde9aab7609c
+- source table 0x1DC000-0x1DFFFF.txt: 8ae90c2502c1908319b3dd7ddb516f7b58196afd
+
+#### 固定source table内容の部分確認
+
+ROM listing上の各baseを4-byte strideで読むと、確認した先頭entry群には次のbyte列がある（word listingをbig-endian byteへ分解）。
+
+- 0x001DB978、0x001DB9CC、0x001DBA20、0x001DBA74、0x001DBE14、0x001DBE68、0x001DBEBC、0x001DBF10、0x001DBFB8、0x001DC00C、0x001DC060では、共通してrecord先頭byteは確認範囲で00、または未定義／無効値としてFF。DFFA候補のrecord[2]はFF sentinelのentryが多い。
+- 0x001DBF64は確認したrecord先頭がFFで、helperはDFF8を更新しない。
+- 代表的な先頭record列は、base 0x001DBE14で 00 00 FF FF、00 04 FF FF、00 05 FF FF、00 01 FF FF、00 FF FF FF、00 03 FF FF。この例ではDFF8へ5を書き込むentryはない。
+- これらは各tableの先頭付近だけの値照合であり、全source table・全index・全runtime baseを網羅したものではない。列挙したbaseのR5が実行時にどのindexになるかも未確定。
+
+#### Round 69への影響
+
+- 0x000FA1C4はDFF8=5を含む任意のmode byteを、R4/R5が指すsource recordから供給し得る一般writerである。ただし今回確認した固定ROM baseの先頭entry群はmode 0または0xFF skipであり、mode 5を実際に供給する証拠は得ていない。
+- 従って0x0043DFF8=5／0x0043DFFA=6という静的なmode/index条件は依然成立候補だが、これらのcallsiteから到達するとは未確認。
+- DFF8=5の実writer候補は未解決。0x0010C4B0 caller/R4生成元も未解決であり、今回のhelper探索で両者を接続したものではない。
+
+**次:** source base群に対するR5 index生成元を追い、全21 recordを対象にmode byte=5を含むsourceがあるかを確認する。さらにsource baseがROM固定値以外となる呼び出し経路、およびDFF8の直接storeを別途監査する。
