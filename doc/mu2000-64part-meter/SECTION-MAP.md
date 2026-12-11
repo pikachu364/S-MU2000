@@ -3,8 +3,8 @@
 基準ファイル: `doc/mu2000-64part-meter-investigation.md`  
 基準ブランチ: `feature/mu2000-64part-meter`  
 ソース解析基準コミット: `4032712f56184d795e8d739036dd6b4915d524ab`  
-この文書の更新日: 2026-12-10  
-現在の調査状態: [ACTIVE-TASK.md](ACTIVE-TASK.md) を正とする（2026-12-10 Round 67完了、次の調査項目を整理済み）
+この文書の更新日: 2026-12-11  
+現在の調査状態: [ACTIVE-TASK.md](ACTIVE-TASK.md) を正とする（2026-12-11 Round 68-A実施中。global [0x01070604]の4 Store経路は局所生成元まで確認、上位callerと時系列は未完了）
 
 ## 目的と位置づけ
 
@@ -83,6 +83,7 @@ ChatGPTで調査を再開する場合は、[README.md](README.md) と [AI-START-
 | [20-16mode-lcd-lookup-tables.md](20-16mode-lcd-lookup-tables.md) | `0x001D2860`／`0x001D2981`の17×17 LCD lookup table実データと`0x000D136A`の比較・更新処理 | 16-mode LCD buffer位置・文字変換を調べる資料 |
 | [20-16mode-lcd-lookup-tables-history.md](20-16mode-lcd-lookup-tables-history.md) | 詳細調査本文・解析根拠・snapshot照合・訂正履歴。本文中の未解決事項／次の調査は記録当時の状態であり、現行結論ではない。 | 原文根拠・過去の調査経緯を確認するときだけ参照 |
 | [21-record-f6-writer-and-base-followup.md](21-record-f6-writer-and-base-followup.md) | `0x001396B4` の `+0xF6..+0x115` writer、直接caller `0x0013A3BC`、dispatch record baseとの同一性の未解決点 | 後続の継続調査資料。静的writerの確認と動的接続の未確認を区別する |
+| [22-global-01070604-store-paths-and-dispatch-followup.md](22-global-01070604-store-paths-and-dispatch-followup.md) | global `[0x01070604]` の4 Store経路、値生成元、局所条件、既知caller、`0x001132DE` の上位dispatch未解決点 | Round 68-Aのglobal Store経路とreader時系列を追うとき |
 
 ## 原本の節割り当て詳細
 
@@ -132,6 +133,7 @@ ChatGPTで調査を再開する場合は、[README.md](README.md) と [AI-START-
 4. **record meter sourceとnode counter lifecycle:** 11 → 12 → 13 → 14 → 15 → 16 → 17。D6/D7の構造上の処理と製品上の意味を区別する。
 5. **64-entry mapping table:** 18は過去のarchive監査、19が実データとreaderの現行資料。Round 56の未収録結論を現在の事実として引用しない。
 6. **16-mode LCD lookup:** 20を参照し、01の16-mode処理および02のLCD/CGRAM経路と照合する。
+7. **global `[0x01070604]` とPART selectorの値経路:** 21でrecord `+0xF6` writer候補を確認し、22でglobalの4 Store経路と `0x001132DE` のdispatchを追う。caller・runtime orderの確定前に同一record／同一phaseと仮定しない。
 
 ## 現在状態の参照先
 
@@ -142,7 +144,7 @@ ChatGPTで調査を再開する場合は、[README.md](README.md) と [AI-START-
 - 調査履歴・原文・訂正履歴: [統合調査記録](../mu2000-64part-meter-investigation.md)
 - RAM/ROM dump等の実体: private-data repositoryの該当資料。公開文書へbinaryやprivate dataを複製しない。
 
-2026-12-10時点のACTIVE-TASK.mdにはRound 66までの記録があり、01の詳細資料には§21.24.79までの追跡がある。Round番号と節番号は別の管理軸であり、節マップだけで「最新の結論」を定義しない。必ずACTIVE-TASK.mdとCURRENT-FINDINGS.mdを確認する。
+2026-12-11時点のACTIVE-TASK.mdではRound 68-Aを実施中であり、01の詳細資料には§21.24.79までの追跡がある。Round番号と節番号は別の管理軸であり、節マップだけで「最新の結論」を定義しない。必ずACTIVE-TASK.mdとCURRENT-FINDINGS.mdを確認する。
 
 ## 分割・参照の実績と維持ルール
 
