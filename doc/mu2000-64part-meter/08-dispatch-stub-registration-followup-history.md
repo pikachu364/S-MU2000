@@ -1230,3 +1230,12 @@ Using the 16-byte descriptor stride established by the 0x00121A6C / 0x00121E48 c
 None of the first 32 records' +0x00 or +0x04 pointers equals the Round 68 entries 0x001132DE, 0x00138C34, 0x0013909E, 0x0010D10A, 0x0010FDF2, or 0x001377D6. This narrows only the inspected descriptor range. It does not exclude later descriptors, another descriptor base, or RAM-computed dispatch.
 
 The existing RAM-snapshot observation long[0x00422028+0xBC]=0x001E1E84 remains a candidate pointer relationship, not proof that the same record was active at the 0x00121A6C dispatch. Runtime capture must pair the work-base field, descriptor bytes, and dispatch-time R3/R4 to establish that link.
+
+
+## Addendum — descriptor chain terminator and pre-callback (2026-12-11)
+
+The descriptor iterator at 0x001220E8 calls descriptor+0, registers descriptor+4 at the slot selected by descriptor+8, then checks byte[descriptor+0x0C] with TST #0x80 at 0x00122120. If bit 7 is set, it sets base+0xC4 to 0x00121252 and returns; otherwise it advances base+0xBC by 16 and increments the count.
+
+At ROM address 0x001E1FC4, the descriptor control longword is 0x80000000, so byte+0x0C has bit 7 set. This identifies 0x001E1E84 through 0x001E1FC4 inclusive as a 21-record, 16-byte-stride chain candidate. The next record at 0x001E1FD4 begins a different pattern (pre-callback 0x00120C38, callback 0x00120C72, control 0x40000000) and lies after the first chain terminator; do not include it in the same chain without another pointer/cursor reference.
+
+The first pre-callback 0x001208FC reads base+0xA8, clamps values greater than 4 to zero, and writes the normalized byte back in the RTS delay slot. The first callback stubs 0x0012090E onward set slot values in R5 and pass R4=3 in the JMP delay slot before tail-jumping to 0x000ACC8C. This describes the generic descriptor chain, not the Round 68 targets.
