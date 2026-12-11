@@ -360,3 +360,12 @@ callee `0x00138C34` はR13件数が1以上ならloop最終iterationの `0x00138D
 - 0x00120C72はR4=0x0042DB71を設定し、0x000C502Eへtail JMPする別callback。
 - これらは0x001E1E84先頭側descriptor群のcallbackの一部であり、Round 68対象entryとは一致しない。共通helperの製品上の意味は未確定。
 - 詳細: [22-global-01070604-store-paths-and-dispatch-followup.md](22-global-01070604-store-paths-and-dispatch-followup.md) §10.9。
+
+
+### 1.18 descriptor chainの終端とcallbackの役割
+
+- iterator 0x001220E8はdescriptor+0をcallし、+4 callbackを+8 indexのslotへ登録後、+0x0C byteのbit7を終端判定する。bit7 setなら終了、clearならcursorを16 byte進める。
+- 0x001E1FC4のcontrol longwordは0x80000000であり、0x001E1E84からのchain候補は0x001E1FC4までの21 records。直後0x001E1FD4からの別patternはこのchainに含めない。
+- 初期pre-callback 0x001208FCはbase+0xA8を0..4へclamp。callback 0x0012090E以降はslot番号をR5、R4=3として0x000ACC8Cへ渡す。
+- Round 68対象entryとの直接一致はこのchain内で確認されない。別chain／別dispatcherは未解決。
+- 詳細: [22-global-01070604-store-paths-and-dispatch-followup.md](22-global-01070604-store-paths-and-dispatch-followup.md) §10.10。
