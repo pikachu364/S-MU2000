@@ -654,3 +654,7 @@ R8 callsite群（0x10C3B6/0x10C418/0x10C45E）はR8=0x001361D6、R10 callsite群
 ### 1.48 Round 69 — R9/R12/R14 indirect-call確認
 
 0x10C000–0x10FFFFではR9/R12/R14をtargetとするJSR/JMPはR9の0x10EBC6 1件のみ。R9は0x10EAC6で0x000C91F8をロードしておりC4B0ではない。R12/R14 target callは0件。対象chunk限定でありcaller未特定は維持。詳細は23-round69メモ。
+
+### 1.49 Round 69 — 隣接chunkの間接callパイロット
+
+0x100000–0x103FFFと0x110000–0x113FFFを走査。直接literal 0x0010C4B0は両chunkで不検出。確認したR12 targetは0x000CF3EC / 0x000CED52、R13 targetは0x000CF044で、いずれもC4B0ではない。0x100C80近辺のR13群はtarget未解決。全間接callのdef-use監査ではないためcaller未特定を維持。詳細は23-round69メモ。
