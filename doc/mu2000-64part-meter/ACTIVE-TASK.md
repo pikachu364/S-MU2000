@@ -348,3 +348,14 @@ Round 68-Aで `0x0010C4B0` が `0x0043E1D0` を条件付き更新すること、
 - 詳細 [22 §10.21.14](22-global-01070604-store-paths-and-dispatch-followup.md)。
 
 **次:** 0x00137524の入力／returnを調べ、0x0010C4B0が処理するbyte値の意味を絞る。
+
+
+
+### Round 69追加確認 — 0x00137524 helper
+
+- 0x00137524はR4をindexとして36-byte stride table 0x0106BE04を参照。
+- entry+2 bit6がclearならreturn 16、setなら8-byte field copy後に別statusを返す。
+- 0x0010C4B0はreturn !=16をE1D0 Storeの条件にするため、選択entryのbit6 setが必要。
+- 詳細 [22 §10.21.15](22-global-01070604-store-paths-and-dispatch-followup.md)。
+
+**次:** R4 indexを設定するupper caller／register-indirect dispatchのdef-useを特定する。
