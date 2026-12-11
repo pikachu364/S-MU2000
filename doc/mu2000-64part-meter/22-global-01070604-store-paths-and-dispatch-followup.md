@@ -572,3 +572,20 @@ ROM listing 0x120000-0x123FFF.txt（blob SHA-1 f9c51cd63af4948af7ddd6336447f55b6
 前節で保留にしたcopy境界をlistingで再確認した。0x0012F57Cはentryで`R3 = EXTU.W(R6)`としてR6の下位wordを保持し、`CMP/PL R3`で0以下なら即returnする。loop内ではR6を1 decrementし、`@R4+`からbyteを読み`@R5`へstore、R5を1 incrementした後、再度`R3 = EXTU.W(R6)`して`CMP/PL R3`する。従ってR6の初期値をNとすると、N>0の場合は正確にN byteをcopyし、N=0なら0 byteでreturnする。R6はbyte[base+0xD2]からzero-extendしてloadされるため、copy lengthは0..255 byte。
 
 従って0x00121A6C dispatcherのcopy lengthはbyte[base+0xD2]であり、前節の「exact copy count/boundary未確定」は解消。destination address spaceとruntime pointer identityは引き続き未解決。
+
+
+
+### 10.13 0x00121A6Cへのwrapper callerを確認
+
+ROM listing `0x120000-0x123FFF.txt`（blob SHA-1 `f9c51cd63af4948af7ddd6336447f55b6af6b9e0`）で、`0x00121A6C`への直接edgeを追加調査した。
+
+- `0x00121EDC` の `BRA 0x00121A6C` が、今回のlisting範囲で確認できた直接edge。
+- このbranchはwrapper routine `0x00121ED0` 内にある。`0x00121ED0` はPRを保存し、`0x00121D74` をBSRで呼ぶ。delay slotでR4をstackへ保存し、helper return後にR4を復元してstackを解放し、`0x00121EDC` からdispatcherへtail-branchする。
+- 従ってdispatcher entry R4は、wrapper entryで受け取ったbaseを `0x00121D74` の前処理に通した後の値。listing上、wrapper自身はR4を別のpointerへ置き換えず、baseを引き継ぐ。
+- `0x00121D74` は `byte[base+0xD2]` を判定する。値が1の場合は `base+0xA8` と `base+0xE4`／`base+0xE6` のbyteを比較し、条件に応じてbase内のbyteを補正する。値が1以外の場合は `long[base+0xBC]` のdescriptorを読み、descriptor+9のflag群とbase+0xA8、base+0xE4..0xE7のbyteを使って範囲検査・補正を行う。helperの全製品上の意味は未確定。
+- `0x00121ED0` は、同chunk内の選択stub群（`0x00121E94`、`0x00121E9C`、`0x00121EA4`、`0x00121EAC`、`0x00121EB4`）から共通setup routine `0x00121F68` へ渡されるcallback候補の一つとして現れる。`0x00121E9C` はR6=`0x00122258`、R5=`0x00121ED0`を設定して `0x00121F68` へ分岐する。`0x00121F68` はbase+0xBC descriptorを参照し、descriptor+9のbyteをbase+0xF3へ写して後続判定へ進む。
+- 対象ROM listing `[0x100000,0x180000)` の16 chunkをliteral xref検索した範囲では、`0x00121ED0`／`0x00121A6C` を外部から直接指すliteral loadは確認できなかった。これは当該範囲のliteral表記検索に限り、relative branch、register-indirect、descriptor、callback、範囲外コードを除外しない。
+
+**今回の更新で確定した範囲:** `0x00121A6C` は少なくともwrapper `0x00121ED0` から到達し、dispatcher直前に `0x00121D74` によるbase内metadataの検査・補正が入る。一方、`0x00121ED0` を選択・登録する最上位caller、実行条件、base R4の生成元は未解決。既存の `0x001E1E84` descriptor-chain候補との接続も未証明であり、別callback chainとして扱う。
+
+**次:** `0x00121F68` の呼出し側／descriptor選択条件をさらに追い、`0x00121ED0` wrapperが選択される条件とbase生成元を特定する。また `0x00121A6C` を含むgeneric dispatcher群とRound 68対象entry群の接続は、runtime captureなしに同一視しない。
