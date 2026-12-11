@@ -750,3 +750,42 @@ private-data repositoryのlistingに対して `0010C4B0` と `0x0010C4B0` のGit
 未解決siteはfunction entry／分岐 predecessorまで追跡する必要があり、このchunk全体のcaller不存在を証明したものではない。
 
 **次:** `0x00128000-0x0012BFFF` chunkへ進む。併せて、`0x00121252` が保存される `+0x00C4` slotのbase pointerとconsumerを後続chunkで照合する。
+
+
+## 2026-12-12 追加 — 0x128000 chunkのindirect-call/jump走査
+
+参照ROM listing:
+- path: `ram-dumps/chunks-0x4000-0x00100000-0x00180000/0x128000-0x12BFFF.txt`
+- ref: `data/split-rom-dump-0x4000`
+- blob SHA-1: `209f785aa6fe64c91ae5ccff1924d43594358e2f`
+
+### Scan result
+
+このchunkから `JSR @Rn`／`JMP @Rn` を125箇所抽出。全siteの完全なpath-sensitive解析ではなく、caller候補を絞るためtarget provenanceを確認した。
+
+- `0x00128264` R3=`0x0012B0A4`、`0x00128290` R3=`0x0012C360`、`0x0012829A` R3=`0x0012AFCE` は固定target。
+- `0x00128444` R3=`0x0012C7B0` → `0x00128462 JSR @R3`。次の `0x00128468` R3=`0x0012C08A` → `0x00128474` call。
+- `0x00128518` R3=`0x00128E78`、`0x0012852C` R3=`0x0012A404`、`0x0012857C` R3=`0x00127E08`、`0x00128584` R3=`0x001280B0`。
+- `0x001285C0` R3=`0x00129CB0`、`0x001285CA` R2=`0x0012A0FC`、`0x00128670` R2=`0x0012B06C`。
+- `0x001286DC` R3=`0x0012C110` → `0x001286F6 JMP @R3`。targetはdescriptor contents由来ではなくliteral固定。R4/R5/R6/R7はdescriptorから取得した引数。
+- `0x00128694` R3=`0x0012B794`。
+- `0x00128CE0`／`0x00128D08` R2=`0x0014523C`、`0x00128CEC`／`0x00128D16` R2=`0x00145398`。
+- `0x00128EEC` R3=`0x0012C7FC`。
+- `0x00129270` R2=`0x0011569C`、`0x00129278` R3=`0x0012C7FC`、`0x001292AC` R3=`0x001156B4`。
+- `0x00129614` R3=`0x00132150`、`0x00129622` R3=`0x0012A570`、`0x00129650` R3=`0x0012C5FC`。
+- `0x001296EA`／`0x001296F0`／`0x001296F6` のtargetはそれぞれ `0x0012C4BC`／`0x0012E198`／`0x0012981C`、`0x001296FC` は `0x00127704` へjump。
+- `0x0012970A` R3=`0x0012E206`。
+- `0x00129908` R3=`0x0012A404`、`0x00129910` R2=`0x0012E484`。
+- `0x001299E2` R1=`0x0012B06C`。
+- `0x00129A3A` R2=`0x0012A1B8`、`0x00129A58` R2=`0x0012B81C`、`0x00129A6A` R3=`0x0012C01A`。
+- `0x00129AA6` R2=`0x00128710`、`0x00129ABE` R3=`0x0012806A`、`0x00129AE0` R3=`0x00127E08`、`0x00129AF8` R2=`0x0012E714`。
+- `0x00129BA0` R2=`0x0012C8DC`、`0x00129C50` R2=`0x0012C86C`、`0x00129D68` R3=`0x0012C8A4`。
+- `0x00129EAC`以降の複数callと `0x00129FAC`以降の複数callは、同一literal target `0x0014523C` を繰り返し使用する。
+
+### C4B0との関係
+
+今回確定したtargetは `0x0010C4B0` ではない。descriptor由来の引数を設定してから固定targetへjumpする例（`0x001286F6`）があり、引数が動的であることとcall targetが動的であることを区別できた。
+
+直近windowでregister definitionが解決できないsiteは未解決として残す。125箇所すべてのcaller不存在を証明したわけではない。
+
+**次:** `0x0012C000-0x0012FFFF` を走査する。前chunkで見つかった `0x0012C4BC`／`0x0012C5FC` 等のconsumer／producer関係も、必要に応じて後続コードと照合する。
