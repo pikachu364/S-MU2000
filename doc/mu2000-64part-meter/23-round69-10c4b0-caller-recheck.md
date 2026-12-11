@@ -248,3 +248,30 @@ ROM listing: ram-dumps/chunks-0x4000-0x00100000-0x00180000/0x10C000-0x10FFFF.txt
 前回までの12 siteに今回の14 siteを加え、合計26 siteを確認。今回追加分にも固定値28はない。従って「確認済みの26個の直接store siteではselector 28を設定していない」とはいえるが、「selector 28のwriterがROMにない」とは結論できない。調査対象chunkは0x104000-0x107FFFと0x10C000-0x10FFFFを追加し、前者では該当形を検出せず、後者で14 siteを検出した。全ROMの網羅的なstore解析ではない。
 
 今回も0x0010C4B0のcaller／R4 producerは特定していない。selector writer探索とE1D0 writerのindirect caller追跡は別課題として扱う。
+
+
+## 2026-12-12 追加調査 — ROM listing 0x100000–0x17FFFFの横断literal scan
+
+Round 69の未解決事項（selector base参照と0x0010C4B0の関数ポインタ参照）について、private ROM listingの0x4000-byte chunkを0x100000から0x17FFFFまで横断して文字列検索した。対象は次の32 chunkである。
+
+- 0x100000–0x103FFF、0x104000–0x107FFF、0x108000–0x10BFFF、0x10C000–0x10FFFF
+- 0x110000–0x113FFF、0x114000–0x117FFF、0x118000–0x11BFFF、0x11C000–0x11FFFF
+- 0x120000–0x123FFF、0x124000–0x127FFF、0x128000–0x12BFFF、0x12C000–0x12FFFF
+- 0x130000–0x133FFF、0x134000–0x137FFF、0x138000–0x13BFFF、0x13C000–0x13FFFF
+- 0x140000–0x143FFF、0x144000–0x147FFF、0x148000–0x14BFFF、0x14C000–0x14FFFF
+- 0x150000–0x153FFF、0x154000–0x157FFF、0x158000–0x15BFFF、0x15C000–0x15FFFF
+- 0x160000–0x163FFF、0x164000–0x167FFF、0x168000–0x16BFFF、0x16C000–0x16FFFF
+- 0x170000–0x173FFF、0x174000–0x177FFF、0x178000–0x17BFFF、0x17C000–0x17FFFF
+
+### 結果
+
+1. 文字列 `0043E194` の出現は、上記32 chunkでは0件。今回の検索はdisassembly listingに明示されたliteral表記を対象とする。register alias、別base pointer、計算で生成されるaddress、別のstore addressing formまで否定するものではない。
+2. `C4B0` の文字列一致は、対象関数の入口 `0x0010C4B0` 以外に、別アドレス `0x0012C4B0`、`0x0013C4B0`、`0x0014C4B0`、`0x0015C4B0`、`0x0016C4B0`、`0x0017C4B0` などのlisting addressとして現れた。これらは命令アドレスであり、`0x0010C4B0` へのpointer referenceではない。
+3. `0x0010C4B0` を指す明示的な関数ポインタliteral／直接xrefは、このlisting範囲では検出できなかった。したがってregister-indirect call、RAM callback slot、computed targetの探索は引き続き必要。
+4. この横断検索から新しいselector=28 writerも得られていない。既確認26 direct store siteの固定値一覧に28がないという限定的結論は変わらない。
+
+### 解釈上の制限と次の作業
+
+- 文字列検索は静的な明示literalの検出であり、indirect callerの不在証明ではない。
+- 次は `JSR @Rn`／`JMP @Rn` のcallsite側から、直前のRn定義、table load、RAM slot loadを追う。callee側のE1D0更新条件とR4のbyte def-useを別々に突き合わせる。
+- selector writer探索は補助線として保持し、`0x0010C4B0` のcaller証拠として扱わない。
