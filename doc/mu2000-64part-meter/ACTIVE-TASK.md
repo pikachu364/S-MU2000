@@ -309,3 +309,14 @@ Round 68-Aで `0x0010C4B0` が `0x0043E1D0` を条件付き更新すること、
 - 詳細 [22 §10.21.10](22-global-01070604-store-paths-and-dispatch-followup.md)。
 
 **次:** 0x000FA1C4以外のDFF8 writerを直接Store／memory copyに分けて監査。0x0010C4B0のregister-indirect caller探索も独立に継続。
+
+
+
+### Round 69追加確認 — 0F帯DFF8 writer
+
+- 0x000F3B14/0x000F3B6A: local R11=1をDFF8へstore。DFFAは0x00421563由来。
+- 0x000F5F2E: DFF8==1かつDFFA==5のときDFF8=2へ遷移。
+- 0x000F9758/0x000F975A: 0x00421570==0ならDFFA=4、DFF8=1。
+- 3経路ともDFF8=5の生成元ではない。詳細 [22 §10.21.11](22-global-01070604-store-paths-and-dispatch-followup.md)。
+
+**次:** DFF8=5の直接writer／可変値writerを探す。DFFA=5の供給元も別途追跡する。
