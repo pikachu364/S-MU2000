@@ -562,3 +562,9 @@ undefined
 | 0x001E1E84..0x001E1FC4 | 21 records; terminator at 0x001E1FC4 because byte[descriptor+0x0C] bit7 is set | 0x001E1FD4 begins another pattern and is not part of this chain absent a separate pointer | [22 §10.10](22-global-01070604-store-paths-and-dispatch-followup.md) |
 | pre-callback 0x001208FC | base+0xA8 is clamped to 0..4 | semantic name of field remains unknown | [22 §10.10](22-global-01070604-store-paths-and-dispatch-followup.md) |
 | callback stubs 0x0012090E onward | slot index in R5, R4=3, tail JMP 0x000ACC8C | common helper function meaning unresolved | [22 §10.10](22-global-01070604-store-paths-and-dispatch-followup.md) |
+
+
+| dispatcher stage | confirmed operation | unresolved point | reference |
+|---|---|---|---|
+| 0x00121A6C pre-callback | copies bytes from base+0xA8 to address held at base+0xBC via 0x0012F57C | exact copy count/boundary and runtime destination mapping | [22 §10.11](22-global-01070604-store-paths-and-dispatch-followup.md) |
+| callback invocation | reloads descriptor pointer and calls descriptor+0x04 with R4=base | exact runtime descriptor contents and base identity | [22 §10.11](22-global-01070604-store-paths-and-dispatch-followup.md) |
