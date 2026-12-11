@@ -442,3 +442,13 @@ callee `0x00138C34` はR13件数が1以上ならloop最終iterationの `0x00138D
 - `[0x0043E1BC]` には少なくとも `0x0010AF1A` と `0x0010FF20` の2 Store siteを確認。後者はroutine `0x0010FDF2` のprologueでR11=0を設定した後のStoreで、このpathではglobalを0にする。`0x0010AF1A` は `0x0011044C` return値由来のR4をstoreする。`0x00113244` は同globalをR5へ読む。
 - 上位caller、indirect/table dispatch、両index更新と `0x00113244` 実行の時系列、table field `+0x14` の製品上の意味は未確定。
 - 以前の `long[long[0x0043E1D0]+0x14]` という式は誤り。詳細根拠・訂正経緯は [22 §10.20](22-global-01070604-store-paths-and-dispatch-followup.md)。
+
+
+
+### 1.27 Round 69 — writer gateとRAM snapshotの照合
+
+- `0x0010C4B0` の前段3 gate（`0x0043E23A==0x3A`、`0x0043E23B!=0`、`word[0x0043E1A8]&1!=0`）は、manifest内10 snapshotおよび追加の `baseline-before-part-01.bin` の全11採取点で不成立。各点で `0x0043E1D0=0`。
+- PART+系列の `0x0042158F` は `00/10/20/30/40/41` と既存解析どおりで、RAM base `0x00400000` のoffset読出しと整合する。
+- 既存ROM解析との照合で、`0x0043E23A` は `0x000F9F40` から `0x000D0C92` を呼んだ戻りpointerの `+1` byteを `0x000F9F4C` がstoreするstate byteと確認。mode別record tableの選択まで確認したが、field値 `0x3A` の製品上の意味・設定条件は未確定。
+- snapshotは離散時点であり、操作中の一時的gate成立やcallerの不存在を示さない。詳細・SHA・監査範囲は [22 §10.21.6](22-global-01070604-store-paths-and-dispatch-followup.md)。
+- **Round 69未完了:** `0x0010C4B0` の上位caller、indirect call target registerのdef-use、R4生成元は未解決。
