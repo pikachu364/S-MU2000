@@ -147,3 +147,6 @@
 
 
 - 追加解析: descriptor iteratorはdescriptor+0x0C byteのbit7を終端判定に使う。ROM上の0x001E1FC4 control longwordは0x80000000で条件一致し、0x001E1E84～0x001E1FC4の21 recordsがchain候補。先頭pre-callback 0x001208FCはbase+0xA8を0..4へclampし、callback stub群はR5にslot番号、R4=3を設定して0x000ACC8Cへtail JMPする。詳細 [22 §10.10](22-global-01070604-store-paths-and-dispatch-followup.md)。
+
+
+- 追加確認: generic dispatcher 0x00121A6Cはcallback呼び出し前に、base+0xA8からlong[base+0xBC]が指す領域へbyte列をcopyし、その後descriptor+0x04 callbackを呼ぶ。したがって0x001E1E84の静的listingとruntime descriptor内容は同一視できない。snapshot候補0x00422028+0xBCとのbase identity／実行時点／memory mapは未確定。詳細 [22 §10.11](22-global-01070604-store-paths-and-dispatch-followup.md)。
