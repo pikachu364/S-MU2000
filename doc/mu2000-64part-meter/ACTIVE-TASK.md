@@ -250,3 +250,14 @@ Round 68-Aで `0x0010C4B0` が `0x0043E1D0` を条件付き更新すること、
 - **確認済み:** 静的分岐・stride計算・table entry・store経路。
 - **未確認:** 実機のmode/index状態、DFF8/DFFAのwriter、上位caller、record fieldの製品上の意味。詳細 [22 §10.21.7](22-global-01070604-store-paths-and-dispatch-followup.md)。
 - 次はDFF8/DFFA writerとindirect callerを並行追跡する。R4入力元と `0x0010C4B0` upper callerは未解決。
+
+
+### Round 69追加調査 — DFFA writerと入力元
+
+- `0x00107196`: parameter code 16のとき `byte[0x00421574]` をDFFAへstore。
+- `0x0010893E`: parameter code 16のとき `byte[0x00421C51]` をDFFAへstore。
+- `0x000F5E7A`: parameter code 16のとき `byte[0x0042156D]` をDFFAへstore。後続でDFF8=1/DFFA=5ならDFF8=2へ遷移。
+- `0x000D4830`: helper return==3でR13=0をDFFAへstoreするreset path。
+- 11 snapshotのDFFAは全点0。上記source値も0または4で、index6は未観測。
+- 詳細 [22 §10.21.8](22-global-01070604-store-paths-and-dispatch-followup.md)。上位callerは未確定。
+- 次はE23Bのwriterと供給元、およびDFF8/DFFA writerの上位callerを追跡する。
