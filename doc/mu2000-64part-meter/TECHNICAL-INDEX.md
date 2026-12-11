@@ -659,3 +659,6 @@ undefined
 
 
 | 0x000FA1C4固定source table scan | 35 literal callsite／29 fixed base／609 recordを走査。record[0]=05は0件 | 別DFF8 writer、未確認callsite、computed source base | [22 §10.21.9–10.21.10](22-global-01070604-store-paths-and-dispatch-followup.md) |
+
+
+| 0F帯DFF8 setters | 0x000F3B14/0x000F3B6Aと0x000F975AはDFF8=1、0x000F5F2EはDFF8=1かつDFFA=5から2へ遷移 | DFF8=5 writer、DFFA=5の供給元 | [22 §10.21.11](22-global-01070604-store-paths-and-dispatch-followup.md) |
