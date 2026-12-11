@@ -452,3 +452,12 @@ callee `0x00138C34` はR13件数が1以上ならloop最終iterationの `0x00138D
 - 既存ROM解析との照合で、`0x0043E23A` は `0x000F9F40` から `0x000D0C92` を呼んだ戻りpointerの `+1` byteを `0x000F9F4C` がstoreするstate byteと確認。mode別record tableの選択まで確認したが、field値 `0x3A` の製品上の意味・設定条件は未確定。
 - snapshotは離散時点であり、操作中の一時的gate成立やcallerの不存在を示さない。詳細・SHA・監査範囲は [22 §10.21.6](22-global-01070604-store-paths-and-dispatch-followup.md)。
 - **Round 69未完了:** `0x0010C4B0` の上位caller、indirect call target registerのdef-use、R4生成元は未解決。
+
+
+
+### 1.28 Round 69 — `0x0043E23A=0x3A` のmode/index供給候補
+
+- `0x000D0C92` のmode 5分岐は `byte[0x0043DFFA]` をindexとして読み、table base `0x001D26FC` に `index*12` を加える。
+- index 6の場合のreturn pointerは `0x001D2744`。private-data listingの先頭word `0x003A` はbig-endian上 `byte[pointer+1]=0x3A` となる。
+- `0x000F9F4A`／`0x000F9F4C` がreturn pointer+1を `0x0043E23A` へ保存するため、mode=5/index=6で最初の `0x0010C4B0` gate値を生成できる静的経路を接続した。
+- 実機でmode 5/index 6が成立する条件、DFF8/DFFAのwriter、recordの製品上の意味は未確認。これでcaller/R4生成元が判明したわけではない。詳細 [22 §10.21.7](22-global-01070604-store-paths-and-dispatch-followup.md)。
