@@ -180,3 +180,41 @@ record `+0x04` にも別pointer fieldが存在するが、今回確認した `0x
 1. 各store siteを含むroutineのentry／上位callerを確定し、selector値34/15/31/33/9の設定条件を命令列で説明する。
 2. 0x001124FC dispatcherのselector読出しと各writerの実行順序を追う。index 28（0x00113244）が実際に選択される条件を確定する。
 3. 0x0010C4B0は別途、ROM全域のJSR @Rn／JMP @Rnとcallback slot／table経由のtarget register def-useを調べる。selector writer発見をcaller発見と混同しない。
+
+
+## 2026-12-12 追加調査 — selector store siteの追加検出（0x110000 chunk）
+
+同じlisting（blob SHA-1 fbdc1669f2ce65818f2d3ce54d135fe24935e00f）を0x0043E194のbase pointer参照から再走査し、実効store先0x0043E195となる追加siteを確認した。
+
+| store site | 書込値 | 根拠／局所条件 |
+|---|---:|---|
+| 0x00110596 | 4 | routine内0x0011050EでR12=4。0x00110592でR12をR0へ移し、BRAのdelay slotでstore。 |
+| 0x0011081A | 12 | 0x00110818でR0=12。E194 byte bit0 set後にstore。 |
+| 0x001108AC | 10 | 0x001108A2でR4=10、0x001108AAでR4をR0へ移しstore。 |
+| 0x0011098E | 14 | 0x0011098CでR0=14。E194 byte bit0 set後にstore。 |
+| 0x00110B70 | 0 | 0x00110B52でR4=0となる分岐経路。0x00110B6CでR4をR0へ移し、BRAのdelay slotでstore。 |
+
+0x00110B70の経路は0x00110B48で0x00111164をcallした後、戻り値R0がnonzeroのときR4=0を設定する。戻り値zero側は0x00110B72へ分岐し、このselector storeを通らない。
+
+### 更新したselector store候補一覧
+
+既確認7 siteに今回の5 siteを加え、合計12 siteとなった。
+
+| store site | selector value |
+|---|---:|
+| 0x0010895C | 34 |
+| 0x001091B2 | 15 |
+| 0x0010A478 | 15 |
+| 0x0010A4CC | 15 |
+| 0x0010AF32 | 31 |
+| 0x0010BD6A | 33 |
+| 0x00110596 | 4 |
+| 0x0011081A | 12 |
+| 0x001108AC | 10 |
+| 0x0011098E | 14 |
+| 0x00110B70 | 0 |
+| 0x00111142 | 9 |
+
+**重要:** 現在までに確認した12 siteの固定値には28がない。従ってindex 28（callback 0x00113244）を選ぶselector生成元は、この一覧以外のwriter、computed value store、または別の実行経路にある可能性が残る。これは全ROMの網羅調査ではなく、selector=28のwriterが存在しないという結論ではない。
+
+また、これらは0x0043E195のwriterであり、0x0010C4B0のcaller証拠ではない。E1D0 writerのindirect caller／R4 producer追跡は独立して継続する。
