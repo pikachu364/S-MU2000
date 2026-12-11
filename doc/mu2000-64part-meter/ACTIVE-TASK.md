@@ -289,3 +289,13 @@ Round 68-Aで `0x0010C4B0` が `0x0043E1D0` を条件付き更新すること、
 - 詳細 [22 §10.21.8](22-global-01070604-store-paths-and-dispatch-followup.md)。
 
 **次:** DFF8=5のstore source、DFF8/DFFA両writerのindirect caller、R4引数コード16の生成経路を追う。
+
+
+
+### Round 69追加確認 — DFF state record copier
+
+- helper 0x000FA1C4はR4 base／R5 index（0..20）から4-byte stride recordを読み、DFF8–DFFBへfield単位で適用する。0xFF fieldはskip、DFF8は0xFE以上をskip。
+- 固定base callsiteを複数確認したが、今回見たROM table先頭entry群はDFF8=00またはFF skip。mode5を供給する根拠は得ていない。
+- 詳細 [22 §10.21.9](22-global-01070604-store-paths-and-dispatch-followup.md)。
+
+**次:** callerのR5 index生成元と全21 entryを照合し、mode5を含むrecordの有無を確認。indirect caller／R4 sourceおよび0x0010C4B0 caller探索は継続する。
