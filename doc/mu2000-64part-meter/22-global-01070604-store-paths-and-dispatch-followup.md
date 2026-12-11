@@ -1478,3 +1478,57 @@ private-data listing:
 - 0FAD領域については今回の再検索でDFF8への直接store siteを確認できなかったため、writer候補として数えない。
 
 **次:** DFF8=5を直接storeするsite、record copy以外の汎用writer、またはR13/R14等の可変値をDFF8へstoreする経路を追加監査する。DFF8=1→2の遷移条件にあるDFFA=5の供給源も独立に追う。
+
+
+
+### 10.21.12 0x10C000–0x10FFFF帯のDFF8可変writer候補をprologueまで逆追跡（2026-12-11）
+
+前回のDFF8 pointer xrefでsource registerがR11/R12/R13/R14となっていたsiteを、同一routineのprologueまで戻して値を確認した。今回確認したsiteの多くは可変値ではなく、routine entryで1に初期化されたregisterをstoreする経路だった。
+
+#### 0x10Cxxx
+
+- 0x0010C78CはDFF8 pointerをR1へloadし、delay slot 0x0010C790でR11をstoreする。
+- enclosing routineのprologue 0x0010C526はR11=1を設定する。
+- したがってこのsiteのDFF8書き込み値は1。0x0010C730のBRAF dispatch内にあるが、0x0010C4B0へのcallerではない。dispatch tableのentryと上位呼び出し関係は別課題。
+
+#### 0x10Dxxx
+
+| DFF8 store site | source register | local initialization | 値 |
+|---|---|---|---:|
+| 0x0010D7A8 | R14 | routine 0x0010D778で0x0010D77E MOV #1,R14 | 1 |
+| 0x0010D7EA | R14 | 同上 | 1 |
+| 0x0010D874 | R14 | routine 0x0010D83Cで0x0010D83E MOV #1,R14 | 1 |
+| 0x0010DA64 | R13 | routine 0x0010DA26で0x0010DA2A MOV #1,R13 | 1 |
+| 0x0010DD5E | R13 | routine 0x0010DD22で0x0010DD26 MOV #1,R13 | 1 |
+| 0x0010DD72 | R13 | 同上 | 1 |
+| 0x0010DF42 | R13 | routine 0x0010DF02で0x0010DF0A MOV #1,R13 | 1 |
+
+なお、0x0010D5E8のMOV.B R0,@(3,R12)はDFF8 base+3、すなわちDFFBへのstoreであり、DFF8 writerとして数えない。
+
+#### 0x10Exxx
+
+| DFF8 store site | source register | local initialization | 値 |
+|---|---|---|---:|
+| 0x0010E244 | R12 | routine 0x0010E204で0x0010E212 MOV #1,R12 | 1 |
+| 0x0010E574 | R12 | routine 0x0010E548で0x0010E552 MOV #1,R12 | 1 |
+| 0x0010E61E | R12 | routine 0x0010E5DEで0x0010E5EE MOV #1,R12 | 1 |
+| 0x0010E926 | R12 | routine 0x0010E8FAで0x0010E90A MOV #1,R12 | 1 |
+| 0x0010E9FC | R14 | routine 0x0010E9CCで0x0010E9D2 MOV #1,R14 | 1 |
+| 0x0010EA3E | R14 | 同上 | 1 |
+
+上記はlocal prologueとstore siteの直接接続がlistingで確認できたもの。別途、同じstate handler系列にはDFF8へのR13 storeがあるが、この節でprologueまで値を確定していないsiteは未判定として残す。
+
+#### 0x10Fxxx
+
+- 0x0010F2BEと0x0010F35Cは、routine 0x0010F280のprologueで0x0010F286がR13=1を設定した後のDFF8 store。
+- 0x0010F58Cはsource R13を使うが、この節ではそのstore pathに対する最上位def-useをまだ完全確認していないため、値を確定しない。
+- 0x0010F7FE／0x0010F86E、0x0010FA64／0x0010FAD4もstoreは確認済みだが、個々のpathでのsource register定義を追加照合するまで値を確定しない。
+- 0x0010FCA8はroutine 0x0010FC7A内でR12=1を設定するprologue 0x0010FC8Aの後、DFF8へR12をstoreするため、値は1。
+
+#### 判定
+
+今回prologueまで値を確定した0x10C/0x10D/0x10E/0x10F帯のsiteは全てDFF8=1。これらはmode5 writerではない。一方、同帯の未判定R13/R12 storeを一括して1と推定しない。register def-useと制御分岐が確認できるまで未判定として扱う。
+
+private-data listingは0x10C000-0x10FFFF.txt、ref data/split-rom-dump-0x4000、blob SHA-1 a9a4f38ea3cfc6823430b4f12e44e95a23727d5d。
+
+**次:** 未判定の0x10Fxxx DFF8 storeのsource registerをprologue／途中defまで追う。DFF8=5が見つからない場合も、register-indirect callerの追跡とは分離して記録する。
