@@ -157,3 +157,6 @@
 
 
 - 追加caller調査（[22 §10.13](22-global-01070604-store-paths-and-dispatch-followup.md)）: generic dispatcher `0x00121A6C`への直接edgeとしてwrapper `0x00121ED0` の `0x00121EDC BRA` を確認。wrapperは `0x00121D74` を先に呼び、base R4を維持したままdispatcherへtail-branchする。前処理は `base+0xD2` とdescriptor `base+0xBC`、`base+0xA8`／`base+0xE4..0xE7`を使ってmetadataを検査・補正する。wrapperは `0x00121F68` のcallback選択stub群から指定される候補だが、最上位登録元・base生成元・実行条件は未確定。
+
+
+- 追加確定（[22 §10.14](22-global-01070604-store-paths-and-dispatch-followup.md)）: `0x00121F68` はdescriptor+9をbase+0xF3へ保存してbit0を判定。bit0 setなら保存済みR5 callbackをcallし、stub `0x00121E9C` ではR5=`0x00121ED0`のためwrapper経路へ進む。bit0 clearならR6=`0x00122258`をcallする。descriptor+0x0C bit7は別途chain終端判定に使われる。stub選択元とruntime descriptor/baseは未解決。
