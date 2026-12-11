@@ -634,3 +634,11 @@ callee `0x00138C34` はR13件数が1以上ならloop最終iterationの `0x00138D
 - 近傍確認した他のindirect call（例: 0x0010D4B4／0x0010D4BC）はR13経由だが、targetがC4B0である証拠はない。
 - このpilotではC4B0 targetと確定したsiteは0件。全256箇所のtarget def-use完了を意味しない。
 - 詳細: [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)。
+
+
+### 1.45 Round 69 — 近接chunkのC4B0 literal再確認
+
+- private ROM listingの0x108000–0x10BFFF、0x10C000–0x10FFFF、0x110000–0x113FFFで `= 0010C4B0`／`.word 0010C4B0` は0件。
+- この結果は当該3 chunkの明示literalに限る。table entry／RAM callback slot／computed targetは未調査。
+- private-data repositoryのGitHub code search（default branch）でもC4B0表記は0件だったが、split-ROM branch全体の網羅検索とはみなさない。
+- 詳細: [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)。
