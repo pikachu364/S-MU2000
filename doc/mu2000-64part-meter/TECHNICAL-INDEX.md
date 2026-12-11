@@ -709,3 +709,5 @@ undefined
 | R9/R12/R14 target監査 | R9 call 1件は0x000C91F8、R12/R14 callなし（対象chunk） | 他chunkおよび別形式のindirect target | 23-round69-10c4b0-caller-recheck.md |
 
 | 隣接chunk間接callパイロット | R12: 0x000CF3EC/0x000CED52、R13: 0x000CF044（個別確認） | 未解決call群と全件def-use | 23-round69-10c4b0-caller-recheck.md |
+
+| 0x100C80 R13 call群 | R13=0x000CED52 (0x100C0Eで設定) | BRAF相対分岐テーブルのtarget解析 | 23-round69-10c4b0-caller-recheck.md |
