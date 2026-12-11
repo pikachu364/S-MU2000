@@ -642,3 +642,7 @@ callee `0x00138C34` はR13件数が1以上ならloop最終iterationの `0x00138D
 - この結果は当該3 chunkの明示literalに限る。table entry／RAM callback slot／computed targetは未調査。
 - private-data repositoryのGitHub code search（default branch）でもC4B0表記は0件だったが、split-ROM branch全体の網羅検索とはみなさない。
 - 詳細: [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)。
+
+### 1.46 Round 69 — indirect-call target部分def-use
+
+0x10C000–0x10FFFFの256件から代表箇所を調査。0x10C01A/02C/036/068、0x10C868/896/9B4、0x10CA62はtarget registerがPC-relative literal由来で固定関数へ解決し、いずれも0x0010C4B0ではない。R11経由も0x10CEC4で0x0013768E、0x10CFC0で0x0013762Cをロードする例を確認。256件全体の監査ではなく、C4B0 caller未特定は維持。詳細は23-round69メモ。
