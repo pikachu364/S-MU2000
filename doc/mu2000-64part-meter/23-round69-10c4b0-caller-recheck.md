@@ -50,3 +50,26 @@ ROM listing ref: `data/split-rom-dump-0x4000`
 - [CURRENT-FINDINGS.md](CURRENT-FINDINGS.md)
 - [22-global-01070604-store-paths-and-dispatch-followup.md](22-global-01070604-store-paths-and-dispatch-followup.md) §10.20–10.21
 - private-data listing SHA-1: `a9a4f38ea3cfc6823430b4f12e44e95a23727d5d`
+
+
+## 2026-12-12 追加再確認 — entry入力の型とgate順序
+
+参照したprivate-data listing:
+- `ram-dumps/chunks-0x4000-0x00100000-0x00180000/0x10C000-0x10FFFF.txt`
+- blob SHA-1: `a9a4f38ea3cfc6823430b4f12e44e95a23727d5d`
+- 確認範囲: `0x0010C4B0-0x0010C4F8`
+
+命令列を再確認した結果:
+
+1. `0x0010C4B8` はR4の下位byteをstackへ保存し、`0x0010C4BA-0x0010C4BE` で `& 0x7F` を適用する。従ってこのroutineが後段へ渡す入力は、R4の下位byteを7-bit化したunsigned値 `0..127`。R4をpointerとしてdereferenceする処理はこのentry区間にない。
+2. gateは順に `byte[0x0043E23A] == 0x3A`、`byte[0x0043E23B] != 0`、`word[0x0043E1A8] & 1 != 0`。どれかが不成立なら `0x0043E1D0` へのStoreへ進まない。
+3. `0x0010C4E0-0x0010C4E6` で7-bit化済み値をR4として `0x00137524` に渡す。戻り値のlow wordが16ならStoreを抑止し、それ以外の場合に `0x0010C4F0` で `0x0043E1D0` へ値をStoreする。
+4. この範囲内のJSRは `0x0010C4E4` の `JSR @R3` 一箇所で、literal poolから得たtargetは `0x00137524`。これはcallee内部のhelper callであり、`0x0010C4B0` のcaller edgeではない。
+
+### 判定の更新
+
+この再確認でcallerは新規発見していない。R4入力が「byte由来の7-bit index値」であること、およびStore直前までのgate順序を命令アドレス付きで再確認した。既存のRound 69 negative-xref結果を覆す材料はない。
+
+### 次の調査範囲
+
+次はROM全域のregister-indirect call siteを候補化し、target registerの直前def-useを追う。特に `JSR @Rn`／`JMP @Rn` の直前に、computed table read・callback slot load・descriptor由来loadがあるsiteを分離する。単なるliteral xrefの未検出をcaller不存在の根拠にしない。候補siteと監査範囲を列挙できた段階で本書へ追記する。
