@@ -412,3 +412,8 @@ Round 68-Aで `0x0010C4B0` が `0x0043E1D0` を条件付き更新すること、
 ### Round 69追加 — selector writer候補の拡張
 
 0x00110596=4、0x0011081A=12、0x001108AC=10、0x0011098E=14、0x00110B70=0を追加確認。合計12 store site。現時点の固定値一覧に28はないため、callback index 28の生成元は未発見。全ROM網羅ではなく、computed store／別経路の可能性を残す。次は各routineの上位callerとselector消費順序を追い、並行して0x0010C4B0のindirect caller／R4 producer探索を継続。
+
+
+### Round 69追加 — 0x10C000-0x10FFFFのselector store探索
+
+0x0043E195への直接storeを14 site追加確認（値29,4,23,23,23,23,23,22,25,22,25,23,4,32）。既確認と合わせ26 site。固定値28は依然未検出だが、対象範囲は全ROMではない。次は残りROM chunkの同形式store探索に加え、writer routineの上位callerを特定する。0x0010C4B0のindirect caller／R4 producerも独立して追跡する。
