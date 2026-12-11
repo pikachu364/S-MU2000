@@ -698,3 +698,82 @@ ROM listing `ram-dumps/chunks-0x4000-0x00100000-0x00180000/0x138000-0x13BFFF.txt
 - writer: record+0xF6..+0xFA → pack → +0x01000000 → global Store。上位caller／実行gateは未特定。
 - reader: global → -0x01000000 → unpack → record+0xF6..+0xFA。確認できたcall siteは0x0013A138、local gateはbyte[base+0xD8] high nibble == 0x20。
 - writer/readerが同一recordに対してどの順序で実行されるか、またreader後にwriterが走るかは未確認。Store/readerの時間的対応づけは引き続き未解決。
+
+
+## 10.18 Round 68-A再検証 — listing命令列の直接照合（2026-12-11）
+
+今回、既存の要約表だけに依存しないよう、private-dataの分割listingを再取得し、対象routineの命令列をアドレス範囲で再照合した。
+
+参照:
+- repository: `pikachu364/S-MU2000-private-data`
+- ref: `data/split-rom-dump-0x4000`
+- `ram-dumps/chunks-0x4000-0x00100000-0x00180000/0x110000-0x113FFF.txt`
+- `ram-dumps/chunks-0x4000-0x00100000-0x00180000/0x134000-0x137FFF.txt`
+- `ram-dumps/chunks-0x4000-0x00100000-0x00180000/0x138000-0x13BFFF.txt`
+
+### 10.18.1 `0x001132DE` のentry処理とR12
+
+listing `0x110000-0x113FFF.txt` の `0x001132DE-0x00113306` を再確認した。
+
+- `0x001132DE`: PRをstackへ保存。
+- `0x001132E0`: `0x00138C34` をR3へload。
+- `0x001132E2`: `JSR @R3`。
+- `0x001132E4`: delay slot NOP。
+- `0x001132E6`以降: `0x0043E23A` をreadし、byte値 `0x54` と比較。等しくない場合は `0x00113304` へ分岐し、等しい場合だけ `0x0042155E/0x0042155F` 周辺の処理へ進む。
+
+このentry区間には、`0x00138C34` のcall前にR12を設定する命令がない。従ってcalleeへ渡るR12はentry時点の値であり、値の生成箇所は `0x001132DE` の上位dispatch／caller側に残る。ここで確認できたのはentryからcalleeへの引継ぎであって、上位callerやdispatch方式の特定ではない。
+
+### 10.18.2 `0x00136892` のstore直前命令を再照合
+
+listing `0x134000-0x137FFF.txt` の `0x00136870-0x0013689C` を再確認した。
+
+- `0x00136870`: routine prologue。
+- `0x00136878`でloop上限 `0x0200` を設定し、`0x0013687A`／`0x00136880` から `0x001368A0` を各iteration 2回call。
+- loop完了後、`0x0013688C`でliteral `0x01000000` をR3へload。
+- `0x0013688E`でglobal address `0x01070604` をR2へload。
+- `0x00136892`でR3を `[0x01070604]` へstore。
+- 続けて `0x00136894-0x00136896` で `[0x01070608]=0x01100000` を設定。
+
+これはstore前の値がtable entryやcaller入力ではなく固定literalであることを再確認する。caller `0x00135994` からのindirect callと、その上位caller未確定という既存判定は変更しない。
+
+### 10.18.3 `0x001377EE` のtable参照を再照合
+
+listing `0x134000-0x137FFF.txt` の `0x001377D6-0x001377F8` を再確認した。
+
+- R4をindexとして `0x0106BE04 + index*36` のentry baseを計算。
+- `0x001377EC`: `MOV.L @(16,R5),R3` によりentry `+0x10` のlongwordを取得。
+- `0x001377EE`: R3をglobal `[0x01070604]` へstore。
+- `0x001377F0-0x001377F2`: `0x001368A0` をindirect call。
+
+routine内にstore前の条件branchはない。caller `0x10D378` 側のgate（`byte[0x0043E23B]` が0/1/2以外、かつentry R4 low byte由来のR5が16）を含める必要がある。entry `0x10D10A` の上位callerとR4生成元は未解決。
+
+### 10.18.4 `0x00138C88` のR12 lifecycleを再照合
+
+listing `0x138000-0x13BFFF.txt` の `0x00138C34-0x00138C98` を再確認した。
+
+- routine prologueでR12をstackへ退避するが、zero初期化はしない。
+- `0x00138C44`／`0x00138C4E` のhelper call後、R13をiteration countとして使用。
+- loop内で `0x00138DA0` のreturn R0を `0x00138C7A` でR12へ移し、その後 `0x00136C04` をcall。
+- loop終了後 `0x00138C86` でglobal addressをloadし、`0x00138C88` でR12をstore。
+
+従ってiteration countが1以上なら最後の `0x00138DA0` return値がstoreされる。0件の場合、routine内でR12は書き換わらずentry値がstoreされる。caller別R12供給元は§10.2の分類を維持する。
+
+### 10.18.5 `0x001390B2` pack writerを再照合
+
+listing `0x138000-0x13BFFF.txt` の `0x0013909E-0x001390D0` を再確認した。
+
+- entry R4をrecord baseとして保存。
+- `0x001390A6`で `0x00139C40` をcallし、delay slotでR4に `0x00F6` を加算。
+- return R0をR4へ移し、`0x01000000` を加算。
+- `0x001390B2`でglobal `[0x01070604]` へstore。
+- reader `0x001390BC` は同globalをreadして `0xFF000000` を加え、record `+0xF7..+0xFA` の復元helperへbranchする。
+
+writerとreaderの間に静的な直接連続callはなく、writerの上位caller、同一record base、実行順序は引き続き未確定。
+
+### 10.18.6 今回の結論と監査境界
+
+今回の再照合で4 Store siteの命令列に関する既存分類に矛盾は見つからなかった。新たに上位callerやruntime orderingを確定する証拠は得られていない。従ってRound 68-Aは未完了のままとする。
+
+特に `0x001132DE` については、entry内のR12生成命令がないことを再確認しただけで、entryへのindirect dispatchを発見したわけではない。ROM listingのliteral/BSR監査結果を、register-indirect／BSRF・BRAF／computed pointer／RAM callback経路の不存在へ拡張してはならない。
+
+次の具体作業は、`0x001132DE` への登録・選択元を探すことと、`0x001169D6`／`0x00131712`／`0x001317B2` 等のstub chainの上位側を個別に追うこと。併せて `0x0013909E`、`0x001377D6`、`0x00135994` の未解決callerを維持する。
