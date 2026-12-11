@@ -72,11 +72,11 @@ loop終了後 `0x00138C86` でglobal addressをloadし、`0x00138C88` がR12をs
 
 `0x00138DA0` は `0x0106BE04 + index*36` のentry `+0x10`／`+0x14` を読み、値比較と関連処理を経てR0を返す。よってR12はこのroutine内の最後に実行された `0x00138DA0` の返値である。R13がzeroの場合はloopを通らないため、entry R12値が残る可能性を除外できない。
 
-**直接caller:** ROM listing内で `0x00138C34` へのindirect JSRを次の3箇所で確認した。
+**直接caller:** ROM listing内で `0x00138C34` へのindirect JSRを次の3 routineから確認した。
 
 - `0x001132DE` routineの `0x001132E2`。entry直後にR12を変更せず呼ぶ。
-- `0x0013839E` routineの `0x001383A0`。周辺routineではR12をzero初期化する命令があるが、call時の実値と全経路は未検証。
-- `0x001383D4` routineの `0x001383D6`。このcallerのR12生成元は未確認。
+- caller routine `0x001382C6` の `0x0013839E`（literal load）／`0x001383A0`（JSR）。routine内ではR12をzero初期化する命令があるが、call時の実値と全経路は未検証。
+- caller routine `0x001383BC` の `0x001383D4`（literal load）／`0x001383D6`（JSR）。このcallerのR12生成元は未確認。
 
 このため、`0x001132DE` だけを `0x00138C34` の唯一callerと扱ってはならない。3箇所はいずれも `JSR @Rn` であり、relative BSR検索だけでは見つからない。
 
