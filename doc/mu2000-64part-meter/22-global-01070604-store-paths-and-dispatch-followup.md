@@ -1157,3 +1157,46 @@ private-data listing `ram-dumps/chunks-0x4000-0x00180000-0x00200000/0x1D0000-0x1
 これは `0x0043E23A==0x3A` の供給元候補を絞った結果であり、`0x0010C4B0` のcallerやR4入力生成元を特定したものではない。残る `0x0043E23B!=0`、`word[0x0043E1A8]&1!=0`、`0x00137524` return !=16のgateは独立に満たす必要がある。
 
 **次:** `0x0043DFF8`／`0x0043DFFA` のwriterと上位callerを追い、mode5/index6の到達条件を確認する。同時にRound 69主軸のregister-indirect call target register dataflowは未完了として継続する。
+
+
+
+### 10.21.8 `0x0043DFFA` writer候補とindex入力元の整理（2026-12-11）
+
+§10.21.7のmode 5/index 6に関係するindex byte `0x0043DFFA` について、ROM listingで確認できたwriter候補と値の供給元を整理する。以下は現時点で確認したsiteであり、未取得chunk／間接writeを含む全writer一覧とはしない。
+
+#### 確認できたstore site
+
+| store site | store値の供給元 | 条件・補足 |
+|---|---|---|
+| `0x00107196` | `byte[0x00421574]` | routine `0x00107168` 系。入口引数をstack localに退避し、parameter code `16` のbranchで `0x0043DFF8+2` にstore。source pointer `0x00421574` は `0x00107178` でR14へload、`0x00107184` delay slotでbyteをR5に読む。 |
+| `0x0010893E` | `byte[0x00421C51]` | routine `0x0010891C`。入口引数が `16` のbranch（`0x00108938`）でR5をDFFAへstore。R5は `0x0010892E` delay slotで `byte[0x00421C51]` から取得。 |
+| `0x000F5E7A` | `byte[0x0042156D]` | routine `0x000F5E4C`。入口引数が `16` のbranch（`0x000F5E72`）でR4をDFFAへstore。R4は `0x000F5E6C` delay slotで `byte[0x0042156D]` から取得。後続 `0x000F5F16–0x000F5F2E` はmode DFF8=1かつDFFA=5の場合にDFF8へ2をstoreする別条件処理。 |
+| `0x000D4830` | R13（この経路では0） | routine `0x000D472C`。入口直後の `0x000D4742` delay slotでR13=0。helper `0x000CF044` の戻り値が3なら `0x000D4748` から `0x000D482A` へ分岐し、DFFAへR13をstoreした後、`0x000DAD64` をcallする。これはDFFAを0にするreset path。 |
+
+#### writerではないread／copy site
+
+- `0x000F5F20` はDFFAをreadし、条件判定に使う。
+- `0x000F6122`、`0x000F687E`、`0x000F71CE`、`0x000F9306` はDFFAをreadして `0x0042156D` へcopyする。これらはDFFAへのstoreではない。
+- `0x00107194`／`0x0010891C` のroutine上位callerは、この調査範囲では未接続。indirect dispatchを含むcaller不在の結論ではない。
+
+#### snapshot照合
+
+manifest掲載10 snapshotと追加 `baseline-before-part-01.bin` の計11点で次を確認した。
+
+| field | PART+系列6点＋baseline-before-part-01 | boot/play 4点 |
+|---|---:|---:|
+| `0x0042156D` | 全点 `00` | 全点 `00` |
+| `0x00421574` | 全点 `04` | 全点 `00` |
+| `0x00421C51` | 全点 `00` | 全点 `00` |
+| `0x0043DFF8` | 全点 `00` | 全点 `00` |
+| `0x0043DFFA` | 全点 `00` | 全点 `00` |
+
+従って、保存時点の観測値を上記writerにそのまま入力した場合、DFFAへ供給される値は0または4であり、index 6ではない。これは離散snapshotでの値であり、操作中の一時値や未採取時の変化は未確認。
+
+#### 判定
+
+**確認済み:** 4つのDFFA store site候補、各storeの局所条件と値供給元、read-only copy site、11 snapshotのsource/DFFA値。
+
+**未確認:** 各writer routineの最上位caller、`0x00421574`／`0x00421C51`／`0x0042156D` の全writer、実機でDFFA=6になる条件。従ってmode5/index6の静的生成経路は接続できたが、実行時到達は未証明。
+
+**次:** `0x0043DFF8`／`0x0043DFFA` のcaller／source writerを追跡する作業と並行し、`0x0043E23B!=0` のwriter・供給元を特定する。Round 69本来の `0x0010C4B0` indirect callerとR4 def-useも未解決のまま維持する。
