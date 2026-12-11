@@ -341,3 +341,29 @@ private ROM listingの次の3 chunkで、PC-relative literalコメント／word�
 これは256件全体のdef-use監査ではなく、代表箇所の部分確認。特にR13/R8などのtarget registerや、関数入口で引き継がれる値、table/RAM由来の値は未解決。従ってcaller未特定という結論は変わらない。
 
 次は、残りのindirect callをtarget registerごとに分類し、関数入口での引数・保存復帰値と、メモリ経由ロードを優先して追跡する。R4引数解析はtarget解決と分離して継続する。
+
+## 2026-12-12 追加 — R8/R10/R13 indirect-call target解決
+
+前回未解決扱いとしていたtarget registerについて、呼出し箇所の前方定義を追加確認した。
+
+### R8 callsite群（0x10C3B6 / 0x10C418 / 0x10C45E）
+
+- 共通の関数内で `0x0010C35C` に `MOV.L @(52,PC),R8`。
+- literal `0x0010C394` の値は `0x001361D6`。
+- したがって上記3 callsiteのtargetは `0x001361D6`。RAM callback slot由来ではない。
+
+### R10 callsite群（0x10D22A / 0x10D286 / 0x10D32E / 0x10D33E / 0x10D38A）
+
+- 関数入口 `0x0010D10C` から始まる関数内で `0x0010D124` にR10へ `0x0013B08A` をロード。
+- 後続の上記callsiteは同じ関数内でR10をtargetとして使用する。
+- R10の値は関数内で他の用途にも使われる可能性があるため、全callsiteで同一値が維持されるかの厳密な全経路解析は別途必要だが、確認した直近範囲では再定義を検出していない。
+
+### R13 callsite群（0x10D4B4 / 0x10D4BC / 0x10D56C / 0x10D580）
+
+- `0x0010D490` でR13へ `0x0013AF14` をロードし、直後の `0x0010D4B4`／`0x0010D4BC` が `JSR @R13`。
+- 別関数でも `0x0010D558` でR13へ `0x0013AF14` をロードし、`0x0010D56C`／`0x0010D580` が `JSR @R13`。
+- よってこれらのR13 callsiteは `0x0010C4B0` ではなく `0x0013AF14` を呼ぶ。
+
+### 追加で確定した点と限界
+
+今回解決したR8/R10/R13の例は、いずれもPC-relative literalで固定targetを設定するパターン。これらはC4B0 caller候補から除外できる。ただし0x10C000–0x10FFFFの256件すべてを解析したわけではなく、未調査のR-registerや別関数から渡されるtargetは残る。C4B0 caller未特定の結論は維持する。
