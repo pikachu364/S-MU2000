@@ -293,3 +293,22 @@ Round 69の未解決事項（selector base参照と0x0010C4B0の関数ポイン�
 - これはtarget registerの全def-useを確定した結果ではなく、当該chunkで命令を列挙し、近傍の一部を確認したpilot段階である。
 - 次は、`0x0010C4B0` のアドレスを生成・保持し得るR-register定義（PC-relative literal、table entry、RAM slot、相対offset変換）をcallsite単位で追う。R4の引数定義はtarget registerとは別に記録する。
 - selector writer調査はcaller根拠として混ぜない。
+
+
+## 2026-12-12 追加 — 近接chunkのC4B0 literal target再確認
+
+private ROM listingの次の3 chunkで、PC-relative literalコメント／word表記に `0010C4B0` が現れるかを個別確認した。
+
+- `0x10C000–0x10FFFF`（blob SHA: `a9a4f38ea3cfc6823430b4f12e44e95a23727d5d`）
+- `0x108000–0x10BFFF`
+- `0x110000–0x113FFF`
+
+3 chunkとも、`= 0010C4B0` または `.word 0010C4B0` の一致は0件。従って、これらの近接範囲でlistingに明示されたPC-relative function-pointer literalは確認できていない。
+
+補助的にGitHub code searchでprivate-data repositoryのdefault branchに対し `0010C4B0`／`10C4B0`／`C4B0` を検索したが0件だった。ただしcode searchはdefault branch対象であり、split-ROM-dump branch上の全chunkを網羅する根拠としては扱わない。今回の根拠は上記3 chunkを直接fetchして調べた結果に限定する。
+
+### 次の絞り込み
+
+- literalがない場合も、table entry／RAM slotからR-registerへtargetをロードする経路は残る。
+- 次はindirect callsiteのうち、target registerが直前の関数内で定数／PC-relative load以外から定義されるものを分類し、table index計算とRAM callback slot読み出しを優先する。
+- R4の引数値はtarget register解決後に独立してdef-use追跡する。
