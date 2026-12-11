@@ -1421,3 +1421,60 @@ record[0]が00のentry、FF sentinelでskipされるentry、FEなどDFF8更新�
 - 35 callsiteのcaller上位chain、R5 indexの実行時値、listing範囲外の別callsite、固定base以外を使うcomputed call、DFF8への別writerは未監査／未確定。全ROMでDFF8=5 sourceが存在しないという結論には拡張しない。
 
 **次:** 0x000FA1C4以外のDFF8 write siteを直接Store・構造体copy・汎用memory copyに分けて調査する。並行して0x0010C4B0のregister-indirect caller探索は独立課題として継続する。
+
+
+
+### 10.21.11 0x0F帯のDFF8直接writerとmode遷移（2026-12-11）
+
+0x0F ROM listingのDFF8 pointer xrefを確認し、record copier 0x000FA1C4とは別に、DFF8への直接byte storeを行う経路を分離した。
+
+#### writer A: 0x000F3B14 / 0x000F3B6A — mode 1設定
+
+private-data listing:
+- ram-dumps/chunks-0x4000-0x00080000-0x00100000/0x0F0000-0x0F3FFF.txt
+- ref data/split-rom-dump-0x4000、blob SHA-1 5bd14746e251e4f699664ca5df99534ff0e5eddb
+
+確認できた局所経路:
+- routine 0x000F3A98内で入力引数byteをstackへ退避し、0x000F3AF8で引数コード16を判定する。
+- routine prologueの0x000F3AC2はR11=1、0x000F3ACAはR12=0を設定する。
+- code16の分岐は0x000F3B08へ入り、条件分岐の一方で0x000F3B14 MOV.B R11,@R4、別の合流側で0x000F3B6A MOV.B R11,@R4を実行する。R4は0x0043DFF8を指すため、両siteはDFF8=1をstoreする。
+- 同じ経路内の0x000F3B1A～0x000F3B1Cおよび0x000F3B6C～0x000F3B6Eは、byte[0x00421563]をDFFA（DFF8+2）へstoreする。
+- code16 branchの判定だけでは全store条件は確定しない。R10とmode/state等の追加条件があるため、entryからstoreまでの全実行条件はこの節では断定しない。
+
+#### writer B: 0x000F5F2E — mode 1からmode 2への遷移
+
+private-data listing:
+- ram-dumps/chunks-0x4000-0x00080000-0x00100000/0x0F4000-0x0F7FFF.txt
+- ref data/split-rom-dump-0x4000、blob SHA-1 5ff3ce1e8e8ccad29260127b94bbd12d8ce93004
+
+0x000F5F0Eで0x000FA1C4をcallした後、次の条件を確認する。
+1. byte[0x0043DFF8] == 1
+2. byte[0x0043DFFA] == 5
+
+両条件を通ると、0x000F5F2AでR1=2、0x000F5F2CでDFF8 pointerを取得し、0x000F5F2E MOV.B R1,@R2でDFF8=2をstoreする。
+
+従ってこれはDFF8=5を作るwriterではなく、既存mode=1かつDFFA=5という条件でmodeを2へ変更する遷移である。直前のrecord copierがDFF8/DFFAを更新する可能性はあるが、そのsource recordと実際のindexは別途検証が必要。
+
+#### writer C: 0x000F9758 / 0x000F975A — DFFA=4とmode 1の設定
+
+private-data listing:
+- ram-dumps/chunks-0x4000-0x00080000-0x00100000/0x0F8000-0x0FBFFF.txt
+- ref data/split-rom-dump-0x4000、blob SHA-1 ed3e43fb2df51f099ec0db0e7c413784d9c4191d
+
+0x000F9730以降でbyte[0x00421570]を参照し、値がzeroの分岐へ入ると、
+- 0x000F9750でDFF8 pointerをR4へ設定
+- 0x000F9752でR1=1
+- 0x000F9754でR5=4
+- 0x000F9758でDFFA（R4+2）へ4をstore
+- 0x000F975AでDFF8へ1をstore
+
+となる。従ってこのpathは、少なくとも局所gate byte[0x00421570]==0 の場合にDFF8=1／DFFA=4を生成する。
+
+#### Round 69に対する結論
+
+- 今回確認した直接writer A/CはDFF8=1を設定する。writer BはDFF8=1かつDFFA=5を条件としてDFF8=2へ遷移させる。
+- これら3経路はいずれもDFF8=5を生成しない。
+- 0x0043E23A=0x3Aを生成するmode5/index6経路の静的算術は維持されるが、そのmode5を設定するwriterはまだ未特定。
+- 0FAD領域については今回の再検索でDFF8への直接store siteを確認できなかったため、writer候補として数えない。
+
+**次:** DFF8=5を直接storeするsite、record copy以外の汎用writer、またはR13/R14等の可変値をDFF8へstoreする経路を追加監査する。DFF8=1→2の遷移条件にあるDFFA=5の供給源も独立に追う。
