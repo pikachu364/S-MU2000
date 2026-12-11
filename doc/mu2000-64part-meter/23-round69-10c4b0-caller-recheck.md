@@ -218,3 +218,33 @@ record `+0x04` にも別pointer fieldが存在するが、今回確認した `0x
 **重要:** 現在までに確認した12 siteの固定値には28がない。従ってindex 28（callback 0x00113244）を選ぶselector生成元は、この一覧以外のwriter、computed value store、または別の実行経路にある可能性が残る。これは全ROMの網羅調査ではなく、selector=28のwriterが存在しないという結論ではない。
 
 また、これらは0x0043E195のwriterであり、0x0010C4B0のcaller証拠ではない。E1D0 writerのindirect caller／R4 producer追跡は独立して継続する。
+
+
+## 2026-12-12 追加調査 — 0x10C000-0x10FFFF selector store site
+
+ROM listing: ram-dumps/chunks-0x4000-0x00100000-0x00180000/0x10C000-0x10FFFF.txt（ref data/split-rom-dump-0x4000、blob SHA-1 a9a4f38ea3cfc6823430b4f12e44e95a23727d5d）。0x0043E194へのPC相対ロードを起点に、同じbase registerの+1 offset byte storeを追跡し、次の14 siteを確認した。
+
+| store site | selector value | 直前の値設定 |
+|---|---:|---|
+| 0x0010C5A6 | 29 | 0x0010C5A2: MOV #29,R0 |
+| 0x0010D73C | 4 | 0x0010D738: MOV #4,R0（BRA delay slot） |
+| 0x0010D7DA | 23 | 0x0010D7D6: MOV #23,R0（BRA delay slot） |
+| 0x0010D90E | 23 | 0x0010D90A: MOV #23,R0（BRA delay slot） |
+| 0x0010DAA8 | 23 | 0x0010DAA4: MOV #23,R0（BRA delay slot） |
+| 0x0010DDA4 | 23 | 0x0010DDA0: MOV #23,R0（BRA delay slot） |
+| 0x0010DF86 | 23 | 0x0010DF82: MOV #23,R0（BRA delay slot） |
+| 0x0010E288 | 22 | 0x0010E286: MOV #22,R0 |
+| 0x0010E5AE | 25 | 0x0010E5AC: MOV #25,R0 |
+| 0x0010E662 | 22 | 0x0010E65E: MOV #22,R0 |
+| 0x0010E99A | 25 | 0x0010E996: MOV #25,R0 |
+| 0x0010EA2E | 23 | 0x0010EA2A: MOV #23,R0（BRA delay slot） |
+| 0x0010EC0E | 4 | 0x0010EC0A: MOV #4,R0（BRA delay slot） |
+| 0x0010FE64 | 32 | 0x0010FE62: MOV #32,R0 |
+
+これら14 siteでも、複数経路でE194のbit0をOR #1によりsetしてからE195へselectorを書き込む。
+
+### 集計更新
+
+前回までの12 siteに今回の14 siteを加え、合計26 siteを確認。今回追加分にも固定値28はない。従って「確認済みの26個の直接store siteではselector 28を設定していない」とはいえるが、「selector 28のwriterがROMにない」とは結論できない。調査対象chunkは0x104000-0x107FFFと0x10C000-0x10FFFFを追加し、前者では該当形を検出せず、後者で14 siteを検出した。全ROMの網羅的なstore解析ではない。
+
+今回も0x0010C4B0のcaller／R4 producerは特定していない。selector writer探索とE1D0 writerのindirect caller追跡は別課題として扱う。
