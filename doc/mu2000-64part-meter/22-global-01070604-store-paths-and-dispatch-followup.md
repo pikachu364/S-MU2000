@@ -871,3 +871,53 @@ Round 68-AのR12経路をcaller側へ一段戻し、private-data listingの該�
 - `0x0010C4B0` とwrapper `0x00113244` の上位caller／runtime ordering、両globalが同じtable epochを指す条件は未確定。
 
 **訂正範囲:** §10.19.1のR12 source式を修正。製品上のfield意味と上位callerは依然未確定とし、index/table構造の確認を超えて意味づけしない。
+
+## 10.21 Round 69候補 — `0x0010C4B0` の上位caller静的xref監査（2026-12-11）
+
+### 目的
+
+`0x0010C4B0` がどこから呼ばれ、entry R4にどのbyteが渡されるかを追跡する。これにより、条件成立時に `0x0043E1D0` へ保存される7-bit indexの入力イベント／状態変化を特定する。
+
+### 参照したprivate-data listing
+
+- `ram-dumps/chunks-0x4000-0x00100000-0x00180000/0x10C000-0x10FFFF.txt`
+  - ref: `data/split-rom-dump-0x4000`
+  - blob SHA: `a9a4f38ea3cfc6823430b4f12e44e95a23727d5d`
+  - `0x0010C4B0-0x0010C4F6` の命令列と近傍branch tableを再確認。
+- `ram-dumps/0x00000000-0x160000.txt`
+  - ref: `data/split-rom-dump-0x4000`
+  - blob SHA: `9286e2818a866fe1d2b27b58c2a677453c295d6a`
+  - address range `[0x000000,0x160000)` のROM listingを対象にliteral表記とrelative BSR targetを監査。
+
+### 確認できた命令列
+
+- `0x0010C4B0` entryはR14をstackへ退避し、R4のbyteをstackへ保存する。
+- `0x0010C4BC` の `AND #127` により入力byteを7-bit化し、R14へ保持する。
+- `0x0010C4C0`～`0x0010C4D8` のgateは次の3条件:
+  - `byte[0x0043E23A] == 58`
+  - `byte[0x0043E23B] != 0`
+  - `word[0x0043E1A8] & 1 != 0`
+- gate通過後、`0x0010C4E4` で `0x00137524` をcallする。R4=7-bit化した入力R14、R5=stack+4。
+- return R0のlow wordが16ならStoreをskip。それ以外は `0x0010C4F0` でR14を `[0x0043E1D0]` へStoreする。
+- 従って、ここで保存されるのはR4由来byteの下位7 bitであり、`0x0043E1D0` は後段で36-byte stride tableのindexとして使われる（§10.20）。
+
+### 上位caller xref監査
+
+1. 全ROM extract `[0x000000,0x160000)` で、`0x0010C4B0` を指すabsolute 32-bit literal表記 `0010C4B0` は検出されなかった。address labelとしての `10C4B0` はroutine entry自身のみ。
+2. 同extract内のSH `BSR` 7,547命令をdisplacement decodeし、direct targetが `0x0010C4B0` となる命令を検索したが0件。
+3. 同extractで隣接halfword `0x0010`／`0xC4B0` の32-bit absolute pointer候補も検出されなかった。
+4. 近傍 `0x0010C730` にBRAF dispatchがあるが、indexは `0x00421F08` 由来byteから生成され、table baseは `0x0010C738`。これは別の36-entry branch tableであり、`0x0010C4B0` へのcallerを示す証拠ではない。
+
+### 判定と限界
+
+**確認済み:** `0x0010C4B0` の入力変換、局所gate、`0x00137524` の戻り値によるStore抑止、`0x0043E1D0` へのStore条件。対象listing `[0x000000,0x160000)` ではabsolute literal xref、relative BSR direct caller、split-halfword absolute pointer候補はいずれも未検出。
+
+**未確認:** 上位caller不存在ではない。register-indirect `JSR/JMP @Rn`、`BSRF/BRAF`、computed address、ROM/RAM dispatch table、callback registration、runtimeで構築されるfunction pointer、listing範囲外からのcallerは未解決。今回の調査でcallerやR4の製品上の意味は特定できていない。
+
+### 次の調査
+
+- `0x0010C4B0` を選択し得るregister-indirect call／jumpとdispatch table readerを追う。
+- `BSRF/BRAF` のtable base・entry値を調べ、`0x0010C4B0` またはそのtrampolineへ到達する可能性を検証する。
+- RAM callback／function pointer registrationのwriterとreaderを調べる。
+- callerが見つかった場合は、R4設定命令、直前のevent/state gate、call時点の `0x0043E23A`／`0x0043E23B`／`0x0043E1A8` を同じ経路上で記録する。
+- `0x00113244` wrapperとの実行時順序は、静的な近接・index値の一致だけで結び付けず、別途検証する。
