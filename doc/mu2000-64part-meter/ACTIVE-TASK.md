@@ -407,3 +407,8 @@ Round 68-Aで `0x0010C4B0` が `0x0043E1D0` を条件付き更新すること、
 直接store site候補を確認: 0x0010895C=34、0x001091B2=15、0x0010A478=15、0x0010A4CC=15、0x0010AF32=31、0x0010BD6A=33、0x00111142=9。複数siteでE194 bit0をsetしてからE195を書き換える。
 
 次は各writer routineのentry／上位callerと、selectorが0x001124FCに消費される順序を追う。これは0x0010C4B0のcaller証拠ではない。R4 producer／indirect caller探索を並行継続する。詳細は [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)。
+
+
+### Round 69追加 — selector writer候補の拡張
+
+0x00110596=4、0x0011081A=12、0x001108AC=10、0x0011098E=14、0x00110B70=0を追加確認。合計12 store site。現時点の固定値一覧に28はないため、callback index 28の生成元は未発見。全ROM網羅ではなく、computed store／別経路の可能性を残す。次は各routineの上位callerとselector消費順序を追い、並行して0x0010C4B0のindirect caller／R4 producer探索を継続。
