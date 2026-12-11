@@ -316,3 +316,6 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 - `0x0012C96C` の上位callerとして `0x001169D6` を確認。`0x1169EE`／`0x1169F0` でcallし、その時点のR4は1。`0x1169D6` → `0x12C96C` → `0x12E980` → `0x1317B2` → `0x135994` のchainを接続。
 
 - 上位caller候補のabsolute literal xref検索を `0x140000-0x17FFFF` の16 chunkへ拡張。`0x1169D6`、`0x12C96C`、`0x12E980`、`0x131712`／`0x1317B2`、`0x10D10A`／`0x10FDF2` は当該範囲で未検出。lower ROMとindirect/table dispatchは未監査。
+
+- `0x0013909E` writerを再確認。entry R4をrecord baseとして `record+0xF6` を `0x139C40` でpackし、`0x01000000` tagを加えて `[0x01070604]` にstore。直後の `0x001390BC` はglobalをunpackして `0x139C00` へ渡すreader側helperだが、同一record／連続実行は未証明。
+- literal xref検索範囲を `[0x000000,0x100000)` と `[0x180000,0x1F6000)` に拡張。`0x1169D6`、`0x12C96C`、`0x12E980`、`0x131712`／`0x1317B2`、`0x10D10A`／`0x10FDF2`、`0x13909E` は両範囲でabsolute literal参照なし。間接dispatch／callbackは未否定。
