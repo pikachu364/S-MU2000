@@ -546,3 +546,22 @@ ROM listing 0x120000-0x123FFF.txt（blob SHA-1 f9c51cd63af4948af7ddd6336447f55b6
 callback群0x0012090E以降はR5へslot番号を設定し、JMP delay slotでR4=3を渡して0x000ACC8Cへtail JMPする。従ってこのchainは、少なくとも先頭側でbase+0xA8を正規化し、その後slot別callbackを登録する構造を持つ。0x000ACC8Cの製品上の意味は未確定。
 
 **Round 68との関係:** 0x001E1E84 chainの21 recordsにある+0x00/+0x04 pointersはRound 68対象entryと一致しない。既知generic descriptor chainを0x001132DE／0x00138C34等のdispatch sourceとする仮説は、現時点で支持されない。ただし別chain・別base・後続descriptor／別dispatcher／RAM-computed dispatchは未除外。
+
+
+### 10.11 0x00121A6C dispatcherのdescriptor buffer操作を再確認
+
+ROM listing 0x120000-0x123FFF.txt（blob SHA-1 f9c51cd63af4948af7ddd6336447f55b6af6b9e0）と0x12C000-0x12FFFF.txt（blob SHA-1 12a0f92143a025d22c5ceae5f0bbbebe332a106e）から、generic dispatcher 0x00121A6Cの前半を再追跡した。
+
+- 0x00121A74: R6 = byte[base+0xD2]
+- 0x00121A78: R4 = base+0xA8
+- 0x00121A7E: R5 = long[base+0xBC]
+- 0x00121A80: JSR 0x0012F57C。delay slotでR4=base+0xA8を渡す。
+- 0x0012F57CはR6を長さ／境界カウンタとして扱い、R4からbyteを読み、R5が指す領域へbyte storeしながらR4/R5を進めるcopy loop。
+- 0x00121A84～0x00121A8C: long[base+0xBC]を再読し、そのrecordの+0x04にあるcallback pointerへJSR @R3。delay slotでR4=baseを渡す。
+- 0x00121A92～0x00121A9A: base+0xF2およびbase+0xF1のbyteをR5/R4へ渡し、0x000ACC8Cへtail JMP。
+
+この順序は重要。0x00121A6C dispatcherは、callbackを呼ぶ前にbase+0xA8からdescriptor pointer（base+0xBCの値）へbyte列をcopyし、その後descriptor+0x04をcallbackとして呼ぶ。したがってdescriptor pointerの静的ROM listingだけを見ても、runtime時点のdescriptor bytesが不変とは限らない。
+
+また、既存snapshot候補long[0x00422028+0xBC]=0x001E1E84と、今回のROM listing上の静的table候補0x001E1E84を同一視しない。0x00121A6Cが実行された同一base・同一時点で、copy先pointerが0x001E1E84だったことを示すcaptureは未取得。仮にcopy先がROM領域なら書き込み可否／memory mapの確認も必要になる。snapshotのbase identityとaddress-space mappingを確定するまで、両者の関連は未確定とする。
+
+**次の検証:** (1) 0x00121A6Cの全callerとbase R4の生成元、(2) runtime captureにおけるbase+0xBCとbase+0xA8 bytes、(3) 0x001E1E84のmemory region属性／書き込み可能性、(4) 0x0012F57Cが実際にcopyするbyte countの正確な境界条件。
