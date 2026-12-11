@@ -703,3 +703,5 @@ undefined
 | C4B0 literal再確認 | 0x108000–0x10BFFF、0x10C000–0x10FFFF、0x110000–0x113FFFで明示target literalなし | indirect target registerのtable／RAM slot def-use | [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md) |
 
 | Indirect-call target部分追跡 | 代表的R1/R2/R3/R11 callsiteはPC-relative literal由来の固定target | 残りregister、RAM/table由来target | 23-round69-10c4b0-caller-recheck.md |
+
+| R8/R10/R13 target追跡 | R8=0x001361D6、R10=0x0013B08A、R13=0x0013AF14の固定target群 | 残りindirect callのtarget解決 | 23-round69-10c4b0-caller-recheck.md |
