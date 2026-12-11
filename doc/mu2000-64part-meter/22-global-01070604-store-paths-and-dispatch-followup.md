@@ -1378,3 +1378,46 @@ ROM listing上の各baseを4-byte strideで読むと、確認した先頭entry�
 - DFF8=5の実writer候補は未解決。0x0010C4B0 caller/R4生成元も未解決であり、今回のhelper探索で両者を接続したものではない。
 
 **次:** source base群に対するR5 index生成元を追い、全21 recordを対象にmode byte=5を含むsourceがあるかを確認する。さらにsource baseがROM固定値以外となる呼び出し経路、およびDFF8の直接storeを別途監査する。
+
+
+
+### 10.21.10 0x000FA1C4全literal callsiteのsource table全21-entry scan（2026-12-11）
+
+#### 調査範囲
+
+0x000FA1C4を指すPC-relative literal loadは、private-data listingの次の3 chunkで合計35箇所を確認した。
+
+- 0x0F4000-0x0F7FFF.txt（SHA-1 5ff3ce1e8e8ccad29260127b94bbd12d8ce93004）: 10箇所
+- 0x0F8000-0x0FBFFF.txt（SHA-1 ed3e43fb2df51f099ec0db0e7c413784d9c4191d）: 15箇所
+- 0x0FC000-0x0FFFFF.txt（SHA-1 d21504ba7f2e69d509744bbb37ac1be3a5b42b24）: 10箇所
+
+35 callsiteで確認したsource baseは以下の29種類。重複して同じbaseを使うsiteがある。
+
+- 0x001DB978、0x001DB9CC、0x001DBA20、0x001DBA74、0x001DBAC8
+- 0x001DBB20、0x001DBB74、0x001DBBC8、0x001DBC1C、0x001DBC70
+- 0x001DBCC4、0x001DBD18、0x001DBD6C、0x001DBDC0、0x001DBE14
+- 0x001DBE68、0x001DBEBC、0x001DBF10、0x001DBF64、0x001DBFB8
+- 0x001DC00C、0x001DC060、0x001DC0B4、0x001DC108、0x001DC15C
+- 0x001DC1B0、0x001DC22C、0x001DC280、0x001DC2F8
+
+#### 全21-entry scan
+
+helperがR5を0..20に制限し、各entryを4-byte strideで読むため、上記29 baseそれぞれについて21 record全てを展開した。合計は29×21 = 609 record。
+
+- source chunk 0x1D8000-0x1DBFFF.txt（SHA-1 dbe5e2aeb4a3eda145dbf2f08042fde9aab7609c）
+- source chunk 0x1DC000-0x1DFFFF.txt（SHA-1 8ae90c2502c1908319b3dd7ddb516f7b58196afd）
+
+word listingから各recordをbig-endian byte順に再構成し、record[0]をDFF8 source byteとして判定した。
+
+**結果:** 609 record中、record[0] == 0x05 は0件。従って、今回特定した29個の固定ROM source baseとその有効index範囲から、DFF8=5を供給するentryは確認できない。
+
+record[0]が00のentry、FF sentinelでskipされるentry、FEなどDFF8更新条件でskipされるentryは存在する。DFFA側record[2]に05を持つentryはあるが、それはDFF8=5を意味しない。DFF8はrecord[0]、DFFAはrecord[2]で独立に供給されるため、フィールドを混同しない。
+
+#### 判定と限界
+
+- 0x000FA1C4 helper自体はDFF8=5を含むsource recordを適用できる汎用writer。
+- しかし、確認済み35 literal callsiteが使う29固定baseの全609 entryにはDFF8=5 sourceが存在しない。
+- 従って「0x000FA1C4がDFF8=5を生成する」とする仮説は、今回確認した固定base callsite群については支持されない。
+- 35 callsiteのcaller上位chain、R5 indexの実行時値、listing範囲外の別callsite、固定base以外を使うcomputed call、DFF8への別writerは未監査／未確定。全ROMでDFF8=5 sourceが存在しないという結論には拡張しない。
+
+**次:** 0x000FA1C4以外のDFF8 write siteを直接Store・構造体copy・汎用memory copyに分けて調査する。並行して0x0010C4B0のregister-indirect caller探索は独立課題として継続する。
