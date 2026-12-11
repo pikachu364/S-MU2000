@@ -491,15 +491,15 @@ callee `0x00138C34` はR13件数が1以上ならloop最終iterationの `0x00138D
 
 
 
-### 1.29 Round 69 — DFFA writerとDFF8 mode writerの分離
+### 1.29 Round 69 — DFFA writerとDFF8 mode writerの分離（後続解析を統合）
 
-- DFFA `0x0043DFFA` は少なくとも2 routineが引数コード16のときにstoreする。`0x00107168` は `byte[0x00421574]`、`0x0010891C` は `byte[0x00421C51]` をsourceにする。
-- 11 snapshotの `0x00421574` はPART+系列6点＋baseline01で04、boot/play4点で00。`0x00421C51` は全点00。`0x0043DFFA` と `0x0043DFF8` も全点00。
-- DFF8は別のmode byte。部分的writerとして、`0x001084DE` のR13=0、`0x00109642` のR9=1、および `0x00109996`／`0x00109B40` のR11=1を確認。mode=5 writerは未特定。
-- `0x00107168`／`0x0010891C` に対する直接BSRは各entryの±4KiB listing内で未検出。indirect dispatchは未解決。
-- 詳細 [22 §10.21.8](22-global-01070604-store-paths-and-dispatch-followup.md)。
-
-
+- **DFFA `0x0043DFFA` のwriter:** `0x00107196` は `byte[0x00421574]`、`0x0010893E` は `byte[0x00421C51]`、`0x000F5E7A` は `byte[0x0042156D]` を、それぞれparameter code 16の条件でstoreする。別途 `0x000D4830` はhelper return==3のreset pathで0をstoreする。以前の「writer候補2件」は途中段階の記録であり、現時点の一覧としては不完全。
+- **DFF8 `0x0043DFF8` は別のmode byte:** `0x001084DE` はR13=`0x420B0009`の下位byteをstoreするため値は `0x09`。`0x0010C790` はroutine `0x0010C4FA` 内で `0x0010C526` が設定したR11=1をstoreするため値は `0x01`。どちらもmode=5 writerではない。
+- 以前の `0x001084DE` をDFF8=0とした記録は、R13のprologue値だけを見た途中判定であり、実際のstore直前の再定義 `0x001084BA`（literal `0x420B0009`）を見落としていたため訂正する。
+- `0x00109642`／`0x00109996`／`0x00109B40` 等の既存候補は別の部分writerとして保持する。DFF8=5の供給元はまだ特定できていない。
+- 11 snapshotではDFFAとDFF8は全点0。保存時点でindex=6やmode=5が成立していた証拠はない。
+- DFFAとDFF8は別fieldであり、writer・source・gateを混同しない。caller／source globalの上位writerは未解決。
+- 詳細: [22 §10.21.8–10.21.11](22-global-01070604-store-paths-and-dispatch-followup.md)。
 
 ### 1.30 Round 69 — DFF8–DFFB record copier 0x000FA1C4
 
@@ -575,19 +575,11 @@ callee `0x00138C34` はR13件数が1以上ならloop最終iterationの `0x00138D
 - 0x0010C4FAは0x0010C4B0とは別routine。caller関係は未確認。詳細 [22 §10.21.16](22-global-01070604-store-paths-and-dispatch-followup.md)。
 
 
-### 1.29 Round 69 — DFFA writer候補2件
-
-- `0x00107174`: 引数R4==16のbranchで `byte[0x00421574]` を `0x0043DFFA` にstore（`0x00107196`）。
-- `0x0010891C`: 引数R4==16のbranchで `byte[0x00421C51]` を `0x0043DFFA` にstore（`0x0010893E`）。
-- よってindex=6候補はそれぞれ `0x00421574=6` または `0x00421C51=6` の場合に生成可能。ただし実機での同時成立、caller、source writer、mode byte `0x0043DFF8` writerは未確認。
-- 詳細 [22 §10.21.8](22-global-01070604-store-paths-and-dispatch-followup.md)。
-
-
 ### 1.38 Round 69 — DFF8 writer 0x001084DEは値09
 
 - `0x001084BA` loads R13=`0x420B0009`。`0x001084DE MOV.B R13,@R3` stores only the low byte, therefore this writer sets `0x0043DFF8=0x09` and is not a mode=5 source.
 - The store path is gated by R0==1 at `0x001084CA`–`0x001084CC`; the upper caller and condition producing R0 remain unknown.
-- Another writer is `0x0010C790 MOV.B R11,@R1` after loading DFF8 pointer at `0x0010C78C`. R11 provenance is unresolved; do not infer its value.
+- Another writer is `0x0010C790 MOV.B R11,@R1`; later def-use tracing confirmed R11=1 from `0x0010C526` through this store, so DFF8=01.
 - `0x0010C4B0` entry confirms R4 is byte-copied then masked with `0x7F`; caller/R4 producer remains the primary open question.
 - Detail: [22 §10.21.10](22-global-01070604-store-paths-and-dispatch-followup.md).
 
