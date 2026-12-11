@@ -658,3 +658,7 @@ R8 callsite群（0x10C3B6/0x10C418/0x10C45E）はR8=0x001361D6、R10 callsite群
 ### 1.49 Round 69 — 隣接chunkの間接callパイロット
 
 0x100000–0x103FFFと0x110000–0x113FFFを走査。直接literal 0x0010C4B0は両chunkで不検出。確認したR12 targetは0x000CF3EC / 0x000CED52、R13 targetは0x000CF044で、いずれもC4B0ではない。0x100C80近辺のR13群はtarget未解決。全間接callのdef-use監査ではないためcaller未特定を維持。詳細は23-round69メモ。
+
+### 1.50 Round 69 — 0x100C80 R13解決
+
+0x100BF4開始の関数で0x100C0EがR13=0x000CED52を設定。0x100C80等の同関数内JSR @R13群はこの固定targetでありC4B0ではない。0x100C32–0x100C3AにはBRAF相対分岐テーブルがあり、関数ポインタJSRとは別扱いとする。詳細は23-round69メモ。
