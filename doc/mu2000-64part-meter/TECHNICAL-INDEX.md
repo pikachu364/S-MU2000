@@ -611,3 +611,12 @@ undefined
 | callback 0x00121EBC | registers callback slot, calls 0x00121C2E for metadata adjustment, then tail-calls 0x00121A54 to copy base+0xA8 to long[base+0xC0] destination for byte[base+0xEC] count | runtime descriptor/base and top-level stub selection | [22 §10.16](22-global-01070604-store-paths-and-dispatch-followup.md) |
 | 0x0012217C | called indirectly at 0x00121618 after base+0xC4 sentinel gate, and at 0x00124E32; predicate on base+0xDA/+0xDC/+0xDE selects 0x001221C8 or 0x00122200 | higher caller conditions and relationship to Round 68 targets | [22 §10.16](22-global-01070604-store-paths-and-dispatch-followup.md) |
 | 0x001221C8 loop | copies from long[base+0xC0] to base+0xA8; descriptor+9 bit0 controls loop continuation | whether same runtime descriptor chain as 0x001220E8 | [22 §10.16](22-global-01070604-store-paths-and-dispatch-followup.md) |
+
+
+### 1.25 global 0x01070604 pack/unpack paths
+
+| routine / site | confirmed behavior | unresolved point | reference |
+|---|---|---|---|
+| writer 0x0013909E | packs record+0xF6..+0xFA and adds 0x01000000 before Store to global 0x01070604 | upper caller and runtime gate | [22 §10.17](22-global-01070604-store-paths-and-dispatch-followup.md) |
+| reader 0x001390BC | subtracts 0x01000000 from global and unpacks five fields to record+0xF6..+0xFA | post-read path and temporal relation to writer | [22 §10.17](22-global-01070604-store-paths-and-dispatch-followup.md) |
+| reader call site 0x0013A138 | only literal xref found in [0x000000,0x160000); called when byte[base+0xD8] & 0xF0 equals 0x20 | upper caller of 0x0013A0EC and record identity | [22 §10.17](22-global-01070604-store-paths-and-dispatch-followup.md) |
