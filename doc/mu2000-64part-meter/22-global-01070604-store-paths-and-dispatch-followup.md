@@ -1765,3 +1765,14 @@ store直前の条件は `0x001084CA` の `CMP/EQ #1,R0` と `0x001084CC` の `BF
 なお `0x0010C4B0` 本体の入口は `0x0010C4B0`。R4をstackへbyte storeし、再読込後 `AND #127` で7-bit化する。従来のgate解析と整合するが、今回もこのroutineのcaller／R4 producerは未確定。
 
 **次:** `0x0010C790` を含むroutineの入口まで戻りR11の定義を追跡する。同時に `0x0010C4B0` のregister-indirect callsite／dispatch tableを優先探索し、R4を設定する直前命令を特定する。
+
+
+### 10.21.11 `0x0010C790` のstore値も1と確定（2026-12-12）
+
+`0x0010C790` は直前に解析した `0x0010C4FA` 開始routine内にある。prologueでR11を保存し、`0x0010C526` `MOV #1,R11` でR11=1を設定する。その後、`0x0010C790` までの当該routine範囲でR11を再定義する命令は見つからず、R11の使用はTSTまたは別destinationへのbyte storeのみである。従って `0x0010C790` `MOV.B R11,@R1` はDFF8へ `0x01` をstoreする。
+
+このstoreに至るbranchは `0x0010C788` `TST R4,R4` と `0x0010C78A` `BF 0x0010C792` の判定で、R4==0の経路が `0x0010C78C` でDFF8 pointerを取得し、branch delay slot `0x0010C790` で1をstoreする。R4!=0ならstoreをskipする。
+
+したがって、今回確認した2つのDFF8 writerは `0x001084DE` が9、`0x0010C790` が1であり、どちらもmode5の供給元ではない。`0x0010C4FA` はこの別routineの入口であり、`0x0010C4B0` のcallerである証拠ではない。
+
+**次:** DFF8=5を作る別writerを追跡する。ただし主タスクは引き続き `0x0010C4B0` のcallerとR4 producer特定。`0x0010C4FA` の入力event値R8/R9とdispatch tableの全branchは、DFF8 writer追跡とは切り離して扱う。
