@@ -343,3 +343,12 @@ callee `0x00138C34` はR13件数が1以上ならloop最終iterationの `0x00138D
 
 詳細: [22-global-01070604-store-paths-and-dispatch-followup.md](22-global-01070604-store-paths-and-dispatch-followup.md) §10.7。
 
+
+
+### 1.16 0x001E1E84 descriptor table decodeとRound 68 dispatchの分離
+
+- 既知generic descriptor機構のcursor候補0x001E1E84について、ROM listing [0x001E1800,0x001E4E00)から16-byte strideの先頭32 record相当範囲をdecodeした。
+- 先頭範囲の+0x00/+0x04 pointersは0x001208FC、0x00120144、0x0012090E～0x0012099C、0x00120C38／0x00120C72。Round 68対象entryはこの範囲に存在しない。
+- したがって既知descriptor cursor候補の先頭32 recordを0x001132DE等のdispatch sourceとする仮説は支持されない。ただし後続descriptor、別base、別dispatcher、RAM-computed pointerは未調査。
+- 注意: 0x001E1800-0x3600.txtはROM listing extractであり、runtime RAM snapshotではない。snapshotで観測された0x00422028+0xBC=0x001E1E84との動的な対応は未確定。
+- 詳細: [22-global-01070604-store-paths-and-dispatch-followup.md](22-global-01070604-store-paths-and-dispatch-followup.md) §10.8。
