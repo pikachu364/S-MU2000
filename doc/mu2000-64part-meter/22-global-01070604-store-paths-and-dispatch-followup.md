@@ -245,3 +245,12 @@ callsite周辺のprologue／epilogueと制御フローから、今回確認し�
 ### 9.10 `0x001377D6` caller `0x10D10A` の上位参照状況
 
 `0x0010D10A`／`0x0010D10B` の値を含むliteral参照行は、`0x100000-0x13FFFF` の16 chunkでは検出されなかった。`0x10D10A` はlisting上、直前routineの `RTS` delay slotにあたる `0x10D108` の次から始まる別の処理列であり、entry R4をR0へcopyして処理を開始する。`0x10D1A8`～`0x10D1AC` には `MOVA`、indexed `MOV.W`、`BRAF` によるtable dispatchが存在するが、これが `0x10D10A` へ到達する経路であるとは未確認。従って上位callerは依然未確定であり、absolute literal xref不在をcaller不存在と解釈しない。
+
+
+### 9.11 `0x001383E4` caller routineの上位edge
+
+追加のliteral xref照合で、`0x10FEFA` に `0x001383E4` のliteral load、`0x10FEFC` に `JSR @R3` を確認した。callsiteはroutine `0x10FDF2` の内部にある（`0x10FDF2` 以降でR14/R13/R12/R11/R10/R9/R8/PRをstackへ保存するprologue）。
+
+routine `0x10FDF2` はentry R4をbyteとしてstackへ保存し、`0x10FE14` でR7へ取り出してzero-extendする。`0x10FE1C`～`0x10FE24` では `0x0043E1A8` のwordのbit `0x80` を検査し、setなら別経路へbranchする。clearの場合、`R7==16` または `R7==17` のcaseを選別し、global `0x0043E23B` のbyte値や `0x0043E194` のbit状態をさらに検査する。対象 `0x001383E4` callはこの条件分岐群の後、`0x10FEFA`～`0x10FEFC` で実行される。
+
+従って `0x001383E4` が無条件に呼ばれるわけではなく、少なくともentry R4 low byteのcase分岐と複数のglobal state gateを通る経路にある。call直前の全path predicateを完全に簡約したものではないため、個別のstate値を必須条件と断定しない。`0x10FDF2` 自体の上位caller／dispatch tableと、entry R4の生成元は未解決。
