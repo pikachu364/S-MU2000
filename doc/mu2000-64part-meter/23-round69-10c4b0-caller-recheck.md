@@ -638,3 +638,40 @@ index 0..32の全targetは `0x0010C4B0` ではない。従ってこのtableは�
 `0x0043E8D7` のwriter、index有効範囲、`0x0011AABC` へのcaller、および各target内からの二次callは未確認。これらはC4B0 caller探索の優先順位を下げ、まず他のindirect target sourceを探す。
 
 **次:** `0x0011C000-0x0011FFFF` chunkを走査し、indirect call/jumpのtarget register provenanceを分類する。既知の `0x001DCE4C` dispatcherおよび `0x001DDEFC` jump tableは照合済み候補として除外する。
+
+
+## 2026-12-12 追加 — 0x11C000 chunkのindirect-call/jump走査
+
+参照ROM listing:
+- path: `ram-dumps/chunks-0x4000-0x00100000-0x00180000/0x11C000-0x11FFFF.txt`
+- ref: `data/split-rom-dump-0x4000`
+- blob SHA-1: `2966f7dea584d4812a10d194365246efc3da9392`
+
+### Scan result
+
+このchunkで `JSR @Rn`／`JMP @Rn` を151箇所抽出した。これはsite数であり、151件すべての全path def-use解析完了を意味しない。
+
+今回、C4B0 caller候補の有無を判定するため、register provenanceが明確なsiteを優先して確認した。
+
+- `0x0011D590`: R13 = `0x0011D4EE`。同routineの `0x0011D5C2`／`0x0011D5CA JSR @R13` は両方ともtarget `0x0011D4EE`。
+- `0x0011D5E8`: R12 = `0x0011D4EE`。`0x0011D60A`／`0x0011D61A`／`0x0011D622 JSR @R12` は同targetを使用。各siteの条件分岐は異なるが、targetは同一。
+- `0x0011D2A4`／`0x0011D2B8` 等のR1 callはPC-relative literalから `0x0012B29C`／`0x0012CE9C` をロードする固定target群。隣接call `0x0011D2C8`／`0x0011D352` は `0x000AB2F6`。
+- `0x0011D78C` のR3=`0x0011E038`、`0x0011D79C` のR3=`0x0011DC34` はそれぞれ固定targetのtail jump。
+- `0x0011DE94` のR10=`0x00115EAE`。loop内 `0x0011DEBC JSR @R10` はこの固定targetをcallする。
+- `0x0011DF28` のR2=`0x0011D4B2` は固定targetへのjump。
+- `0x0011CED4` はR0=`0x0011A770` へのjump。続く `0x0011CEE0` はR0=`0x00000BD4` へのjump。
+
+上記の確定targetに `0x0010C4B0` はない。
+
+### 保留site
+
+- `0x0011D5C2` 等のtarget registerはcaller entryでliteral loadされており、RAM上のfunction pointerではない。
+- `0x0011DFA8`／`0x0011DFB6` 等、直近window内だけではtarget registerの定義を解決できないsiteは、function entry／branch predecessorまで戻っていないため未解決扱い。
+- `0x0011D794`／`0x0011D7A0` は直前にR3へliteral loadがあるが、branch delay slotとrestore pathを含むため、個々のpathの確認を続ける。
+- 151件全体を除外済みとはしない。
+
+### C4B0文字列検索
+
+private-data repositoryのlistingに対して `0010C4B0` と `0x0010C4B0` のGitHub検索も行ったが、該当結果なし。これはlisting内の表記・index制約に依存するため、網羅的な不在証明ではない。
+
+**次:** `0x0011C000` chunkの未解決register provenanceをfunction entryまで遡って分類し、特にR9/R10/R11/R12/R13のindirect siteを解決する。その後、次chunkへ進む。既知の固定target群はC4B0 caller候補から除外する。
