@@ -584,3 +584,14 @@ callee `0x00138C34` はR13件数が1以上ならloop最終iterationの `0x00138D
 - よって、この2 writerはいずれもmode=5の供給元ではない。
 - `0x0010C4FA` は `0x0010C4B0` とは別routineであり、caller関係を示す証拠ではない。
 - 詳細: [22 §10.21.10–10.21.11](22-global-01070604-store-paths-and-dispatch-followup.md)。
+
+### 1.39 Round 69 — 0x00113244 callback tableと上位caller
+
+- `0x001124FC` は `R14=0x0043E194` を使い、`byte[0x0043E195]` をindexとして `0x001DCE4C` の35-entry／12-byte-stride callback tableを選択する。
+- table index 28の `+0x00` callbackは `0x00113244`。index 31は `0x001132DE`。index 35以上はcallbackをcallしない。
+- record `+0x08` byteがnonzeroの場合はfallback `0x00115BD2` を先にcallし、その後 `+0x00` callbackをcallする。zeroの場合はcallbackのみ。
+- `0x001169AC` 内の `0x001169BC` が `0x001124FC` の直接callsite。先に `0x0012C9CC`、`0x000BDE76` をcallする。routineは `0x001169A4` からloop内で反復される。
+- `0x00113244` は引き続き `R4=long[0x0043E1D0]`、`R5=long[0x0043E1BC]` を `0x00137A38` へ渡す。従ってE1D0 writer `0x0010C4B0` との静的data dependencyはある。
+- 今回decodeした35-entry tableの `+0x00`／`+0x04` pointerには `0x0010C4B0` は存在しない。このtableは `0x00113244` のcallerを説明するが、`0x0010C4B0` のcaller evidenceではない。
+- `0x0010C4B0` のregister-indirect caller／R4生成元、`0x0043E195` writer、`0x001169AC` loopの上位起動元、両routineのruntime orderingは未確認。
+- 詳細: [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)。
