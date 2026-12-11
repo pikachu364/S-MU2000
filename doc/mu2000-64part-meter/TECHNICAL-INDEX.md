@@ -674,3 +674,6 @@ undefined
 
 
 | 0x00137524 gate | R4 indexで36-byte tableをlookup。entry+2 bit6 clearならreturn 16、setならcopy後status path | table entry意味、caller／index生成元 | [22 §10.21.15](22-global-01070604-store-paths-and-dispatch-followup.md) |
+
+
+| 0x0010C4FA tail-call | R4=0x001DCA74、R5=R8を0x000FA1C4へ渡す。table index0..5はmode0、6..20はFF sentinel | 0x0010C4FA caller、0x0010C4B0との関係は未確認 | [22 §10.21.16](22-global-01070604-store-paths-and-dispatch-followup.md) |
