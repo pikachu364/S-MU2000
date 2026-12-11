@@ -449,3 +449,13 @@ Round 35以降の `08-dispatch-stub-registration-followup-history.md` には、�
 
 **Round 68-A状態:** Store直前値・routine内条件に加え、既知callerの一部入力条件を追加できた。全caller／indirect registration／runtime orderが未解決のため、完了ではない。
 
+
+### 10.7 `0x10D10A`／`0x10FDF2` へのrelative BSR direct-target確認
+
+SH BSR命令の12-bit signed displacementを復号し、`target = instruction_address + 4 + sign_extend(disp12) * 2` で直接targetを確認した。
+
+- `0x10D10A`: BSRで到達可能なsource範囲を含むlisting `0x10C000-0x10FFFF.txt`（blob SHA-1 `a9a4f38ea3cfc6823430b4f12e44e95a23727d5d`）にdirect targetなし。
+- `0x10FDF2`: BSRで到達可能なsource範囲を含むlisting `0x10C000-0x10FFFF.txt` と `0x110000-0x113FFF.txt`（blob SHA-1 `fbdc1669f2ce65818f2d3ce54d135fe24935e00f`）の両方にdirect targetなし。
+
+この結果は対象entryへrelative BSRで直接入るedgeを除外するだけであり、literal-loaded JSR/JMP、register-indirect、BSRF/BRAF、table／descriptor、callback登録は未解決。上位caller不存在とは結論しない。
+
