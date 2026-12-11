@@ -1,0 +1,152 @@
+# Round 68-A — global [0x01070604] のStore経路分離とdispatch追跡
+
+調査日: 2026-12-11  
+ソース解析基準コミット: `4032712f56184d795e8d739036dd6b4915d524ab`  
+ROM listing ref: `data/split-rom-dump-0x4000`
+
+## 1. 調査範囲と結論
+
+対象は `[0x01070604]` への4つのStore site:
+
+- `0x00136892`
+- `0x001377EE`
+- `0x00138C88`
+- `0x001390B2`
+
+**確認できた結論:** 4箇所は同じ値を単純に保存する重複writerではない。命令列上、初期化range base、table entry由来word、R12から得た計算値、record payloadをpackしたtag付き値という異なる生成経路がある。したがって `0x01070604` を恒常的な単一用途pointerとみなすことはできない。phase共有のscratch/global、または用途を切り替えて使う状態である可能性があるが、同時利用・排他・lifetimeは未確認であり、意味を確定しない。
+
+**Round 68-Aの完了判定:** Store直前の値と局所条件は4経路とも分類できた。一方、4 routineそれぞれの完全な上位caller、実行時条件、storeと `0x001390BC` readの時系列関係はまだ揃っていない。よってRound 68-Aは部分完了であり、caller分類をもって完了とはしない。
+
+## 2. ROM listingの根拠
+
+| listing | address range | Git blob SHA-1 |
+|---|---|---|
+| `0x134000-0x137FFF.txt` | `[0x134000,0x138000)` | `abd346a2bee6a57ab3b48b98b17df316d67df2cd` |
+| `0x138000-0x13BFFF.txt` | `[0x138000,0x13C000)` | `cc02e9cb799c2251a643e485b1b779f3974789ca` |
+| `0x110000-0x113FFF.txt` | `[0x110000,0x114000)` | `fbdc1669f2ce65818f2d3ce54d135fe24935e00f` |
+
+参照元: private-data repository `pikachu364/S-MU2000-private-data`、ref `data/split-rom-dump-0x4000`、`ram-dumps/chunks-0x4000-0x00100000-0x00180000/`。本書には必要な命令と結果だけを転記し、ダンプ本文は複製しない。
+
+## 3. Store経路の比較
+
+| Store site | 直前値の生成元 | routine内で確認できる条件 | 直接caller／上位caller | 判定 |
+|---|---|---|---|---|
+| `0x00136892` | literal `0x01000000` をR3へloadし、R3をglobalへstore | routine `0x00136870` がR14=0から`0x0200`まで2回ずつ `0x001368A0` をcallするloop完了後。続けて `[0x01070608]=0x01100000` を設定 | `0x00136870` の上位caller未確認 | range初期化の一部 |
+| `0x001377EE` | `R3 = word[0x0106BE04 + sign_extend(index*36) + 0x10]`。indexはentry時R4 | routine `0x001377D6` 内で該当wordを読み、無条件store。その後 `0x001368A0` をcall | `0x001377D6` のcaller未確認。caller側のgateも未確認 | table entry由来word |
+| `0x00138C88` | R12。loop内の `0x00138DA0` の戻り値R0をR12へ保持 | routine `0x00138C34`。R13で与えられる件数に対しR10=0からloop。1回以上なら最後のiterationのR12をstore。0件ならentry時R12がそのままstoreされる可能性 | `0x001132DE`、`0x0013839E`、`0x001383D4` からのindirect JSRを確認。これらの上位caller／R12設定元は未確認 | loop由来の計算値 |
+| `0x001390B2` | `0x00139C40` がrecord `+0xF6..+0xFA` のbyte群をpackしてR0へ返す。R4=packed値+`0x01000000` | routine `0x0013909E` 内に追加gateなし。record pointerはentry時R4 | routine caller未確認。隣接payload updater `0x001390BC` のcaller `0x0013A13A` は別経路 | tag付きpayload表現 |
+
+### 3.1 `0x00136892`: base/end初期化
+
+`0x00136870` はR14をzero初期化し、`0x0200`（512）を上限としてloopする。各iterationで `0x001368A0` を2回callし、R14をincrementする。loop終了後に次を実行する。
+
+- `0x0013688C`: literal `0x01000000` をR3へload。
+- `0x0013688E`: `0x01070604` addressをR2へload。
+- `0x00136892`: `R3` を `[R2]`、すなわち `[0x01070604]` へstore。
+- `0x00136894`／`0x00136896`: `[0x01070608]=0x01100000`。
+
+同routineの周辺処理 `0x001368E2`／`0x001368F2`／`0x00136900` は両globalを読み、差分・end比較・current側更新を行う。これはbase/endまたはcurrent/endに似たrange管理である。ただし他のstore pathまで含めたglobalの恒常的意味は未確定。
+
+**caller:** `0x00136870` の上位callerは未特定。routine内loop完了後のstoreであることは確認したが、routineが呼ばれる状態・タイミングは未確認。
+
+### 3.2 `0x001377EE`: table entry word
+
+routine `0x001377D6` では、R4をindexとして `0x0106BE04` の36-byte stride entryを計算し、entry `+0x10` のlongwordをR3へloadする。続く `0x001377EE` がR3を `[0x01070604]` へstoreする。
+
+routine内にstore前の条件branchは見当たらない。したがって値の選択・有効性判定がある場合、それはcaller側または事前状態に依存する。直後に `0x001368A0` を呼ぶが、このcallがglobal値をさらに更新するかは別途確認が必要。
+
+**caller:** `0x001377D6` の上位callerとR4 indexの生成元は未特定。store直前値は確定したが、entry `+0x10` の製品上の意味は未確定。
+
+### 3.3 `0x00138C88`: R12計算値
+
+routine `0x00138C34` はcallee-save registerを保存し、`0x00138C44` で `0x00138C9C` をcallする。続いて `0x00138C4E` で `0x00138CFC` をcallし、返値をR13へ保持する。R10=0、R14=R11でloopを開始し、R10がR13未満の間、各iterationで次を行う。
+
+1. `R11 = word[R14++]`。
+2. `R11 &= 0x01FF`。
+3. `0x00138DA0` をR4=R11、R5=0x01000000でcall。
+4. `R12 = R0`。
+5. `0x00136C04` をR4=R11でindirect call。
+6. R10をincrementし、R13と比較してloopする。
+
+loop終了後 `0x00138C86` でglobal addressをloadし、`0x00138C88` がR12をstoreする。
+
+`0x00138DA0` は `0x0106BE04 + index*36` のentry `+0x10`／`+0x14` を読み、値比較と関連処理を経てR0を返す。よってR12はこのroutine内の最後に実行された `0x00138DA0` の返値である。R13がzeroの場合はloopを通らないため、entry R12値が残る可能性を除外できない。
+
+**直接caller:** ROM listing内で `0x00138C34` へのindirect JSRを次の3箇所で確認した。
+
+- `0x001132DE` routineの `0x001132E2`。entry直後にR12を変更せず呼ぶ。
+- `0x0013839E` routineの `0x001383A0`。周辺routineではR12をzero初期化する命令があるが、call時の実値と全経路は未検証。
+- `0x001383D4` routineの `0x001383D6`。このcallerのR12生成元は未確認。
+
+このため、`0x001132DE` だけを `0x00138C34` の唯一callerと扱ってはならない。3箇所はいずれも `JSR @Rn` であり、relative BSR検索だけでは見つからない。
+
+### 3.4 `0x001390B2`: packed payload
+
+routine `0x0013909E` はR4をrecord baseとしてstackに保存し、`0x001390A6` で `0x00139C40` をcallするdelay slotでR4へ `0x00F6` を加える。`0x00139C40` はrecord `+0xF6..+0xFA` のbyteを読み、4-bit＋7-bit単位のpacked 32-bit値をR0へ返す。routineはその値へ `0x01000000` を加え、`0x001390B2` で `[0x01070604]` へstoreする。
+
+この処理自体にはstore前のstate gateが見えない。条件やrecord選択はcaller側にある可能性があるが、callerは未特定。
+
+逆方向の `0x001390BC` はglobalをreadし、`0xFF000000` を加えてtag/baseを戻し、`0x00139C00` へtail-branchする。`0x00139C00` はR5=record+0xF6を基点としてoffset +1..+4へbyte storeする。つまり `0x001390BC` 経路はrecord `+0xF7..+0xFA` を復元し、`+0xF6` 自体はこのhelper内では更新しない。
+
+`0x001390BC` の既知callsiteは `0x0013A13A`（literal loadは `0x0013A138`）。caller `0x0013A0EC` は `(byte[R4+0xD8] & 0xF0)==0x20` のgate内で呼ぶ。これは `0x001390B2` のpack writerとは別routineであり、同じrecord base・同じタイミングで対になる処理かは未確認。
+
+## 4. `0x001132DE` 上位dispatch
+
+既知の直接関係:
+
+```text
+0x001132DE
+  0x001132E0: load 0x00138C34 into R3
+  0x001132E2: JSR @R3
+  0x001132E4: delay slot NOP
+  ...
+  0x001132E6 onward: read 0x0043E23A; compare with 0x54; conditional processing
+```
+
+call直前にR12を変更する命令はなく、R12は `0x001132DE` entry時点の値を `0x00138C34` へ渡す。したがってR12の生成元は `0x001132DE` の上位caller側にある。
+
+ROM listing coverage `[0x000000,0x1F6000)` の126 chunkについて、`0x001132DE` のabsolute literal xrefと、これを直接targetとするrelative BSRを調査した結果、routine entry行以外のabsolute literalおよびBSR direct targetは検出されなかった。隣接halfword `0x0011,0x32DE` のpointer候補も以前の32 chunk監査では検出なし。
+
+ただし、次は未監査である。
+
+- register-indirect `JSR @Rn`／`JMP @Rn`
+- `BSRF`／`BRAF` とcomputed address
+- dispatch table／descriptor／trampoline
+- RAM callback table、runtime registration、pointer copy
+- ROM listing外または別bankの実行コード
+
+したがって上位caller不存在とは結論しない。次はentry `0x001132DE` へのindirect dispatch readerとcallback registrationを探し、R12を設定する直前の命令経路を特定する。
+
+## 5. Storeとreaderの時系列
+
+静的に確認できるのは次の対応まで。
+
+- `0x001390B2` がrecord `+0xF6..+0xFA` をpackしてglobalへ保存する。
+- `0x001390BC` がglobalを読み、record `+0xF7..+0xFA` へunpackする。
+- `0x00138C88` も同じglobalへ別の計算値をstoreする。
+- `0x00136892` と `0x001377EE` も同じglobalを別形式の値で更新する。
+
+しかし、これらが同一phaseで競合するのか、初期化・manager・record payloadの別phaseで用途を切り替えるのか、store後にどのreaderが実行されるのかは命令列だけでは確定できない。RAM snapshotの単発値や前後差分がない限り、`0x001390B2` と `0x001390BC` が連続して対になると断定しない。
+
+## 6. Round 68-Aの未解決事項
+
+1. `0x00136870`、`0x001377D6`、`0x0013909E` の上位callerと実行条件。
+2. `0x00138C34` の3 caller（`0x001132DE`、`0x0013839E`、`0x001383D4`）それぞれの上位callerとR12入力値の生成元。
+3. `0x001132DE` のindirect dispatch／callback登録元とR12の設定元。
+4. `0x001390B2` のpack writerと `0x001390BC` のunpack readerが同一record baseに対して実行されるか、実行順序・条件がどうなっているか。
+5. `0x01070604` の4形式が同時に有効になり得るか、phase別のunion/scratchとして排他利用されるか。
+6. 各routineが `0x001390BC` のreadより前／後のどちらで実行されるか。必要ならruntime traceまたは複数時点RAM snapshotで検証する。
+
+## 7. 次の作業
+
+- まず `0x00136870`、`0x001377D6`、`0x0013909E` のcallerを、direct BSRだけでなくliteral-loaded JSR、register-indirect、descriptor/callback経由まで追う。
+- `0x00138C34` の3 callerの上位callerを個別に追い、entry時R12の生成元を確定する。
+- `0x001132DE` のentry登録元を、既知のdispatch資料 `08-dispatch-stub-registration-followup.md` と照合する。
+- 4 store routineと `0x001390BC` の実行時順序は、static xrefだけで結論せず、実機／emulator traceまたはRAM snapshot差分で検証する。
+- 新しいcaller／条件が判明したら、本書・ACTIVE-TASK・CURRENT-FINDINGS・TECHNICAL-INDEXを同期更新する。
+
+## 8. 確度
+
+- **高:** 4つのStore直前値の生成命令、局所loop／branch、各Store instruction、`0x001390BC` のunpack範囲。
+- **中:** `0x00136892` のrange base初期化という解釈、`0x001377EE` のtable entry wordという役割。
+- **未確定:** globalの単一の製品上の意味、4 path間の排他・lifetime、上位caller、`0x001132DE` のindirect dispatch、storeとreaderの動的順序。
