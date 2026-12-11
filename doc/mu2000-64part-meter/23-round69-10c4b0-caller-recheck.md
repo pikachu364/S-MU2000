@@ -381,3 +381,22 @@ private ROM listingの次の3 chunkで、PC-relative literalコメント／word�
 ### 結論・限界
 
 今回のchunkではR9/R12/R14 targetのうち唯一の該当callを固定アドレスに解決できた。これで当該3 register群からC4B0への直接間接call候補は見つからなかった。ただし対象は0x10C000–0x10FFFFのlistingに限定され、他chunkや別の呼出し規約、関数ポインタtable経由の呼び出しを排除しない。C4B0 caller未特定は維持する。
+
+## 2026-12-12 追加 — 隣接chunk (0x100000–0x103FFF / 0x110000–0x113FFF) の間接callパイロット
+
+private listingの2 chunkを取得し、`JSR/JMP @Rn` と文字列 `10C4B0` を走査した。両chunkともlisting上に `10C4B0` の直接literalヒットはない。間接callは多数存在し、全件def-use解決は未実施。
+
+### 個別に確認した経路
+
+- `0x00102E18` 内のR12:
+  - `0x00102E44` でR12 = `0x000CF3EC`。
+  - `0x00102F00` の別分岐でR12 = `0x000CED52`。
+  - それぞれ後続の複数の `JSR @R12` はこれらの固定アドレスをtargetとする。
+- `0x00103040` 付近のR13:
+  - `0x00103040` でR13 = `0x000CF044`。
+  - `0x0010304E`、`0x00103068`、`0x001030AA` の `JSR @R13` はこのtargetを使う（同関数内でR13の再定義を確認していない範囲）。
+- `0x00100C80` 近辺にはR13 indirect call群があるが、今回の切り出しではR13の関数入口定義を確定していないため、target未解決として保留。
+
+### 解釈
+
+上記で固定アドレスへ解決したR12/R13経路は `0x0010C4B0` ではない。一方、これらのchunkには多数の他の間接callがあり、ここでの抽出・個別確認は全件監査ではない。今回の直接literal検索の不検出も、table/RAM slot/計算target経由の呼び出しを排除しない。C4B0 callerは未特定のまま。
