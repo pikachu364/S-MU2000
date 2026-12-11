@@ -711,3 +711,6 @@ undefined
 | 隣接chunk間接callパイロット | R12: 0x000CF3EC/0x000CED52、R13: 0x000CF044（個別確認） | 未解決call群と全件def-use | 23-round69-10c4b0-caller-recheck.md |
 
 | 0x100C80 R13 call群 | R13=0x000CED52 (0x100C0Eで設定) | BRAF相対分岐テーブルのtarget解析 | 23-round69-10c4b0-caller-recheck.md |
+
+| 0x100C3A BRAF table | index 0–9の分岐先を解決 | 各ブロックの機能意味・C4B0接続 | 23-round69-10c4b0-caller-recheck.md |
+| 0x100EA0 BRAF table | index 0–9の分岐先を解決 | 各ブロックの機能意味・C4B0接続 | 23-round69-10c4b0-caller-recheck.md |
