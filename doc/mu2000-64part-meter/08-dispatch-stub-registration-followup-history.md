@@ -1270,3 +1270,14 @@ In setup routine `0x00121F68`, the byte at descriptor+9 is copied to base+0xF3 a
 Helper `0x00121E48` reads the descriptor pointer from `long[base+0xBC]`. It compares descriptor+4 with sentinel callback `0x00120144`; if equal, it returns without registration. Otherwise, the byte at descriptor+8 is zero-extended as a slot index, and the descriptor+4 callback pointer is stored at `base + 4*index`. The two direct relative-BSR callers found in this ROM chunk are `0x00121EC0` and `0x00122114`.
 
 Keep this registration stage separate from `0x00121F68` execution selection: the latter tests descriptor+9 bit0 and chooses the saved R5 or R6 callback. The ultimate source selecting candidate stub `0x00121E9C` remains unknown.
+
+
+## Addendum — descriptor iterator call order and callback 0x00121EBC
+
+The larger private-data extract `ram-dumps/0x00120000-0x6000.txt` (blob SHA `ec8122b759bbd9d43b452e3428c72a7529e447d3`) confirms that `0x00122114` is inside iterator `0x001220E8`, not an independent registration routine. The iterator calls descriptor+0 pre-callback first, updates base metadata, then calls `0x00121E48` to register descriptor+4 at the slot selected by descriptor+8. It tests descriptor+0x0C bit7: set terminates and stores `0x00121252` at base+0xC4; clear advances the descriptor cursor by 16 and increments base+0xEC.
+
+Stub `0x00121E94` supplies R5=`0x00121EBC` and R6=`0x00120144`. If descriptor+9 bit0 selects R5, callback `0x00121EBC` registers the slot, calls `0x00121C2E` for descriptor-flag-dependent metadata adjustment, then tail-calls `0x00121A54`. That routine tail-jumps to `0x0012F57C` with source base+0xA8, destination long[base+0xC0], and count byte[base+0xEC].
+
+A separate routine `0x0012217C` is called indirectly at `0x00121618` after a base+0xC4 sentinel gate and at `0x00124E32`. It tests base+0xDA==3, base+0xDC<4, and base+0xDE in [48,66], then selects `0x001221C8` or `0x00122200`. The `0x001221C8` path copies from long[base+0xC0] to base+0xA8 and uses descriptor+9 bit0 as a loop-continuation condition. Keep this separate from the descriptor+0x0C bit7 chain terminator in `0x001220E8`.
+
+These generic paths have not been connected to the Round 68 target stores or `0x001132DE`. The runtime descriptor/base identity and upper-level callback selection remain unresolved.
