@@ -427,3 +427,8 @@ Round 68-Aで `0x0010C4B0` が `0x0043E1D0` を条件付き更新すること、
 ### Round 69追加 — indirect call scan pilot
 
 0x10C000–0x10FFFF chunkで `JSR @Rn`／`JMP @Rn` を256箇所抽出。近傍確認では `0x0010C4E4` がC4B0からhelper `0x00137524` を呼ぶsiteであることを再確認したが、C4B0へのcallerではない。別のR13 indirect callもtarget=C4B0とは確認できていない。次はcallsiteごとにtarget registerのdef-use／table／RAM slotを追う。現時点でcaller特定は未達。詳細は [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)。
+
+
+### Round 69追加 — C4B0 literal再確認
+
+0x108000–0x10BFFF、0x10C000–0x10FFFF、0x110000–0x113FFFの3 chunkで明示literal `= 0010C4B0`／`.word 0010C4B0` は未検出。次はindirect call target registerのtable／RAM slot def-useを追う。literal不在をcaller不在の証拠にはしない。詳細は [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)。
