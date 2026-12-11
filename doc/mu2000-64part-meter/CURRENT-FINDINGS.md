@@ -422,3 +422,13 @@ callee `0x00138C34` はR13件数が1以上ならloop最終iterationの `0x00138D
 - 別routine `0x0012217C`は`0x00121618`（base+0xC4 != `0x00121252` gate後）と`0x00124E32`からindirect callされる。base+0xDA==3、base+0xDC<4、base+0xDE in [48,66]でreturn 1となり`0x00122200`へ、それ以外は`0x001221C8`へ進む。`0x001221C8`はbase+C0からbase+A8へcopyし、descriptor+9 bit0 setの間cursorを進めてloopする。
 - `0x001220E8`のdescriptor+0x0C bit7終端判定と、`0x001221C8`のdescriptor+9 bit0 loop条件は別routine・別用途として扱う。
 - Round 68対象entryへの接続は未確認。詳細 [22-global-01070604-store-paths-and-dispatch-followup.md](22-global-01070604-store-paths-and-dispatch-followup.md) §10.16。
+
+
+### 1.25 global 0x01070604 writer/readerの対称変換
+
+- writer `0x0013909E`はrecord+0xF6..+0xFAの5 byteを`0x00139C40`でpackし、`0x01000000`を加算してglobal `0x01070604`へStoreする。
+- 5-byte形式は先頭byteのlow nibble＋後続4 byteのlow 7 bits。reader側の`0x00139C00`はこれを逆変換する。
+- reader `0x001390BC`はglobal値から`0x01000000`を減算し、record+0xF6..+0xFAへunpackする。
+- 全ROM extract `[0x000000,0x160000)`ではreaderへのliteral xrefは`0x0013A138`の1箇所。呼出元`0x0013A0EC`は`byte[base+0xD8] & 0xF0 == 0x20`の場合にreaderをcallし、delay slotで`long[base+0xC0]=base+0xF6`を設定する。
+- 同extractではwriterへのabsolute literal xrefおよび両entryへのrelative BSRは未検出。ただしindirect/computed dispatchは除外しない。
+- writer caller、reader後の処理、同一recordに対するwriter/reader実行順序は未解決。詳細 [22 §10.17](22-global-01070604-store-paths-and-dispatch-followup.md)。
