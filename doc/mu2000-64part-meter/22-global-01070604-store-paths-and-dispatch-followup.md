@@ -286,3 +286,17 @@ routine `0x10FDF2` はentry R4をbyteとしてstackへ保存し、`0x10FE14` で
 #### `0x10FDF2`／`0x10D10A` の上位参照範囲
 
 `0x100000-0x13FFFF` の16 chunkに対するliteral target文字列照合では、`0x0010FDF2` と `0x0010D10A` を値とする参照行は検出されなかった。これは当該16 chunk内のabsolute literal xrefに限定した結果であり、`BRAF`／`JMP @Rn`、table entry、pointer copy、ROM範囲外からの参照は未解決。
+
+
+### 9.13 `0x001317B2` 経路の上位routineまで追跡
+
+`0x12C96C` のroutine（`STS.L PR,@-R15` で開始）から `0x0012E980` への上位edgeを確認した。
+
+- `0x12C96C` でPRをsaveし、`0x12C96E`～`0x12C972` で `0x0012CE04` をcall。
+- `0x12C974`～`0x12C982` で `0x12CA6A` を2回呼び、引数はそれぞれ `R4=0x00422420, R5=0x00422450` と `R4=0x00422438, R5=0x00422578`。
+- `0x12C984`～`0x12C98E` で `0x00422545` に0、`0x0042266D` に1を書き込む。
+- `0x12C990` で `0x0012E980` をloadし、`0x12C992` の `JMP @R2` でtail-dispatch。
+- `0x12E980` は `0x12EA40` をBSRした後、`0x12E988` から `0x001317B2` へtail-jump。
+- `0x001317B2` は内部処理後 `0x001317FC`～`0x00131800` で `0x00135994` をJSRする。
+
+従って、`0x001317B2` → `0x00135994` の一経路について、上位routine `0x12C96C` からの静的call/dispatch chainをつなげられた。`0x12C96C` 自体の上位callerと、`0x12E98C`／`0x12E992` stubの到達元は未確定。なお、`0x12C990` はliteral load＋indirect JMPであり、通常のrelative branchではない。
