@@ -689,3 +689,5 @@ undefined
 | `0x001124FC` | `R14=0x0043E194`、selector `byte[0x0043E195]` で `0x001DCE4C` の35-entry／12-byte-stride tableをdispatch。index 28→`0x00113244`、31→`0x001132DE` | selector writer、dispatcher上位起動条件 | [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md) |
 | `0x001169AC`／`0x001169BC` | `0x001169AC` routineが `0x0012C9CC`、`0x000BDE76` の後に `0x001124FC` をcall | `0x001169AC` の上位起動元、loop条件 | [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md) |
 | `0x001DCE4C` | 35 records、12-byte stride。`+0x00` callback table index 28=`0x00113244`、31=`0x001132DE` | `+0x04` pointer fieldの用途、`+0x08` flagの意味 | [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md) |
+
+| 0x0043E195 | direct store候補: 0x0010895C=34、0x001091B2=15、0x0010A478=15、0x0010A4CC=15、0x0010AF32=31、0x0010BD6A=33、0x00111142=9 | writer routine entry／上位caller、dispatcher消費時点 | [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md) |
