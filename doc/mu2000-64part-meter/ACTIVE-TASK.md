@@ -7,7 +7,11 @@
 
 ## 現在の焦点
 
-**Round 68-A: global `[0x01070604]` の4 Store経路をcaller・条件・値生成元ごとに分離し、`0x001132DE` の上位dispatchとR12入力元を追跡する。**
+**Round 69候補: `0x00113244` 系入力生成元の追跡。最初に `0x0010C4B0` の上位caller、dispatch source、R4入力元を調べる。**
+
+Round 68-Aで `0x0010C4B0` が `0x0043E1D0` を条件付き更新すること、および `0x00113244` が同globalを36-byte stride tableのindexとして読むことを確認した。両routineの上位callerとruntime orderingは未確定。Round 69では両者を同一イベントと仮定せず、まず `0x0010C4B0` の呼び出し元とR4生成元を独立に追跡する。
+
+詳細結果: [22-global-01070604-store-paths-and-dispatch-followup.md](22-global-01070604-store-paths-and-dispatch-followup.md) §10.20–10.21
 
 4つのStore site（`0x00136892`／`0x001377EE`／`0x00138C88`／`0x001390B2`）について、Store直前値とroutine内の局所条件に加え、一部のcaller chainを追跡中。`0x00135994` については `0x1169D6` → `0x12C96C` → `0x12E980` → `0x1317B2` → `0x135994` の経路を接続した。`0x001377D6` のcallerは `0x10D10A` まで、`0x001383E4` のcallerは `0x10FDF2` まで確認したが、さらに上位のdispatch／引数生成元は未完了。global readerとの実行時順序も未確認。現段階で `0x01070604` を単一用途pointerと解釈しない。
 
@@ -15,14 +19,12 @@
 
 ## 次に行う調査
 
-1. **caller chain継続:** `0x001169D6` の上位caller、`0x12E98C`／`0x12E992` stubの到達元、`0x10D10A` と `0x10FDF2` の上位dispatch／argument生成元を追う。`0x10D10A` 内のBRAF table自体は解決済み（[22 §9.17](22-global-01070604-store-paths-and-dispatch-followup.md)）。
-2. **`0x0013909E` caller:** ROM全域のliteral xref未検出。writer／readerのrecord同一性は未証明のため、register-indirect JSR/JMP、BSRF/BRAF、descriptor、callback registration、computed pointer経路を調べる。
-3. **`0x00138C34` caller分離:** 4 caller（`0x001132DE`、`0x001382C6`、`0x001383BC`、`0x00137A96`）それぞれの上位callerとR12設定元を追う。
-4. **`0x001132DE` 上位dispatch:** direct literal／BSR以外に、JSR/JMP indirect、BSRF/BRAF、descriptor、callback registration、trampolineを調べる。
-5. **Store/readerの時系列:** `0x001390B2` packと `0x001390BC` unpackのrecord base同一性・実行順序・条件をruntime traceまたはRAM snapshot差分で確認する。
-6. **globalの共有条件:** 4種類の値が同時に有効になり得るか、phaseごとに用途が切り替わるかを確認する。
+1. **最優先 — `0x0010C4B0` caller追跡:** register-indirect `JSR/JMP`、`BSRF/BRAF`、computed pointer、dispatch table、RAM callback registrationを調べ、callerとR4生成元を特定する。
+2. **caller到達条件:** caller発見後、call直前のR4設定、event/state gate、および `0x0043E23A`／`0x0043E23B`／`0x0043E1A8` の状態を同一経路で確認する。
+3. **`0x00113244`との関係:** wrapperの上位callerと `0x0043E1D0` のwriter実行時点を独立に追い、同じtable epochを参照するかを検証する。値の一致や近接だけで接続しない。
+4. callerが見つからない場合は、監査したROM範囲・transfer形式・未監査のRAM dispatch経路を明記し、未発見を不存在と表現しない。
 
-**Round 68-A完了条件:** 4 Store経路それぞれについて、値生成元・実行条件・全caller（直接／間接を含む）・readerとの時系列を、確認範囲と未監査範囲を明記して分類できること。
+**Round 69完了条件:** `0x0010C4B0` のcaller chain（直接／間接）、R4入力生成元、call条件を根拠付きで分類する。未解決のdispatch形式と範囲は明示する。
 
 ## 確認済みの足場
 
@@ -195,3 +197,13 @@
 - `0x0010C4B0` はR4 byteを7-bit化し、3条件gateと `0x00137524` return !=16を満たす場合に `0x0043E1D0` へstoreする。
 - `0x0043E1BC` は `0x0010AF1A` と `0x0010FF20` の2箇所にliteral-based Store siteを確認。各上位caller／runtime orderingは未確定。
 - 詳細根拠: [22 §10.20](22-global-01070604-store-paths-and-dispatch-followup.md)。
+
+
+### Round 69候補 — 0x0010C4B0 caller xref監査（2026-12-11）
+
+- private-data listing `0x10C000-0x10FFFF.txt`（SHA `a9a4f38ea3cfc6823430b4f12e44e95a23727d5d`）でentry命令列と近傍BRAF tableを再確認。
+- 全ROM extract `[0x000000,0x160000)`（SHA `9286e2818a866fe1d2b27b58c2a677453c295d6a`）でabsolute literal `0010C4B0`、隣接halfword pointer `0010/C4B0`、BSR direct targetを検索。いずれも検出なし。BSRは7,547命令をdecode。
+- 近傍 `0x0010C730` のBRAFはtable base `0x0010C738` を使う別dispatchで、`0x0010C4B0` callerとは確認できない。
+- register-indirect／BSRF・BRAF／computed／RAM callback経路は未解決。上位caller不存在とは結論しない。
+- 詳細: [22 §10.21](22-global-01070604-store-paths-and-dispatch-followup.md)。
+
