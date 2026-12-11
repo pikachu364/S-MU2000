@@ -299,3 +299,13 @@ Round 68-Aで `0x0010C4B0` が `0x0043E1D0` を条件付き更新すること、
 - 詳細 [22 §10.21.9](22-global-01070604-store-paths-and-dispatch-followup.md)。
 
 **次:** callerのR5 index生成元と全21 entryを照合し、mode5を含むrecordの有無を確認。indirect caller／R4 sourceおよび0x0010C4B0 caller探索は継続する。
+
+
+
+### Round 69追加確認 — 0x000FA1C4固定source table全件scan
+
+- 0x000FA1C4を指す35 literal callsiteを3 chunkで確認。29 fixed base × 21 entry = 609 recordを展開し、DFF8 source byte=05は0件。
+- 従って、今回確認した固定ROM source table群はmode5供給元ではない。DFFA側のbyte=05とDFF8を混同しない。
+- 詳細 [22 §10.21.10](22-global-01070604-store-paths-and-dispatch-followup.md)。
+
+**次:** 0x000FA1C4以外のDFF8 writerを直接Store／memory copyに分けて監査。0x0010C4B0のregister-indirect caller探索も独立に継続。
