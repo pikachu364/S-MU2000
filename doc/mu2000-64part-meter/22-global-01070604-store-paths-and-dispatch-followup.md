@@ -513,3 +513,20 @@ descriptor形式は既存dispatcher命令列に合わせ、+0x00/+0x04を32-bit 
 4. runtime captureでは0x00422028+0xBC、descriptor bytes、0x00121A6C call時のR3/R4を同一時点で取得する。現状のROM listingはdescriptorの静的内容であり、実行時選択recordの証拠ではない。
 
 **確度:** listing上の先頭32 record bytesのdecodeは高。RAM snapshotの0x00422028+0xBCが当該tableを指すという既存候補との関連は中。Round 68対象entryへの接続がないという結論は、確認した32 record範囲に限定。
+
+
+### 10.9 descriptor callback stubの実体を追跡
+
+private-data listing 0x120000-0x123FFF.txt（blob SHA-1 f9c51cd63af4948af7ddd6336447f55b6af6b9e0）で、descriptor tableの+0x04に入っていたcallback群の一部を確認した。
+
+- 0x0012090E: R5=0を設定し、0x000ACC8Cへtail JMP。
+- 0x00120916: R5=1を設定し、同じ0x000ACC8Cへtail JMP。
+- 0x0012091E: R5=2を設定し、同じ0x000ACC8Cへtail JMP。
+- 0x00120926: R5=3を設定し、同じ0x000ACC8Cへtail JMP。
+- 0x0012092E以降も同じstub列の形式でslot番号を設定して共通helperへ渡す。
+- descriptor群後半のcallback 0x00120C72は、R4へ0x0042DB71をloadし、0x000C502Eへtail JMPする別形式。
+
+したがって、0x001E1E84先頭側descriptorの+0x04 callbackは、少なくとも確認した範囲では0x120xxx内のslot-specific stub群であり、Round 68対象entryではない。先頭descriptor群は共通helper 0x000ACC8Cへのslot選択stub群、後半record群は0x00120C72経由の別callback群を含む可能性がある。ただし0x000ACC8Cおよび0x000C502Eの製品上の機能名は未確定。
+
+この追加確認も既知descriptor機構とRound 68の0x001132DE等を直接結ぶものではない。対象dispatchは別table／別base／RAM-computed pathを引き続き探索する。
+
