@@ -1266,3 +1266,57 @@ manifest掲載10 snapshotと追加 `baseline-before-part-01.bin` の計11点で�
 **制限:** `[0x174000,0x1F6000)` は今回のcaller xref検索対象外。BSRF／register-indirect JSR/JMP、computed pointer、BRAF/dispatch table、RAM callback slot、ROM中の分割halfword pointer dataflowはこのnegative scanで網羅していない。したがってcaller不存在とはしない。
 
 **判定:** E23Bを1または2にするlocal writer gateは特定できたが、両routineの上位caller・イベント入力生成元・実行順序は未解決。次はE23B writerの入力global `0x0043E194`／`0x0043E198`、および `0x0043E1A8` のwriterを調べ、`0x0010C4B0` の3番目gateと同一state区間に重なるかを検証する。
+
+
+
+### 10.21.8 `0x0043DFFA`（record index）のwriter候補とDFF8 mode setterの分離（2026-12-11）
+
+#### DFFA writer A: `0x00107168`
+
+private-data listing `ram-dumps/chunks-0x4000-0x00100000-0x00180000/0x104000-0x107FFF.txt`（ref `data/split-rom-dump-0x4000`、blob SHA-1 `49b7f477eff8a97bfd0938d05b0fb237bf3b2fe3`）で確認。
+
+- routine entry `0x00107168` はR4のbyteをstackに保存し、`0x00107180` でunsigned化した引数コードをdispatchする。
+- `0x00107184` のdelay slotで `byte[0x00421574]` をR5へ読む。
+- 引数コードが16の場合、`0x00107192`～`0x00107196` でR5をR0へ移し、`R4=0x0043DFF8` を設定し、`MOV.B R0,@(2,R4)` により `0x0043DFFA` へstoreする。
+- その後の `0x001071A0`～`0x001071A8` では `0x00421574` を3と比較する。別分岐では `0x0043DFF9` に6を書き、他のflagを更新する。この `+1` byte storeはDFFAへのstoreとは別である。
+
+#### DFFA writer B: `0x0010891C`
+
+同chunk系列 `ram-dumps/chunks-0x4000-0x00100000-0x00180000/0x108000-0x10BFFF.txt`（blob SHA-1 `27f5e1c4d6831164e37951dc8a3345b167ce2344`）で確認。
+
+- routine entry `0x0010891C` はR4引数コードをstackへ保存し、`0x00108924` で `0x00421C51` のpointerをR4へ設定する。
+- `0x0010892E` のdelay slotで `byte[0x00421C51]` をR5へ読む。
+- 引数コードが16の場合、`0x0010893C`～`0x0010893E` でR5を `0x0043DFFA` へstoreする。
+- 続けて同じ `byte[0x00421C51]` を読み、値2の場合は `0x001072BE` をcallする。従ってDFFAへのstore値と後続の値2判定は同じsource byteに依存するが、これはmode5/index6を示すものではない。
+
+#### snapshot照合
+
+manifest登録6 PART+系列snapshotと、boot/play系4 snapshot、manifest外 `baseline-before-part-01.bin` の計11点では次の値だった。
+
+| snapshot群 | `0x00421574` | `0x00421C51` | `0x0043DFF8` | `0x0043DFFA` |
+|---|---:|---:|---:|---:|
+| PART+系列6点 | `04` | `00` | `00` | `00` |
+| boot/play系4点 | `00` | `00` | `00` | `00` |
+| baseline-before-part-01 | `04` | `00` | `00` | `00` |
+
+従ってsnapshot採取時点ではmode5/index6は観測されていない。PART+系列の `0x00421574=04` は、仮にwriter Aの引数コード16経路が実行されればDFFAへ04を供給する値だが、snapshotのDFFAは00であり、snapshotからそのstore実行を推定しない。
+
+#### DFF8（mode byte）writerの部分確認
+
+DFFAとDFF8を混同しないため、同じlisting群でDFF8の直接store例を分離して確認した。
+
+- `0x001084DC/0x001084DE` 周辺では、`0x0043DFF8` をpointerとしR13下位byteをDFF8へstoreする。該当routineのprologue `0x00108316` はR13=0を設定するため、この局所pathではDFF8=0。
+- routine `0x0010930C` はprologue `0x0010931A` でR9=1を設定する。引数コード17の経路では `0x001095B4`～`0x00109642` に進み、`0x0010963E` でDFF8 pointerを取得、`0x00109642` でR9=1をstoreする。
+- 別routine `0x0010991C`／`0x00109B08` の各経路でも、引数コード17に対しR11=1をDFF8へstoreするsite（`0x00109994/0x00109996`、`0x00109B3C/0x00109B40`）を確認した。
+
+これはDFF8のwriterの一部であり、DFF8全writerを列挙したものではない。現在確認した例は0または1で、mode=5を設定するwriterはまだ特定できていない。
+
+#### caller監査の限定結果
+
+`0x00107168` と `0x0010891C` の各entryについて、直接 `BSR` で到達可能な±4 KiB内のlisting（`0x00104000–0x0010BFFF`）を確認したが、entry定義を除く直接 `BSR` targetは見つからなかった。従って、今回見た近傍範囲ではregister-indirect call／dispatch経由の可能性が残る。これだけでcaller不存在とは判断しない。
+
+**確認済み:** DFFA writer 2経路とsource byte、各local gate、11 snapshotのsource/destination値、DFF8の部分的store例。
+
+**未確認:** 両routineの最上位caller、R4引数コード16の生成元、`0x00421574`／`0x00421C51` の全writer、DFF8=5のwriter、mode5/index6の実機到達条件。
+
+**次:** DFF8への値5のstore siteとその入力元を特定する。並行して `0x00107168`／`0x0010891C` のindirect target registerとcallback slot writerを調べる。
