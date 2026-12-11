@@ -643,6 +643,7 @@ undefined
 | `0x0010C4B0` | R4 byteを7-bit化し、3条件gateと`0x00137524` return !=16を満たす場合に`0x0043E1D0`へStore | 上位caller、R4生成元、dispatch source | [22 §10.20–10.21](22-global-01070604-store-paths-and-dispatch-followup.md) |
 | `0x0010C4B0` xref audit | `[0x000000,0x1F6000)`でabsolute／split-halfword pointer、direct BSR/BRA targetを未検出。低位側BRAF tableと既知generic descriptor chainも照合済み | register-indirect JSR/JMP、BSRFのRn dataflow、runtime RAM callback slot、R4生成元 | [22 §10.21–10.21.4](22-global-01070604-store-paths-and-dispatch-followup.md) |
 | `0x0010C730` BRAF | table base `0x0010C738` の別dispatchを確認 | 他のdispatch table／runtime callbackとの関係 | [22 §10.21](22-global-01070604-store-paths-and-dispatch-followup.md) |
+| Round 69 snapshot gate照合 | 11 snapshot全点で `0x0043E23A=00`、`0x0043E23B=00`、`0x0043E1A8=0000`、`0x0043E1D0=00000000`。3 gateは採取時点で不成立 | snapshot間の一時的gate成立、caller／R4生成元 | [22 §10.21.5–10.21.6](22-global-01070604-store-paths-and-dispatch-followup.md) |
 
 
-- Round 69 snapshot照合: 11 RAM snapshotの採取時点で `0x0043E23A=00`、`0x0043E23B=00`、`0x0043E1A8=0000`、`0x0043E1D0=00000000`。3 gateは全点で不成立。| [22 §10.21.6](22-global-01070604-store-paths-and-dispatch-followup.md) |
+
