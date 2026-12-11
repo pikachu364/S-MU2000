@@ -633,4 +633,4 @@ undefined
 
 
 | `0x0010C4B0`／`0x0010C4F0` | R4 byteを7-bit化し、複数gate後に `[0x0043E1D0]` へindex Store | 上位caller／dispatch source | [22 §10.20](22-global-01070604-store-paths-and-dispatch-followup.md) |
-| `0x0010AF1A`／`0x0010FF20` | `[0x0043E1BC]` へのliteral-based Store site | R4/R11生成元、上位caller | [22 §10.20](22-global-01070604-store-paths-and-dispatch-followup.md) |
+| `0x0010AF1A`／`0x0010FF20` | `[0x0043E1BC]` へのliteral-based Store site。後者は `0x0010FDF2` 内でR11=0をstore | `0x0010AF1A` のR4生成元、両pathの上位caller | [22 §10.20](22-global-01070604-store-paths-and-dispatch-followup.md) |
