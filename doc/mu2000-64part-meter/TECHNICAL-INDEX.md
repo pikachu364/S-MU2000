@@ -671,3 +671,6 @@ undefined
 
 
 | 0x0010C4B0 relative-offset snapshot scan | 11 snapshotでC4B0／04B0／B0C4のraw byte一致なし | runtime-generated offset、別base／encoding、caller | [22 §10.21.14](22-global-01070604-store-paths-and-dispatch-followup.md) |
+
+
+| 0x00137524 gate | R4 indexで36-byte tableをlookup。entry+2 bit6 clearならreturn 16、setならcopy後status path | table entry意味、caller／index生成元 | [22 §10.21.15](22-global-01070604-store-paths-and-dispatch-followup.md) |
