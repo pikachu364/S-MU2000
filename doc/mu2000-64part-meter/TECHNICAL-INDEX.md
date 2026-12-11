@@ -714,3 +714,5 @@ undefined
 
 | 0x100C3A BRAF table | index 0–9の分岐先を解決 | 各ブロックの機能意味・C4B0接続 | 23-round69-10c4b0-caller-recheck.md |
 | 0x100EA0 BRAF table | index 0–9の分岐先を解決 | 各ブロックの機能意味・C4B0接続 | 23-round69-10c4b0-caller-recheck.md |
+
+| 0x104000–0x107FFF indirect-call pilot | C4B0 literal 0件、間接呼出し333箇所抽出。冒頭の一部ターゲットのみ個別解決 | 全333箇所のtarget def-use、RAM/table経由 | 23-round69-10c4b0-caller-recheck.md |
