@@ -665,3 +665,6 @@ undefined
 
 
 | 10C–10F帯DFF8 register def-use | 0x0010C78C、0x0010Dxxx、0x0010Exxx等でsource registerをprologueまで追跡。確定した各siteはDFF8=1 | 未判定R13/R12 store、DFF8=5 writer | [22 §10.21.12](22-global-01070604-store-paths-and-dispatch-followup.md) |
+
+
+| 0x0010C4B0 R4 input | R4はbyte値（pointerではない）。下位byteを0x7F maskし、unsigned値0..127をhelper／E1D0へ渡す | callsite、R4 byte生成元、値の意味 | [22 §10.21.13](22-global-01070604-store-paths-and-dispatch-followup.md) |
