@@ -777,3 +777,52 @@ writerとreaderの間に静的な直接連続callはなく、writerの上位call
 特に `0x001132DE` については、entry内のR12生成命令がないことを再確認しただけで、entryへのindirect dispatchを発見したわけではない。ROM listingのliteral/BSR監査結果を、register-indirect／BSRF・BRAF／computed pointer／RAM callback経路の不存在へ拡張してはならない。
 
 次の具体作業は、`0x001132DE` への登録・選択元を探すことと、`0x001169D6`／`0x00131712`／`0x001317B2` 等のstub chainの上位側を個別に追うこと。併せて `0x0013909E`、`0x001377D6`、`0x00135994` の未解決callerを維持する。
+
+
+## 10.19 `0x00138C34` callerの追加分離 — 1132xx wrapperとR12供給元
+
+Round 68-AのR12経路をcaller側へ一段戻し、private-data listingの該当命令列を照合した。
+
+参照したprivate-data listing（ref `data/split-rom-dump-0x4000`）:
+- `0x110000-0x113FFF.txt` — blob SHA `fbdc1669f2ce65818f2d3ce54d135fe24935e00f`、確認範囲 `0x00113244-0x00113306`
+- `0x134000-0x137FFF.txt` — blob SHA `abd346a2bee6a57ab3b48b98b17df316d67df2cd`、確認範囲 `0x00137A38-0x00137AAA`
+- `0x138000-0x13BFFF.txt` — blob SHA `cc02e9cb799c2251a643e485b1b779f3974789ca`、確認範囲 `0x001382C6-0x001383E2`
+
+### 10.19.1 `0x00137A38` 経由 — R12の構造体field由来を特定
+
+- wrapper `0x00113244` は `0x0043E1A0` に0をword storeし、`R5=long[0x0043E1BC]` を設定する。
+- `0x00113252` は `R4=long[0x0043E1D0]` をdelay slotで設定し、`0x00137A38` をindirect JSRする。
+- `0x00137A38` はentry R4をR13へ保持する。
+- `0x00137A86` は `R12=long[R13+0x14]` を実行する。従ってこの経路の `0x00138C34` 呼出し（`0x00137A96`）に渡るR12は、`long[long[0x0043E1D0]+0x14]` に由来する。
+- `0x00137A96` のcallは、先行する `0x001368F2` return値とR12の比較を通過したbranchで実行される。後続でも `0x001368F2` を再度callして比較する。
+
+ここで確定したのは静的な値供給式と局所gateである。`0x0043E1D0` が指すobjectのruntime identity、field `+0x14` の製品上の意味、wrapper `0x00113244` の上位callerは未確定。
+
+### 10.19.2 `0x001383BA` 経由 — R12はentry値を引き継ぐ
+
+- wrapper `0x00113286` は `0x001383BA` をindirect JSRする。
+- `0x001383BA` はR14を0初期化し、`0x001377FC` をindex 0..511で2回ずつcallするloopを実行した後、`0x001383D6` から `0x00138C34` をindirect JSRする。
+- `0x00113286` と `0x001383BA` の該当区間にR12を設定する命令はない。
+
+従ってこのcaller chainでは `0x00138C34` へentry時R12が引き継がれる。R12を最初に設定する上位callerは未確認。なお、wrapper `0x00113286` から `0x001383BA` への到達を確認したものであり、`0x001132DE` との接続を示すものではない。
+
+### 10.19.3 `0x001382C6` 経由 — R12=0の初期値を再確認
+
+- wrapper `0x001132B2` は `0x001382C6` をindirect JSRする。
+- `0x001382C6` はentry直後に `R12=0` を設定する。
+- 同routineは512-count loopを実行し、最後に `0x001383A0` から `0x00138C34` をindirect JSRする。
+
+従ってこの経路では、loop内でR12が別値へ更新されない限り、`0x00138C34` entry時のR12初期値は0。実際には `0x00138C34` 内のiterationが1件以上なら最後の `0x00138DA0` return値がR12を上書きしてStoreされ、0件ならcallerからの0がStoreされる（§10.18.4）。
+
+### 10.19.4 caller分類の更新と未解決境界
+
+| `0x00138C34` caller | R12供給 | 確認状態 |
+|---|---|---|
+| `0x001132DE` | entry時R12を維持 | 上位dispatch／R12設定元未確認 |
+| `0x001383A0` 内（routine `0x001382C6`） | entryで0を設定 | wrapper `0x001132B2` から到達 |
+| `0x001383D6` 内（routine `0x001383BA`） | entry時R12を維持 | wrapper `0x00113286` から到達。上位R12設定元未確認 |
+| `0x00137A96` 内（routine `0x00137A38`） | `long[long[0x0043E1D0]+0x14]` | wrapper `0x00113244` から到達。object identity／上位caller未確認 |
+
+これら3 wrapperは同じ近傍ROM領域にあるが、`0x001132DE` がこれらをdispatchする、または同一callback tableに登録される証拠はまだない。ROM listing `0x100000-0x13FFFF` のabsolute literal xref検索では、`0x001132DE` を指す外部literalは今回も確認できなかった。register-indirect／BSRF・BRAF／RAM callback経路の不存在は意味しない。
+
+**次:** (1) `0x00113244`／`0x00113286`／`0x001132B2` wrapperの上位callerと登録元を追う、(2) `0x00137A38` のR4 object生成元と `0x0043E1D0` writerを追う、(3) `0x001132DE` 自体のdispatch機構は別途独立に追い、近傍wrapperとの接続を推定で補わない。
