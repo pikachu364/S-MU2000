@@ -515,3 +515,6 @@ Address表記注意：chunk `0x014000-0x017FFF`は`0x14000-0x17FFF`であり、t
 | `0x001377D6` caller `0x10D10A` | `0x10D10A` はentry R4から処理を開始。近傍にindexed BRAF dispatch | 上位caller／table entryと到達経路 | [22 §9.8、§9.10](22-global-01070604-store-paths-and-dispatch-followup.md) |
 
 | `0x001383E4` | caller routine `0x10FDF2` の `0x10FEFC` から条件付きJSR。entry R4 low byteのcase分岐およびglobal state gateを経由 | `0x10FDF2` の上位caller／dispatch table、R4生成元、完全なpredicate | [22 §9.9、§9.11](22-global-01070604-store-paths-and-dispatch-followup.md) |
+
+| `0x00131712`／`0x001317B2` | 上位edge `0x12E98E`／`0x12E994`（R4引継ぎ／R4=0）および `0x12E988`（helper後tail dispatch） | dispatch stubの上位選択元、引数条件 | [22 §9.12](22-global-01070604-store-paths-and-dispatch-followup.md) |
+| `0x001383E4` | `0x10FDF2` 内 `0x10FEFC` callへの静的経路条件を精査 | `0x00132064` の状態副作用、`0x10FDF2` 上位dispatch | [22 §9.11、§9.12](22-global-01070604-store-paths-and-dispatch-followup.md) |
