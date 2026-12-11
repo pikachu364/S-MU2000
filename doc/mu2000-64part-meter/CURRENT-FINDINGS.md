@@ -536,3 +536,12 @@ callee `0x00138C34` はR13件数が1以上ならloop最終iterationの `0x00138D
 - 0x0010E244/0x0010E574/0x0010E61E/0x0010E926はR12=1、0x0010E9FC/0x0010EA3EはR14=1。0x0010F2BE/0x0010F35Cと0x0010FCA8もprologue上1をstoreする。
 - したがって上記siteはmode5 writerではない。未判定のR13/R12 storeを推測で1と分類せず、個別にdef-useを追う。
 - 詳細 [22 §10.21.12](22-global-01070604-store-paths-and-dispatch-followup.md)。
+
+
+
+### 1.34 Round 69 — 0x0010C4B0 R4引数の型を明確化
+
+- 0x0010C4B8はR4下位byteをstackへ保存し、0x0010C4BA–0x0010C4BCで読み戻してbit7をmaskする。
+- 0x0010C4E0–0x0010C4E6でmasked byteをunsigned化して0x00137524へR4として渡す。
+- 0x0010C4F0は0..127の値をlongとして0x0043E1D0へstoreする。
+- callerはR4にpointerではなくbyte値を渡す。call直前のbyte生成元／意味は未解決。詳細 [22 §10.21.13](22-global-01070604-store-paths-and-dispatch-followup.md)。
