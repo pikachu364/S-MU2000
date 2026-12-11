@@ -216,3 +216,12 @@ Round 68-Aで `0x0010C4B0` が `0x0043E1D0` を条件付き更新すること、
 - 近傍 `0x0010C730` のBRAFは `0x00421F08`／R9由来indexで選択される36-entry table（base `0x0010C738`）。table branch先は `0x0010C7D4-0x0010C9B8` のhandler領域で、`0x0010C4B0` へのcallerではない。
 - **進捗:** 新しいcaller edgeは未発見。直接literal／BSR監査に加えて、少なくとも近傍BRAF候補1系統を除外した。ROM/RAM全体のindirect dispatch／callbackを網羅したわけではない。
 - 詳細: [22 §10.21.1](22-global-01070604-store-paths-and-dispatch-followup.md)。
+
+
+### Round 69継続 — 全ROM範囲とcallback候補の追加監査（2026-12-11）
+
+- caller xref監査を `[0x000000,0x1F6000)` に拡張。absolute `0010C4B0`／隣接halfword pointer候補と、direct BSR/BRA targetは未検出。
+- 低位側BRAF 158 site中、151 indexed-table形式をdecodeし、残り7 siteも個別確認。target `0x0010C4B0` となるtable entryは確認できず。実コードの `0x00145F86` computed tableも別helper内branch。
+- 既知generic descriptor chain `0x001E1E84..0x001E1FC4` の静的callback pointerにも `0x0010C4B0` は確認できず。ただし対象ファイルはROM listing extractで、runtime RAM slot値までは示さない。
+- **Round 69は未完了:** `BSRF`／register-indirect `JSR/JMP` のRn dataflow、runtime callback slot、R4生成元が未解決。
+- 次は実コードに限定してindirect callのRn生成元とslot writerを追い、runtime RAM dump／register traceが利用できる場合はcallback tableとR4を同時照合する。詳細 [22 §10.21.2](22-global-01070604-store-paths-and-dispatch-followup.md)。
