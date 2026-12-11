@@ -15,7 +15,7 @@
 
 ## 次に行う調査
 
-1. **Round 68-A caller追跡:** `0x00136870`、`0x001377D6`、`0x0013909E` の上位callerを調べ、caller側の実行条件と入力値生成元を特定する。
+1. **Round 68-A caller追跡:** `0x00135994` の上位caller、および `0x001377D6`、`0x0013909E` のcallerを調べ、caller側の実行条件と入力値生成元を特定する。
 2. **`0x00138C34` caller分離:** 既知3 caller routine（`0x001132DE`、`0x001382C6`、`0x001383BC`）それぞれの上位callerとR12設定元を追う。
 3. **`0x001132DE` 上位dispatch:** direct literal／BSRだけでなく、JSR/JMP indirect、BSRF/BRAF、descriptor、callback registration、trampolineを調べる。
 4. **Store/readerの時系列:** `0x001390B2` packと `0x001390BC` unpackのrecord base同一性・実行順序・条件をruntime traceまたはRAM snapshot差分で確認する。
