@@ -646,3 +646,7 @@ callee `0x00138C34` はR13件数が1以上ならloop最終iterationの `0x00138D
 ### 1.46 Round 69 — indirect-call target部分def-use
 
 0x10C000–0x10FFFFの256件から代表箇所を調査。0x10C01A/02C/036/068、0x10C868/896/9B4、0x10CA62はtarget registerがPC-relative literal由来で固定関数へ解決し、いずれも0x0010C4B0ではない。R11経由も0x10CEC4で0x0013768E、0x10CFC0で0x0013762Cをロードする例を確認。256件全体の監査ではなく、C4B0 caller未特定は維持。詳細は23-round69メモ。
+
+### 1.47 Round 69 — R8/R10/R13 target追加解決
+
+R8 callsite群（0x10C3B6/0x10C418/0x10C45E）はR8=0x001361D6、R10 callsite群（0x10D22A等）は関数内でR10=0x0013B08A、R13 callsite群（0x10D4B4/BC/56C/580）はR13=0x0013AF14と確認。いずれも今回追跡した経路ではC4B0ではない。256件全体の解析ではないためcaller未特定は維持。詳細は23-round69メモ。
