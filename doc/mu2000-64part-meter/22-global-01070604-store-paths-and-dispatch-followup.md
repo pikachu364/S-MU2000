@@ -1585,3 +1585,66 @@ manifest内10 snapshotとmanifest外 baseline-before-part-01.bin の全11 binary
 - したがってmodule-relative offset callback説は未立証であり、今回のzero-hitだけでindirect caller不存在とは判断しない。
 
 **次:** 0x00137524のR4入力とreturn low wordの意味を解析し、0x0010C4B0がどのbyte値を受け取ることを想定しているかを絞る。その結果をcaller側R4生成元の調査条件へ戻す。
+
+
+
+### 10.21.15 0x00137524のtable lookupとreturn 16 gate（2026-12-11）
+
+private-data listing:
+- path: ram-dumps/chunks-0x4000-0x00100000-0x00180000/0x134000-0x137FFF.txt
+- ref: data/split-rom-dump-0x4000
+- blob SHA-1: abd346a2bee6a57ab3b48b98b17df316d67df2cd
+- routine entry: 0x00137524
+
+#### R4 indexから36-byte entryを選択
+
+0x00137524はR4をRAM pointerとして扱わず、indexとして使う。
+
+- 0x00137526: R7=R4、R3=R4を作る。
+- 0x0013752A: R7を4倍。
+- 0x0013752C: R7を2倍し8倍。
+- 0x0013752E: R3（元R4）を加えて9倍。
+- 0x00137530: R7を4倍し36倍。
+- 0x00137532: R7をsigned wordへ拡張。
+- 0x00137534: base pointer 0x0106BE04を加算。
+
+従ってentry addressは 0x0106BE04 + signext16(36 * R4)。これは0x00113244／0x00137A38で確認した36-byte stride tableと同じbase/index形式である。今回の0x0010C4B0経路ではR4は7-bit化済みなので0..127のindex値となる。routine自体にはこの位置で独立したentry-count bounds checkは確認できない。
+
+#### entry validity bitとreturn 16
+
+- 0x00137536は選択entry +2 byteを読む。
+- 0x00137538でunsigned化し、0x0013753A TST #64,R0でbit6を検査する。
+- bit6がclearの場合は0x0013753CのBFを通らず、0x0013753E RTSのdelay slot 0x00137540でR0=16となる。つまりこのentry状態ではreturn low word=16。
+- bit6がsetの場合は0x00137542以降へ進み、entry +0x1C..+0x23 の8 bytesをR5 destinationへcopyする（0x00137544でR7+28、0x0013754Aでlength=8、0x0013754C..0x0013755Cのbyte copy loop）。
+- その後、entry +2／+3 byteの追加flagを検査し、R0へstatus値を返す。追加flagの全組合せとstatus値の製品上の意味はこの時点では未確定としておく。
+
+#### 0x0010C4B0 callerとの接続
+
+0x0010C4B0は0x0010C4DA–0x0010C4E6で以下を行う。
+
+- R5=SP+4を設定（helper output buffer）
+- R4=正規化済み入力byte（0..127）を渡す
+- JSR 0x00137524
+- return low wordが16の場合はE1D0 Storeをskip
+- return low wordが16以外ならR14（同じ正規化index）をlongとして0x0043E1D0へStore
+
+従って、0x0010C4B0のreturn !=16 gateは、少なくとも選択された36-byte table entryの+2 byteにあるbit6がsetされていることを要求する。これは入力indexに対応するtable entryのvalid/active状態を調べるgateと整合する。ただしbit6の製品上の名称や、このtable内entryの個別の意味は未確定。
+
+helperはentry +0x1C..+0x23 をSP+4へcopyするが、0x0010C4B0 callerはreturn test後にこのtemporary 8-byte areaを読み直さない。したがって今回の接続でcallerが直接利用していることを確認できたのはreturn valueであり、copy bytesの製品上の用途は未確定。
+
+#### Round 69への影響
+
+**確認済み:**
+- 0x0010C4B0 R4はbyte値／table indexでありpointerではない。
+- 0x00137524は同じindexで36-byte stride table 0x0106BE04を参照する。
+- selected entry +2 bit6 clearならreturn 16。
+- bit6 setなら8-byte field copyを行い、16以外のstatus pathへ進む。
+- 0x0010C4B0がE1D0へStoreするためにはhelper return !=16、すなわちentry +2 bit6 setが必要。
+
+**未確認:**
+- 0x0106BE04 tableのruntime contentsと各index entryの意味。
+- entry +2 bit6の製品上の名前・役割。
+- 0x0010C4B0をcallする上位caller／register-indirect dispatch。
+- call直前にR4へ設定されるindex byteの生成元と、E1D0の値がどのPART eventで使われるか。
+
+**次:** ROM側でR4を設定するdispatch candidateのRn def-useとslot writerを追う。tableのruntime entry contentsが採取可能なら、E1D0候補indexとentry +2 bit6を同時に照合する。
