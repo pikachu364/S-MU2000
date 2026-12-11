@@ -181,8 +181,17 @@
 
 ### Round 68-A追加調査 — `0x00138C34` callerとR12入力（2026-12-11）
 
-- `0x00113244` → `0x00137A38` → `0x00137A96` → `0x00138C34` を接続。R12は `long[long[0x0043E1D0]+0x14]` 由来。wrapper上位caller、object identity、field意味は未確定。
+- `0x00113244` → `0x00137A38` → `0x00137A96` → `0x00138C34` を接続。R12は `long[0x0106BE04 + signext16(36 * long[0x0043E1D0]) + 0x14]` 由来。`0x0043E1D0` はpointerではなく7-bit table index。`0x0043E1BC` は別indexとしてR5へ渡り、second entryのflag gateに使われる。両index writerとwrapper上位caller／runtime orderingは未確定。
 - `0x00113286` → `0x001383BA` → `0x001383D6` → `0x00138C34` を接続。このchain内でR12は設定されずentry値を引き継ぐ。R12を設定する上位callerは未確定。
 - `0x001132B2` → `0x001382C6` → `0x001383A0` → `0x00138C34` を接続。`0x001382C6` はR12=0を設定してから512-count loopを実行する。
 - 上記3 chainと `0x001132DE` の接続は未確認。近傍にあることだけで同一dispatcher／callback chainと扱わない。
 - 詳細根拠: [22 §10.19](22-global-01070604-store-paths-and-dispatch-followup.md)。
+
+
+### Round 68-A追加訂正 — 0x00137A38 index table計算（2026-12-11）
+
+- §10.19.1の旧式 `long[long[0x0043E1D0]+0x14]` を訂正。`0x00137A38` はR4/R5をそれぞれ36-byte strideの `0x0106BE04` table indexとして変換する。
+- R12はR4側entry `+0x14` のlongword。正確には `long[0x0106BE04 + signext16(36 * R4) + 0x14]`。wrapper `0x00113244` ではR4=`long[0x0043E1D0]`。
+- `0x0010C4B0` はR4 byteを7-bit化し、3条件gateと `0x00137524` return !=16を満たす場合に `0x0043E1D0` へstoreする。
+- `0x0043E1BC` は `0x0010AF1A` と `0x0010FF20` の2箇所にliteral-based Store siteを確認。各上位caller／runtime orderingは未確定。
+- 詳細根拠: [22 §10.20](22-global-01070604-store-paths-and-dispatch-followup.md)。
