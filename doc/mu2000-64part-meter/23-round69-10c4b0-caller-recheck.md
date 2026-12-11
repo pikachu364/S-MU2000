@@ -539,3 +539,27 @@ private-data repo の listing chunk `0x104000–0x107FFF` を走査。
 **未確認:** `0x0043E195` を28にするwriter／実行条件、`0x001169AC` loopの起動元、`0x0010C4B0` の別dispatch／register-indirect callerとR4 producer、E1D0 writerとreaderのruntime ordering。
 
 **次:** selector=28 writerの探索は `0x0010C4B0` caller探索と分離する。主タスクは他のROM/RAM callback registration・computed dispatch経路に対するC4B0 target追跡を続ける。
+
+
+## 2026-12-12 追加 — 0x110000 chunk内の残るindirect-call target区別
+
+参照ROM listing:
+- path: `ram-dumps/chunks-0x4000-0x00100000-0x00180000/0x110000-0x113FFF.txt`
+- ref: `data/split-rom-dump-0x4000`
+- blob SHA-1: `fbdc1669f2ce65818f2d3ce54d135fe24935e00f`
+
+このchunkから `JSR @Rn`／`JMP @Rn` を275箇所抽出し、C4B0候補に関係するregister provenanceを確認した。
+
+- `0x001124FC` dispatcher内のR13 callは、entryでR13=`0x000C66BE` を設定したhelper call、または既知ROM callback table `0x001DCE4C` から得たcallback pointerである。後者はindex 0..34のtable entryを使い、index 28=`0x00113244)、index 31=`0x001132DE`。このtableにC4B0はない。
+- `0x00112540`／`0x00112562`／`0x00112588` 等のR12 callは、routine entry `0x001124FC` の `0x00112508` で設定されるR12=`0x00042240`。C4B0ではない。
+- `0x00112BC2`／`0x00112BD2`／`0x00112BE6` のR12 callは、routine `0x00112B88` 内の `0x00112BBE` で設定されるR12=`0x0014716C`。
+- `0x00112DC6`／`0x00112DCE`／`0x00112DDC` のR12 callは、routine `0x00112D30` 内の `0x00112D40` で設定されるR12=`0x0014716C`。
+- 上記の固定targetは、今回確認した経路ではいずれもC4B0ではない。
+
+### 判定と範囲
+
+このchunkで抽出した275箇所すべてについてtarget registerの全path def-useを完了したわけではない。上記は対象関数のentry／prologueからtargetが確定できた関連site、および既知callback table経路の確認結果である。未確認siteは未解決のまま保持し、target不存在とは扱わない。
+
+またdispatcher側のR4は `byte[0x0043E194]` をunsigned byteとして読み込んだ状態値であり、selector index `byte[0x0043E195]` とは別である。index 28 callback `0x00113244` は内部で `long[0x0043E1D0]` をR4へ再loadする。従ってdispatcherのR4をE1D0の生成元と解釈しない。
+
+**次:** C4B0 caller探索は別のcomputed dispatch／callback registration経路へ戻す。既知 `0x001DCE4C` dispatcherはC4B0 caller候補から除外し、R4 byte producerはcaller targetが確定したsiteに限定して逆追跡する。
