@@ -691,3 +691,5 @@ undefined
 | `0x001DCE4C` | 35 records、12-byte stride。`+0x00` callback table index 28=`0x00113244`、31=`0x001132DE` | `+0x04` pointer fieldの用途、`+0x08` flagの意味 | [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md) |
 
 | 0x0043E195 | direct store候補: 0x0010895C=34、0x001091B2=15、0x0010A478=15、0x0010A4CC=15、0x0010AF32=31、0x0010BD6A=33、0x00111142=9 | writer routine entry／上位caller、dispatcher消費時点 | [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md) |
+
+| 0x0043E195追加store | 0x00110596=4、0x0011081A=12、0x001108AC=10、0x0011098E=14、0x00110B70=0。確認済み全12 siteの固定値に28は未出現 | index 28の生成元、computed store／別経路、各writerの上位caller | [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md) |
