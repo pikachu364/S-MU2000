@@ -417,3 +417,8 @@ Round 68-Aで `0x0010C4B0` が `0x0043E1D0` を条件付き更新すること、
 ### Round 69追加 — 0x10C000-0x10FFFFのselector store探索
 
 0x0043E195への直接storeを14 site追加確認（値29,4,23,23,23,23,23,22,25,22,25,23,4,32）。既確認と合わせ26 site。固定値28は依然未検出だが、対象範囲は全ROMではない。次は残りROM chunkの同形式store探索に加え、writer routineの上位callerを特定する。0x0010C4B0のindirect caller／R4 producerも独立して追跡する。
+
+
+### Round 69追加 — ROM listing literal横断scan
+
+0x100000–0x17FFFFの32 listing chunkで `0043E194` の明示literalは0件、`0x0010C4B0` を指す明示関数ポインタliteral／直接xrefも未検出。これは文字列検索の範囲に限られ、register-indirect call／RAM callback slot／computed targetを除外しない。次は `JSR @Rn`／`JMP @Rn` のcallsiteからRn def-useとtable／slot loadを追う。selector writer探索と0x0010C4B0 caller探索は別系統として扱う。詳細は [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)。
