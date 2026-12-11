@@ -1239,3 +1239,10 @@ The descriptor iterator at 0x001220E8 calls descriptor+0, registers descriptor+4
 At ROM address 0x001E1FC4, the descriptor control longword is 0x80000000, so byte+0x0C has bit 7 set. This identifies 0x001E1E84 through 0x001E1FC4 inclusive as a 21-record, 16-byte-stride chain candidate. The next record at 0x001E1FD4 begins a different pattern (pre-callback 0x00120C38, callback 0x00120C72, control 0x40000000) and lies after the first chain terminator; do not include it in the same chain without another pointer/cursor reference.
 
 The first pre-callback 0x001208FC reads base+0xA8, clamps values greater than 4 to zero, and writes the normalized byte back in the RTS delay slot. The first callback stubs 0x0012090E onward set slot values in R5 and pass R4=3 in the JMP delay slot before tail-jumping to 0x000ACC8C. This describes the generic descriptor chain, not the Round 68 targets.
+
+
+## Addendum — 0x00121A6C copies descriptor bytes before callback
+
+The listing shows this order at 0x00121A6C: load R6 from byte[base+0xD2], set R4=base+0xA8, load R5=long[base+0xBC], and call 0x0012F57C. The helper copies bytes from the R4 source into the R5 destination while advancing both pointers. The dispatcher then reloads long[base+0xBC], reads callback pointer at descriptor+0x04, and calls it with R4=base. Finally it tail-jumps to 0x000ACC8C with bytes from base+0xF1/+0xF2 in R4/R5.
+
+This means descriptor memory may be populated/modified immediately before its callback. Do not treat the static listing at 0x001E1E84 as proof of runtime descriptor contents. The previous snapshot candidate long[0x00422028+0xBC]=0x001E1E84 is not yet tied to the same base and dispatch instant. If that pointer is truly a ROM address, writeability/memory-map evidence is required to reconcile it with the copy operation.
