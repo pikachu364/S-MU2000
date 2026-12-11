@@ -150,3 +150,6 @@
 
 
 - 追加確認: generic dispatcher 0x00121A6Cはcallback呼び出し前に、base+0xA8からlong[base+0xBC]が指す領域へbyte列をcopyし、その後descriptor+0x04 callbackを呼ぶ。したがって0x001E1E84の静的listingとruntime descriptor内容は同一視できない。snapshot候補0x00422028+0xBCとのbase identity／実行時点／memory mapは未確定。詳細 [22 §10.11](22-global-01070604-store-paths-and-dispatch-followup.md)。
+
+
+- 追加確定: 0x00121A6C→0x0012F57Cのcopy lengthはbyte[base+0xD2]の値そのもの（0..255 byte）。N>0ならN byte、0ならcopyなし。destination address space／runtime pointer identityは未解決。詳細 [22 §10.12](22-global-01070604-store-paths-and-dispatch-followup.md)。
