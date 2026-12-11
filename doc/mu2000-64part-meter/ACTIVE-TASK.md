@@ -87,3 +87,12 @@
 **次:** `[0x01070604]` の各store pathのcallerと状態条件を分離し、`0x001132DE`へのindirect dispatch／R12入力との接続を調べる。
 - xref監査をROM listing `[0x000000,0x1F6000)` の126 chunkへ拡張。absolute literal `001132DE` はroutine entry行以外に検出なし、直接targetとなるrelative `BSR` も検出なし。
 - register-indirect／BSRF・BRAF／computed address／callback tableは未監査。上位caller未特定。
+
+
+## 追加調査結果 — Round 68-A caller xref（2026-12-11）
+
+- `0x001377D6` の新規callsiteを `0x10D376` literal load／`0x10D378` JSRとして確認。直前の比較により `R5 == 16` のcaseでのみ呼ばれる。routine内Storeが無条件でも、このcaller経路にはcase gateがある。
+- `0x00135994` のindirect callsiteを追加確認: `0x00131782`、`0x001317FE`、`0x001383E8`。さらに `0x001391DA` は `byte[R4+0xF6] != 0` のときだけ `0x00135994` へtail-dispatchする。
+- `0x00138C34` の新規callerは `0x00137A96`。直前の `0x001368F2` return値とR12を比較した後の条件付きcall。
+- 対象 `0x100000-0x13FFFF` の16 chunkでは `0x0013909E`／`0x001132DE` のabsolute literal xrefは検出なし。ただしindirect／computed／callback経路や範囲外は未否定。
+- 詳細: [22-global-01070604-store-paths-and-dispatch-followup.md](22-global-01070604-store-paths-and-dispatch-followup.md) §9。
