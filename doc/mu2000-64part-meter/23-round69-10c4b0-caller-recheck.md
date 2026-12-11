@@ -73,3 +73,74 @@ ROM listing ref: `data/split-rom-dump-0x4000`
 ### 次の調査範囲
 
 次はROM全域のregister-indirect call siteを候補化し、target registerの直前def-useを追う。特に `JSR @Rn`／`JMP @Rn` の直前に、computed table read・callback slot load・descriptor由来loadがあるsiteを分離する。単なるliteral xrefの未検出をcaller不存在の根拠にしない。候補siteと監査範囲を列挙できた段階で本書へ追記する。
+
+## 2026-12-12 追加調査 — 0x00113244 callback tableと上位caller
+
+参照したprivate-data ROM listing（ref: `data/split-rom-dump-0x4000`）:
+
+- `ram-dumps/chunks-0x4000-0x00100000-0x00180000/0x110000-0x113FFF.txt`
+  - blob SHA-1: `fbdc1669f2ce65818f2d3ce54d135fe24935e00f`
+  - 確認範囲: `0x001124FC`、`0x00112638-0x001126CA)、`0x00113244-0x0011325A)、`0x001132DE-0x00113304`
+- `ram-dumps/chunks-0x4000-0x00180000-0x00200000/0x1DC000-0x1DFFFF.txt`
+  - blob SHA-1: `8ae90c2502c1908319b3dd7ddb516f7b58196afd`
+  - 確認範囲: `0x001DCE4C` から35件、12-byte stride
+- `ram-dumps/chunks-0x4000-0x00100000-0x00180000/0x114000-0x117FFF.txt`
+  - blob SHA-1: `691da098df57e682448a07ac8028a6469aeca21c`
+  - 確認範囲: `0x001169AC-0x001169BE`
+- `ram-dumps/chunks-0x4000-0x00100000-0x00180000/0x134000-0x137FFF.txt`
+  - blob SHA-1: `abd346a2bee6a57ab3b48b98b17df316d67df2cd`
+  - 確認範囲: `0x00137A38-0x00137A8C`
+
+### A. 0x001124FCのdispatch構造
+
+- routine entryは `0x001124FC`。R14へ `0x0043E194` を設定する（`0x00112516`）。
+- `0x00112658-0x0011265A` でunsigned byte `byte[0x0043E195]` を読み、35未満か検査する。
+- indexを12倍し、table base `0x001DCE4C` に加算する。計算は `index*3` の後に4倍する形で、record strideは12 byte。
+- record `+0x08` byteが0ならrecord `+0x00` のfunction pointerをcallする。
+- `+0x08` byteがnonzeroならfallback `0x00115BD2` を先にcallし、その後record `+0x00` のfunction pointerをcallする。
+- indexが35以上ならcallbackをcallせず、R13=-1側へ進む。
+
+### B. table entryのdecode結果
+
+`0x001DCE4C` から35 records（index 0..34）を12-byte strideでdecodeした。record `+0x00` のcallback pointerは次の通り。
+
+| index | callback `+0x00` |
+|---:|---:|
+| 27 | `0x0011325E` |
+| 28 | `0x00113244` |
+| 29 | `0x00113286` |
+| 30 | `0x001132B2` |
+| 31 | `0x001132DE` |
+
+record `+0x04` にも別pointer fieldが存在するが、今回確認した `0x001124FC` dispatcherは `+0x00` をcall targetとして使用する。 `+0x04` fieldの意味は別途解析対象とする。
+
+この35 recordsの `+0x00`／`+0x04` pointerに `0x0010C4B0` は存在しない。この結果は当該tableだけを対象とし、別table／runtime callback slotからのcaller可能性は除外しない。
+
+### C. 0x001124FCの直接caller
+
+`0x001169AC` 内の `0x001169BC` に、literal pool経由で `0x001124FC` をcallするsiteを確認した。
+
+同routineでは先に次をcallする。
+
+- `0x001169B0`: `0x0012C9CC`
+- `0x001169B6`: `0x000BDE76`
+- `0x001169BC`: `0x001124FC`
+
+さらに `0x001169A4` から `0x001169AC` へのBSRがあり、`0x001169A8` は `0x001169A4` へ戻るloop構造。従ってこのdispatcher callは当該loop内で反復される静的経路にある。上位の製品イベント意味や、前段2 routineがselectorを設定するかは未確認。
+
+### D. 0x00113244との接続と0x0010C4B0への影響
+
+- table index 28のcallbackが `0x00113244`。
+- `0x00113244` は `R4=long[0x0043E1D0]`、`R5=long[0x0043E1BC]` を設定し、`0x00137A38` をcallする。
+- `0x00137A38` は `0x0106BE04` 基点の36-byte stride tableを参照し、両index側entryの `+0x02` bit6を検査する。
+- table index 31には `0x001132DE` も登録されている。ただしindex 28と31が同一イベントで選択される証拠はない。
+- `0x0010C4B0` が `0x0043E1D0` を条件付き更新し、`0x00113244` が同globalをindexとして読む静的データ依存は確認できる。一方、`0x0010C4B0` が `0x001169AC`／`0x001124FC` のloop内で呼ばれること、両者のruntime ordering、同一イベント性は未確認。
+- 今回decodeした35-entry tableに `0x0010C4B0` はない。従って、このtableは `0x00113244` のcaller経路を説明するが、`0x0010C4B0` のcallerを説明するものではない。
+
+### 判定・次の調査
+
+**新たに確認できたこと:** `0x00113244` のcallback table entry（index 28）、dispatch routine `0x001124FC`、その直接caller `0x001169AC` のcallsiteを接続した。
+
+**未確認:** `0x0043E195` のwriter／selector生成元、`0x001169AC` のloopを起動する上位caller、`0x0010C4B0` のregister-indirect callerとR4生成元、writerとreaderのruntime ordering。
+
+**次:** `0x0043E195` のwriterと `0x001169AC` の起動条件を追う。同時に `0x0010C4B0` については別dispatch table／RAM callback slotのwriter・登録元を調べる。今回の35-entry tableを `0x0010C4B0` のcallerと誤認しない。
