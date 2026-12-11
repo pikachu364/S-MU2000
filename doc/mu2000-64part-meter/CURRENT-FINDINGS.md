@@ -470,3 +470,13 @@ callee `0x00138C34` はR13件数が1以上ならloop最終iterationの `0x00138D
 - `0x000F6122`／`0x000F687E`／`0x000F71CE`／`0x000F9306` はDFFAから `0x0042156D` へcopyするread pathでありwriterではない。
 - 11 snapshotではDFFA=全点0。供給元 `0x0042156D`=全点0、`0x00421574`=PART+系列6点とbaseline01で4、boot/play4点で0、`0x00421C51`=全点0。保存時の入力からindex6は観測されない。
 - 上位caller・source fieldsの全writerは未確定。詳細 [22 §10.21.8](22-global-01070604-store-paths-and-dispatch-followup.md)。
+
+
+
+### 1.30 Round 69 — E23B nonzero setterとreset/decrementの分類
+
+- `0x00109D50` は条件成立時に `0x0043E23B` を0から1へincrementする。routine `0x00109C82` で入口byte=17、`0x0043E194` bit0 set等が必要。E23A=0x3Aを直接gateにしていないため、同stateとの重なりは未確認。
+- `0x00111F84` は条件付きで定数2をE23Bへstore。条件は `long[0x0043E194+4]==0`、`long[0x0043E1A8+8]` が0または `0x00010001`、helper `0x000B1F6E` return==1。E23Aを直接検査しない。
+- `0x00111782` も定数2をstoreするが、E23A==0x49を要求する。E23A==0x3Aのgateと同時成立する経路ではない。
+- zero/decrement pathには `0x000DAA80`、`0x00109DDA`、`0x001112DA`、`0x001114F6`、`0x001117D0`、`0x0011181E`、`0x00111EEE`、`0x001121F4`／`0x0011223A`／`0x001123C2`、`0x001100EA`／`0x001110F2`／`0x00111A58` を確認。
+- E23Bは複数routineから設定・increment/decrementされるstate byte。E23A=0x3AとE23B!=0の実機同時成立・実行順序は未確認。詳細 [22 §10.21.9](22-global-01070604-store-paths-and-dispatch-followup.md)。
