@@ -225,3 +225,6 @@ Round 68-Aで `0x0010C4B0` が `0x0043E1D0` を条件付き更新すること、
 - 既知generic descriptor chain `0x001E1E84..0x001E1FC4` の静的callback pointerにも `0x0010C4B0` は確認できず。ただし対象ファイルはROM listing extractで、runtime RAM slot値までは示さない。
 - **Round 69は未完了:** `BSRF`／register-indirect `JSR/JMP` のRn dataflow、runtime callback slot、R4生成元が未解決。
 - 次は実コードに限定してindirect callのRn生成元とslot writerを追い、runtime RAM dump／register traceが利用できる場合はcallback tableとR4を同時照合する。詳細 [22 §10.21.2](22-global-01070604-store-paths-and-dispatch-followup.md)。
+
+
+- 追加検証: low listing上のBRAF 158／BSRF 440 siteごとに `0x0010C4B0` 到達に必要な32-bit PC-relative offsetを算出し、隣接word pairを照合。2件の数値一致は双方とも実際のbranch table参照先と不一致。BSRFの固定offset table経路からのcaller evidenceなし。runtime register値は未解決。詳細 [22 §10.21.3](22-global-01070604-store-paths-and-dispatch-followup.md)。
