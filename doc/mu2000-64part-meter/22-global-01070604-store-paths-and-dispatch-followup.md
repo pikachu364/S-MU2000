@@ -181,7 +181,7 @@ private-data repositoryのROM listing chunk directory `ram-dumps/chunks-0x4000-0
 
 ### 9.3 `0x00135994` の追加callsite
 
-`0x00135994` へのindirect callを追加で3箇所確認した（既知 `0x001359A8` とは別）。
+`0x00135994` へのindirect callsiteを4箇所確認した。次表の3箇所は `JSR @Rn`、後述の1箇所は `JMP @Rn` によるtail-dispatchである。
 
 | callsite | literal load | call形式 | 周辺条件／順序 |
 |---|---|---|---|
@@ -189,7 +189,7 @@ private-data repositoryのROM listing chunk directory `ram-dumps/chunks-0x4000-0
 | `0x001317FE` | `0x001317FC` | `JSR @R3` | `0x0011D9EC`、`0x0012EB52` のcall後。後続で `0x0013AD94`、`0x00130BA6`、`0x00132950` 等をcall |
 | `0x001383E8` | `0x001383E6` | `JSR @R3` | caller sequenceの後、`0x00132068` へtail jump |
 
-さらに `0x001391D8` のliteral load、`0x001391DA` の `JMP @R3` を確認した。これは `byte[R4+0xF6]` をreadする `0x001391D0`～`0x001391D6` の条件列の後にあり、`byte[R4+0xF6] != 0` の場合だけ `0x00135994` へtail-dispatchする。zeroなら `0x001391DE` でreturnする。従って `0x00135994` には既知の `0x001359A8` を含め少なくとも5つのcall edgeがあり、`0x001391D8` 経路にはrecord field gateがある。
+さらに `0x001391D8` のliteral load、`0x001391DA` の `JMP @R3` を確認した。これは `byte[R4+0xF6]` をreadする `0x001391D0`～`0x001391D6` の条件列の後にあり、`byte[R4+0xF6] != 0` の場合だけ `0x00135994` へtail-dispatchする。zeroなら `0x001391DE` でreturnする。従って今回の `[0x100000,0x180000)` literal xref監査で確認した `0x00135994` へのedgeは合計4箇所（JSR 3箇所、条件付きJMP 1箇所）である。`0x001359A8` は逆方向の `0x00135994` → `0x00136870` callsiteであり、`0x00135994` のcallerには数えない。`0x001391D8` 経路にはrecord field gateがある。
 
 ### 9.4 `0x00138C34` の別caller
 
@@ -205,3 +205,18 @@ private-data repositoryのROM listing chunk directory `ram-dumps/chunks-0x4000-0
 2. `0x00135994` の各callsite（`0x00131782`、`0x001317FE`、`0x001383E8`、`0x001391DA`）のcaller entryと共通上位dispatcherを調べる。
 3. `0x00138C34` の4 caller（`0x001132DE`、`0x001383A0`、`0x001383D6`、`0x00137A96`）それぞれのR12生成元を追う。
 4. `0x0013909E` は残りROM範囲のliteral xrefだけでなく、indirect dispatch／callback／relative branch経路を継続調査する。
+
+
+### 9.7 `[0x100000,0x180000)` 全32 chunkのliteral xref照合
+
+`0x100000-0x17FFFF` の32個の0x4000-byte listing chunkすべてを取得し、対象address文字列を含む行を照合した。今回の検索対象について、範囲内で得られたliteral xrefは次の通り。
+
+| target | literal xrefの確認結果 | 判定 |
+|---|---|---|
+| `0x001377D6` | `0x10D376` の1箇所 | caller gateは§9.2参照 |
+| `0x00135994` | `0x131780`、`0x1317FC`、`0x1383E6`、`0x1391D8` の4箇所 | JSR 3箇所＋条件付きJMP 1箇所 |
+| `0x00138C34` | `0x1132E0`、`0x137A94`、`0x13839E`、`0x1383D4` の4箇所 | 4 caller routine／site |
+| `0x0013909E` | なし | この範囲のabsolute literal xrefは未検出 |
+| `0x001132DE` | なし | この範囲のabsolute literal xrefは未検出 |
+
+この照合はlisting中のtarget address表記（literal値、およびdisassemblerが明示するbranch target文字列）の検索である。register-indirect JSR/JMPの実target、BSRF/BRAF、computed pointer、descriptor、RAM callback、pointer copyによるdispatchはこの方法では列挙できない。したがって、`0x0013909E`／`0x001132DE` のcaller不存在や、ROM全域でのcaller不存在を意味しない。`0x001132DE` の全ROM範囲監査については既存の§4記載を維持し、今回の32 chunk照合をその代替とはしない。
