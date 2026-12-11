@@ -1549,3 +1549,39 @@ private-data listingは0x10C000-0x10FFFF.txt、ref data/split-rom-dump-0x4000、
 **結論:** caller側で生成・設定される必要があるのはR4の下位byte値であり、R4にRAM pointerを渡す呼び出し規約ではない。上位callerの探索では、call直前にR4へ設定されるbyte値と、その値のイベント／状態上の意味を追う。
 
 **未確認:** R4下位byteを設定するcaller、入力値が具体的にどの状態・record field・eventから作られるか、0x0010C4B0がregister-indirect callされる実際のsite。
+
+
+
+### 10.21.14 保存RAM snapshot内の16-bit function-offset候補scan（2026-12-11）
+
+absolute 32-bit pointer byte列 00 10 C4 B0 が保存snapshot内で見つからなかったため、module-relative offset候補を追加で検索した。
+
+- 0x00100000をmodule baseと仮定したoffset候補: 0xC4B0
+- 0x0010C000をchunk baseと仮定したoffset候補: 0x04B0
+- byte-swapped候補: 0xB0C4
+
+manifest内10 snapshotとmanifest外 baseline-before-part-01.bin の全11 binaryを対象に、raw byte列 C4 B0、04 B0、B0 C4 の隣接一致を検索した。
+
+**結果:** 全11 snapshotで3 byte patternの一致数はそれぞれ0件。
+
+対象:
+- baseline-before-part-00.bin
+- after-part-plus-16.bin
+- after-part-plus-32.bin
+- after-part-plus-48.bin
+- after-part-plus-64.bin
+- after-part-plus-65.bin
+- boot-check.bin
+- play1-check.bin
+- play2-check.bin
+- play3-check.bin
+- baseline-before-part-01.bin（manifest外）
+
+各snapshotのblob SHAは §10.21.5を参照。
+
+**判定と制限:**
+- 今回検索した3つの16-bit patternは、保存RAM snapshot内ではfunction-offset候補として確認できなかった。
+- snapshot上でoffsetが存在しないことは、runtime dispatch時に一時生成される可能性、別のrelative base、別encoding、あるいは未採取領域・時点を否定しない。
+- したがってmodule-relative offset callback説は未立証であり、今回のzero-hitだけでindirect caller不存在とは判断しない。
+
+**次:** 0x00137524のR4入力とreturn low wordの意味を解析し、0x0010C4B0がどのbyte値を受け取ることを想定しているかを絞る。その結果をcaller側R4生成元の調査条件へ戻す。
