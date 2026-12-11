@@ -312,3 +312,32 @@ private ROM listingの次の3 chunkで、PC-relative literalコメント／word�
 - literalがない場合も、table entry／RAM slotからR-registerへtargetをロードする経路は残る。
 - 次はindirect callsiteのうち、target registerが直前の関数内で定数／PC-relative load以外から定義されるものを分類し、table index計算とRAM callback slot読み出しを優先する。
 - R4の引数値はtarget register解決後に独立してdef-use追跡する。
+
+## 2026-12-12 追加 — indirect-call target registerの部分def-use確認
+
+0x10C000–0x10FFFF listingのJSR/JMP @Rn 256件から、複数の代表箇所でtarget registerの直前定義を確認した。
+
+### 固定targetとして解決できた例
+
+- `0x0010C01A`: R2は `0x00135E34`（PC-relative literal）
+- `0x0010C02C`: R3は `0x0010FFCC`（PC-relative literal）
+- `0x0010C036`: R2は `0x00135EAE`（PC-relative literal）
+- `0x0010C068`: R3は `0x00135E34`（PC-relative literal）
+- `0x0010C868`: R1は `0x001101F4`（PC-relative literal）
+- `0x0010C896`: R1は `0x000D45C2`（PC-relative literal）
+- `0x0010C9B4`: R1は `0x0011048E`（PC-relative literal）
+- `0x0010CA62`: R2は `0x000C91F8`（PC-relative literal）
+
+これらは間接call命令だが、targetは実行時RAM slotではなくROM中のliteralから固定値としてロードされる。いずれも `0x0010C4B0` ではない。
+
+### R11 indirect-callの例
+
+- `0x0010CEB0`付近の関数は `0x0010CEC4` でR11へ `0x0013768E` をロードし、`0x0010CEF8`、`0x0010CF06`、`0x0010CF10`、`0x0010CF2A`等で `JSR @R11`。
+- `0x0010CFA6`付近の別関数は `0x0010CFC0` でR11へ `0x0013762C` をロード。
+- `0x0010D03A`、`0x0010D064`、`0x0010D07E`、`0x0010D088`も同系統のR11 indirect call列に属する。上記ロード値を持つ関数内の呼出しとして追える範囲では、C4B0 targetではない。
+
+### まだ未解決の範囲
+
+これは256件全体のdef-use監査ではなく、代表箇所の部分確認。特にR13/R8などのtarget registerや、関数入口で引き継がれる値、table/RAM由来の値は未解決。従ってcaller未特定という結論は変わらない。
+
+次は、残りのindirect callをtarget registerごとに分類し、関数入口での引数・保存復帰値と、メモリ経由ロードを優先して追跡する。R4引数解析はtarget解決と分離して継続する。
