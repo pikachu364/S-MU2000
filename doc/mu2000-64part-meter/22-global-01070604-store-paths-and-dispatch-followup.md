@@ -229,3 +229,19 @@ callsite `0x10D378` はroutine `0x10D10A` 内にある。`0x10D10A` はentry R4�
 さらに `0x10D130` はglobal byte `0x0043E23B` をreadし、値が0なら `0x10D17C`、1なら `0x10D2DA`、2なら `0x10D304` へ分岐し、それ以外で `0x10D364` へ進む。そこで `R5==16` のcaseだけ `0x10D378` から `0x001377D6` をcallする。
 
 よってこの経路で確認できる条件は、(1) `byte[0x0043E23B]` が0/1/2のいずれでもない、(2) entry R4の下位byteが16、の両方である。routine `0x10D10A` の上位callerとentry R4の生成元、global byteの製品上の意味は未確認。
+
+### 9.9 `0x00135994` caller routine entryの切り分け
+
+callsite周辺のprologue／epilogueと制御フローから、今回確認した3つのJSR callsiteは次のroutine内にある。
+
+| caller routine (暫定entry) | callsite | 直前／後続 |
+|---|---|---|
+| `0x00131712` | `0x00131782` (`JSR @R1`) | `0x0013171A` でPRをsave。`0x0013171E` でR4をstackへ退避。call前に `0x0011D918` を実行し、call後 `0x0013ADA4`、`0x00130BA6`、`0x00132950` 等へ続く |
+| `0x001317B2` | `0x001317FE` (`JSR @R3`) | `0x001317B2` でPRをsave。`0x001317F0` で `0x0011D9EC`、`0x001317F6` で `0x0012EB52` をcallした後、対象をcall。後続 `0x0013AD94`、`0x00130BA6`、`0x00132950` 等 |
+| `0x001383E4` | `0x001383E8` (`JSR @R3`) | `0x001383E4` でPRをsave。対象call後 `0x00132068` へtail-jump |
+
+4つ目のedge `0x001391DA` はroutine `0x001391B8` 近傍にある。`0x001391D0`～`0x001391D6` でrecord `+0xF6` を読み、zeroならreturn、nonzeroなら `0x001391D8` で `0x00135994` をloadし `0x001391DA` の `JMP @R3` でtail-dispatchする。routineの厳密なentry境界は近傍の先行命令との関係を含め追加確認が必要なため、`0x001391B8` は暫定entryとして扱う。
+
+### 9.10 `0x001377D6` caller `0x10D10A` の上位参照状況
+
+`0x0010D10A`／`0x0010D10B` の値を含むliteral参照行は、`0x100000-0x13FFFF` の16 chunkでは検出されなかった。`0x10D10A` はlisting上、直前routineの `RTS` delay slotにあたる `0x10D108` の次から始まる別の処理列であり、entry R4をR0へcopyして処理を開始する。`0x10D1A8`～`0x10D1AC` には `MOVA`、indexed `MOV.W`、`BRAF` によるtable dispatchが存在するが、これが `0x10D10A` へ到達する経路であるとは未確認。従って上位callerは依然未確定であり、absolute literal xref不在をcaller不存在と解釈しない。
