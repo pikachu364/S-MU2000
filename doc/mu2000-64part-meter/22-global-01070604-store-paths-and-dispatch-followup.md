@@ -1734,3 +1734,21 @@ private-data ROM listingで `0x0043DFFA` の直接storeを再確認し、2つの
 現時点で未確認なのは、両関数の上位caller、引数16を渡すcall site、source globalのwriterと実際のイベント意味。なお `0x0043DFF8` mode byteのwriterも未特定であり、DFFA=6だけではmode5 branch成立を証明しない。
 
 **次:** `0x00107174`／`0x0010891C` のcaller callsiteを探し、引数R4とsource globalの生成元を追う。同時にDFF8 writerを独立に追跡する。
+
+
+
+### 10.21.9 `0x0043DFF8` mode byteのwriter候補と現状（2026-12-12）
+
+ROM listingの4 chunk（`0x100000-0x103FFF`、`0x104000-0x107FFF`、`0x108000-0x10BFFF`、`0x10C000-0x10FFFF`）で `0x0043DFF8` への参照を抽出した。読み出しだけの参照も多いが、少なくとも次の直接byte storeが確認できた。
+
+- `0x001084DC` でR3=`0x0043DFF8`、`0x001084DE` `MOV.B R13,@R3`。直前の `0x001084D8` は別global `0x00421154` の値を2へ更新する条件分岐で、その後mode byteへR13をstoreする。
+- `0x00100B??` ではなく、別chunk内の `0x001007DA`／`0x001008C6`／`0x00100BA8` はDFF8のreadであり、writerとして数えない。
+- `0x0010C78C` はDFF8 pointerを得るが、storeは分岐先の `0x0010C790` `MOV.B R11,@R1`。これは条件付きwriter。
+- `0x0010D5E8` はDFF8 base+3（DFFB）へのstoreであり、mode byte DFF8 writerではない。offsetを混同しないこと。
+- `0x0010D120` はDFF8 pointerをloadするだけで、ここで確認した範囲ではread側。
+
+`0x001084DE` の直前周辺では、R13を `0x0043E098` 等の状態更新にも使用しているが、R13の上位設定元とこの関数のcallerはまだ未確定。したがって `R13=5` とmode5が実際に設定されると結論してはいけない。
+
+また `0x0010C000-0x0010FFFF` と `0x00108000-0x0010BFFF` には、mode 16/17などの分岐に応じてDFF8へbyteをstoreする箇所が複数ある。これはDFF8が固定初期値ではなく、複数のevent/command pathから更新されるstate byteであることを示す。ただし、今回の4 chunkだけの参照抽出でありROM全体のwriter網羅を意味しない。
+
+**次:** `0x001084DE` の関数入口・callerとR13の生成元を追う。併せて `0x0010C790` を含むDFF8 writer候補を、store元registerと分岐条件ごとに分類する。DFF8=5とDFFA=6の同時成立は未確認のまま。
