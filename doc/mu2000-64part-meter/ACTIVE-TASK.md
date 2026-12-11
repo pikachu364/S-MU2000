@@ -207,3 +207,12 @@ Round 68-Aで `0x0010C4B0` が `0x0043E1D0` を条件付き更新すること、
 - register-indirect／BSRF・BRAF／computed／RAM callback経路は未解決。上位caller不存在とは結論しない。
 - 詳細: [22 §10.21](22-global-01070604-store-paths-and-dispatch-followup.md)。
 
+
+
+### Round 69継続記録 — 近傍BRAF dispatchの切り分け（2026-12-11）
+
+- private-data listing `0x10C000-0x10FFFF`（SHA `a9a4f38ea3cfc6823430b4f12e44e95a23727d5d`）で `0x0010C4B0` entryと近傍dispatchを再照合。
+- `0x0010C4B0` はentry R4のbyteを直接読み、7-bit化する。R4入力の上位caller・生成元は依然未確認。
+- 近傍 `0x0010C730` のBRAFは `0x00421F08`／R9由来indexで選択される36-entry table（base `0x0010C738`）。table branch先は `0x0010C7D4-0x0010C9B8` のhandler領域で、`0x0010C4B0` へのcallerではない。
+- **進捗:** 新しいcaller edgeは未発見。直接literal／BSR監査に加えて、少なくとも近傍BRAF候補1系統を除外した。ROM/RAM全体のindirect dispatch／callbackを網羅したわけではない。
+- 詳細: [22 §10.21.1](22-global-01070604-store-paths-and-dispatch-followup.md)。
