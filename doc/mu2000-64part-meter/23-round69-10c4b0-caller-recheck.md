@@ -367,3 +367,17 @@ private ROM listingの次の3 chunkで、PC-relative literalコメント／word�
 ### 追加で確定した点と限界
 
 今回解決したR8/R10/R13の例は、いずれもPC-relative literalで固定targetを設定するパターン。これらはC4B0 caller候補から除外できる。ただし0x10C000–0x10FFFFの256件すべてを解析したわけではなく、未調査のR-registerや別関数から渡されるtargetは残る。C4B0 caller未特定の結論は維持する。
+
+## 2026-12-12 追加 — R9/R12/R14 indirect-call監査
+
+0x10C000–0x10FFFFのlistingで `JSR/JMP @R9`、`@R12`、`@R14` を再検索した。
+
+- 該当はR9の `0x0010EBC6 JSR @R9` 1件のみ。
+- R12またはR14をtargetとするJSR/JMPは、このchunk内では0件。
+- R9は関数 `0x0010EA90` 内の `0x0010EAC6` で `MOV.L @(224,PC),R9` により設定され、literal `0x0010EBA8` は `0x000C91F8`。そのため `0x0010EBC6` のtargetは `0x000C91F8` であり、C4B0ではない。
+- 同じ関数内の `0x0010EACA` ではR3に `0x0011033C` を設定し、別の通常JSRを行う。R9 targetとは別経路。
+- なお `0x0010EBC6` の遅延スロット `0x0010EBC8` で `R4=29` が設定される。これはこのcallの引数設定だが、targetは0x000C91F8であり、C4B0のR4引数ではない。
+
+### 結論・限界
+
+今回のchunkではR9/R12/R14 targetのうち唯一の該当callを固定アドレスに解決できた。これで当該3 register群からC4B0への直接間接call候補は見つからなかった。ただし対象は0x10C000–0x10FFFFのlistingに限定され、他chunkや別の呼出し規約、関数ポインタtable経由の呼び出しを排除しない。C4B0 caller未特定は維持する。
