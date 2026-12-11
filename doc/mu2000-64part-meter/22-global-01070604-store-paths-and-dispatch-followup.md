@@ -1150,7 +1150,7 @@ private-data listing `ram-dumps/chunks-0x4000-0x00180000-0x00200000/0x1D0000-0x1
 
 #### 判定と限界
 
-**確認済み:** mode 5 branchが `0x0043DFFA` をindexとして読むこと、stride 12の計算、table base `0x001D26FC`、index 6のentry address `0x001D2744)、その先頭word `0x003A`、return pointer+1から `0x0043E23A` へのStore。
+**確認済み:** mode 5 branchが `0x0043DFFA` をindexとして読むこと、stride 12の計算、table base `0x001D26FC`、index 6のentry address `0x001D2744`、その先頭word `0x003A`、return pointer+1から `0x0043E23A` へのStore。
 
 **未確認:** 実機で `0x0043DFF8=5`／`0x0043DFFA=6` が同時に成立する頻度・操作条件、両globalのwriter／上位caller、mode 5 index 6 recordの製品上の意味。今回の11 snapshotでは両gate入力fieldと `0x0043E23A` がzeroで、この状態は観測されていない。
 
