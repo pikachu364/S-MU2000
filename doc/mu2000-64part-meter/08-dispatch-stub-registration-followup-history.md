@@ -1251,3 +1251,10 @@ This means descriptor memory may be populated/modified immediately before its ca
 ## Addendum — exact byte count for dispatcher copy helper
 
 The 0x0012F57C loop copies exactly the initial zero-extended R6 count: byte[base+0xD2] is loaded into R6 by 0x00121A74, and 0x0012F57C copies N bytes when N>0, or returns without copying when N=0. It uses `@R4+` source reads and `@R5` stores with R5 incremented after each byte. The copy count is therefore 0..255 bytes. Destination address-space identity and runtime pointer mapping remain unresolved.
+
+
+## Addendum — wrapper path into generic dispatcher 0x00121A6C
+
+The listing at `0x120000-0x123FFF` shows a direct tail edge from `0x00121ED0`: after saving PR, the wrapper calls `0x00121D74`, restores R4 from its stack slot, and branches from `0x00121EDC` to `0x00121A6C`. The helper `0x00121D74` inspects `byte[base+0xD2]`; depending on its value, it checks and adjusts bytes around `base+0xA8` and `base+0xE4..0xE7`, or reads descriptor `long[base+0xBC]` and its byte at +9 before applying range checks. The wrapper keeps R4 as the base passed to the dispatcher.
+
+The callback-selection stub at `0x00121E9C` supplies `0x00121ED0` as the callback candidate to shared setup routine `0x00121F68`. This establishes a local selection path, not the top-level registration source. The ultimate caller, runtime condition, and base construction remain unresolved. Do not equate this path with the separate static descriptor chain candidate at `0x001E1E84` without a runtime capture.
