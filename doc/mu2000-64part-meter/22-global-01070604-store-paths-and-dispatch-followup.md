@@ -326,3 +326,33 @@ literal target文字列検索を `0x140000-0x17FFFF` の16 chunkにも拡張し�
 - `0x0010D10A`／`0x0010FDF2`
 
 この結果は `[0x140000,0x180000)` のlisting文字列検索に限る。`0x000000-0x0FFFFF` のlower ROM範囲はこの追加検索に含まれていない。また、literalを介さないindirect dispatch、BSRF/BRAF、computed address、RAM callback、descriptor tableは未解決。従って上記routineの上位callerがROM全域で存在しないとは結論しない。
+
+
+### 9.16 `0x0013909E` writer本体とROM全域literal xref範囲
+
+#### writer本体の再確認
+
+`0x0013909E` はPRをsaveし、record baseをentry R4から受け取る。
+
+1. `0x1390A0` でoffset `0x00F6` を取得。
+2. `0x1390A4` でentry R4をstackへ保存し、`0x1390A6` の `BSR 0x139C40` のdelay slot `0x1390A8` でR4へ `record+0xF6` を設定。
+3. helper return R0をR4へ移し、`0x1390AC`～`0x1390AE` で `0x01000000` を加える。
+4. `0x1390B0` で `0x01070604` をloadし、`0x1390B2` で `[0x01070604]=R4` をstore。
+5. `0x1390B4`～`0x1390B8` でstack／PRをrestoreしてreturn。
+
+従って、このwriterのglobal値は `0x01000000 + pack(record[0xF6..])`。entry引数はrecord base R4である。直後の `0x1390BC` はglobalを読み、`0xFF000000` を加えてtag/baseを戻し、保存したrecord baseに `0xF6` を加えて `0x139C00` へbranchするreader側helperである。ただし、この並びだけではwriter／readerが必ず同じrecordに対して連続実行されるとは証明できない。
+
+#### literal xref監査範囲の拡張
+
+対象ROM listingのchunkを追加取得し、次のtarget address文字列のabsolute literal xrefを `[0x000000,0x100000)` と `[0x180000,0x1F6000)` で検索した。両範囲とも次のtargetに一致する参照行は検出されなかった。
+
+- `0x001169D6`
+- `0x0012C96C`
+- `0x0012E980`
+- `0x00131712`／`0x001317B2`
+- `0x0010D10A`／`0x0010FDF2`
+- `0x0013909E`
+
+これらのうち `0x0012C96C`、`0x0012E980`、`0x00131712`／`0x001317B2`、`0x0010D10A`／`0x0010FDF2`、`0x0013909E` については、既存の `[0x100000,0x180000)` literal xref監査結果も併用する。`0x001169D6` は `[0x100000,0x180000)` 内の `0x1169A0` からのBSRが存在するが、これより上位のliteral callerは今回追加した範囲では検出なし。
+
+この監査はdisassembly listing内のtarget文字列／absolute literal参照を対象とする。register-indirect JSR/JMP、BSRF/BRAF、computed address、relative dispatch、pointer copy、descriptor／callback table、RAM registrationは否定しない。従って `0x0013909E` を含む各routineのcaller不在とは結論しない。
