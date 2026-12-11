@@ -33,7 +33,7 @@ ROM listing ref: `data/split-rom-dump-0x4000`
 |---|---|---|---|---|
 | `0x00136892` | literal `0x01000000` をR3へloadし、R3をglobalへstore | routine `0x00136870` がR14=0から`0x0200`まで2回ずつ `0x001368A0` をcallするloop完了後。続けて `[0x01070608]=0x01100000` を設定 | `0x00135994` からのindirect JSR（literal load `0x001359A6`、JSR `0x001359A8`）を確認。さらに `0x00135994` の上位callerは未確認 | range初期化の一部 |
 | `0x001377EE` | `R3 = word[0x0106BE04 + sign_extend(index*36) + 0x10]`。indexはentry時R4 | routine `0x001377D6` 内で該当wordを読み、無条件store。その後 `0x001368A0` をcall | `0x001377D6` のcaller未確認。caller側のgateも未確認 | table entry由来word |
-| `0x00138C88` | R12。loop内の `0x00138DA0` の戻り値R0をR12へ保持 | routine `0x00138C34`。R13で与えられる件数に対しR10=0からloop。1回以上なら最後のiterationのR12をstore。0件ならentry時R12がそのままstoreされる可能性 | `0x001132DE`、`0x0013839E`、`0x001383D4` からのindirect JSRを確認。これらの上位caller／R12設定元は未確認 | loop由来の計算値 |
+| `0x00138C88` | R12。loop内の `0x00138DA0` の戻り値R0をR12へ保持 | routine `0x00138C34`。R13で与えられる件数に対しR10=0からloop。1回以上なら最後のiterationのR12をstore。0件ならentry時R12がそのままstoreされる可能性 | caller routine `0x001132DE`、`0x001382C6`、`0x001383BC` からのindirect JSRを確認（JSR site `0x001132E2`／`0x001383A0`／`0x001383D6`）。これらの上位caller／R12設定元は未確認 | loop由来の計算値 |
 | `0x001390B2` | `0x00139C40` がrecord `+0xF6..+0xFA` のbyte群をpackしてR0へ返す。R4=packed値+`0x01000000` | routine `0x0013909E` 内に追加gateなし。record pointerはentry時R4 | routine caller未確認。隣接payload updater `0x001390BC` のcaller `0x0013A13A` は別経路 | tag付きpayload表現 |
 
 ### 3.1 `0x00136892`: base/end初期化
