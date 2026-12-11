@@ -96,3 +96,5 @@
 - `0x00138C34` の新規callerは `0x00137A96`。直前の `0x001368F2` return値とR12を比較した後の条件付きcall。
 - 対象 `0x100000-0x13FFFF` の16 chunkでは `0x0013909E`／`0x001132DE` のabsolute literal xrefは検出なし。ただしindirect／computed／callback経路や範囲外は未否定。
 - 詳細: [22-global-01070604-store-paths-and-dispatch-followup.md](22-global-01070604-store-paths-and-dispatch-followup.md) §9。
+
+- `0x001377D6` callerのcallsite `0x10D378` はroutine `0x10D10A` 内。entry R4の下位byteがR5へ引き継がれ、`byte[0x0043E23B]` が0/1/2以外、かつR5==16の場合にcallされる。上位callerとR4生成元は未確認。詳細は[22 §9.8](22-global-01070604-store-paths-and-dispatch-followup.md)。
