@@ -1258,3 +1258,8 @@ The 0x0012F57C loop copies exactly the initial zero-extended R6 count: byte[base
 The listing at `0x120000-0x123FFF` shows a direct tail edge from `0x00121ED0`: after saving PR, the wrapper calls `0x00121D74`, restores R4 from its stack slot, and branches from `0x00121EDC` to `0x00121A6C`. The helper `0x00121D74` inspects `byte[base+0xD2]`; depending on its value, it checks and adjusts bytes around `base+0xA8` and `base+0xE4..0xE7`, or reads descriptor `long[base+0xBC]` and its byte at +9 before applying range checks. The wrapper keeps R4 as the base passed to the dispatcher.
 
 The callback-selection stub at `0x00121E9C` supplies `0x00121ED0` as the callback candidate to shared setup routine `0x00121F68`. This establishes a local selection path, not the top-level registration source. The ultimate caller, runtime condition, and base construction remain unresolved. Do not equate this path with the separate static descriptor chain candidate at `0x001E1E84` without a runtime capture.
+
+
+## Addendum — descriptor+9 bit0 selects wrapper callback
+
+In setup routine `0x00121F68`, the byte at descriptor+9 is copied to base+0xF3 and bit0 is tested. If set, the routine calls the saved R5 callback; selection stub `0x00121E9C` supplies R5=`0x00121ED0`, reaching the wrapper into dispatcher `0x00121A6C`. If clear, it calls the saved R6 callback; that stub supplies R6=`0x00122258`. Separately, descriptor+0x0C bit7 is tested as a chain terminator. Do not conflate the callback-selection bit with the chain-termination bit. The runtime source selecting stub `0x00121E9C`, and the descriptor/base identity, remain unresolved.
