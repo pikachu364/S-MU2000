@@ -15,8 +15,8 @@
 
 ## 次に行う調査
 
-1. **caller chain継続:** `0x001169D6` の上位caller、`0x12E98C`／`0x12E992` stubの到達元、`0x10D10A` と `0x10FDF2` の上位dispatch／argument生成元を追う。
-2. **`0x0013909E` caller:** ROM literal xref未検出のため、register-indirect JSR/JMP、BSRF/BRAF、descriptor、callback registration、computed pointer経路を調べる。
+1. **caller chain継続:** `0x001169D6` の上位caller、`0x12E98C`／`0x12E992` stubの到達元、`0x10D10A` と `0x10FDF2` の上位dispatch／argument生成元を追う。`0x10D10A` 内のBRAF table自体は解決済み（[22 §9.17](22-global-01070604-store-paths-and-dispatch-followup.md)）。
+2. **`0x0013909E` caller:** ROM全域のliteral xref未検出。writer／readerのrecord同一性は未証明のため、register-indirect JSR/JMP、BSRF/BRAF、descriptor、callback registration、computed pointer経路を調べる。
 3. **`0x00138C34` caller分離:** 4 caller（`0x001132DE`、`0x001382C6`、`0x001383BC`、`0x00137A96`）それぞれの上位callerとR12設定元を追う。
 4. **`0x001132DE` 上位dispatch:** direct literal／BSR以外に、JSR/JMP indirect、BSRF/BRAF、descriptor、callback registration、trampolineを調べる。
 5. **Store/readerの時系列:** `0x001390B2` packと `0x001390BC` unpackのrecord base同一性・実行順序・条件をruntime traceまたはRAM snapshot差分で確認する。
