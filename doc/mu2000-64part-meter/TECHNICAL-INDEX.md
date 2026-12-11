@@ -15,7 +15,7 @@
 | `0x004226BC`／`0x004226BE` | 状態・差分計算に使われる値 | 値の確認と参照を確認。製品上の意味は未確定 | [01 §20.56、§20.47.11](01-display-and-meter-core.md) |
 | `0x004226BD` | A14/A20/A2A wrapperが0をstore。別routine `0x0012EE40`が条件成立時に1をstoreし、`0x0012ED52`／`0x0012EE64`がread | flagの製品上の意味、writer/reader全体、A20選択条件との関係は未確定 | [09 Round 22](09-132aa8-caller-record-pointer.md) |
 | `0x0043DE50–0x0043DE52` | `0x0042158F`／モード値の生成入力 | writer候補・初期化候補を確認。各byteの意味は未確定 | [01 §21.21、§21.24.47](01-display-and-meter-core.md) |
-| `0x0043E23A` | 条件付きwriterが参照する状態 | 条件の一部。製品上の意味は未確定 | [01 §21.21](01-display-and-meter-core.md) |
+| `0x0043E23A` | `0x000F9F4C` が `0x000D0C92` の戻りpointer `+1` byteをstoreするstate byte。`0x0010C4B0` は値 `0x3A` をgateに使う | mode別record `+1` fieldの製品上の意味、`0x3A` の設定条件、上位writer chain | [01 §21.24.17–18](01-display-and-meter-core.md)、[22 §10.21.6](22-global-01070604-store-paths-and-dispatch-followup.md) |
 | `0x0043DC99–0x0043DD10` | LCD表示用40byte領域、backup、alternate。保存snapshotでは各40byteが相互一致 | 操作時の実画面との同期、buffer選択条件 | [01 §21.8、§21.24.57](01-display-and-meter-core.md) |
 
 ## 1.1 PART selector：入力・処理・出力の関係
@@ -643,3 +643,6 @@ undefined
 | `0x0010C4B0` | R4 byteを7-bit化し、3条件gateと`0x00137524` return !=16を満たす場合に`0x0043E1D0`へStore | 上位caller、R4生成元、dispatch source | [22 §10.20–10.21](22-global-01070604-store-paths-and-dispatch-followup.md) |
 | `0x0010C4B0` xref audit | `[0x000000,0x1F6000)`でabsolute／split-halfword pointer、direct BSR/BRA targetを未検出。低位側BRAF tableと既知generic descriptor chainも照合済み | register-indirect JSR/JMP、BSRFのRn dataflow、runtime RAM callback slot、R4生成元 | [22 §10.21–10.21.4](22-global-01070604-store-paths-and-dispatch-followup.md) |
 | `0x0010C730` BRAF | table base `0x0010C738` の別dispatchを確認 | 他のdispatch table／runtime callbackとの関係 | [22 §10.21](22-global-01070604-store-paths-and-dispatch-followup.md) |
+
+
+- Round 69 snapshot照合: 11 RAM snapshotの採取時点で `0x0043E23A=00`、`0x0043E23B=00`、`0x0043E1A8=0000`、`0x0043E1D0=00000000`。3 gateは全点で不成立。| [22 §10.21.6](22-global-01070604-store-paths-and-dispatch-followup.md) |
