@@ -1246,3 +1246,8 @@ The first pre-callback 0x001208FC reads base+0xA8, clamps values greater than 4 
 The listing shows this order at 0x00121A6C: load R6 from byte[base+0xD2], set R4=base+0xA8, load R5=long[base+0xBC], and call 0x0012F57C. The helper copies bytes from the R4 source into the R5 destination while advancing both pointers. The dispatcher then reloads long[base+0xBC], reads callback pointer at descriptor+0x04, and calls it with R4=base. Finally it tail-jumps to 0x000ACC8C with bytes from base+0xF1/+0xF2 in R4/R5.
 
 This means descriptor memory may be populated/modified immediately before its callback. Do not treat the static listing at 0x001E1E84 as proof of runtime descriptor contents. The previous snapshot candidate long[0x00422028+0xBC]=0x001E1E84 is not yet tied to the same base and dispatch instant. If that pointer is truly a ROM address, writeability/memory-map evidence is required to reconcile it with the copy operation.
+
+
+## Addendum — exact byte count for dispatcher copy helper
+
+The 0x0012F57C loop copies exactly the initial zero-extended R6 count: byte[base+0xD2] is loaded into R6 by 0x00121A74, and 0x0012F57C copies N bytes when N>0, or returns without copying when N=0. It uses `@R4+` source reads and `@R5` stores with R5 incremented after each byte. The copy count is therefore 0..255 bytes. Destination address-space identity and runtime pointer mapping remain unresolved.
