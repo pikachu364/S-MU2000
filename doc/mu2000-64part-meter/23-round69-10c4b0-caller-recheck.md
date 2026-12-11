@@ -144,3 +144,39 @@ record `+0x04` にも別pointer fieldが存在するが、今回確認した `0x
 **未確認:** `0x0043E195` のwriter／selector生成元、`0x001169AC` のloopを起動する上位caller、`0x0010C4B0` のregister-indirect callerとR4生成元、writerとreaderのruntime ordering。
 
 **次:** `0x0043E195` のwriterと `0x001169AC` の起動条件を追う。同時に `0x0010C4B0` については別dispatch table／RAM callback slotのwriter・登録元を調べる。今回の35-entry tableを `0x0010C4B0` のcallerと誤認しない。
+
+
+## 2026-12-12 追加調査 — selector byte 0x0043E195の直接store候補
+
+参照ROM listing（ref: data/split-rom-dump-0x4000）:
+- ram-dumps/chunks-0x4000-0x00100000-0x00180000/0x108000-0x10BFFF.txt — blob SHA-1 27f5e1c4d6831164e37951dc8a3345b167ce2344
+- ram-dumps/chunks-0x4000-0x00100000-0x00180000/0x110000-0x113FFF.txt — blob SHA-1 fbdc1669f2ce65818f2d3ce54d135fe24935e00f
+
+### A. 直接store命令
+
+0x0043E194を指すbase pointerに対し、MOV.B Rn,@(1,Rm)またはbaseを1増やした後のMOV.B Rn,@Rmがあり、実効store先が0x0043E195となる命令を確認した。
+
+| store site | 書込値 | 命令形 | 確認できた周辺条件／処理 |
+|---|---:|---|---|
+| 0x0010895C | 34 (0x22) | MOV.B R0,@(1,R4) | 0x00108958でR0=34。BRA 0x001089B0のdelay slotでstore。 |
+| 0x001091B2 | 15 (0x0F) | MOV.B R0,@(1,R4) | E194 bit maskをR13で検査した後の分岐経路。 |
+| 0x0010A478 | 15 (0x0F) | MOV.B R2,@R3 | R3はE194、ADD #1,R3後にstore。 |
+| 0x0010A4CC | 15 (0x0F) | MOV.B R2,@R3 | 同じroutine内の別分岐。R3はE194+1。 |
+| 0x0010AF32 | 31 (0x1F) | MOV.B R0,@(1,R4) | 0x0010AF2EでR0=31。R13 maskの条件分岐後。 |
+| 0x0010BD6A | 33 (0x21) | MOV.B R2,@R3 | 0x0010BD5AでR2=33。R3はE194+1。 |
+| 0x00111142 | 9 (0x09) | MOV.B R0,@(1,R4) | 0x00111140でR0=9。直前のbyte比較で32と一致した場合はstoreをskip。 |
+
+各系列ではselector byteを書き込む前にE194 byteを読み、bit0をORで立ててE194へ戻す命令列も確認できる。例: 0x0010A470-0x0010A478、0x0010AF28-0x0010AF32、0x0010BD60-0x0010BD6A、0x0011113A-0x00111142。従ってE194 bit0のsetとE195 selector更新が同じ局所処理内で行われる例が複数ある。
+
+### B. 解釈上の制限
+
+- これは確認したROM listing範囲内の直接store site候補であり、全ROM／全RAM callback経路の網羅を意味しない。
+- 各store routineの製品イベント名、UI操作との対応、selector値がいつdispatcherに消費されるかは未確定。
+- E194 bit0 setとE195更新が近接することは確認できるが、それだけで0x0010C4B0の実行を引き起こす／同じイベントであるとはいえない。
+- 今回のstore候補は0x0010C4B0のcallerではない。Round 69最優先のregister-indirect caller／R4 producer追跡は継続。
+
+### C. 次の追跡
+
+1. 各store siteを含むroutineのentry／上位callerを確定し、selector値34/15/31/33/9の設定条件を命令列で説明する。
+2. 0x001124FC dispatcherのselector読出しと各writerの実行順序を追う。index 28（0x00113244）が実際に選択される条件を確定する。
+3. 0x0010C4B0は別途、ROM全域のJSR @Rn／JMP @Rnとcallback slot／table経由のtarget register def-useを調べる。selector writer発見をcaller発見と混同しない。
