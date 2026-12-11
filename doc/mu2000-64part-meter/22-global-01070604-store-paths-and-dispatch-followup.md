@@ -861,7 +861,7 @@ Round 68-AのR12経路をcaller側へ一段戻し、private-data listingの該�
 - `0x0010FF1C` はglobal addressをR3へloadし、`0x0010FF20` のBRA delay slotでR11をstoreする。R11の生成元と上位callerは未確定。
 - `0x0011324C` はwrapper `0x00113244` でglobalをreadしR5へ渡す。
 
-`0x0043E1D0` のabsolute literal xrefは今回の全ROM extractで `0x0010C4EE` のwriter側と `0x00113250`／`0x00113278` のread側のみ。`0x0010C4B0` へのabsolute literal xref、および同entryへのrelative BSR direct targetは検出しなかった。これはregister-indirect／computed／BRAF・BSRF／RAM callback経路の不存在を意味しない。
+`0x0043E1D0` のabsolute literal xrefは今回の全ROM extractで `0x0010C4EE` のwriter側と `0x00113250`／`0x00113278` のread側のみ。`0x0010C4B0` へのabsolute literal xrefは今回照合した `[0x000000,0x1F6000)` listingでは検出しなかった。同entryへのrelative BSR direct targetも全ROM extract `[0x000000,0x160000)` では検出しなかった。これはregister-indirect／computed／BRAF・BSRF／RAM callback経路の不存在を意味しない。
 
 ### 10.20.4 修正後のcaller分類
 
