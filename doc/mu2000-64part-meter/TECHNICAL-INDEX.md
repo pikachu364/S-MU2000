@@ -601,3 +601,13 @@ undefined
 |---|---|---|---|
 | 0x00121E48 registration | descriptor+4 callback is stored at base + 4*(descriptor+8 byte); 0x00120144 is skipped as sentinel | runtime descriptor contents and upper-level registration caller | [22 §10.15](22-global-01070604-store-paths-and-dispatch-followup.md) |
 | 0x00121F68 execution selection | descriptor+9 bit0 selects R5 or R6 callback | runtime stub selection and base identity | [22 §10.14–10.15](22-global-01070604-store-paths-and-dispatch-followup.md) |
+
+
+### 1.24 descriptor iterator and callback 0x00121EBC
+
+| routine / site | confirmed behavior | unresolved point | reference |
+|---|---|---|---|
+| 0x001220E8 / 0x00122114 | pre-callback descriptor+0 runs first; descriptor+4 is then registered by 0x00121E48; descriptor+0x0C bit7 terminates the chain | upper-level selection of this iterator and runtime descriptor identity | [22 §10.16](22-global-01070604-store-paths-and-dispatch-followup.md) |
+| callback 0x00121EBC | registers callback slot, calls 0x00121C2E for metadata adjustment, then tail-calls 0x00121A54 to copy base+0xA8 to long[base+0xC0] destination for byte[base+0xEC] count | runtime descriptor/base and top-level stub selection | [22 §10.16](22-global-01070604-store-paths-and-dispatch-followup.md) |
+| 0x0012217C | called indirectly at 0x00121618 after base+0xC4 sentinel gate, and at 0x00124E32; predicate on base+0xDA/+0xDC/+0xDE selects 0x001221C8 or 0x00122200 | higher caller conditions and relationship to Round 68 targets | [22 §10.16](22-global-01070604-store-paths-and-dispatch-followup.md) |
+| 0x001221C8 loop | copies from long[base+0xC0] to base+0xA8; descriptor+9 bit0 controls loop continuation | whether same runtime descriptor chain as 0x001220E8 | [22 §10.16](22-global-01070604-store-paths-and-dispatch-followup.md) |
