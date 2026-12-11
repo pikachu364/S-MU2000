@@ -1112,3 +1112,48 @@ private-dataで再照合したlisting:
 **未確認:** snapshot間の動的state変化、`0x0043E23A=0x3A` となるrecord/mode/index条件、`0x0010C4B0` のcallerとR4入力生成元、`0x00137524` return値のruntime状態。
 
 **次:** `0x0043E23A` に `0x3A` が設定されるrecord field／mode／indexのwriter chainを追う。ただしRound 69の主軸は引き続き `0x0010C4B0` のindirect caller／target register dataflowであり、`0x00113244` との実行順序を推定で接続しない。
+
+
+
+### 10.21.7 `0x0043E23A==0x3A` となるmode/index候補の特定（2026-12-11）
+
+§10.21.6で確認した `0x0043E23A` の供給経路を、mode 5 tableまで追った。ROM命令列とtable内容を合わせると、次の入力組合せでstate byte `0x3A` が生成される静的経路が成立する。
+
+#### mode 5 / index 6 の計算
+
+`0x000D0C92` は `0x0043DFF8` のmode byteをR0へ読み、mode値に応じてrecord tableを選択する。mode 5の分岐は次のとおり。
+
+- `0x000D0C9E` でR13 = `0x0043DFF9`、`0x000D0CA0` でR6 = `0x0043DFF8` を設定し、delay slot `0x000D0CA8` でR6 += 2。従ってR6は `0x0043DFFA` を指す。
+- `0x000D0D08`／`0x000D0D0A` のmode==5分岐から `0x000D0D56` へ進む。
+- `0x000D0D56` は `byte[0x0043DFFA]` をR4へ読む。`0x000D0D58` はtable base `0x001D26FC` をR2へloadする。
+- `0x000D0D5A`～`0x000D0D60` でindexを12倍（`index*12`）し、`0x000D0EA8` のBRA delay slot `ADD R2,R4` でbaseを加算する。
+- 選択pointerは `0x000D0F0C` でsentinel `0x001D260C` と比較される。`0x001D2744` はsentinelではないため、通常return path `0x000D0F1E` でR4がR0へ移され、選択record pointerとして返る。
+
+よって、mode=5かつindex=6なら、
+
+`0x001D26FC + (6 * 12) = 0x001D2744`
+
+となる。
+
+#### table entryのbyte照合
+
+private-data listing `ram-dumps/chunks-0x4000-0x00180000-0x00200000/0x1D0000-0x1D3FFF.txt`（ref `data/split-rom-dump-0x4000`、blob SHA-1 `680a39170c2272bafed676c441f4829f70168f5d`）の `0x001D2744` は `word 0x003A`。SH big-endian wordのbyte列は `00 3A` であり、record pointer +1のbyteは `0x3A` となる。
+
+前段で確認した `0x000F9F4A` はreturn pointer R0の `+1` byteを読み、`0x000F9F4C` が `0x0043E23A` にstoreする。従って、
+
+`mode[0x0043DFF8]=5` かつ `index[0x0043DFFA]=6`
+→ return pointer `0x001D2744`
+→ `byte[pointer+1]=0x3A`
+→ `byte[0x0043E23A]=0x3A`
+
+という静的データフローが接続できる。これにより `0x0010C4B0` の最初のgate `byte[0x0043E23A]==0x3A` は、少なくともこのmode/index選択状態と整合する。
+
+#### 判定と限界
+
+**確認済み:** mode 5 branchが `0x0043DFFA` をindexとして読むこと、stride 12の計算、table base `0x001D26FC`、index 6のentry address `0x001D2744)、その先頭word `0x003A`、return pointer+1から `0x0043E23A` へのStore。
+
+**未確認:** 実機で `0x0043DFF8=5`／`0x0043DFFA=6` が同時に成立する頻度・操作条件、両globalのwriter／上位caller、mode 5 index 6 recordの製品上の意味。今回の11 snapshotでは両gate入力fieldと `0x0043E23A` がzeroで、この状態は観測されていない。
+
+これは `0x0043E23A==0x3A` の供給元候補を絞った結果であり、`0x0010C4B0` のcallerやR4入力生成元を特定したものではない。残る `0x0043E23B!=0`、`word[0x0043E1A8]&1!=0`、`0x00137524` return !=16のgateは独立に満たす必要がある。
+
+**次:** `0x0043DFF8`／`0x0043DFFA` のwriterと上位callerを追い、mode5/index6の到達条件を確認する。同時にRound 69主軸のregister-indirect call target register dataflowは未完了として継続する。
