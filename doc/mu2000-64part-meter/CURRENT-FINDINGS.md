@@ -334,3 +334,12 @@ callee `0x00138C34` はR13件数が1以上ならloop最終iterationの `0x00138D
 - **確度:** 高 — listing `0x138000-0x13BFFF.txt` の4 callsite、caller prologue、R12代入とcallee loopを確認。
 - **根拠資料:** [22-global-01070604-store-paths-and-dispatch-followup.md](22-global-01070604-store-paths-and-dispatch-followup.md) §10.2。
 
+
+### 1.15 `0x10D10A`／`0x10FDF2` のrelative BSR監査
+
+- `0x10D10A` をtargetとするrelative BSRは、到達可能範囲を含む `0x10C000-0x10FFFF` listingで未検出。
+- `0x10FDF2` をtargetとするrelative BSRは、到達可能範囲を含む `0x10C000-0x10FFFF` と `0x110000-0x113FFF` listingで未検出。
+- **限界:** literal-loaded JSR/JMP以外のindirect dispatch、BSRF/BRAF、table／descriptor、callback登録は未解決。上位caller不存在を意味しない。
+
+詳細: [22-global-01070604-store-paths-and-dispatch-followup.md](22-global-01070604-store-paths-and-dispatch-followup.md) §10.7。
+
