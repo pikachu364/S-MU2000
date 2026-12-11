@@ -320,3 +320,11 @@ Round 68-Aで `0x0010C4B0` が `0x0043E1D0` を条件付き更新すること、
 - 3経路ともDFF8=5の生成元ではない。詳細 [22 §10.21.11](22-global-01070604-store-paths-and-dispatch-followup.md)。
 
 **次:** DFF8=5の直接writer／可変値writerを探す。DFFA=5の供給元も別途追跡する。
+
+
+
+### Round 69追加確認 — 10C–10F帯DFF8 writer register def-use
+
+- 多数のDFF8 store siteはlocal prologueでR11/R12/R13/R14を1に初期化した後のstoreであり、値1と確定できた。
+- 例: 0x0010C78C、0x0010D7A8/0x0010D7EA/0x0010D874、0x0010DA64、0x0010DD5E/0x0010DD72、0x0010DF42、0x0010E244/0x0010E574/0x0010E61E/0x0010E926、0x0010E9FC/0x0010EA3E、0x0010F2BE/0x0010F35C、0x0010FCA8。
+- これらはmode5 writerではない。未判定siteは引き続き保留。詳細 [22 §10.21.12](22-global-01070604-store-paths-and-dispatch-followup.md)。
