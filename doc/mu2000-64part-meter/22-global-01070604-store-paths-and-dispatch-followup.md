@@ -953,3 +953,49 @@ Round 68-AのR12経路をcaller側へ一段戻し、private-data listingの該�
 - `0x00113244` wrapperと `0x0010C4B0` writerの実行順序・同一table epochも未確認。
 
 **次:** `JSR @Rn`／`JMP @Rn`／`BSRF`／`BRAF` のうち、target registerへROM/RAM table由来の値を設定する経路を絞り込み、`0x0010C4B0` またはそのtrampolineへの到達可能性を検証する。R4生成元はcallerが特定できるまで未確定とする。
+
+
+### 10.21.2 indirect branch／callback候補の範囲拡張（2026-12-11）
+
+#### 監査範囲と再現根拠
+
+- 主listing: `ram-dumps/0x00000000-0x160000.txt`、ref `data/split-rom-dump-0x4000`、Git blob SHA-1 `9286e2818a866fe1d2b27b58c2a677453c295d6a`。対象 `[0x000000,0x160000)`。
+- 後半listing: `ram-dumps/0x160000-0x96000.txt`、Git blob SHA-1 `b4224f25f2dcff82b9d4ec72e2b19ed75f5737b0`。分割manifest `ram-dumps/chunks-0x4000-0x160000-0x1F6000-manifest.json`、SHA-1 `f645d8e3a01a723a9672e3e1be53d4cb680543af`。38 chunk、対象 `[0x160000,0x1F6000)`。
+- 既存の `[0x000000,0x160000)` listingと合わせ、今回の静的監査範囲は `[0x000000,0x1F6000)`。高位側38 chunkの各ファイルも個別取得し、pointer pair・direct branch候補を照合した。
+
+#### absolute pointer／direct branchの追加結果
+
+- 高位側 `[0x160000,0x1F6000)` では、文字列表記 `0010C4B0`、隣接halfword `0x0010`／`0xC4B0` のpointer候補はいずれも未検出。
+- 高位側のSH `BSR` 1,830命令および `BRA` 1,829命令をdisplacement decodeしたが、target `0x0010C4B0` は0件。低位側の既監査分（BSR 7,547、BRA 21,360）も0件のため、両範囲を通じたdirect BSR/BRA callerは今回のlisting上では検出されない。
+- 以上はROM listingに表現されたstatic literal/direct edgeの監査結果である。register-indirect call、register-relative call、RAM上のpointer、実行時に組み立てるaddressを否定しない。
+
+#### 低位側BRAF tableのdecode結果
+
+- `[0x000000,0x160000)` のlistingにある `BRAF` opcode siteは158箇所。直前の `MOVA`／indexed `MOV.W` と対応する151 siteについて、table halfwordをsign-extendして `BRAF` PC-relative targetを計算した。いずれのtable entryにも `0x0010C4B0` はない。
+- 残る7 siteも個別に前後を確認。6 site（`0x0012C2E8`、`0x0012D28E`、`0x00140ADE`、`0x0014177A`、`0x00141E1E`、`0x0015EFF0`）は、`RTS` 後のword列またはopcode値を並べたdata領域内に現れるため、実行可能なbranch edgeとして扱わない。
+- 例外の `0x00145F86` は実コードのcomputed branch。R5でtable base `0x0014610C` からlongword offsetを選び、`BRAF R0` する。table値はこのroutine内のhelper offset群であり、branch base `0x00145F8A` から `0x0010C4B0` へ飛ぶentryではない。
+- よって低位側BRAFのdecode範囲でも `0x0010C4B0` へのstatic table edgeは確認できなかった。これは未decodeのregister-indirect JSR/JMPやruntime RAM tableの不存在を意味しない。
+
+#### BSRF／register-indirect callの扱い
+
+- 低位側listingには `BSRF` mnemonicが440箇所、高位側chunkには1,237箇所ある。ただし `BSRF` opcode表記の一部はdata列中に現れ、すべてを実callと分類できない。各siteでsource registerの値をdef-use追跡し、PC相対targetを確定する作業は未完了。
+- `JSR/JMP @Rn` も多数存在するが、mnemonic検索だけでは実行コード／dataの区別やRnのruntime値を確定できない。今回の調査結果から `0x0010C4B0` へのregister-indirect callがある／ないとは判定しない。
+
+#### generic callback descriptor候補との照合
+
+- 既知のgeneric dispatcherは、`0x00121A6C` がdescriptor+4のcallback pointerをR3へ読み、`JSR @R3` する構造。登録側 `0x00121E48` はdescriptor+4 callbackをdescriptor+8のslot indexでbase内function-pointer slotへ登録し、`0x001220E8` はdescriptor chainを走査する（詳細は§10.15–10.16および08-dispatch-stub-registration-followup-history.md）。
+- `ram-dumps/0x001E1800-0x3600.txt`（blob SHA-1 `ebe0202fa81714d403d73608f3c3790fc2bd8d61`）はROM listing extractであり、runtime RAM snapshotではない。既知chain候補 `0x001E1E84..0x001E1FC4` のrecord callback値は `0x001208FC`、`0x00120144`、`0x0012090E`以降、`0x00120C38`／`0x00120C72` などで、`0x0010C4B0` pointerは確認できない。
+- この静的descriptor chainは今回対象のcallerとは接続できなかった。一方、dispatcherがbase+0xBC pointer先へdescriptor dataをcopyし、base内slotへcallbackを登録する既知構造のため、ROM上の初期descriptorだけでruntime slotの値を確定することはできない。別base／別descriptor chain／runtime callbackの可能性は残る。
+
+#### 判定・未解決事項
+
+**確認済み:** `0x0010C4B0` の処理内容とR4 byte入力ABI、3条件gate、`0x00137524` return !=16時のStore、`[0x000000,0x1F6000)` listing上のabsolute pointer／split-halfword pointer／direct BSR・BRA監査、低位側BRAF tableのdecode、および既知generic descriptor chain先頭候補との不一致。
+
+**未確認:** 上位caller、R4に渡すbyteの生成元、register-indirect `JSR/JMP`／`BSRF` のtarget register dataflow、runtime RAM function-pointer slot、別dispatch table、実行時のcallback登録順。したがって `0x0043E1D0` を更新する具体的なイベント／状態変化は未特定。
+
+#### 次の調査
+
+1. `JSR @Rn`／`JMP @Rn` のうち、RnをROM/RAM tableからロードする実コードsiteを絞り、load元・slot writer・caller chainを追う。
+2. `BSRF` はdata領域の誤認を除外してから、実コードsiteのRn生成元と相対targetを追う。
+3. generic descriptorの静的ROM値だけで結論せず、実行時にcopy後のdescriptor／base内callback slotが分かるRAM snapshotまたはregister traceがあれば照合する。
+4. callerが確定した後、entry R4の定義元、event/state gate、`0x0043E23A`／`0x0043E23B`／`0x0043E1A8` の同時点値を追う。wrapper `0x00113244` とwriter `0x0010C4B0` の実行順序は別途検証し、静的な近接だけで結び付けない。
