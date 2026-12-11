@@ -522,3 +522,5 @@ Address表記注意：chunk `0x014000-0x017FFF`は`0x14000-0x17FFF`であり、t
 | `0x001317B2` | 上位chain `0x12C96C` → `0x12C992` JMP `0x12E980` → `0x12E988` tail-jump → `0x001317B2` → `0x001317FE` JSR `0x00135994` | `0x12C96C` の上位caller、stub `0x12E98C`／`0x12E992` の到達元 | [22 §9.12、§9.13](22-global-01070604-store-paths-and-dispatch-followup.md) |
 
 | `0x0012C96C` | caller routine `0x001169D6` の `0x1169F0` からcall。call時R4=1 | `0x12C96C` 内のR4保持／下流への意味付け | [22 §9.13、§9.14](22-global-01070604-store-paths-and-dispatch-followup.md) |
+
+| `0x0013909E` | `record+0xF6` を `0x139C40` でpackしtagを加えてglobal store。直後の `0x1390BC` はunpack reader | caller、indirect dispatch、readerとのrecord同一性・実行順序 | [22 §9.16](22-global-01070604-store-paths-and-dispatch-followup.md) |
