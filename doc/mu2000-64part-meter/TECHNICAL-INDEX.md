@@ -668,3 +668,6 @@ undefined
 
 
 | 0x0010C4B0 R4 input | R4はbyte値（pointerではない）。下位byteを0x7F maskし、unsigned値0..127をhelper／E1D0へ渡す | callsite、R4 byte生成元、値の意味 | [22 §10.21.13](22-global-01070604-store-paths-and-dispatch-followup.md) |
+
+
+| 0x0010C4B0 relative-offset snapshot scan | 11 snapshotでC4B0／04B0／B0C4のraw byte一致なし | runtime-generated offset、別base／encoding、caller | [22 §10.21.14](22-global-01070604-store-paths-and-dispatch-followup.md) |
