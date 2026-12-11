@@ -319,3 +319,5 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 
 - `0x0013909E` writerを再確認。entry R4をrecord baseとして `record+0xF6` を `0x139C40` でpackし、`0x01000000` tagを加えて `[0x01070604]` にstore。直後の `0x001390BC` はglobalをunpackして `0x139C00` へ渡すreader側helperだが、同一record／連続実行は未証明。
 - literal xref検索範囲を `[0x000000,0x100000)` と `[0x180000,0x1F6000)` に拡張。`0x1169D6`、`0x12C96C`、`0x12E980`、`0x131712`／`0x1317B2`、`0x10D10A`／`0x10FDF2`、`0x13909E` は両範囲でabsolute literal参照なし。間接dispatch／callbackは未否定。
+
+- `0x10D10A` 内のBRAF tableを実証。R5=entry R4 low byteをindexとして43-entry table `0x10D1C0` を参照し、`BRAF` でroutine内handlerへ分岐する。これは `0x001377D6` call pathとは別のglobal-state branch（BRAF側は `0x0043E23B==0`、Store caller側は0/1/2以外）に属する。詳細 [22 §9.17](22-global-01070604-store-paths-and-dispatch-followup.md)。
