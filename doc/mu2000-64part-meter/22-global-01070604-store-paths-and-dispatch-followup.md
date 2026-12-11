@@ -999,3 +999,17 @@ Round 68-AのR12経路をcaller側へ一段戻し、private-data listingの該�
 2. `BSRF` はdata領域の誤認を除外してから、実コードsiteのRn生成元と相対targetを追う。
 3. generic descriptorの静的ROM値だけで結論せず、実行時にcopy後のdescriptor／base内callback slotが分かるRAM snapshotまたはregister traceがあれば照合する。
 4. callerが確定した後、entry R4の定義元、event/state gate、`0x0043E23A`／`0x0043E23B`／`0x0043E1A8` の同時点値を追う。wrapper `0x00113244` とwriter `0x0010C4B0` の実行順序は別途検証し、静的な近接だけで結び付けない。
+
+
+### 10.21.3 BRAF／BSRFの32-bit relative offset候補照合（2026-12-11）
+
+`BRAF`／`BSRF` は `PC+4+Rn` へ分岐／callするため、各siteについてtargetを `0x0010C4B0` と仮定した場合の必要offset `0x0010C4B0-(site+4)` を計算し、全listing内の隣接halfword pair（big-endian longword候補）と照合した。
+
+- 対象: `ram-dumps/0x00000000-0x160000.txt`、ref `data/split-rom-dump-0x4000`、blob SHA-1 `9286e2818a866fe1d2b27b58c2a677453c295d6a`。
+- 対象instruction表記はBRAF 158 site、BSRF 440 site（合計598）。必要offsetと同じlongword候補は2箇所だけ一致したが、いずれもbranch siteからそのword pairを読む経路ではなかった。
+  - BRAF `0x00048E2C` の必要offsetは `0x000C3680`。一致word pair `0x000C3680` は `0x000CDC40` に現れるが、当該BRAFは `0x00048E28` MOVAで `0x00048E4C` をtable baseにし、`0x00048E2A` のindexed MOV.Wでoffsetを取得する。18-entry tableは16-bit値であり、必要offset `0x000C3680` をそのまま表現できない。
+  - BRAF `0x00108D88` の必要offsetは `0x00003724`。一致word pair `0x00003724` は `0x00003360` に現れるが、当該BRAFは `0x00108D84` MOVAで `0x00108DA0` をtable baseにし、`0x00108D86` のindexed MOV.Wでoffsetを取得する。R4入力を0..40に制限する41-entry halfword tableの値に `0x3724` はない。
+- この2件は必要offset値の単なる数値一致であり、`0x0010C4B0` へのcaller edgeを示さない。
+- 同じ低位listing内のBSRF 440 siteについては、siteごとに必要となる32-bit offsetと一致する隣接word pairは検出されなかった。ただしRnがruntime計算／RAMから供給される可能性は残る。
+
+**判定:** low listing範囲では、BRAF／BSRFの固定32-bit relative offset tableから `0x0010C4B0` へ到達する証拠は得られなかった。すべてのregister dataflowやruntime pointerを調べ終えたわけではなく、upper caller／R4生成元は引き続き未確定。
