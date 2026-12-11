@@ -682,3 +682,6 @@ undefined
 | DFF8 writer 0x001084DE | R13 literal 0x420B0009の下位byteをstoreしDFF8=09。mode5 sourceではない | R0==1の上位条件 | [22 §10.21.10](22-global-01070604-store-paths-and-dispatch-followup.md) |
 
 | DFF8 writer 0x0010C790 | 0x0010C4FA routine内。R11=1を初期化後再定義せず、R4==0 branchでDFF8=01をstore | mode5 writerは未発見 | [22 §10.21.11](22-global-01070604-store-paths-and-dispatch-followup.md) |
+
+
+| Round 69 caller recheck memo | `0x0010C4B0` entry境界・近傍BRAFの再照合、既存xref監査範囲、未解決のRn def-use作業 | register-indirect caller／R4 byte生成元 | [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md) |
