@@ -290,3 +290,12 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 詳細: [22-global-01070604-store-paths-and-dispatch-followup.md](22-global-01070604-store-paths-and-dispatch-followup.md)。
 
 - **確度:** 高（Store値の生成命令・局所loop・既知3 direct caller）／globalの製品上の意味、各routineの上位caller、実行時の排他・時系列は未確定。
+
+
+## 追加調査結果 — Round 68-A caller xref（2026-12-11）
+
+- `0x001377D6` の新規callsiteを `0x10D376` literal load／`0x10D378` JSRとして確認。直前の比較により `R5 == 16` のcaseでのみ呼ばれる。routine内Storeが無条件でも、このcaller経路にはcase gateがある。
+- `0x00135994` のindirect callsiteを追加確認: `0x00131782`、`0x001317FE`、`0x001383E8`。さらに `0x001391DA` は `byte[R4+0xF6] != 0` のときだけ `0x00135994` へtail-dispatchする。
+- `0x00138C34` の新規callerは `0x00137A96`。直前の `0x001368F2` return値とR12を比較した後の条件付きcall。
+- 対象 `0x100000-0x13FFFF` の16 chunkでは `0x0013909E`／`0x001132DE` のabsolute literal xrefは検出なし。ただしindirect／computed／callback経路や範囲外は未否定。
+- 詳細: [22-global-01070604-store-paths-and-dispatch-followup.md](22-global-01070604-store-paths-and-dispatch-followup.md) §9。
