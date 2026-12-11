@@ -306,3 +306,7 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 - `0x001377D6` caller `0x10D10A` へのliteral xrefは `0x100000-0x13FFFF` では未検出。近傍にindexed `BRAF` dispatchがあるが接続は未証明。
 
 - `0x001383E4` の上位caller edgeを追加確認：routine `0x10FDF2` 内の `0x10FEFA` literal load／`0x10FEFC` JSR。entry R4 low byteのcase選別と複数global-state gateの後に実行される。`0x10FDF2` の上位callerと引数生成元は未確認。
+
+- `0x00131712`／`0x001317B2` の上位edgeとして `0x12E98C`／`0x12E992`（前者はR4を引き継ぎ、後者はR4=0）、および `0x12E988`（`0x12EA40` call後に `0x001317B2` へtail-jump）を確認。dispatch stubの上位選択元は未確定。
+- `0x001383E4` の `0x10FEFC` callsite到達経路を精査。entry R4 low byte=16、`0x0043E1A8` bit7 set、`0x00421C50` byte=1、`0x0043E23B` byte=1、`0x0043E194` bit0 setの経路条件が静的に確認できる。ただし直前の `0x00132064` が状態を変更する可能性は別評価。
+- `0x0010FDF2`／`0x0010D10A` のliteral xrefは `0x100000-0x13FFFF` の16 chunkでは未検出。indirect/table dispatchは未解決。
