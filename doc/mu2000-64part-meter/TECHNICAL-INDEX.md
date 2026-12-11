@@ -555,3 +555,10 @@ undefined
 |---|---|---|---|
 | 0x0012090E/0x00120916/0x0012091E/0x00120926 | R5=0/1/2/3を設定して0x000ACC8Cへtail JMP | Round 68対象entryとは不一致 | [22 §10.9](22-global-01070604-store-paths-and-dispatch-followup.md) |
 | 0x00120C72 | R4=0x0042DB71を設定して0x000C502Eへtail JMP | Round 68対象entryとは不一致 | [22 §10.9](22-global-01070604-store-paths-and-dispatch-followup.md) |
+
+
+| descriptor chain detail | confirmed behavior | boundary / caveat | reference |
+|---|---|---|---|
+| 0x001E1E84..0x001E1FC4 | 21 records; terminator at 0x001E1FC4 because byte[descriptor+0x0C] bit7 is set | 0x001E1FD4 begins another pattern and is not part of this chain absent a separate pointer | [22 §10.10](22-global-01070604-store-paths-and-dispatch-followup.md) |
+| pre-callback 0x001208FC | base+0xA8 is clamped to 0..4 | semantic name of field remains unknown | [22 §10.10](22-global-01070604-store-paths-and-dispatch-followup.md) |
+| callback stubs 0x0012090E onward | slot index in R5, R4=3, tail JMP 0x000ACC8C | common helper function meaning unresolved | [22 §10.10](22-global-01070604-store-paths-and-dispatch-followup.md) |
