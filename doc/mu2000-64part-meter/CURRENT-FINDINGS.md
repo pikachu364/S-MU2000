@@ -301,3 +301,6 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 - 詳細: [22-global-01070604-store-paths-and-dispatch-followup.md](22-global-01070604-store-paths-and-dispatch-followup.md) §9。
 
 - `0x001377D6` callerのcallsite `0x10D378` はroutine `0x10D10A` 内。entry R4の下位byteがR5へ引き継がれ、`byte[0x0043E23B]` が0/1/2以外、かつR5==16の場合にcallされる。上位callerとR4生成元は未確認。詳細は[22 §9.8](22-global-01070604-store-paths-and-dispatch-followup.md)。
+
+- `0x00135994` の3つのJSR callsiteは暫定的にcaller routine `0x00131712`、`0x001317B2`、`0x001383E4` 内と切り分けた。4つ目の `0x001391DA` は `+0xF6 != 0` gate後のtail-dispatch（routine entry `0x001391B8` は暫定）。
+- `0x001377D6` caller `0x10D10A` へのliteral xrefは `0x100000-0x13FFFF` では未検出。近傍にindexed `BRAF` dispatchがあるが接続は未証明。
