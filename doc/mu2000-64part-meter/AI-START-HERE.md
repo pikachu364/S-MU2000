@@ -93,6 +93,7 @@ S-MU2000のレベルメーターを実機MU2000の16／32／64パート構成に
 | [20-16mode-lcd-lookup-tables.md](20-16mode-lcd-lookup-tables.md) | 16-mode LCD lookup tableと比較・更新処理 |
 | [20-16mode-lcd-lookup-tables-history.md](20-16mode-lcd-lookup-tables-history.md) | 詳細調査本文・解析根拠・snapshot照合・訂正履歴。本文中の未解決事項／次の調査は記録当時の状態であり、現行結論ではない。 | 詳細根拠・過去の経緯が必要な場合のみ |
 | [21-record-f6-writer-and-base-followup.md](21-record-f6-writer-and-base-followup.md) | record `+0xF6` の静的writer候補、直接caller、record base生成元の継続調査 |
+| [22-global-01070604-store-paths-and-dispatch-followup.md](22-global-01070604-store-paths-and-dispatch-followup.md) | global `[0x01070604]` の4 Store経路と `0x001132DE` 上位dispatchの継続調査 |
 | [統合調査記録](../mu2000-64part-meter-investigation.md) | 原文・過去の調査経緯・訂正履歴 |
 
 ## 更新ルール
