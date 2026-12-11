@@ -1058,3 +1058,57 @@ ROM listing側のabsolute literal／split-halfword pointer／direct branch監査
 - よって、`0x0010C4B0` へのregister-indirect call／RAM callback経路の不存在を意味しない。callerとR4生成元は引き続き未確定。
 
 **次:** ROM listing上の `JSR @Rn`／`JMP @Rn`／実コード `BSRF` のtarget register dataflow、およびcallback slotのwriter／readerを調査する。snapshot検索は追加の否定的根拠として扱い、caller不存在の根拠へ拡張しない。
+
+
+
+### 10.21.6 writer gate fieldsとPART+ RAM snapshotの照合（2026-12-11）
+
+#### snapshot上の値
+
+`ram-dumps/manifest.json`（ref `data/split-rom-dump-0x4000`、blob SHA-1 `2c68af10c466a82b63a39e83f3b6fe85c18da437`）に登録された10 binary snapshotを、RAM base `0x00400000` の既知mappingで読み出した。追加で、manifestには含まれないが旧解析で使われた `ram-dumps/baseline-before-part-01.bin`（blob SHA-1 `9b046050b38119252300756fe3abbd5de400861c`）も確認した。
+
+| snapshot群 | `0x0042158F` | `0x0043E1A8` | `0x0043E1BC` | `0x0043E1D0` | `0x0043E23A` | `0x0043E23B` |
+|---|---:|---:|---:|---:|---:|---:|
+| baseline-before-part-00 | `00` | `0000` | `00000000` | `00000000` | `00` | `00` |
+| PART+16 | `10` | `0000` | `00000000` | `00000000` | `00` | `00` |
+| PART+32 | `20` | `0000` | `00000000` | `00000000` | `00` | `00` |
+| PART+48 | `30` | `0000` | `00000000` | `00000000` | `00` | `00` |
+| PART+64 | `40` | `0000` | `00000000` | `00000000` | `00` | `00` |
+| PART+65 | `41` | `0000` | `00000000` | `00000000` | `00` | `00` |
+| boot-check / play1-check / play2-check / play3-check | 4点すべて `00` | 4点すべて `0000` | 4点すべて `00000000` | 4点すべて `00000000` | 4点すべて `00` | 4点すべて `00` |
+| baseline-before-part-01（manifest外） | `00` | `0000` | `00000000` | `00000000` | `00` | `00` |
+
+PART+系列の `0x0042158F` は既存の差分解析にある `00 → 10 → 20 → 30 → 40 → 41` と一致し、今回のoffset読出しが既知RAM mappingと整合することを再確認した。各値の詳細なsnapshot SHAは §10.21.5 を参照。
+
+#### writer gateとの照合
+
+`0x0010C4B0` の3つの前段gateは、snapshot採取時点では全11点で成立していない。
+
+- `byte[0x0043E23A] == 0x3A`: 全点 `00` のため不成立。
+- `byte[0x0043E23B] != 0`: 全点 `00` のため不成立。
+- `word[0x0043E1A8] & 1 != 0`: 全点 `0000` のため不成立。
+
+従って、これらのsnapshot状態から `0x0010C4B0` が `0x0043E1D0` を更新したと説明することはできない。逆に、snapshotはイベント間の離散時点のRAM像であり、snapshot間に一時的にgateが成立した可能性や、別の実行条件を否定しない。`0x0043E1D0` が全点zeroであることも、この限定された採取時点の観測である。
+
+#### `0x0043E23A` の供給経路を既存ROM解析と照合
+
+既存の [01-display-and-meter-core-history.md §21.24.17–18](01-display-and-meter-core-history.md) は、`0x0043E23A` を次の経路で書くことを記録している。
+
+1. routine `0x000F9Fxx` の `0x000F9F34` が `0x000D0C92` をR2へloadする。
+2. `0x000F9F40` の `JSR @R2` で `0x000D0C92` を呼び、戻り値R0に選択レコードへのpointerを受ける。
+3. `0x000F9F4A` が `byte[R0+1]` をloadし、`0x000F9F4C` がそのbyteを `0x0043E23A` へstoreする。
+
+private-dataで再照合したlisting:
+- `ram-dumps/chunks-0x4000-0x00080000-0x00100000/0x0F8000-0x0FBFFF.txt`、ref `data/split-rom-dump-0x4000`、blob SHA-1 `ed3e43fb2df51f099ec0db0e7c413784d9c4191d`、確認範囲 `0x000F9F34-0x000F9F4C`。
+- `ram-dumps/chunks-0x4000-0x00080000-0x00100000/0x0D0000-0x0D3FFF.txt`、同ref、blob SHA-1 `f95559f2f0a4a7fb7a00bac6e4a6281c5f03f5c7`、確認範囲 `0x000D0C92-0x000D0D6A`。
+- `0x000D0C92` は `0x0043DFF8` のmodeと関連index byteを使い、mode別の12-byte-stride record tableを選択する。確認したtable baseは `0x001D23F0`（mode 0）、`0x001D2450`（mode 1）、`0x001D24EC`（mode 2）、`0x001D2570`（mode 3）、`0x001D2654`（mode 4）、`0x001D26FC`（mode 5）。
+
+これにより `0x0043E23A` は、少なくともこのwriter pathでは「mode別に選ばれたrecordの+1 byteを保持するstate byte」と分類できる。`0x3A` の製品上の名称、record fieldの意味、どのmode/indexで値 `0x3A` が設定されるかは未確定。table内容の見た目だけからUI event名や機能を推定しない。
+
+#### 判定と次の調査
+
+**確認済み:** 11 snapshotの対象field値、PART+系列の既知selector値とのmapping整合、全snapshot採取時点で3 gateが不成立、`0x0043E23A` の既知writer供給式。
+
+**未確認:** snapshot間の動的state変化、`0x0043E23A=0x3A` となるrecord/mode/index条件、`0x0010C4B0` のcallerとR4入力生成元、`0x00137524` return値のruntime状態。
+
+**次:** `0x0043E23A` に `0x3A` が設定されるrecord field／mode／indexのwriter chainを追う。ただしRound 69の主軸は引き続き `0x0010C4B0` のindirect caller／target register dataflowであり、`0x00113244` との実行順序を推定で接続しない。
