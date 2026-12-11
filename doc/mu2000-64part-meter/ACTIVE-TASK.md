@@ -400,3 +400,10 @@ Round 68-Aで `0x0010C4B0` が `0x0043E1D0` を条件付き更新すること、
 - 詳細: [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)。
 
 **次:** `0x0043E195` のwriterと `0x001169AC` loopの上位起動元を調べる。`0x0010C4B0` のindirect caller／R4 producer探索は独立して最優先で継続する。
+
+
+### Round 69追加 — 0x0043E195 selector writer候補
+
+直接store site候補を確認: 0x0010895C=34、0x001091B2=15、0x0010A478=15、0x0010A4CC=15、0x0010AF32=31、0x0010BD6A=33、0x00111142=9。複数siteでE194 bit0をsetしてからE195を書き換える。
+
+次は各writer routineのentry／上位callerと、selectorが0x001124FCに消費される順序を追う。これは0x0010C4B0のcaller証拠ではない。R4 producer／indirect caller探索を並行継続する。詳細は [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)。
