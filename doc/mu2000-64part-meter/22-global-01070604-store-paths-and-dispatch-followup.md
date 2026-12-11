@@ -1013,3 +1013,12 @@ Round 68-AのR12経路をcaller側へ一段戻し、private-data listingの該�
 - 同じ低位listing内のBSRF 440 siteについては、siteごとに必要となる32-bit offsetと一致する隣接word pairは検出されなかった。ただしRnがruntime計算／RAMから供給される可能性は残る。
 
 **判定:** low listing範囲では、BRAF／BSRFの固定32-bit relative offset tableから `0x0010C4B0` へ到達する証拠は得られなかった。すべてのregister dataflowやruntime pointerを調べ終えたわけではなく、upper caller／R4生成元は引き続き未確定。
+
+
+### 10.21.4 高位側BRAF／BSRFの相対offset候補（限定範囲照合、2026-12-11）
+
+- 高位側manifest `[0x160000,0x1F6000)` の38 chunkから、listing上の `BRAF` 190 site／`BSRF` 1,237 siteを抽出した。これらはdisassemblerのmnemonic分類であり、全siteが実行コードとは限らない。
+- 各siteについてtargetを `0x0010C4B0` とした場合の32-bit必要offsetを算出し、低位全listing `[0x000000,0x160000)` と、当該siteを含む連続chunk群（最大9 chunk）内の隣接word pairを照合した。今回の照合では一致なし。
+- ただし、高位側の別chunk群にあるword pairとの全組合せ照合は行っていない。また、実コードsiteの判定とRnのdef-use追跡も未完了である。
+
+**判定:** 高位側の今回照合範囲から `0x0010C4B0` への固定32-bit relative offset表は発見できなかったが、chunk群をまたぐtable参照とruntime計算を排除した結論ではない。upper caller／R4生成元は未確定のまま。
