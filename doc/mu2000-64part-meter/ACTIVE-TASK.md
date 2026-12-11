@@ -390,3 +390,13 @@ Round 68-Aで `0x0010C4B0` が `0x0043E1D0` を条件付き更新すること、
 - `0x0010C4FA` routine内で `0x0010C526` がR11=1を設定し、以降0x0010C790まで再定義なし。
 - `0x0010C790` はR4==0経路でDFF8=1をstore。0x001084DEはDFF8=9。いずれもmode5 writerではない。
 - 次はDFF8=5の別writer探索。ただし最優先は0x0010C4B0 caller/R4 producerの特定。詳細 [22 §10.21.10–10.21.11](22-global-01070604-store-paths-and-dispatch-followup.md)。
+
+### Round 69追加 — 0x00113244 callback dispatchの接続
+
+- `0x001DCE4C` の35-entry／12-byte-stride tableでindex 28のcallbackが `0x00113244`、index 31が `0x001132DE` と確認。
+- `0x001124FC` は `byte[0x0043E195]` をselectorとして同tableをdispatchする。`0x001169AC` の `0x001169BC` が直接caller。
+- `0x00113244` はE1D0/E1BCをindexとして `0x00137A38` をcall。E1D0 writer `0x0010C4B0` との静的data dependencyは確認できるが、runtime ordering／同一イベント性は未確認。
+- 当該35-entry tableに `0x0010C4B0` は含まれない。これは別dispatch／RAM callback slotの可能性を除外しない。
+- 詳細: [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)。
+
+**次:** `0x0043E195` のwriterと `0x001169AC` loopの上位起動元を調べる。`0x0010C4B0` のindirect caller／R4 producer探索は独立して最優先で継続する。
