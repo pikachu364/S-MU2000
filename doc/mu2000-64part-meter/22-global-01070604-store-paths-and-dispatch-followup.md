@@ -589,3 +589,18 @@ ROM listing `0x120000-0x123FFF.txt`（blob SHA-1 `f9c51cd63af4948af7ddd6336447f5
 **今回の更新で確定した範囲:** `0x00121A6C` は少なくともwrapper `0x00121ED0` から到達し、dispatcher直前に `0x00121D74` によるbase内metadataの検査・補正が入る。一方、`0x00121ED0` を選択・登録する最上位caller、実行条件、base R4の生成元は未解決。既存の `0x001E1E84` descriptor-chain候補との接続も未証明であり、別callback chainとして扱う。
 
 **次:** `0x00121F68` の呼出し側／descriptor選択条件をさらに追い、`0x00121ED0` wrapperが選択される条件とbase生成元を特定する。また `0x00121A6C` を含むgeneric dispatcher群とRound 68対象entry群の接続は、runtime captureなしに同一視しない。
+
+
+
+### 10.14 0x00121F68のcallback選択bitを確認
+
+同じlistingの `0x00121F68`～`0x00122054` を追い、`0x00121ED0` が選択される局所条件を確認した。
+
+- `0x00121F7A`～`0x00121F7E` は `long[base+0xBC]` のdescriptorを読み、descriptor+9のbyteをbase+0xF3へ保存する。
+- `0x00121F80` で `0x00122070` をcallした後、`0x00121F84`～`0x00121F8A` でbase+0xF3のbit0をtestする。
+- bit0がsetの場合、`0x00121F8E`～`0x00121F92` でstackに保存していたR5 callbackを `JSR @R2` する。該当選択stub `0x00121E9C` はR5=`0x00121ED0`を設定するため、この分岐でwrapper `0x00121ED0` が呼ばれる。
+- bit0がclearの場合は `0x00122032`～`0x00122036` でstackに保存していたR6 callbackを呼ぶ。該当stub `0x00121E9C` ではR6=`0x00122258`なので、clear側はwrapperではなく `0x00122258` を呼ぶ。
+- したがって、このstub選択経路に限れば、descriptor+9 bit0がsetのとき `0x00121ED0` wrapper、clearのとき `0x00122258` callbackとなる。これは `0x00121ED0` の呼出条件をdescriptor flagまで具体化するが、`0x00121E9C` stub自体がどのruntime descriptor／baseで選ばれるかは未解決。
+- 同routineはdescriptor+0x0Cのbit7も終端判定に使い、終端時はbase+0xC4へ `0x00121252` を設定する。bit7 clear時は `0x00121F10` の判定を経てdescriptor cursorを16 byte進める経路がある。descriptor+9 bit0（callback選択）とdescriptor+0x0C bit7（chain終端）は別field／別判定として扱う。
+
+**判定:** `0x00121ED0` の直接呼出条件として、少なくともこのsetup経路ではdescriptor+9 bit0 setが確認できた。最上位のstub選択元、descriptorのruntime address/content、base生成元は未確定。
