@@ -314,3 +314,5 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 - `0x001317B2` の上位routineを `0x12C96C` まで追跡。`0x12C990` literal load／`0x12C992` JMP → `0x12E980`、同routineの `0x12E988` tail-jump → `0x001317B2`、さらに `0x001317FC`／`0x00131800` → `0x00135994`。`0x12C96C` の上位callerと別stubの到達元は未確定。
 
 - `0x0012C96C` の上位callerとして `0x001169D6` を確認。`0x1169EE`／`0x1169F0` でcallし、その時点のR4は1。`0x1169D6` → `0x12C96C` → `0x12E980` → `0x1317B2` → `0x135994` のchainを接続。
+
+- 上位caller候補のabsolute literal xref検索を `0x140000-0x17FFFF` の16 chunkへ拡張。`0x1169D6`、`0x12C96C`、`0x12E980`、`0x131712`／`0x1317B2`、`0x10D10A`／`0x10FDF2` は当該範囲で未検出。lower ROMとindirect/table dispatchは未監査。
