@@ -166,3 +166,6 @@
 
 
 - 追加確認（[22 §10.16](22-global-01070604-store-paths-and-dispatch-followup.md)）: `0x00122114`は`0x001220E8` descriptor iterator内にあり、descriptor+0 pre-callback後に`0x00121E48`でdescriptor+4 callbackをslot登録する。descriptor+0x0C bit7 setでchain終了。stub `0x00121E94`が選ぶcallback `0x00121EBC`は、slot登録→`0x00121C2E` metadata補正→`0x00121A54`によるbase+0xA8からbase+0xC0へのcopyの順。別routine `0x0012217C`は`0x00121618`（base+0xC4 sentinel gate後）と`0x00124E32`からcallされ、base+0xDA/DC/DE条件で処理を分岐する。詳細 [22 §10.16](22-global-01070604-store-paths-and-dispatch-followup.md)。
+
+
+- 追加確認（[22 §10.17](22-global-01070604-store-paths-and-dispatch-followup.md)）: global `0x01070604` writer `0x0013909E`はrecord+0xF6..FAの5 byte（先頭low nibble＋後続4個の7-bit field）をpackし`0x01000000`を加算してStore。reader `0x001390BC`はglobalから同offsetを減算して5 byteへunpack。全ROM extract内でreaderへのliteral xrefは`0x0013A138`のみ、呼出条件は`byte[base+0xD8] & 0xF0 == 0x20`。writer callerとwriter/readerの同一record実行順序は未解決。
