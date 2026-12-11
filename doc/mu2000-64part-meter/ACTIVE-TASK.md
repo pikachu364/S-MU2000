@@ -432,3 +432,7 @@ Round 68-Aで `0x0010C4B0` が `0x0043E1D0` を条件付き更新すること、
 ### Round 69追加 — C4B0 literal再確認
 
 0x108000–0x10BFFF、0x10C000–0x10FFFF、0x110000–0x113FFFの3 chunkで明示literal `= 0010C4B0`／`.word 0010C4B0` は未検出。次はindirect call target registerのtable／RAM slot def-useを追う。literal不在をcaller不在の証拠にはしない。詳細は [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)。
+
+### Round 69追加 — indirect-call targetの部分追跡
+
+256件中の代表例でPC-relative literalから固定targetを取得する経路を確認。R11の例では0x0013768E／0x0013762C。いずれもC4B0ではない。全件解析ではないため、次は未解決register・table/RAM経由targetを調査。
