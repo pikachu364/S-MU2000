@@ -101,3 +101,5 @@
 
 - `0x00135994` の3つのJSR callsiteは暫定的にcaller routine `0x00131712`、`0x001317B2`、`0x001383E4` 内と切り分けた。4つ目の `0x001391DA` は `+0xF6 != 0` gate後のtail-dispatch（routine entry `0x001391B8` は暫定）。
 - `0x001377D6` caller `0x10D10A` へのliteral xrefは `0x100000-0x13FFFF` では未検出。近傍にindexed `BRAF` dispatchがあるが接続は未証明。
+
+- `0x001383E4` の上位caller edgeを追加確認：routine `0x10FDF2` 内の `0x10FEFA` literal load／`0x10FEFC` JSR。entry R4 low byteのcase選別と複数global-state gateの後に実行される。`0x10FDF2` の上位callerと引数生成元は未確認。
