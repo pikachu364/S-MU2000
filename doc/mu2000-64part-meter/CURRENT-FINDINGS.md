@@ -604,3 +604,10 @@ callee `0x00138C34` はR13件数が1以上ならloop最終iterationの `0x00138D
 - これらはselector writer候補であり、製品イベント名・上位caller・dispatcher消費時点は未確定。
 - selector writerの発見は0x0010C4B0のcaller発見を意味しない。R4 producer／indirect caller追跡を継続。
 - 詳細: [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)。
+
+
+### 1.41 Round 69 — selector writer追加5 site
+
+0x0043E195の直接store siteを追加確認: 0x00110596=4、0x0011081A=12、0x001108AC=10、0x0011098E=14、0x00110B70=0。0x00110B70は0x00111164の戻り値がnonzeroの分岐経路でのみstoreする。
+
+確認済みselector store候補は合計12 site。固定値28は現時点の12 siteに含まれない。index 28のwriterが未発見であることを示すだけで、全ROMに存在しないとはいえない。詳細は23-round69-10c4b0-caller-recheck.md。
