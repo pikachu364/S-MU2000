@@ -563,3 +563,13 @@ callee `0x00138C34` はR13件数が1以上ならloop最終iterationの `0x00138D
 - 0x0010C4B0はSP+4をR5に、7-bit化したR4 indexを渡し、return lowword !=16ならE1D0へ同indexをlong Storeする。
 - よってE1D0 writerの追加gateは、選択されたtable entry+2 bit6がsetであること。製品上のbit名とentryの意味は未確定。
 - 詳細 [22 §10.21.15](22-global-01070604-store-paths-and-dispatch-followup.md)。
+
+
+
+### 1.37 Round 69 — 0x0010C4FA tail-callと0x001DCA74 source table
+
+- 0x0010C4FAはR8=R4、R9=unsigned byte化した同値をイベントコードとして扱う別routine。
+- exit 0x0010C9B8–0x0010C9D0でR4=0x001DCA74、R5=R8を設定し、0x000FA1C4へtail-callする。
+- 0x001DCA74の21 entryは、index 0..5がDFF8=00／DFFA=FF、index 6..20が全FF sentinel。mode5 sourceはない。
+- dispatchで列挙されたevent values 9/10/11/16/17はsentinel、39/40はhelper上限20を超えるため、この経路の実行分岐からDFF8=5は供給されない。
+- 0x0010C4FAは0x0010C4B0とは別routine。caller関係は未確認。詳細 [22 §10.21.16](22-global-01070604-store-paths-and-dispatch-followup.md)。
