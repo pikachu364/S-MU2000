@@ -653,3 +653,6 @@ undefined
 
 
 
+
+
+| 0x000FA1C4 DFF8–DFFB record copier | R4 base／R5 indexで4-byte stride recordをDFF8–DFFBへ適用。FF fieldをskip、DFF8はFE以上をskip | callerのR5生成元、mode5を含むrecord source | [22 §10.21.9](22-global-01070604-store-paths-and-dispatch-followup.md) |
