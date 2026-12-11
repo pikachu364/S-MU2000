@@ -220,3 +220,12 @@ private-data repositoryのROM listing chunk directory `ram-dumps/chunks-0x4000-0
 | `0x001132DE` | なし | この範囲のabsolute literal xrefは未検出 |
 
 この照合はlisting中のtarget address表記（literal値、およびdisassemblerが明示するbranch target文字列）の検索である。register-indirect JSR/JMPの実target、BSRF/BRAF、computed pointer、descriptor、RAM callback、pointer copyによるdispatchはこの方法では列挙できない。したがって、`0x0013909E`／`0x001132DE` のcaller不存在や、ROM全域でのcaller不存在を意味しない。`0x001132DE` の全ROM範囲監査については既存の§4記載を維持し、今回の32 chunk照合をその代替とはしない。
+
+
+### 9.8 `0x001377D6` caller routine内の追加gate
+
+callsite `0x10D378` はroutine `0x10D10A` 内にある。`0x10D10A` はentry R4をR0へcopyし、byteとしてstackへ保存した後、`0x10D12A` でR5へ戻して `EXTU.B` する。従って後段のR5はentry R4の下位byteに由来する。
+
+さらに `0x10D130` はglobal byte `0x0043E23B` をreadし、値が0なら `0x10D17C`、1なら `0x10D2DA`、2なら `0x10D304` へ分岐し、それ以外で `0x10D364` へ進む。そこで `R5==16` のcaseだけ `0x10D378` から `0x001377D6` をcallする。
+
+よってこの経路で確認できる条件は、(1) `byte[0x0043E23B]` が0/1/2のいずれでもない、(2) entry R4の下位byteが16、の両方である。routine `0x10D10A` の上位callerとentry R4の生成元、global byteの製品上の意味は未確認。
