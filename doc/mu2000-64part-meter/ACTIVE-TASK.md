@@ -130,3 +130,6 @@
 - `0x001132DE` の上位dispatchは依然未解決。全126 ROM listing chunkでabsolute literal xref／relative BSR direct targetなし。既知generic descriptor callback機構との接続証拠も未確認。
 - 詳細根拠: [22-global-01070604-store-paths-and-dispatch-followup.md](22-global-01070604-store-paths-and-dispatch-followup.md) §10。
 
+
+- 追加監査：`0x10D10A` は `0x10C000-0x10FFFF`、`0x10FDF2` は `0x10C000-0x10FFFF` と `0x110000-0x113FFF` のlistingでrelative BSR direct targetなし。indirect/table dispatchは未解決。詳細 [22 §10.7](22-global-01070604-store-paths-and-dispatch-followup.md)。
+
