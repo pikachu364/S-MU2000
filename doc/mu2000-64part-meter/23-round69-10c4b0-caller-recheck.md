@@ -275,3 +275,21 @@ Round 69の未解決事項（selector base参照と0x0010C4B0の関数ポイン�
 - 文字列検索は静的な明示literalの検出であり、indirect callerの不在証明ではない。
 - 次は `JSR @Rn`／`JMP @Rn` のcallsite側から、直前のRn定義、table load、RAM slot loadを追う。callee側のE1D0更新条件とR4のbyte def-useを別々に突き合わせる。
 - selector writer探索は補助線として保持し、`0x0010C4B0` のcaller証拠として扱わない。
+
+
+## 2026-12-12 追加調査 — 間接call命令側からの逆引き（pilot）
+
+0x10C000-0x10FFFF listingを対象に、SH-2の `JSR @Rn`／`JMP @Rn` を抽出した。該当chunkには合計256箇所のindirect call/jump命令がある。数が多く、命令形式だけでは `0x0010C4B0` callerを特定できないため、target registerのdef-use／table load／RAM slot loadを個別に追う必要がある。
+
+### 近傍確認で得た区別
+
+- `0x0010C4B0` 本体の `0x0010C4E4` は `JSR @R3`。直前の `0x0010C4DC` でPC相対literalからR3へ `0x00137524` をロードしているため、これはC4B0がhelperを呼ぶ側のcallsiteであり、C4B0へのcallerではない。
+- 同じchunk内の他のindirect call群にも、R4をbyte／小さな整数として設定して直後にcallする形がある（例: `0x0010D4B0` でR4=3、`0x0010D4B2` でR4=2を設定し、`0x0010D4B4`／`0x0010D4BC` で `JSR @R13`）。ただし、この例のtarget R13が `0x0010C4B0` である証拠はなく、caller候補としては未確定。
+- `0x0010D56C`／`0x0010D580` もR13を使うが、近傍でR13へ `0x0013AF14` をロードする経路が見えるため、少なくともその経路はC4B0ではない。
+
+### 現時点の結論
+
+- 0x10C000-0x10FFFFのindirect call/jump 256箇所から、`0x0010C4B0` をtargetと確認できたsiteはまだ0件。
+- これはtarget registerの全def-useを確定した結果ではなく、当該chunkで命令を列挙し、近傍の一部を確認したpilot段階である。
+- 次は、`0x0010C4B0` のアドレスを生成・保持し得るR-register定義（PC-relative literal、table entry、RAM slot、相対offset変換）をcallsite単位で追う。R4の引数定義はtarget registerとは別に記録する。
+- selector writer調査はcaller根拠として混ぜない。
