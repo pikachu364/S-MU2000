@@ -141,3 +141,6 @@
 - +0x00/+0x04 callback pointerは主に0x001208FC、0x00120144、0x0012090E～0x0012099C、0x00120C38／0x00120C72。Round 68対象entry（0x001132DE、0x00138C34、0x0013909E、0x10D10A、0x10FDF2、0x001377D6）はこの範囲にない。
 - 既知generic descriptor機構と0x001132DEの接続は未確認のまま。今回の結果は先頭32 record範囲だけを除外し、別descriptor列／後続record／RAM-computed dispatchは除外しない。
 - 詳細: [22-global-01070604-store-paths-and-dispatch-followup.md](22-global-01070604-store-paths-and-dispatch-followup.md) §10.8、[08-dispatch-stub-registration-followup-history.md](08-dispatch-stub-registration-followup-history.md) Addendum。
+
+
+- 追加解析: descriptor table先頭側のcallback 0x0012090E/0x00120916/0x0012091E/0x00120926はR5へslot番号を設定し、共通helper 0x000ACC8Cへtail JMPするstub。後半callback 0x00120C72は別helper 0x000C502Eへtail JMPする。Round 68対象entryとの接続はない。詳細 [22 §10.9](22-global-01070604-store-paths-and-dispatch-followup.md)。
