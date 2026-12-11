@@ -611,3 +611,8 @@ callee `0x00138C34` はR13件数が1以上ならloop最終iterationの `0x00138D
 0x0043E195の直接store siteを追加確認: 0x00110596=4、0x0011081A=12、0x001108AC=10、0x0011098E=14、0x00110B70=0。0x00110B70は0x00111164の戻り値がnonzeroの分岐経路でのみstoreする。
 
 確認済みselector store候補は合計12 site。固定値28は現時点の12 siteに含まれない。index 28のwriterが未発見であることを示すだけで、全ROMに存在しないとはいえない。詳細は23-round69-10c4b0-caller-recheck.md。
+
+
+### 1.42 Round 69 — selector store site追加14件
+
+0x10C000-0x10FFFF listingから0x0043E195への直接storeを14 site追加確認: 0x0010C5A6=29、0x0010D73C=4、0x0010D7DA=23、0x0010D90E=23、0x0010DAA8=23、0x0010DDA4=23、0x0010DF86=23、0x0010E288=22、0x0010E5AE=25、0x0010E662=22、0x0010E99A=25、0x0010EA2E=23、0x0010EC0E=4、0x0010FE64=32。既確認12 siteと合わせ26 site。今回分にも固定値28はない。これは調査済みsiteに限る結果であり、全ROMの不在証明ではない。詳細は23-round69-10c4b0-caller-recheck.md。
