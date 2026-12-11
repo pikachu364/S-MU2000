@@ -530,3 +530,19 @@ private-data listing 0x120000-0x123FFF.txt（blob SHA-1 f9c51cd63af4948af7ddd633
 
 この追加確認も既知descriptor機構とRound 68の0x001132DE等を直接結ぶものではない。対象dispatchは別table／別base／RAM-computed pathを引き続き探索する。
 
+
+
+### 10.10 descriptor chainの終端とpre-callbackの動作を確認
+
+ROM listing 0x120000-0x123FFF.txt（blob SHA-1 f9c51cd63af4948af7ddd6336447f55b6af6b9e0）で、descriptor iteratorの終端判定と先頭callbackを照合した。
+
+- 0x001220E8 routineはdescriptor=long[base+0xBC]を読み、descriptor+0x00をJSRする。その後0x00121E48を呼んでdescriptor+0x04 callbackをdescriptor+0x08 indexに対応するbase slotへ登録する。
+- 0x00122118..0x00122120はbyte[descriptor+0x0C]を読み、TST #0x80する。bit7が1ならcursorを進めずに終了処理へ進み、base+0xC4へ0x00121252を設定してreturnする。bit7が0なら0x00122130..0x00122136でdescriptor cursorを16 byte進め、countをincrementして次recordへ進む。
+- ROM listing上、0x001E1E84からのdescriptor recordでは、0x001E1FC4の+0x0C longwordが0x80000000。従ってこのrecordのbyte+0x0Cでbit7が立ち、コード上の終端条件と一致する。0x001E1E84から0x001E1FC4までの21 records（16-byte stride）が一つのchain候補。
+- 直後の0x001E1FD4からはpre-callback=0x00120C38、callback=0x00120C72の別patternが始まり、最初のcontrol longwordは0x40000000。これは0x001E1E84 chainのterminator後にあるため、同一chainに含めない。別base／別chainから参照されるかは未確認。
+
+先頭recordのpre-callback 0x001208FCは、R4=baseのままbase+0xA8 byteを読み、値が4を超える場合はR5=0へclampし、RTS delay slotでbase+0xA8へ書き戻す。従ってこのdescriptor chainの初期pre-callbackはbase+0xA8を0..4の範囲へ正規化する処理と読める。
+
+callback群0x0012090E以降はR5へslot番号を設定し、JMP delay slotでR4=3を渡して0x000ACC8Cへtail JMPする。従ってこのchainは、少なくとも先頭側でbase+0xA8を正規化し、その後slot別callbackを登録する構造を持つ。0x000ACC8Cの製品上の意味は未確定。
+
+**Round 68との関係:** 0x001E1E84 chainの21 recordsにある+0x00/+0x04 pointersはRound 68対象entryと一致しない。既知generic descriptor chainを0x001132DE／0x00138C34等のdispatch sourceとする仮説は、現時点で支持されない。ただし別chain・別base・後続descriptor／別dispatcher／RAM-computed dispatchは未除外。
