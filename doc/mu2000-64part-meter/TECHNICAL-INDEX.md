@@ -90,7 +90,7 @@ flowchart TD
 | `0x00132AA8` | R4=part record pointer。特定branchでC04→ECE0→F5A0へ渡され、0x94 node poolのowner+0x20にstore。7 snapshot全128 ownerは`0x00428D64 + index*0x134` | A20上位caller／callback選択、入口R4の具体的index生成、R5/R6の製品上の意味 | [01 §21.24.60](01-display-and-meter-core.md)、[09 Round 21](09-132aa8-caller-record-pointer.md) |
 | `0x000D2A96`／`0x000D2B12` | index64／65補助値の計算 | 出力値・表示項目の意味 | [01 §21.19](01-display-and-meter-core.md) |
 
-| `0x00136870`／`0x00136892` | 512-count loop後に `[0x01070604]=0x01000000`、`[0x01070608]=0x01100000` を初期化 | 上位caller・実行phase未確認 | [22 Round 68-A](22-global-01070604-store-paths-and-dispatch-followup.md) |
+| `0x00136870`／`0x00136892` | 512-count loop後に `[0x01070604]=0x01000000`、`[0x01070608]=0x01100000` を初期化。`0x00135994` が `0x001359A8` でindirect call | `0x00135994` の上位caller・実行phase未確認 | [22 Round 68-A](22-global-01070604-store-paths-and-dispatch-followup.md) |
 | `0x001377D6`／`0x001377EE` | `0x0106BE04+index*36+0x10` のwordを `[0x01070604]` へstore | 上位caller・R4 indexの生成元未確認 | [22 Round 68-A](22-global-01070604-store-paths-and-dispatch-followup.md) |
 | `0x00138C34`／`0x00138C88` | `0x00138DA0` のloop最終返値R12を `[0x01070604]` へstore。既知caller routineは `0x001132DE`／`0x001382C6`／`0x001383BC`（JSR callsite: `0x001132E2`／`0x001383A0`／`0x001383D6`） | callerの上位経路、R12生成元、zero iteration時の値は未確定 | [22 Round 68-A](22-global-01070604-store-paths-and-dispatch-followup.md) |
 | `0x0013909E`／`0x001390B2` | record `+0xF6..+0xFA` をpackしtagを加えて `[0x01070604]` へstore | routine callerと `0x001390BC` readerとの実行順序未確認 | [22 Round 68-A](22-global-01070604-store-paths-and-dispatch-followup.md) |
