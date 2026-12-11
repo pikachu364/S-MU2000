@@ -153,3 +153,7 @@
 
 
 - 追加確定: 0x00121A6C→0x0012F57Cのcopy lengthはbyte[base+0xD2]の値そのもの（0..255 byte）。N>0ならN byte、0ならcopyなし。destination address space／runtime pointer identityは未解決。詳細 [22 §10.12](22-global-01070604-store-paths-and-dispatch-followup.md)。
+
+
+
+- 追加caller調査（[22 §10.13](22-global-01070604-store-paths-and-dispatch-followup.md)）: generic dispatcher `0x00121A6C`への直接edgeとしてwrapper `0x00121ED0` の `0x00121EDC BRA` を確認。wrapperは `0x00121D74` を先に呼び、base R4を維持したままdispatcherへtail-branchする。前処理は `base+0xD2` とdescriptor `base+0xBC`、`base+0xA8`／`base+0xE4..0xE7`を使ってmetadataを検査・補正する。wrapperは `0x00121F68` のcallback選択stub群から指定される候補だが、最上位登録元・base生成元・実行条件は未確定。
