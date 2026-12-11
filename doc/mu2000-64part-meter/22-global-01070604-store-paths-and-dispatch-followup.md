@@ -1250,3 +1250,19 @@ manifest掲載10 snapshotと追加 `baseline-before-part-01.bin` の計11点で�
 - **確認済み:** E23B=0→1候補 `0x00109D50`、E23B=2候補 `0x00111782`／`0x00111F84`、zero/decrement sites、各local gate。
 - **未確認:** `0x00109C82`／`0x00111EF8`／`0x001113A0` の上位caller、E23B=1/2とE23A=0x3Aの実機同時成立、RAM indirect writer、writer間のruntime ordering。
 - **次:** `0x00109C82` と `0x00111EF8` の上位caller・入力生成元を追い、E23B非zero化がE23A=0x3Aのstate区間に重なる条件を確認する。Round 69主軸の `0x0010C4B0` caller／R4 def-useも引き続き未解決として追う。
+
+
+### 10.21.10 E23B nonzero writer候補routineのdirect xref監査（2026-12-11）
+
+§10.21.9で抽出した非zero候補routine `0x00109C82` と `0x00111EF8` の上位callerについて、ROM listingの印字address／direct branch targetを検索した。
+
+- 対象listing範囲: `[0x000000,0x174000)`、0x4000-byte chunk 93件。
+- 検索対象: `109C82、`111EF8` のaddress表記。disassemblerの `BSR`／`BRA` 表記も同じ文字列検索に含まれる。
+- 結果: 各routine自身のentry行以外に一致なし。従って、この範囲ではabsolute literal caller／direct BSR/BRA callerを新規接続できなかった。
+- entry所在listing:
+  - `0x00109C82`: `0x108000-0x10BFFF.txt`、blob SHA-1 `27f5e1c4d6831164e37951dc8a3345b167ce2344`。
+  - `0x00111EF8`: `0x110000-0x113FFF.txt`、blob SHA-1 `fbdc1669f2ce65818f2d3ce54d135fe24935e00f`。
+
+**制限:** `[0x174000,0x1F6000)` は今回のcaller xref検索対象外。BSRF／register-indirect JSR/JMP、computed pointer、BRAF/dispatch table、RAM callback slot、ROM中の分割halfword pointer dataflowはこのnegative scanで網羅していない。したがってcaller不存在とはしない。
+
+**判定:** E23Bを1または2にするlocal writer gateは特定できたが、両routineの上位caller・イベント入力生成元・実行順序は未解決。次はE23B writerの入力global `0x0043E194`／`0x0043E198`、および `0x0043E1A8` のwriterを調べ、`0x0010C4B0` の3番目gateと同一state区間に重なるかを検証する。
