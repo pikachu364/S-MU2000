@@ -549,3 +549,9 @@ undefined
 - したがって既知descriptor cursor候補の先頭32 recordを0x001132DE等のdispatch sourceとする仮説は支持されない。ただし後続descriptor、別base、別dispatcher、RAM-computed pointerは未調査。
 - 注意: 0x001E1800-0x3600.txtはROM listing extractであり、runtime RAM snapshotではない。snapshotで観測された0x00422028+0xBC=0x001E1E84との動的な対応は未確定。
 - 詳細: [22-global-01070604-store-paths-and-dispatch-followup.md](22-global-01070604-store-paths-and-dispatch-followup.md) §10.8。
+
+
+| generic descriptor callback | confirmed behavior | Round 68 relation | reference |
+|---|---|---|---|
+| 0x0012090E/0x00120916/0x0012091E/0x00120926 | R5=0/1/2/3を設定して0x000ACC8Cへtail JMP | Round 68対象entryとは不一致 | [22 §10.9](22-global-01070604-store-paths-and-dispatch-followup.md) |
+| 0x00120C72 | R4=0x0042DB71を設定して0x000C502Eへtail JMP | Round 68対象entryとは不一致 | [22 §10.9](22-global-01070604-store-paths-and-dispatch-followup.md) |
