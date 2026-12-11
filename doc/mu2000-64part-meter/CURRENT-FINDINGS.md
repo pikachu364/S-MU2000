@@ -369,3 +369,12 @@ callee `0x00138C34` はR13件数が1以上ならloop最終iterationの `0x00138D
 - 初期pre-callback 0x001208FCはbase+0xA8を0..4へclamp。callback 0x0012090E以降はslot番号をR5、R4=3として0x000ACC8Cへ渡す。
 - Round 68対象entryとの直接一致はこのchain内で確認されない。別chain／別dispatcherは未解決。
 - 詳細: [22-global-01070604-store-paths-and-dispatch-followup.md](22-global-01070604-store-paths-and-dispatch-followup.md) §10.10。
+
+
+### 1.19 generic dispatcherのdescriptor copy順序とsnapshotの未確定点
+
+- 0x00121A6Cはbyte[base+0xD2]をlength/counterとしてR6へ読み、source=base+0xA8、destination=long[base+0xBC]として0x0012F57Cを呼ぶ。helperはbyte copyを行う。
+- copy後にdescriptor+0x04をcallback pointerとしてJSRし、最後に0x000ACC8Cへtail JMPする。
+- よってROM上の0x001E1E84 descriptor listingとruntime descriptor内容は別物として扱う。既存snapshotの0x00422028+0xBC=0x001E1E84が同じdispatcher/base/時点を示す証拠は未取得。
+- pointerが実際にROM領域ならcopy storeとの整合にmemory map確認が必要。base identity、address-space属性、実行時bytesが未解決。
+- 詳細: [22-global-01070604-store-paths-and-dispatch-followup.md](22-global-01070604-store-paths-and-dispatch-followup.md) §10.11。
