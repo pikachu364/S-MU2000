@@ -593,3 +593,11 @@ undefined
 | descriptor+9 bit0 set | setup routine calls R5 callback; stub 0x00121E9C sets R5=0x00121ED0 | runtime selection of the stub and descriptor/base identity | [22 §10.14](22-global-01070604-store-paths-and-dispatch-followup.md) |
 | descriptor+9 bit0 clear | same stub calls R6=0x00122258 instead | runtime descriptor contents | [22 §10.14](22-global-01070604-store-paths-and-dispatch-followup.md) |
 | descriptor+0x0C bit7 | separate descriptor-chain termination test | chain ownership/runtime pointer | [22 §10.14](22-global-01070604-store-paths-and-dispatch-followup.md) |
+
+
+### 1.23 descriptor callback registration versus callback execution
+
+| stage | confirmed operation | unresolved point | reference |
+|---|---|---|---|
+| 0x00121E48 registration | descriptor+4 callback is stored at base + 4*(descriptor+8 byte); 0x00120144 is skipped as sentinel | runtime descriptor contents and upper-level registration caller | [22 §10.15](22-global-01070604-store-paths-and-dispatch-followup.md) |
+| 0x00121F68 execution selection | descriptor+9 bit0 selects R5 or R6 callback | runtime stub selection and base identity | [22 §10.14–10.15](22-global-01070604-store-paths-and-dispatch-followup.md) |
