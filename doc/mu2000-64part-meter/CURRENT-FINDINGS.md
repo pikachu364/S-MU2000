@@ -590,3 +590,12 @@ callee `0x00138C34` はR13件数が1以上ならloop最終iterationの `0x00138D
 - Another writer is `0x0010C790 MOV.B R11,@R1` after loading DFF8 pointer at `0x0010C78C`. R11 provenance is unresolved; do not infer its value.
 - `0x0010C4B0` entry confirms R4 is byte-copied then masked with `0x7F`; caller/R4 producer remains the primary open question.
 - Detail: [22 §10.21.10](22-global-01070604-store-paths-and-dispatch-followup.md).
+
+
+### 1.39 Round 69 — DFF8 writer 0x0010C790は値01
+
+- `0x0010C790` belongs to the routine beginning `0x0010C4FA` (not the separate `0x0010C4B0` routine).
+- `0x0010C526` initializes R11=1. No R11 redefinition occurs before `0x0010C790`; thus its `MOV.B R11,@R1` stores DFF8=01.
+- Store path requires R4==0 at `0x0010C788`–`0010C78A`. R4!=0 skips it.
+- Together, confirmed writer values are DFF8=09 at `0x001084DE` and DFF8=01 at `0x0010C790`; neither explains mode5.
+- Detail: [22 §10.21.11](22-global-01070604-store-paths-and-dispatch-followup.md).
