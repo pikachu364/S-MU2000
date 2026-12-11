@@ -381,7 +381,7 @@ Round 68-Aで `0x0010C4B0` が `0x0043E1D0` を条件付き更新すること、
 ### Round 69追加 — DFF8 writer値の確定
 
 - `0x001084DE` writerはR13=`0x420B0009`の下位byteをstoreするためDFF8=09。mode5 sourceではない。
-- `0x0010C790`はR11をDFF8へstoreする別候補。R11の入口定義とcallerを追う。
+- `0x0010C790`はR11=1をDFF8へstoreする（`0x0010C526`で設定、storeまで再定義なし）。このroutineは`0x0010C4FA`開始であり、`0x0010C4B0`とは別。
 - `0x0010C4B0` のcaller／R4 producer探索を最優先で継続。詳細 [22 §10.21.10](22-global-01070604-store-paths-and-dispatch-followup.md)。
 
 
@@ -389,4 +389,4 @@ Round 68-Aで `0x0010C4B0` が `0x0043E1D0` を条件付き更新すること、
 
 - `0x0010C4FA` routine内で `0x0010C526` がR11=1を設定し、以降0x0010C790まで再定義なし。
 - `0x0010C790` はR4==0経路でDFF8=1をstore。0x001084DEはDFF8=9。いずれもmode5 writerではない。
-- 次はDFF8=5の別writer探索。ただし最優先は0x0010C4B0 caller/R4 producerの特定。詳細 [22 §10.21.11](22-global-01070604-store-paths-and-dispatch-followup.md)。
+- 次はDFF8=5の別writer探索。ただし最優先は0x0010C4B0 caller/R4 producerの特定。詳細 [22 §10.21.10–10.21.11](22-global-01070604-store-paths-and-dispatch-followup.md)。
