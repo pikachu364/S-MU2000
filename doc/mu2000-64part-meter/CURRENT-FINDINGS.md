@@ -650,3 +650,7 @@ callee `0x00138C34` はR13件数が1以上ならloop最終iterationの `0x00138D
 ### 1.47 Round 69 — R8/R10/R13 target追加解決
 
 R8 callsite群（0x10C3B6/0x10C418/0x10C45E）はR8=0x001361D6、R10 callsite群（0x10D22A等）は関数内でR10=0x0013B08A、R13 callsite群（0x10D4B4/BC/56C/580）はR13=0x0013AF14と確認。いずれも今回追跡した経路ではC4B0ではない。256件全体の解析ではないためcaller未特定は維持。詳細は23-round69メモ。
+
+### 1.48 Round 69 — R9/R12/R14 indirect-call確認
+
+0x10C000–0x10FFFFではR9/R12/R14をtargetとするJSR/JMPはR9の0x10EBC6 1件のみ。R9は0x10EAC6で0x000C91F8をロードしておりC4B0ではない。R12/R14 target callは0件。対象chunk限定でありcaller未特定は維持。詳細は23-round69メモ。
