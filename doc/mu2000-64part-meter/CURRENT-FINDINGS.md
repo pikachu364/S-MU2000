@@ -480,3 +480,11 @@ callee `0x00138C34` はR13件数が1以上ならloop最終iterationの `0x00138D
 - `0x00111782` も定数2をstoreするが、E23A==0x49を要求する。E23A==0x3Aのgateと同時成立する経路ではない。
 - zero/decrement pathには `0x000DAA80`、`0x00109DDA`、`0x001112DA`、`0x001114F6`、`0x001117D0`、`0x0011181E`、`0x00111EEE`、`0x001121F4`／`0x0011223A`／`0x001123C2`、`0x001100EA`／`0x001110F2`／`0x00111A58` を確認。
 - E23Bは複数routineから設定・increment/decrementされるstate byte。E23A=0x3AとE23B!=0の実機同時成立・実行順序は未確認。詳細 [22 §10.21.9](22-global-01070604-store-paths-and-dispatch-followup.md)。
+
+
+### 1.31 Round 69 — E23B nonzero candidate caller xref
+
+- `0x00109C82`／`0x00111EF8` を対象にROM listing `[0x000000,0x174000)` の93 chunkを検索。各entry行以外にaddress literal／direct BSR/BRA target表記は検出なし。
+- `[0x174000,0x1F6000)`、BSRF/register-indirect/computed/RAM callback経路は未照合。caller不存在とはしない。
+- E23B非zero writerのlocal gateは分かったが、上位caller／入力生成元／E23A=0x3Aとの同時成立は未確認。詳細 [22 §10.21.10](22-global-01070604-store-paths-and-dispatch-followup.md)。
+- 次は `0x0043E194`／`0x0043E198`／`0x0043E1A8` のwriterと、`0x0010C4B0` 第3gateの生成条件を追う。
