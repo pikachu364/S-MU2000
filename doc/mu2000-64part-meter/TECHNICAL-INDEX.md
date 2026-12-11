@@ -498,3 +498,13 @@ Address表記注意：chunk `0x014000-0x017FFF`は`0x14000-0x17FFF`であり、t
 | `[0x01070604]` additional xrefs | `0x00136892`で`0x01000000`初期化、`0x001377EE`でtable entry+0x10をstore、`0x001390B2`でrecord +0xF6..+0xFAのpack値+baseをstore。隣接`[0x01070608]`とのrange管理readも確認。 | globalの複数用途の共有条件、各store path caller、payload pathとallocator pathの関係 | [21 §2.18.7](21-record-f6-writer-and-base-followup.md) |
 
 | `0x001132DE` full listing xref audit | `[0x000000,0x1F6000)` の126 chunkでabsolute literal xref（entry自身以外）とrelative BSR direct targetはいずれも検出なし。 | register-indirect／BSRF・BRAF／computed／callback経路 | [21 §2.18.8](21-record-f6-writer-and-base-followup.md) |
+
+
+## Round 68-A caller追加分
+
+| 対象 | 確認できたこと | 未確定事項 | 詳細 |
+|---|---|---|---|
+| `0x001377D6` | caller `0x10D378` の直前で `R5==16` を判定し、case 16でindirect JSR | caller routine entry、R5生成元、上位条件 | [22 §9.2](22-global-01070604-store-paths-and-dispatch-followup.md) |
+| `0x00135994` | 追加callsite `0x00131782`／`0x001317FE`／`0x001383E8`。また `0x001391DA` はrecord `+0xF6 != 0` gate後のtail dispatch | 各callerのentry／上位dispatcher、sequence実行条件 | [22 §9.3](22-global-01070604-store-paths-and-dispatch-followup.md) |
+| `0x00138C34` | caller `0x00137A96` を追加確認。`0x001368F2` return値とR12の比較後にcall | R12生成元とcaller上位 | [22 §9.4](22-global-01070604-store-paths-and-dispatch-followup.md) |
+| `0x0013909E`／`0x001132DE` | `0x100000-0x13FFFF` の16 chunkでabsolute literal xrefなし | 間接dispatch、computed address、callback、範囲外caller | [22 §9.5](22-global-01070604-store-paths-and-dispatch-followup.md) |
