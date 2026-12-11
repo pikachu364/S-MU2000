@@ -436,3 +436,7 @@ Round 68-Aで `0x0010C4B0` が `0x0043E1D0` を条件付き更新すること、
 ### Round 69追加 — indirect-call targetの部分追跡
 
 256件中の代表例でPC-relative literalから固定targetを取得する経路を確認。R11の例では0x0013768E／0x0013762C。いずれもC4B0ではない。全件解析ではないため、次は未解決register・table/RAM経由targetを調査。
+
+### Round 69追加 — R8/R10/R13 target追跡
+
+R8=0x001361D6、R10=0x0013B08A、R13=0x0013AF14の固定target callsite群を確認。これらはC4B0 callerではない。残りのindirect callを引き続き調査。
