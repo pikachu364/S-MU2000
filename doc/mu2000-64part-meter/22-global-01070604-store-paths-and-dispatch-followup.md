@@ -313,3 +313,16 @@ routine `0x10FDF2` はentry R4をbyteとしてstackへ保存し、`0x10FE14` で
 - `0x1169F4` 以降も後続処理が続く。
 
 これにより、`0x00135994` の一経路は `0x1169D6` → `0x12C96C` → `0x12E980` → `0x1317B2` → `0x135994` と接続できた。`0x12C96C` のcallsite entry時にR4=1が渡されることは確認できる。ただし `0x12C96C` は途中で `0x12CA6A` を2回callし、R4を別引数として使用するため、entry時のR4=1が `0x12E980`／`0x1317B2`／`0x135994` まで保持されるとは断定できない。下流のR4は各helper callの副作用を含めて別途追跡が必要。
+
+
+### 9.15 上位caller候補のROM範囲追加照合
+
+literal target文字列検索を `0x140000-0x17FFFF` の16 chunkにも拡張した。次のtargetは、この追加範囲内ではabsolute literal xref行が検出されなかった。
+
+- `0x001169D6`
+- `0x0012C96C`
+- `0x0012E980`
+- `0x00131712`／`0x001317B2`
+- `0x0010D10A`／`0x0010FDF2`
+
+この結果は `[0x140000,0x180000)` のlisting文字列検索に限る。`0x000000-0x0FFFFF` のlower ROM範囲はこの追加検索に含まれていない。また、literalを介さないindirect dispatch、BSRF/BRAF、computed address、RAM callback、descriptor tableは未解決。従って上記routineの上位callerがROM全域で存在しないとは結論しない。
