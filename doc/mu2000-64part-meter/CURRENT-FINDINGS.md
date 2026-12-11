@@ -625,3 +625,12 @@ callee `0x00138C34` はR13件数が1以上ならloop最終iterationの `0x00138D
 - これは明示literal検索の結果に限定され、register-indirect call、RAM callback slot、computed targetを否定しない。
 - 既確認selector direct store siteは26件のまま。selector=28の固定値writerは未発見。
 - 詳細: [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)。
+
+
+### 1.44 Round 69 — indirect call scan pilot
+
+- 0x10C000–0x10FFFF listingから `JSR @Rn`／`JMP @Rn` を256箇所抽出。
+- `0x0010C4B0` 内の `0x0010C4E4` はR3=`0x00137524`へのhelper callであり、C4B0へのcallerではない。
+- 近傍確認した他のindirect call（例: 0x0010D4B4／0x0010D4BC）はR13経由だが、targetがC4B0である証拠はない。
+- このpilotではC4B0 targetと確定したsiteは0件。全256箇所のtarget def-use完了を意味しない。
+- 詳細: [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)。
