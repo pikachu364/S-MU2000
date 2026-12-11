@@ -228,3 +228,6 @@ Round 68-Aで `0x0010C4B0` が `0x0043E1D0` を条件付き更新すること、
 
 
 - 追加検証: low listing上のBRAF 158／BSRF 440 siteごとに `0x0010C4B0` 到達に必要な32-bit PC-relative offsetを算出し、隣接word pairを照合。2件の数値一致は双方とも実際のbranch table参照先と不一致。BSRFの固定offset table経路からのcaller evidenceなし。runtime register値は未解決。詳細 [22 §10.21.3](22-global-01070604-store-paths-and-dispatch-followup.md)。
+
+
+- 高位側38 chunkのBRAF 190／BSRF 1,237 siteも32-bit相対offset候補を調査。低位全listing＋siteを含む最大9 chunk群に一致pairなし。ただしchunk群をまたぐ表は未照合で、runtime Rn生成元は未解決。詳細 [22 §10.21.4](22-global-01070604-store-paths-and-dispatch-followup.md)。
