@@ -687,3 +687,8 @@ R8 callsite群（0x10C3B6/0x10C418/0x10C45E）はR8=0x001361D6、R10 callsite群
 - R11の3 callsite（0x0011EA6E/0x0011EAD4/0x0011EAE0）は線形上のstack restoreをreaching definitionと誤認しやすいが、branch pathはrestoreを通らず、R11=0x000ACC8C。C4B0ではない。
 - 今回はpilotであり、全151箇所の全path def-use完了ではない。C4B0 caller／R4 producerは未特定。
 - 詳細: [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)。
+
+
+### 1.55 Round 69補足 — 0x11C000 chunkのR11 callsites解決
+
+前項の100行後方探索で未解決だったR11 callsite群をfunction prologueまで追跡。`0x0011E23E`（R11=`0x000ACC8C` at `0x0011E24C`）と `0x0011E350`（同target at `0x0011E360`）のroutine内でR11は再定義されず、callsitesのtargetは `0x000ACC8C`。R4 delay-slot valueは18/19。従ってこのchunkのpilotでC4B0 targetは確認されていない。詳細は [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)。
