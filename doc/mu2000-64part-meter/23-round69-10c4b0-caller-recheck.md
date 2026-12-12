@@ -990,3 +990,14 @@ ROM listing `0x00040000-0x00043FFF`:
 **未確認:** 13 siteのtarget register定義、その他のbranch-sensitive path、stack/table/RAM-derived target。151箇所すべての全path def-use完了とは扱わない。
 
 **次:** 未解決13 siteのfunction entry／prologueを逆方向に追い、chunk境界をまたぐ定義とcomputed/table targetを確認する。R4はtarget registerとは別に、C4B0 targetが見つかったcall path上でのみ追跡する。
+
+
+### 2026-12-12 補足 — 11C000 chunkのR11未解決13 siteを関数entryまで解決
+
+前項で100行以内の単純な後方探索では未解決だった13 siteを、function prologueまで遡って再確認した。
+
+- routine `0x0011E23E` は `0x0011E24C` でR11=`0x000ACC8C` をPC-relative literalから設定。`0x0011E262`、`0x0011E276`、`0x0011E28A`、`0x0011E29E`、`0x0011E2B2`、`0x0011E2C6`、`0x0011E2DA`、`0x0011E2EE`、`0x0011E302`、`0x0011E316` のJSR @R11はこのtargetを使用する。R11はroutine内でcallまで再定義されない。
+- routine `0x0011E350` は `0x0011E360` で同じR11=`0x000ACC8C` を設定。`0x0011E374`、`0x0011E388`、`0x0011E39C`、`0x0011E3B0`、`0x0011E3C4`、`0x0011E3D8`、`0x0011E3EC`、`0x0011E400`、`0x0011E414`、`0x0011E428`、`0x0011E484`、`0x0011E4B4`、`0x0011E4E4`、`0x0011E514`、`0x0011E544`、`0x0011E574`、`0x0011E5A4`、`0x0011E5D4`、`0x0011E604`、`0x0011E634`、`0x0011E690`、`0x0011E6C0`、`0x0011E6F0`、`0x0011E720`、`0x0011E750`、`0x0011E780`、`0x0011E7B0`、`0x0011E7E0`、`0x0011E810`、`0x0011E840` のJSR @R11もこのtargetを使用する。
+- call delay slotのR4は上記site群で18または19。targetはC4B0ではない。
+
+従って、前項の13件は未解決のままではなく、function entry def-useで全て `0x000ACC8C` に解決済みへ更新する。なお、151 callsiteのうち135 PC-relative target、R11系call、branch-sensitiveな3 siteを合わせ、今回のpilot範囲でC4B0 targetは確認されていない。未確認の全ROM callback経路まで不存在とはしない。
