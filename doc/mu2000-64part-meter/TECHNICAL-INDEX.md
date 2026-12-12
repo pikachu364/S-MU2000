@@ -741,3 +741,5 @@ undefined
 | `0x0015351A` R4 source | `0x00152030/0x00152092` caller R4=`0x0107A010` via `153ADA→155ED4`; 155ED4 returns address literal. Store resolves to `[0x0107A014]=0x0107A010` after init | state-pointer path; not evidence of C4B0 callback target | [23 Round 69](23-round69-10c4b0-caller-recheck.md) |
 | `0x00153274` caller | `0x0015195A` passes R4=`0x010781CC` from local stack and R5 from incoming caller | upper caller and R5 source; callback slot remains independent | [23 Round 69](23-round69-10c4b0-caller-recheck.md) |
 | `0x00154688` callers | `0x001524F6`, `0x00152504`, plus tail-JMP stub `0x0015342A`; then `0x00154738→0x001540E4` | callback slot runtime value | [23 Round 69](23-round69-10c4b0-caller-recheck.md) |
+
+| `0x001514B8→0x001526D0→0x00152836` | setup sequenceが`0x00152848`で`long[0x01079CF0]=0`をstore。callback slot clear path | `0x001514B4`上位caller、clear後のsetter実行順序 | [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md) |
