@@ -850,7 +850,7 @@ Round 68-AのR12経路をcaller側へ一段戻し、private-data listingの該�
 ### 10.20.2 `0x0043E1D0` writer
 
 - routine `0x0010C4B0` はR4のbyteをstackへ保存し、`&0x7F` で7-bit化してR14へ保持する。
-- `0x0010C4C0`～`0x0010C4D8` のgateは `byte[0x0043E23A] == 58`、`byte[0x0043E23B] != 0`、`word[0x0043E1A8] & 1 != 0`。
+- `0x0010C4C0`～`0x0010C4D8` のgateは `byte[0x0043E23A] == 58`、`byte[0x0043E23B] == 0`、`word[0x0043E1A8] & 1 == 0`。
 - `0x0010C4E4` は `0x00137524` をR4=R14、R5=stack+4でcall。return R0のlow wordが16ならstoreをskipし、それ以外なら `0x0010C4F0` でR14（7-bit化した入力値）を `[0x0043E1D0]` へstoreする。
 - これはindex値の生成・更新条件を示すが、`0x0010C4B0` の上位caller／実行時選択元は未特定。
 
@@ -895,8 +895,8 @@ Round 68-AのR12経路をcaller側へ一段戻し、private-data listingの該�
 - `0x0010C4BC` の `AND #127` により入力byteを7-bit化し、R14へ保持する。
 - `0x0010C4C0`～`0x0010C4D8` のgateは次の3条件:
   - `byte[0x0043E23A] == 58`
-  - `byte[0x0043E23B] != 0`
-  - `word[0x0043E1A8] & 1 != 0`
+  - `byte[0x0043E23B] == 0`
+  - `word[0x0043E1A8] & 1 == 0`
 - gate通過後、`0x0010C4E4` で `0x00137524` をcallする。R4=7-bit化した入力R14、R5=stack+4。
 - return R0のlow wordが16ならStoreをskip。それ以外は `0x0010C4F0` でR14を `[0x0043E1D0]` へStoreする。
 - 従って、ここで保存されるのはR4由来byteの下位7 bitであり、`0x0043E1D0` は後段で36-byte stride tableのindexとして使われる（§10.20）。
@@ -1082,11 +1082,13 @@ PART+系列の `0x0042158F` は既存の差分解析にある `00 → 10 → 20 
 
 #### writer gateとの照合
 
-`0x0010C4B0` の3つの前段gateは、snapshot採取時点では全11点で成立していない。
+`0x0010C4B0` の3つの前段gateを正しい極性で照合すると、snapshot採取時点ではE23A gateだけが全11点で不成立。
 
 - `byte[0x0043E23A] == 0x3A`: 全点 `00` のため不成立。
-- `byte[0x0043E23B] != 0`: 全点 `00` のため不成立。
-- `word[0x0043E1A8] & 1 != 0`: 全点 `0000` のため不成立。
+- `byte[0x0043E23B] == 0`: 全点 `00` のため成立。
+- `word[0x0043E1A8] & 1 == 0`: 全点 `0000` のため成立。
+
+helper `0x00137524` のreturn値はsnapshotからは得られないため、Store条件全体のruntime成立は未確認。
 
 従って、これらのsnapshot状態から `0x0010C4B0` が `0x0043E1D0` を更新したと説明することはできない。逆に、snapshotはイベント間の離散時点のRAM像であり、snapshot間に一時的にgateが成立した可能性や、別の実行条件を否定しない。`0x0043E1D0` が全点zeroであることも、この限定された採取時点の観測である。
 
@@ -1107,7 +1109,7 @@ private-dataで再照合したlisting:
 
 #### 判定と次の調査
 
-**確認済み:** 11 snapshotの対象field値、PART+系列の既知selector値とのmapping整合、全snapshot採取時点で3 gateが不成立、`0x0043E23A` の既知writer供給式。
+**確認済み:** 11 snapshotの対象field値、PART+系列の既知selector値とのmapping整合、E23A gateが全snapshotで不成立、E23B=0およびE1A8 bit0 clearが全snapshotで成立、`0x0043E23A` の既知writer供給式。
 
 **未確認:** snapshot間の動的state変化、`0x0043E23A=0x3A` となるrecord/mode/index条件、`0x0010C4B0` のcallerとR4入力生成元、`0x00137524` return値のruntime状態。
 
@@ -1205,7 +1207,7 @@ manifest掲載10 snapshotと追加 `baseline-before-part-01.bin` の計11点で�
 
 ### 10.21.9 `0x0043E23B` writer／increment／clear pathの分類（2026-12-11）
 
-`0x0010C4B0` のgate `byte[0x0043E23B] != 0` について、ROM listingでE23Bを指す絶対アドレスliteralを追い、store／increment／decrementを分離した。以下は確認したchunk範囲の静的命令経路であり、RAM indirect writerを含む全writer一覧ではない。
+`0x0010C4B0` のgate `byte[0x0043E23B] == 0` に対し、E23Bをnonzeroへ変える経路はこのgateを不成立にする候補となる。ROM listingでE23Bを指す絶対アドレスliteralを追い、store／increment／decrementを分離した。以下は確認したchunk範囲の静的命令経路であり、RAM indirect writerを含む全writer一覧ではない。
 
 #### 非zero値を作る候補
 
@@ -1776,3 +1778,14 @@ store直前の条件は `0x001084CA` の `CMP/EQ #1,R0` と `0x001084CC` の `BF
 したがって、今回確認した2つのDFF8 writerは `0x001084DE` が9、`0x0010C790` が1であり、どちらもmode5の供給元ではない。`0x0010C4FA` はこの別routineの入口であり、`0x0010C4B0` のcallerである証拠ではない。
 
 **次:** DFF8=5を作る別writerを追跡する。ただし主タスクは引き続き `0x0010C4B0` のcallerとR4 producer特定。`0x0010C4FA` の入力event値R8/R9とdispatch tableの全branchは、DFF8 writer追跡とは切り離して扱う。
+
+
+### 10.21.17 `0x0010C4B0` gate polarityとsnapshot判定の訂正（2026-12-12）
+
+以前の§10.20.2、§10.21、§10.21.6におけるE23B／E1A8 gateの極性が誤っていたため訂正する。`0x0010C4D6-0x0010C4D8` のSH-2 `TST #1,R0; BF` は、bit0がsetならStoreをskipするbranchへ進む。従ってE1A8 bit0はclearが必要。E23B gateも命令列上 `byte[0x0043E23B] == 0` が必要である。
+
+正しい3つの前段gateは `E23A==0x3A`、`E23B==0`、`(word[E1A8]&1)==0`。さらにhelper `0x00137524` のreturn low wordが16以外であることがStore条件となる。
+
+11 snapshotではE23A=00のためE23A gateだけが不成立。E23B=00とE1A8=0000は正しいgate条件を満たす。E1D0は全点zeroだが、helper return値とsnapshot間の一時的stateは未確認である。したがって「3 gateすべて不成立」という以前のsnapshot判定は撤回する。
+
+§10.21.9のE23B nonzero writer解析は削除せず、C4B0のE23B==0 gateを一時的に不成立にし得る経路として扱う。
