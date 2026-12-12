@@ -267,3 +267,17 @@ private-data branch `data/split-rom-dump-0x4000` のROM listing全126 chunkを�
 - `[VBR+0xFC]` の実値は依然未確定。C4B0との一致を示す証拠はない。
 
 次は `0x001550AA` の実行可能性をcontrol-flowから判定し、ROM外のVBR初期化経路はruntime captureまたはRAM code evidenceが得られた場合にのみ追跡する。
+
+
+## 10. Round 70追補 — 0x001550AA candidateのlocal branch target監査
+
+private-data listing `0x154000–0x157FFF`（blob SHA-1 `94dc24d5e175f51374e9c481b0a7b628c461e7f4`）で、direct `BRA`／`BSR` displacementからtargetを算出し、`0x001550AA`と`0x001550C8`を照合した。
+
+- `0x001550AA`をtargetとするdirect `BRA`／`BSR`は、このchunk内で未検出。
+- `0x001550C8`をtargetとするdirect `BSR`を11箇所確認: `0x15525A`, `0x155294`, `0x1552D0`, `0x15543A`, `0x15549C`, `0x1554AE`, `0x155540`, `0x1555F2`, `0x15564E`, `0x1556E0`, `0x155872`。
+- `0x001550C8`はR14/R13/R12/R11/R10等をstackへ保存するprologue-like sequenceから始まる。
+- `0x001550AA`はこのfunction-like entry `0x001550C8`より前に位置し、word pairの並びもdata-likeであるため、VBR opcode候補は**データ内のopcode-shaped wordである可能性が高い**。
+
+これは同chunk内のdirect branchのみの結果である。indirect transfer、別entryからのfall-through、別chunkにある複雑なcontrol-flowは未否定。従って `0x001550AA`を「確実に非実行」とは断定せず、VBR write候補としての優先度を下げる。
+
+現時点ではROM内に実行可能と確定したVBR writeはない。`[VBR+0xFC]`のruntime targetは引き続き未解決。
