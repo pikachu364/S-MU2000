@@ -438,7 +438,7 @@ callee `0x00138C34` はR13件数が1以上ならloop最終iterationの `0x00138D
 
 - `0x00113244` は `R4=long[0x0043E1D0]`、`R5=long[0x0043E1BC]` を設定して `0x00137A38` をcallする。
 - `0x00137A38` はR4/R5を `0x0106BE04` baseの36-byte stride table indexへ変換する。R12はR4側entry `+0x14` のlongword、式は `long[0x0106BE04 + signext16(36*long[0x0043E1D0]) + 0x14]`。従って `0x0043E1D0` はpointerではなくindex。
-- `0x0010C4B0` はR4 byteを7-bit化し、`byte[0x0043E23A]==58`、`byte[0x0043E23B]!=0`、`word[0x0043E1A8]&1!=0`、さらに `0x00137524` return low word !=16のgateを満たす場合に `[0x0043E1D0]` へstoreする。
+- `0x0010C4B0` はR4 byteを7-bit化し、`byte[0x0043E23A]==58`、`byte[0x0043E23B]==0`、`word[0x0043E1A8]&1==0`、さらに `0x00137524` return low word !=16のgateを満たす場合に `[0x0043E1D0]` へstoreする。
 - `[0x0043E1BC]` には少なくとも `0x0010AF1A` と `0x0010FF20` の2 Store siteを確認。後者はroutine `0x0010FDF2` のprologueでR11=0を設定した後のStoreで、このpathではglobalを0にする。`0x0010AF1A` は `0x0011044C` return値由来のR4をstoreする。`0x00113244` は同globalをR5へ読む。
 - 上位caller、indirect/table dispatch、両index更新と `0x00113244` 実行の時系列、table field `+0x14` の製品上の意味は未確定。
 - 以前の `long[long[0x0043E1D0]+0x14]` という式は誤り。詳細根拠・訂正経緯は [22 §10.20](22-global-01070604-store-paths-and-dispatch-followup.md)。
@@ -447,7 +447,7 @@ callee `0x00138C34` はR13件数が1以上ならloop最終iterationの `0x00138D
 
 ### 1.27 Round 69 — writer gateとRAM snapshotの照合
 
-- `0x0010C4B0` の前段3 gate（`0x0043E23A==0x3A`、`0x0043E23B!=0`、`word[0x0043E1A8]&1!=0`）は、manifest内10 snapshotおよび追加の `baseline-before-part-01.bin` の全11採取点で不成立。各点で `0x0043E1D0=0`。
+- 11 snapshotでは `0x0043E23A=0x00` のためE23A gateは不成立。一方、`0x0043E23B=0x00` は必要条件を満たし、`word[0x0043E1A8]=0x0000` もbit0 clear条件を満たす。各点で `0x0043E1D0=0`。`0x00137524` のruntime return値とsnapshot間の一時状態は未確認。
 - PART+系列の `0x0042158F` は `00/10/20/30/40/41` と既存解析どおりで、RAM base `0x00400000` のoffset読出しと整合する。
 - 既存ROM解析との照合で、`0x0043E23A` は `0x000F9F40` から `0x000D0C92` を呼んだ戻りpointerの `+1` byteを `0x000F9F4C` がstoreするstate byteと確認。mode別record tableの選択まで確認したが、field値 `0x3A` の製品上の意味・設定条件は未確定。
 - snapshotは離散時点であり、操作中の一時的gate成立やcallerの不存在を示さない。詳細・SHA・監査範囲は [22 §10.21.6](22-global-01070604-store-paths-and-dispatch-followup.md)。
@@ -717,7 +717,7 @@ VBR=0の場合の候補pathをさらに追跡。vector slot 0xFC→0x40B18、han
 - Detailed evidence and next steps are in [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md).
 
 
-- Additional R4 provenance for the `0x00154108` candidate: `0x0015405C` appends caller R5 byte to `0x01079CCD+count` (count at `0x01079CEF`, capped at 34); `0x00154108` reads that byte into callback R4. The external append caller remains unknown.
+- Additional R4 provenance for the `0x00154108` candidate: `0x0015405A` appends caller R5 byte to `0x01079CCD+count` (count at `0x01079CEF`, capped at 34); `0x00154108` reads that byte into callback R4. The external append caller remains unknown.
 
 
 - Index-28 distinction: `0x0011214E` and `0x001121E2` can enqueue event code 28 through `0x000C91F8` (payload slot `0x00421104`); this does not write selector `0x0043E195`. The selector writer remains unknown.
@@ -731,4 +731,14 @@ VBR=0の場合の候補pathをさらに追跡。vector slot 0xFC→0x40B18、han
 
 - C4B0 gate polarity corrected: `TST #1,R0; BF` requires E1A8 bit0 **clear**, not set.
 
-- Candidate R4 producer path refined: `0x0015405C` appends caller R5 bytes to `0x01079CCD`; `0x00154108` reads them into R4 and calls `long[0x01079CF0]`. Callback registration chain is `0x0015251C→0x00153AEA→0x001540BA`; actual callback pointer and external caller remain unknown.
+- Candidate R4 producer path refined: `0x0015405A` appends caller R5 bytes to `0x01079CCD`; `0x00154108` reads them into R4 and calls `long[0x01079CF0]`. Callback registration chain is `0x0015251C→0x00153AEA→0x001540BA`; actual callback pointer and external caller remain unknown.
+
+
+### 1.57 Round 69 — callback invoker 0x001540E4のcallerと登録経路
+
+- `0x001540E4`への直接literal/JSR edgeをROM listing `[0x100000,0x180000)` の32 chunkで照合し、`0x00153312→0x00153314`、`0x00153A04→0x00153A06`、`0x00154736→0x00154738` の3 callsiteを確認。caller routine entryはそれぞれ `0x00153274`、`0x0015351A`、`0x00154688`。
+- `0x001540E4`は`long[0x01079CF0]`のcallback pointerを読み、nonzeroなら`byte[0x01079CEF]`件のinput byteを`0x01079CCD`からR4へ渡す。R5は`0x01079A25`から始まるoutput cursorで、各iterationで20 byte進む。loop後にcountをzeroへ戻す。
+- append/reset routineのentryは`0x0015405A`（`MOV #34,R2`）。`0x0015405C`はentry直後のprologue命令であり、従来のroutine entry表記を訂正した。`0x0015405A`の既知callsiteは`0x0015330E`、`0x0015353C`、`0x001546B6`。caller R5 byteをinput bufferへ追加し、R4=0の経路ではcountをresetする。
+- callback setterは`0x0015251C→0x00153AEA→0x001540BA`。`0x001540BA`のRTS delay slot `0x001540BE`がcaller R4を`[0x01079CF0]`へstoreする。2 trampolineはR4を変更しないため、登録値はsetter entry時のR4。setter callerとR4生成元は未解決。
+- 32 chunkのliteral/halfword pair照合では`0x00153AEA`のreferenceは`0x0015251C`、`0x001540BA`のreferenceは`0x00153AEA`、`0x001540E4`のreferenceは上記3 callsite。`0x0015251C`を指す明示literal／`0015 251C` pairは未検出。register-indirect／RAM callback経路は未否定。
+- `0x00154108`はinvoker内のcallback callsiteであり、`0x0010C4B0`へのcallerとは未確定。`0x01079CF0`のruntime valueが確認されるまでC4B0はsignature-compatible candidateに留める。詳細根拠は[23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)。
