@@ -592,3 +592,13 @@ VBR=0の場合の候補pathをさらに追跡。vector slot 0xFC→0x40B18、han
 - Thus callback R4 immediate producer is known: external append caller R5 → `0x0015405C` → input buffer → `0x00154108` R4. The external append caller remains unknown.
 - Callback target R3 is separately set through `0x0015251C→0x00153AEA→0x001540BA`; setter caller R4 remains unknown.
 - 詳細: [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)。
+
+
+## Round 69 — index 28 / E195 audit（2026-12-12）
+
+- New event-code-28 producers: `0x0011214E` and `0x001121E2` have conditional paths that set R4=28 and tail-jump to `0x000C91F8`. That routine updates event bitmaps `0x0043DE44/DE40` and stores payload at `0x00421094 + 4*28 = 0x00421104`. This is event-code 28, not proven to be selector E195.
+- Event consumer `0x000CDD94` reads `0x0043DE3C` and the payload table, then dispatches via `0x000C93B0`; event 28 reaches `0x000C97D4`. No E195 write found in this path.
+- Index-28 selector record: `0x001DCF9C` (+0=`0x00113244`, +4=`0x001121E2`, +8=`0x01000000`). Dispatcher calls pre-handler `0x00115BD2`, primary callback `0x00113244`, then post-handler `0x00115BF0` when selector=28 and final state gates pass.
+- Final gates: E194 bit0 clear, E196=0, E195<35; additional preflight uses `0x0103F7D4`, hardware word `0x00008380` bit8, and flags at `0x0043E236`.
+- All 10 supplied snapshots show E194=0 and E195=0. Expanded full-ROM reference scan found more readers/adjacent state updates but no new E195=28 store. Actual E195 writer remains unresolved.
+- 詳細: [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)。
