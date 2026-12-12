@@ -745,3 +745,13 @@ undefined
 | `0x001514B8→0x001526D0→0x00152836` | setup sequenceが`0x00152848`で`long[0x01079CF0]=0`をstore。callback slot clear path | `0x001514B4`上位caller、clear後のsetter実行順序 | [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md) |
 | `0x00151940→0x0015195A→0x00153274` | R4=`0x010781CC`、R5=entry caller由来。153274後にcallback invoker pathへ進む | `0x00151940` upper caller、R5 source。setter `0x0015251C`のtarget R4とは別dataflow | [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md) |
 | `0x001486EC` object+12 audit | `0x0043E604..0x0043E85C` descriptor familyは+12にflag-clear handlersを設定するが、+4はscalar `0x98`、+8はbyte state。`0x001486EC` buffer-object型との一致なし | R6 object provenance、同型+12 writer | [23 Round 69](23-round69-10c4b0-caller-recheck.md) |
+
+
+## Round 70 — Callback registration and alternate object path
+
+| 対象 | 確認できたこと | 未解決事項 | 詳細 |
+|---|---|---|---|
+| `0x01079CF0` | `0x00152848` clear、`0x001540BE` setter Store、`0x001540F0` reader、`0x00154108` callback call | setter caller／登録R4／runtime slot値。既存snapshotのcapture window外 | [25-round70-callback-registration-and-object-path.md](25-round70-callback-registration-and-object-path.md) |
+| `0x0015251C→0x00153AEA→0x001540BA` | R4を変更せずslot `0x01079CF0`へStoreするtail-call chain | setter callerはROM全126 chunk監査で未検出。外部/APIまたはcomputed dispatchは未証明 | [25 Round 70](25-round70-callback-registration-and-object-path.md) |
+| `0x0015405A→0x00154108` | append caller R5 byteを`0x01079CCD+count`へ保存し、callback R4へ渡す。count上限34 | 8 callsiteの上位callerとR5 byte生成元 | [25 Round 70](25-round70-callback-registration-and-object-path.md) |
+| `0x001486EC / 0x00148724` | R6 object、+4 context/output pointer、+8 progress、+0x0C callback pointer。+4/+8の局所writerと+0x0C readerを確認 | R6 object creator、+0x0C writer、runtime target | [25 Round 70](25-round70-callback-registration-and-object-path.md) |
