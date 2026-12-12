@@ -1485,3 +1485,46 @@ ROM listing全126 chunkでliteral `0015405A`を走査し、近傍32 chunk `[0x10
 - static callerは8 callsite／7 caller routine。既知3 callsiteという以前の集計は不完全であり、この表で置き換える。
 - `0x001540E4` invokerの直接caller3箇所（`0x00153314`／`0x00153A06`／`0x00154738`）とは別の監査結果である。append routine callerをinvoker callerと混同しない。
 - setter `0x0015251C`のcallerとslot `0x01079CF0`に登録される実callback pointerは依然未解決。`0x0010C4B0` callerが確定したわけではない。
+
+## 2026-12-12 追加追跡 — 1540E4 callerの上位経路とR4 provenance
+
+参照ROM listing: private-data ref `data/split-rom-dump-0x4000`。
+- `0x150000-0x153FFF.txt` SHA-1 `99afc4e07ad787999596bf345ce297ba8a32107d`
+- `0x154000-0x157FFF.txt` SHA-1 `94dc24d5e175f51374e9c481b0a7b628c461e7f4`
+
+### A. 0x0015351Aへ渡るR4の生成元 — 追跡結果
+
+- `0x0015351A` の直接callsiteは `0x00152030` と `0x00152092`。両方のdelay slotは `MOV R14,R4`。
+- 先行経路 `0x00153ADA` は `0x00155ED4` をJSRし、戻り値R0をR4へ移してreturnする。
+- `0x00155ED4` は `MOV.L @(8,PC),R0` でliteral `0x0107A010` をR0へロードしてRTSする。**[0x0107A010]の内容を読むのではなく、アドレス値0x0107A010を返す。**
+- よって両callsiteのR4は `0x0107A010`。
+- `0x0015351A` は `R2=long[0x0107A00C]` を取得し、保存した入力R4を `long[R2+4]` へstoreする。
+- 初期化routine `0x00152898` と `0x001528E2` は `long[0x0107A00C]=0x0107A010` を設定する。したがってこの初期化状態では、15351AのStoreは `long[0x0107A014]=0x0107A010` となる。
+
+判定: `0x0015351A` に渡るR4はcallback code addressではなく、RAM state area `0x0107A010` のアドレス。これはC4B0をcallback targetとして登録する証拠ではない。15351Aはstate pointerを関連state構造へ設定する処理として扱い、C4B0 caller候補から除外する。
+
+### B. 0x00153274 / 0x00154688側の上位caller確認
+
+- `0x00153274` は `0x0015195A` からcallされる。delay slotの `MOV.L @R15,R4` は、同routineの `0x00151944` でR3へロードし `0x00151948` でstackへ保存した `0x010781CC` をR4へ渡す。R5はcallerから受けた値を `0x00151946` で保存したもの。
+- `0x00154688` の静的callsiteは `0x001524F6` と `0x00152504`。また `0x0015342A` は `0x00154688` へのtail-JMP stub。
+- `0x00154688` は `0x001546B6` でappend/reset routine `0x0015405A` をR4=0、R5=0で呼び、後段 `0x00154738` で `0x001540E4` を呼ぶ。callback slot `0x01079CF0` のruntime valueはこの経路からも特定できない。
+
+### C. 0x0015251C xref false-positive correction
+
+先ほどの追加探索で `0x0015234A` のlisting comment `[0x0015251C]=D32C432B` をpointer reference候補として誤認しかけたが、これはアドレス `0x0015251C` に存在する命令word `D32C 432B` の内容表示であり、値 `0x0015251C` を指すliteralではない。周辺はliteral/data poolとして扱うべきで、実行命令・xrefとして数えない。
+
+隣接halfword `0015 251C` のexact pair scanをROM listing `[0x000000,0x100000)` に拡張したが該当なし。既存監査の `[0x100000,0x180000)` でもabsolute literal／pair未検出。したがって現時点で `0x0015251C` のstatic ROM callerは未発見。dynamic pointer/table registrationまたは範囲外callerは否定しない。
+
+### D. setter semanticsを明確化
+
+`0x00153AEA` は `0x001540BA` へtail-JMPし、`0x00153AE8` の `MOV.L @(4,R4),R0` はR0に戻り値を用意する。R4自体はtrampolineで変更されない。
+
+`0x001540BA` はR2へ `0x01079CF0` のslot addressをロードし、RTS delay slot `0x001540BE` で **incoming R4そのもの** を `[0x01079CF0]` へStoreする。object+4からロードしたR0がslotへ保存されるわけではない。実際のslot値の生成元は、引き続き `0x0015251C` のcaller R4を追う必要がある。
+
+### E. 現在の判定と次
+
+1. `0x0015351A` のR4は `0x0107A010` state pointerと判明。C4B0 target候補から除外。
+2. `0x00153274` のR4は `0x010781CC`、R5は上位caller由来。これはinvokerへ至るinput-processing経路だが、callback slot valueとは別。
+3. `0x00154688` もinvokerを呼ぶが、slot valueは未解決。
+4. 最優先は `0x0015251C` に渡るR4のruntime source／dynamic callerと、`0x01079CF0` のwriter lifecycle。次点で `0x001486EC` のobject+12 writerとR6 object producerを追う。
+5. C4B0→E1D0→113244→137A38およびE195=28の実行条件は、既存の確定事項と仮説を分けたまま維持する。
