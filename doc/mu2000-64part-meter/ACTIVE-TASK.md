@@ -478,3 +478,12 @@ R8=0x001361D6、R10=0x0013B08A、R13=0x0013AF14の固定target callsite群を確
 
 - 追加callback slot `0x0043DAD8` も照合。reader `0x000425C8 JSR @R0`、writer wrapper `0x00042562`。全126 chunkで確認した2 callerは `0x000AE4F4`（R4=`0x000AE5FC`）と `0x000AF3C8`（R4=`0x000AF344`）。6 PART+ snapshotのslot値はbig-endian `0x000425DE`（RTS no-op）。このslotも既知targetはC4B0ではない。
 - 詳細は [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)。
+
+### Round 69追加 — 0x118000–0x11BFFF indirect-call pilot
+
+- chunkから `JSR @Rn`／`JMP @Rn` を487箇所抽出。全件def-use完了ではない。
+- `0x00118022` routineのR12/R14 targetは `0x000C7CE6`／`0x000C7C90`。`0x00118106` routineのR12 targetは `0x0011C03C`。確認したcallsiteはC4B0ではない。
+- `0x001186E4` routineではR13=`0x00042D94`、R14=`0x00042E5C`。`0x0011879E` のstack loadは該当call pathで実行されず、R13 callのtarget定義ではない。R4はR15（context pointer）。
+- 詳細 [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)。
+
+**次:** 0x118000 chunkの未解決indirect callを関数境界・branch path込みで整理し、stack-passed callbackとRAM/table-derived targetを分離する。C4B0 caller／scalar R4 producerは未特定のまま維持。
