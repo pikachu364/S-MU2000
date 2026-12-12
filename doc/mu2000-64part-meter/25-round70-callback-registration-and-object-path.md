@@ -364,3 +364,26 @@ Notes:
 - これらは `0x0015405A` → `0x00154108` のinput-byte dataflowであり、callback setterの登録値R4とは別経路。C4B0登録の根拠にはならない。
 
 次は `0x00154F00` の上位callerと、`0x001543B0`／`0x00154628` が使うrecord tableの初期化・field writerを必要範囲に限定して追う。setter caller／登録R4の未解決状態は維持する。
+
+
+## 13. Round 70追補 — 代替objectの同一chunk内+0x0C writer限定確認
+
+調査追補日: 2026-12-12
+
+参照:
+- private-data listing: `ram-dumps/chunks-0x4000-0x00100000-0x00180000/0x148000-0x14BFFF.txt`
+- blob SHA-1: `033624fd082949b345d76682c6e707db75da4270`
+- 確認対象: chunk全体の `MOV.L Rn,@(disp,Rm)` store表記、および `0x001486EC-0x00148736` のobject field access
+
+### 確認結果
+
+- `0x00148720` の `MOV.L @(12,R14),R0` はobject+0x0Cのread。
+- 同chunk内でoffset `+0x0C` を持つ `MOV.L Rn,@(12,Rm)` のstore表記は4件確認したが、すべてbase registerがR15でありstack spillである（`0x001480F4`、`0x00148790`、`0x00148A32`、`0x00148B74`）。
+- `0x001486EC` のobject base R14に対しては、既知の `0x00148710`（+4）／`0x00148718`（+8）／`0x00148736`（+8）のstoreを確認。+0x0Cへの同形式のstoreはこのchunk内で検出しなかった。
+- 従って、少なくともこの16KB chunk内の単純なdisplacement storeとしては、callback pointer field `object+0x0C` のwriterは見つからない。
+
+### 限界・判定
+
+この限定検索は、`ADD #12,Rn` 等で実効addressを先に生成してから `MOV.L Rm,@Rn` する形、indexed store、別chunkのinitializer、RAM/runtime writerを網羅しない。したがって+0x0C writer不存在とは結論しない。
+
+**更新:** 代替object pathの+0x0Cは、`0x001486EC-0x00148736` 内ではread-only。さらに同一chunkの単純な `@(12,Rn)` storeもstack spill以外に未検出。R6 object生成元と外部writerは引き続き未確認である。
