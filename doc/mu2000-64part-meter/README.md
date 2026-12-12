@@ -68,6 +68,9 @@ MU2000の16／32／64パートメーター表示について、実機仕様・RA
 | [20-16mode-lcd-lookup-tables-history.md](20-16mode-lcd-lookup-tables-history.md) | 詳細調査本文・解析根拠・snapshot照合・訂正履歴。本文中の未解決事項／次の調査は記録当時の状態であり、現行結論ではない。 | 詳細根拠・過去の経緯が必要な場合のみ |
 | [21-record-f6-writer-and-base-followup.md](21-record-f6-writer-and-base-followup.md) | record `+0xF6` の静的writer候補 `0x001396B4`、直接caller `0x0013A3BC`、record base生成元の未解決事項 | PART selector dispatchの入力元を追跡するとき |
 | [22-global-01070604-store-paths-and-dispatch-followup.md](22-global-01070604-store-paths-and-dispatch-followup.md) | global `[0x01070604]` の4 Store経路、値生成元・局所条件・既知caller、`0x001132DE` 上位dispatchの未解決事項 | Round 68-Aのglobal経路を追跡するとき |
+| [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md) | Round 69の`0x0010C4B0` caller再照合、callback slot／input byteの既知経路 | setter caller・slot実値・runtime orderingの履歴を確認するとき |
+| [24-round69-120000-127fff-indirect-callback-audit.md](24-round69-120000-127fff-indirect-callback-audit.md) | `0x120000–0x127FFF`のindirect callback監査とVBR+0xFC vector dispatch候補 | vector経由のcaller候補と未解決VBR値を確認するとき |
+| [25-round70-callback-registration-and-object-path.md](25-round70-callback-registration-and-object-path.md) | callback slot`0x01079CF0`の登録／clear／reader lifecycle、R4 input byte経路、代替object callbackのfield解析 | Round 70の現行結果と未解決caller・登録値を確認するとき |
 | [統合調査記録](../mu2000-64part-meter-investigation.md) | 調査の原文・調査履歴・訂正履歴をまとめた資料 | 根拠の原文や調査過程・訂正履歴を確認するとき |
 
 ## 原本と結論の優先順位
