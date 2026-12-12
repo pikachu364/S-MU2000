@@ -21,7 +21,7 @@ Round 68-Aで `0x0010C4B0` が `0x0043E1D0` を条件付き更新すること、
 
 1. **最優先 — `0x00154108` callback targetの実値:** invokerが読む `long[0x01079CF0]` のsetter `0x0015251C→0x00153AEA→0x001540BA` を呼ぶ上位caller／dynamic registrationを追い、slotへ渡されるR4が `0x0010C4B0` か確認する。
 2. **setter値の生成元:** setter entry時のR4はtrampoline内で変更されない。callerのR4設定、object／descriptor／table経由の値供給を特定する。slot値を確認できない場合は未確定のままとする。
-3. **input byte producer:** append/reset routine entry `0x0015405A` の既知caller `0x00153274`／`0x0015351A`／`0x00154688` を上位callerまで追い、append時のR5 byte生成元を特定する。
+3. **input byte producer:** append/reset routine entry `0x0015405A` の8 static callsite（7 caller routine）を起点に上位callerを追い、append時のR5 byte生成元とR4 reset/append判定を特定する。
 4. **代替候補 `0x00148724`:** object+`0x0C` callback pointerのwriterとR6 object生成元を独立に追う。`0x00154108`のslot経路と同一視しない。
 5. caller／targetが確定した後、call直前R4とC4B0 gate（E23A=`0x3A`、E23B=0、E1A8 bit0 clear、helper return !=16）を同一経路で確認する。`0x00113244`／E195 selector経路との実行順序は別課題として扱う。
 6. callerが見つからない場合は、監査したROM範囲・transfer形式・未監査のRAM dispatch経路を明記し、未発見を不存在と表現しない。
@@ -617,7 +617,7 @@ VBR=0の場合の候補pathをさらに追跡。vector slot 0xFC→0x40B18、han
 
 - Gate polarity recheck: SH-2 `TST #1,R0; BF` means E1A8 bit0 must be **clear** for the C4B0 Store path. The earlier “set” wording was incorrect and is superseded.
 
-- R4 provenance for candidate callback path: external input byte is appended by `0x0015405A` (incoming R5) to `0x01079CCD`; `0x00154108` reads each byte into R4 and calls `long[0x01079CF0]`. Setter: `0x0015251C→0x00153AEA→0x001540BA` stores setter-entry R4 unchanged; the caller and R4 source are unknown. No direct literal xref to `0x0015251C` was found in ROM listing `[0x100000,0x180000)`.
+- R4 provenance for candidate callback path: external input byte is appended by `0x0015405A` (incoming R5) to `0x01079CCD`; `0x00154108` reads each byte into R4 and calls `long[0x01079CF0]`. Setter: `0x0015251C→0x00153AEA→0x001540BA` stores setter-entry R4 unchanged; the caller and R4 source are unknown. No direct literal xref to `0x0015251C` was found in all 126 ROM chunks; no split-halfword pair or direct BSR target was found either.
 
 
 ## Round 69追加調査 — callback invoker caller監査（2026-12-12）
@@ -625,7 +625,15 @@ VBR=0の場合の候補pathをさらに追跡。vector slot 0xFC→0x40B18、han
 - `0x001540E4`のstatic callerは`0x00153314`、`0x00153A06`、`0x00154738`。各caller routineは`0x00153274`、`0x0015351A`、`0x00154688`。
 - `0x001540E4`は`long[0x01079CF0]`をcallback targetとして読み、input buffer `0x01079CCD`のbyteをR4、output cursor `0x01079A25`（20-byte stride）をR5としてcallbackを呼ぶ。count `0x01079CEF`は処理後zeroへ戻る。
 - setter chain `0x0015251C→0x00153AEA→0x001540BA`はR4を変更せず、`0x001540BE`のRTS delay slotで`[0x01079CF0]`へstoreする。setter caller／登録値は未解決。
-- append/reset routineのentryは`0x0015405A`。`0x0015405C`はprologue先頭命令。既知callerは3箇所だが、その上位callerとR5 byte sourceは未解決。
+- append/reset routineのentryは`0x0015405A`。`0x0015405C`はprologue先頭命令。static callsiteは8箇所（6 literal-load＋2 direct BSR）、caller routineは7個。上位callerとR5 byte sourceは未解決。
 - 対象ROM listing `[0x100000,0x180000)`の32 chunkで`0x001540E4`のliteral referenceは3箇所。`0x0015251C`への明示literal／split-halfword pairは未検出。これはindirect／RAM registrationを否定しない。
 - C4B0は引数形の合うcallback候補に留まる。`0x01079CF0`の実値が得られるまでcaller確定としない。
 - 詳細: [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)。
+
+## Round 69追加調査 — append/reset caller全件再照合（2026-12-12）
+
+- `0x0015405A`へのliteral-load callsiteは6箇所：`0x001532CA`／`0x0015330E`／`0x0015353C`／`0x001546B6`／`0x00154D84`／`0x00154E38`。
+- direct BSR callsiteは2箇所：`0x00154260`（caller `0x00154204`）と`0x00154380`（caller `0x00154304`）。どちらもentry R4由来のR13に6を加えてR4へ渡す。R5はrecord `+0x2C` wordが3かどうかでそれぞれ2/0、3/1に分岐する。
+- 追加2 direct BSRを含め、合計8 callsite／7 caller routine。`0x00154D84`（R5=4）と`0x00154E38`（tail JMP、R5=5）はhelperがR4をclobberし得るため、append/resetの実際の分岐は未解決。
+- 全126 ROM chunkで`0x0015251C` literal／`0015 251C` pair／direct BSRを未検出。setterのcallerはdynamic registration等のruntime経路に残る。
+- 詳細と各callsiteのR4/R5は[23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)。
