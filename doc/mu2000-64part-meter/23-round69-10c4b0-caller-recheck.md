@@ -1001,3 +1001,31 @@ ROM listing `0x00040000-0x00043FFF`:
 - call delay slotのR4は上記site群で18または19。targetはC4B0ではない。
 
 従って、前項の13件は未解決のままではなく、function entry def-useで全て `0x000ACC8C` に解決済みへ更新する。なお、151 callsiteのうち135 PC-relative target、R11系call、branch-sensitiveな3 siteを合わせ、今回のpilot範囲でC4B0 targetは確認されていない。未確認の全ROM callback経路まで不存在とはしない。
+
+
+## 2026-12-12 追加調査 — 0x128000–0x12FFFF indirect-call scan
+
+Round 69のregister-indirect caller追跡を継続し、private-data ROM listingの2 chunkから `JSR @Rn`／`JMP @Rn` を抽出した。
+
+### A. 0x128000–0x12BFFF
+
+- path: `ram-dumps/chunks-0x4000-0x00100000-0x00180000/0x128000-0x12BFFF.txt`
+- blob SHA-1: `209f785aa6fe64c91ae5ccff1924d43594358e2f`
+- indirect call/jump: 125箇所。
+- 個別に確認した代表siteでは、target registerはPC-relative literalから固定ROM addressへ設定されている。例: `0x001286F6` はR3=`0x0012C110`、`0x00129EAC`以降の複数siteはR3=`0x0014523C`。
+- 今回の抽出は125箇所すべてのCFG-aware def-use完了を意味しない。memory-derived／stack-derived target候補の全件判定は未完了。
+
+### B. 0x12C000–0x12FFFF
+
+- path: `ram-dumps/chunks-0x4000-0x00100000-0x00180000/0x12C000-0x12FFFF.txt`
+- blob SHA-1: `12a0f92143a025d22c5ceae5f0bbbebe332a106e`
+- indirect call/jump: 135箇所。
+- `0x0012CE30 JSR @R11` は直前routine prologueの `0x0012CE1C` でR11=`0x000BE1C0` をPC-relative literalから設定し、callまで再定義されない。従ってこのsiteのtargetは固定 `0x000BE1C0` であり、C4B0ではない。call delay slotでR4=R14となり、R14はloop counterとして0からincrementされる。C4B0が要求するscalar byte indexと値の由来が異なる。
+- 他の確認例: `0x0012CF3C/0x0012CF60` はR12=`0x00132150`、`0x0012CF58/0x0012CF7C` はR11=`0x00134644`、`0x0012ED44` はR8=`0x0012F5A0`。いずれもPC-relative literalで固定targetを得る。
+- 135箇所すべてのCFG-aware def-useを完了したわけではない。今回確認した範囲ではC4B0 targetを発見していないが、未確認site／二次dispatch／別chunkのcallback経路を否定しない。
+
+### 判定と次
+
+今回の2 chunkからC4B0 callerは特定できなかった。特に `0x0012CE30` はregister-indirect callだが、target registerは固定ROM helperであり、C4B0ではない。R4もloop counter由来である。
+
+次は `0x130000–0x133FFF` chunkを同じ手順で抽出し、PC-relative fixed targetとmemory/table/RAM-derived targetを分離する。C4B0 targetが見つかった場合のみ、そのcall pathのR4をCFG-awareに遡り、7-bit scalar入力の生成元を確定する。
