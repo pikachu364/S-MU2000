@@ -774,3 +774,10 @@ undefined
 | `0x001550AA` | `412E`候補。周辺はdata/code境界未確定 | entry point・branch target・literal xref・到達性を追加確認する | [25 Round 70 §9.3](25-round70-callback-registration-and-object-path.md) |
 | `0x0015E8C4` / `0x001D4B1A` | VBR opcode-shaped wordがASCII text内に出現 | data false positive | [25 Round 70 §9.3](25-round70-callback-registration-and-object-path.md) |
 | `[VBR+0xFC]` | `0x000423E8` がvector slotを読む | VBR runtime値・slot target・C4B0との一致は未確認 | [25 Round 70 §8–9](25-round70-callback-registration-and-object-path.md) |
+
+
+## Round 70 callback input buffer producer
+
+| 対象 | 確認できたこと | 未確定事項 | 詳細 |
+|---|---|---|---|
+| `0x0015405A` | 8 static callsiteのR4/R5を再構成。R4=0でcount reset、R4!=0かつcount<34でR5 byte append。append候補byteは1–6とconditional 0/2/1/3の組み合わせ | R12/R13上位生成元、`word[R13+0x2C]` fieldの意味、実行時call順序 | [25 Round 70 §11](25-round70-callback-registration-and-object-path.md) |
