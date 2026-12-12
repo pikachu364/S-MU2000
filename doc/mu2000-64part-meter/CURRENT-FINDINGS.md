@@ -750,3 +750,9 @@ VBR=0の場合の候補pathをさらに追跡。vector slot 0xFC→0x40B18、han
 - `0x00154260`はR4=entry R4+6、R5はrecord `+0x2C` wordが3なら2、それ以外0。`0x00154380`は同じくR4=entry R4+6、R5は同fieldが3なら3、それ以外1。
 - `0x00154D84`はR5=4だがR4は先行helper callでclobberされ得る。`0x00154E38`はtail JMPでR5=5だが、R4は`0x00154EEE` helperで変更され得る。両pathのappend/reset区分は未確定。
 - 全126 ROM chunkのliteral scanで`0x0015405A`の6 literal refsを確認。対象中間32 chunkのdirect BSR scanで2 siteを確認。runtime indirect/computed callerの不存在を意味しない。詳細は[23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)。
+
+### 1.59 Round 69 — callback slot initialization
+
+- `0x001514B4`は`0x001514B8`で`0x001526D0`をindirect JSRする。`0x001526D0`は`0x001526E2`でinitializer `0x00152836`をBSRする。
+- `0x00152836`は`0x00152848`で`long[0x01079CF0]=0`をstoreする。これはcallback slotのclear writer。setter storeは`0x001540BE`、invoker readは`0x001540EE`であり、3者を別々に確認した。
+- `0x001514B4`の上位caller、slot clear後にsetterが実行される順序、runtime slot valueは未確認。slot clear pathはC4B0登録の証拠ではない。詳細は[23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)。
