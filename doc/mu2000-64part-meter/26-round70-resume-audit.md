@@ -146,3 +146,29 @@ object+0x0Cはiterationごとに再loadされる。従って静的には「一�
 - 既存の全ROM xref監査は再実行していない。
 - firmware source code: 変更なし。
 - docs branchのみ更新。
+
+
+## 8. state=1 branchのhelper 0x00145AECを確認
+
+調査追記日: 2026-12-12
+
+参照:
+- private-data: `ram-dumps/chunks-0x4000-0x00100000-0x00180000/0x144000-0x147FFF.txt`
+- 確認範囲: `0x00145AEC–0x00145B2C`
+
+### 命令列の判定
+
+`0x00145AEC` はR4=destination、R5=source、R6=byte lengthとして動作する。
+
+- dest==sourceならcopyせずreturn。
+- dest>=sourceならsourceからdestinationへ前方向にbyte copy。
+- dest<sourceならend addressから逆方向にbyte copy。
+- この方向選択により、source/destination領域がoverlapする場合にもデータを壊しにくいmemmove型のcopy処理となる。
+
+`0x001486EC` のstate=1 branchは、entry R4をobject+4、entry R5をsource、entry R6をentry R5(length)としてこのhelperへ渡す。呼出後にobject+4とobject+8へlengthを加算する。
+
+### 更新された解釈
+
+state=1 branchはcallback invocationではなく、**object+4をdestinationとするlength byteのoverlap-safe copyと、object内offsetの進行更新**を行う経路と判断できる。これは前節のstate!=1かつpositive lengthというcallback dispatch gateの解釈を補強する。
+
+このhelper自体はobject+0x0Cを書かず、callback target登録元の証拠にもならない。R6 object creator、+0x0C writer、実callback targetは引き続き未確認。
