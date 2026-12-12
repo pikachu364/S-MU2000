@@ -699,3 +699,11 @@ Round 70追補: boot path `0x040100` はSRを設定し、初期化routine群の�
 - 0x000423E8はR0=0xFCを生成してVBR+0xFCを読み、targetへjumpする。ROM vector値は0x00040B18。
 - 全126 ROM chunkの正しいVBR write opcode auditで実行可能なVBR writeは未確認。startup 0x040100–0x0401A0にもVBR writeなし。標準reset boot後のVBR=0は強く支持され、0x423E8のtargetは0x40B18と判断できる。ROM外runtime overwriteは未確認。
 - 0x40B18はvector #63 handlerのentryであり、その内部の下流dispatchにC4B0が含まれるかは未解決。次はR8=0xFC経路とstack/register frameを解析する（[25 §19](25-round70-callback-registration-and-object-path.md)）。
+
+
+## Round 70更新 — vector #63 handler selectorの訂正とtable dispatch（2026-12-12）
+
+- `0x423E8` wrapperはR0=0xFCでVBR+0xFCを読むが、jump直前の `0x423F8 MOV.W` がR0を0xFEF1へ上書きする。handler entry時R0/R8は0xFFFFFEF1であり、0xFCではない。
+- `0x40B18` のtable selectorは `0xFEFF - 0xFEF1 = 0x0E`。table `0x40664` entry 14（`0x4069C`）は `0x000418A0`。
+- `0x418A0` は `0x41A44` を呼び、R13+0x58のstate値を検査。その後のR4/R12/R13依存state logicとC4B0の接続は未確認。
+- §19末尾の「R8=0xFC経路」は撤回。正しい次工程はR4/R12/R13の入力由来とstate field writerの追跡（[25 §20](25-round70-callback-registration-and-object-path.md)）。
