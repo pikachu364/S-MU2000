@@ -475,3 +475,6 @@ R8=0x001361D6、R10=0x0013B08A、R13=0x0013AF14の固定target callsite群を確
 詳細: [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)
 
 **次:** 他のmemory-derived register-indirect callsite／callback registrationを探索し、targetがC4B0になる経路を特定する。targetが見つかった場合はcall直前のR4生成元と条件を同じCFG pathで追跡する。
+
+- 追加callback slot `0x0043DAD8` も照合。reader `0x000425C8 JSR @R0`、writer wrapper `0x00042562`。全126 chunkで確認した2 callerは `0x000AE4F4`（R4=`0x000AE5FC`）と `0x000AF3C8`（R4=`0x000AF344`）。6 PART+ snapshotのslot値はbig-endian `0x000425DE`（RTS no-op）。このslotも既知targetはC4B0ではない。
+- 詳細は [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)。
