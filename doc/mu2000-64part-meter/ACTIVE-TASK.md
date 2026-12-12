@@ -556,3 +556,11 @@ VBR=0の場合の候補pathをさらに追跡。vector slot 0xFC→0x40B18、han
 - 詳細: [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)。
 
 **次:** `0x148000-0x14BFFF` 以降のindirect callを抽出し、R4がscalarとなるmemory/table-derived callsiteを優先する。
+
+
+## Round 69最優先候補 — 0x00148724（2026-12-12）
+
+- `0x00148724 JSR @R0` はR0=`long[R14+12]`、R5=`long[R14+4]`、R4=delay slotの`MOV.B @R11+,R4`。
+- R4 byte、R5 buffer pointerのargument shapeがC4B0と一致。signature-compatibleな最優先候補だが、target R0がC4B0である証拠は未取得。
+- 次はR6 objectのproducerとobject+12 writer、object+4 buffer pointerのproducerを追う。C4B0確定まで断定しない。
+- 詳細: [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)。
