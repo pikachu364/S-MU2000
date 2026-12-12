@@ -1079,3 +1079,54 @@ ROM listing:
 - `0x00139F50` はR9=`0x00134DC4` の固定target。 `0x0013D850` の該当pathはR8=`0x0013F2B0` の固定targetであり、いずれもC4B0ではない。
 
 **次:** `0x00138000-0x0013FFFF` のmemory-derived候補のうち、未解決のcallsiteをCFGとprologueまで戻って整理する。その後、`0x00140000-0x00143FFF` へ進む。C4B0 targetが確定するまではR4生成元を推測しない。
+
+
+## 2026-12-12 追加調査 — 0x142xxx RAM callback tableと0x145524 jump table
+
+ROM listing:
+- `0x140000-0x143FFF.txt`, blob SHA-1 `75177d50c107b2bae6340a58560cd3e5290439fd`
+- `0x144000-0x147FFF.txt`, blob SHA-1 `f53ab27f7256b4b34ef28a12901d81136ba3fa14`
+
+### A. RAM-resident indirect target table
+
+`0x00142950`、`0x00142A08`、`0x00142A84`、`0x00142B00`、`0x00142B90` は、`0x0043FDD8 + R12` からlongwordをloadしてR2に置き、`JSR @R2` する。
+
+このcaller routineでは `0x001428D6` でR13=R15、続いて `0x001428DE ADD #40,R13`。各callのdelay slotは `MOV R13,R4` なので、R4はstack上のbuffer pointer。
+
+別のhelper `0x00142CC0` はR10=`0x0043FDEC` を設定し、`0x00142CF8`／`0x00142D18` で `long[R10+R0]` をR2へloadしてindirect callする。ここでも `0x00142CE8` でR13=R15+12としており、call delay slotのR4=R13はstack buffer pointer。
+
+従ってこれらはRAM-resident callback dispatchの実例だが、確認したcall時R4はscalar byte indexではなくbuffer pointerであり、C4B0 callerとは判定しない。
+
+### B. RAM snapshot cross-check
+
+private-data repoの6 snapshot（各262,144 bytes、base `0x00420000` としてoffset換算）で、`0x0043FDD8-0x0043FDFC` の10 longwordを照合した。全snapshotで全10値が `0x00000000`。
+
+| snapshot | blob SHA-1 |
+|---|---|
+| `baseline-before-part-00.bin` | `6b0e50c2e57d3c2ec8f7e5a2587ed7b12b17d12a` |
+| `after-part-plus-16.bin` | `c73b91d17c9164749698651400c56e6627e077e3` |
+| `after-part-plus-32.bin` | `aed3fbf81d6ad869580a7cd7ae9faf86c3c43587` |
+| `after-part-plus-48.bin` | `abdf387ccecfdcc7ef0770199a6de3c352dded14` |
+| `after-part-plus-64.bin` | `7e1b92704a1e14ca355841ada414acff77ea2dd4` |
+| `after-part-plus-65.bin` | `6c003a36709c9570a95633a4099fdeb10aa9ea63` |
+
+このzero状態は当該6 capture時点の観測に限る。別の実行時点でtableが初期化される可能性、別snapshotでの状態、callbackが一時的に登録される可能性を否定しない。
+
+### C. 0x00145524 computed jump
+
+`0x00145524 JMP @R3` はR3=`long[0x00145574 + R0]`。R0は0..63のbyte offset gateを通過し、tableの16 longword entryは `0x0014556E` から `0x00145532` の範囲にある同一copy routine内のentryを指す。C4B0をtargetに含む外部callback tableではない。
+
+### D. 他の抽出候補のR4 shape
+
+- `0x001423AE-0x001423F4` のR14 indirect callsはdelay slotでR4=R13、またはR4へ2-byte stride offsetを加えるbuffer field pointerを渡す。
+- `0x001436E2/0x001436EE/0x00143700` のR10 targetは `MOV.L @(48,R14),R10` 由来。R4はR14+offsetのfield pointer。
+- `0x001437DE` と `0x00143872` もR10 targetを使うが、R4はobject／stack buffer pointer。
+- `0x00143A10` のR11 callはR4=R12のbuffer pointer。
+
+いずれも現時点でC4B0 callerとして採用しない。register-indirect全件のCFG-aware def-use完了を意味しない。
+
+### E. 既存調査との重複確認
+
+`0x00130ADC`／`0x001F5584` はRound 09の `09-132aa8-caller-record-pointer.md` が既にcallback dispatcher／table候補として記録し、未解決事項に残している。今回の7-entry decodeはその既存課題への追加照合であり、新規caller発見として数えない。table候補のslot 7（`0x001F55A0`）は今回の7つのcode pointer列の後にあり、table全長・slot7の意味・R9範囲は未確定のまま。
+
+**次:** `0x148000-0x14BFFF` 以降のindirect callを同じ手順で走査し、RAM/table-derived targetでR4がscalarとなるsiteだけを優先して追う。
