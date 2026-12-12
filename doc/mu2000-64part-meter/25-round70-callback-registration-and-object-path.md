@@ -169,3 +169,45 @@ callback loop経路では:
 | `ram-dumps/chunks-0x4000-0x00100000-0x00180000/0x154000-0x157FFF.txt` | `94dc24d5e175f51374e9c481b0a7b628c461e7f4` | 0x001540BE、0x001540EE–0x00154114 |
 | `ram-dumps/chunks-0x4000-0x00100000-0x00180000/0x148000-0x14BFFF.txt` | `033624fd082949b345d76682c6e707db75da4270` | 0x001486EC–0x00148736 |
 | `ram-dumps/README.md` | — | snapshotサイズ、capture window、取得条件の制限 |
+
+
+## 8. Round 70追補 — VBR dispatch callsitesとVBR設定命令の限定監査
+
+調査追補日: 2026-12-12
+
+### 8.1 0x000423E8 targetを保持するR8のdef-use
+
+private-data listing:
+- `ram-dumps/chunks-0x4000-0x00100000-0x00180000/0x124000-0x127FFF.txt`
+- blob SHA-1: `2f73da78ffbce8b5f27c35e7b145422f8960be9c`
+
+`0x001247E8` でliteral `0x000423E8` をR8へloadする。その後の同routine内でR8を上書きする命令は今回の該当範囲では確認されず、R8をtargetとして以下の5 callsiteへ到達する。
+
+| callsite | instruction | delay slot | R4 at dispatch |
+|---|---|---|---|
+| `0x001248AC` | `JSR @R8` | `MOV #20,R4` | 20 |
+| `0x0012490E` | `JSR @R8` | `MOV #20,R4` | 20 |
+| `0x00124998` | `JSR @R8` | `MOV #20,R4` | 20 |
+| `0x001249E4` | `JSR @R8` | `MOV #20,R4` | 20 |
+| `0x00124A30` | `JSR @R8` | `MOV #20,R4` | 20 |
+
+この5 callsiteはRound 69記録のアドレスと一致する。R8のtargetはliteralで固定されるが、最終的な実行先は `0x000423E8` が読む `long[VBR+0xFC]` に依存する。
+
+**重要な区別:** 同じfunction内には、上記5箇所より前に `JSR @R8` が4箇所ある（`0x00124506`、`0x0012454E`、`0x00124596`、`0x00124620`）。これらのdelay slotは `MOV.L @(16,R15),R4` であり、R4=20ではない。5つのR4=20 callsiteと混同しない。さらに同じchunk内の `0x00127768`、`0x00127854`、`0x00127BF8` にも `JSR @R8` があるが、別routineのR8定義・引数経路であり、この5 callsite groupに含めない。
+
+### 8.2 VBR write命令のlower-ROM限定監査
+
+既存Round 69記録では `0x000000–0x03FFFF` を対象に、`LDC Rn,VBR`／`LDC.L @Rm+,VBR` のdecoded listing表記が検出されていない。
+
+Round 70追補では `0x040000–0x07FFFF` の各0x4000 chunkもlisting上で確認した。decoded instructionとしてのVBR writeは検出されなかった。従って、現時点のbounded resultは次のとおり。
+
+- `0x000000–0x07FFFF` のROM listingでは、実行命令として確認できるVBR設定／更新命令は未検出。
+- `0x040100` startup sequenceはSR設定後に初期化routine群をcallし、`0x04014C` から `0x00040C5C` へjumpする。確認した `0x00040C5C` entryは `0x00040770` context pointerを読むroutineで、VBR write命令ではない。
+- raw word `0x48FA` が `0x0004F412` に現れるが、周辺は `0016 / opcode-like word` の反復を含むdata-like sequenceで、命令境界・control-flow reachabilityを確認できない。従ってVBR writeとして数えない。実行コードでないことも完全には証明していない。
+- この監査はlower ROM `0x000000–0x07FFFF` に限定される。upper ROM、外部boot code、runtime patch、RAM-resident codeからのVBR writeは未確認。
+
+### 8.3 現時点の判定
+
+VBR+0xFC dispatchの命令列、R8 target load、R4=20の5 callsiteは静的に確認できた。一方、VBR設定命令とVBR runtime値は依然として未解決である。従って5 callsiteを `0x0010C4B0` のcallerと断定しない。
+
+次に必要なのは、upper-ROM／RAM-resident codeでのVBR write候補探索、または実機でのVBR値および `[VBR+0xFC]` のcaptureである。targetが `0x0010C4B0` と確定した場合に限り、R4=20を入力とするC4B0 gate・E1D0 Store・reader/selector順序を検証する。
