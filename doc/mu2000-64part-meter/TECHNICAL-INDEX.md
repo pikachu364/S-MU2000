@@ -730,5 +730,6 @@ undefined
 | `0x0011214E/0x001121E2 → 0x000C91F8` | Conditional R4=28 event-code producer; writes payload at `0x00421104` and event bitmaps | Distinguish event code 28 from selector `0x0043E195`; E195 writer remains unknown | [23 Round 69](23-round69-10c4b0-caller-recheck.md) |
 | `0x001124FC` index 28 | E194 bit0 clear, E196=0, E195<35; index28 record +8=1 invokes pre/post handlers around `0x00113244` | Full preflight truth table and E195=28 writer | [23 Round 69](23-round69-10c4b0-caller-recheck.md) |
 
-| `0x0010C4B0 → 0x0043E1D0` | R4 masked to 7 bits; gates E23A=58, E23B=0, E1A8 bit0=1; helper 137524 return !=16; then Store R14 to E1D0 | Which indirect caller registers C4B0; E195=28 writer/order | [23 Round 69](23-round69-10c4b0-caller-recheck.md) |
+| `0x0010C4B0 → 0x0043E1D0` | R4 masked to 7 bits; gates E23A=58, E23B=0, E1A8 bit0=0; helper 137524 return !=16; then Store R14 to E1D0 | Which indirect caller registers C4B0; E195=28 writer/order | [23 Round 69](23-round69-10c4b0-caller-recheck.md) |
 | `0x00113244 → 0x00137A38` | Loads E1D0 into R4 and E1BC into R5, then calls 137A38 | Dispatcher selector E195=28 and preflight gates | [23 Round 69](23-round69-10c4b0-caller-recheck.md) |
+| C4B0 E1A8 gate polarity | `TST #1,R0; BF` means bit0 clear is required | Recheck any further SH-2 flag branches | [23 Round 69](23-round69-10c4b0-caller-recheck.md) |
