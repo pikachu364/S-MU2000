@@ -606,9 +606,11 @@ VBR=0の場合の候補pathをさらに追跡。vector slot 0xFC→0x40B18、han
 
 ## Round 69 — C4B0 → E1D0 confirmed Store（2026-12-12）
 
-- `0x0010C4B0` masks incoming R4 to 7 bits. If `byte[0043E23A]=58`, `byte[0043E23B]=0`, and `word[0043E1A8]&1`, it calls `0x00137524` with R5=SP+4 local buffer. If return !=16, it stores R14 to `[0x0043E1D0]` at `0x0010C4F0`.
+- `0x0010C4B0` masks incoming R4 to 7 bits. If `byte[0043E23A]=58`, `byte[0043E23B]=0`, and `(word[0043E1A8]&1)==0`, it calls `0x00137524` with R5=SP+4 local buffer. If return !=16, it stores R14 to `[0x0043E1D0]` at `0x0010C4F0`.
 - C4B0 ignores incoming R5; the helper's 8-byte output is local. Corrected previous note that treated caller R5 as the helper destination.
 - `0x00113244` reads `long[0043E1D0]` into R4 and `long[0043E1BC]` into R5, then calls `0x00137A38`. Thus the static data dependency C4B0→E1D0→113244→137A38 is confirmed; execution ordering still depends on selector E195=28 and dispatcher gates.
 - Candidate indirect callers: `0x00154108` (registered callback slot, R4 byte from 15405C input buffer) and `0x00148724` (object+12 callback, R4 byte from caller input buffer). Actual target registration remains unknown.
 - Snapshots show E1D0=0 and E1BC=0 in all ten captured states.
 - 詳細: [23 Round 69](23-round69-10c4b0-caller-recheck.md)。
+
+- Gate polarity recheck: SH-2 `TST #1,R0; BF` means E1A8 bit0 must be **clear** for the C4B0 Store path. The earlier “set” wording was incorrect and is superseded.
