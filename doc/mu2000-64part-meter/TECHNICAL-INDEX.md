@@ -781,3 +781,7 @@ undefined
 | 対象 | 確認できたこと | 未確定事項 | 詳細 |
 |---|---|---|---|
 | `0x0015405A` | 8 static callsiteのR4/R5を再構成。R4=0でcount reset、R4!=0かつcount<34でR5 byte append。append候補byteは1–6とconditional 0/2/1/3の組み合わせ | R12/R13上位生成元、`word[R13+0x2C]` fieldの意味、`0x00153274` direct caller（adjacent chunk未検出）、実行時call順序 | [25 Round 70 §11](25-round70-callback-registration-and-object-path.md) |
+
+
+| Round 70 — `0x0015405A` record-field byte producer | `0x001541CC→0x00154204→0x00154260` selects byte 0/2; `0x001542CA→0x00154304→0x00154380` selects byte 1/3. Both use `word[record+0x2C]` and record pointers in table `0x010787FE` (46-byte stride, up to 50 entries) | `+0x2C==3` の意味、record tableの初期化・全writer、`0x00154F00` upper caller | [25 §13](25-round70-callback-registration-and-object-path.md) |
+| Round 70 — `0x0015412E` indirect caller | `0x00154F00` loads literal `0x0015412E` at `0x00154FC4` and calls it via `JSR @R3`; args R4=R11, R5=R12, R6=R10, R7=R13 plus one stack word | `0x00154F00` upper caller／argument origins; no connection to setter `0x0015251C` established | [25 §13](25-round70-callback-registration-and-object-path.md) |
