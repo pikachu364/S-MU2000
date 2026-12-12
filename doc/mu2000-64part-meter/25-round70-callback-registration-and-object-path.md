@@ -517,3 +517,36 @@ big-endian 32-bitとしてoffset `0xFC` の2 wordを読むと:
 - よって `0x000423E8` の実targetは依然runtime VBR値に依存する。今回の結果は「VBR=0ならtarget=0x00040B18」という条件付き確定であり、実行時targetの確定ではない。
 
 次に必要なのは、実機VBR値またはVBR設定／保持条件の一次根拠を得ること。これが得られるまでは、5つのR4=20 callsiteをC4B0 callerと扱わない。
+
+
+## 18. Round 70追補 — boot pathと0x40B18 handler entryの役割確認
+
+調査追補日: 2026-12-12
+
+参照listing:
+- `ram-dumps/chunks-0x4000-0x00000000-0x00080000/0x040000-0x043FFF.txt`
+- blob SHA-1: `7c5a4f43c8a279cf7466f9462821438d64b96034`
+
+### A. boot path 0x040100
+
+- `0x040100` はPRを保存し、SRを読み出してmask／ORした値を `LDC R0,SR` で設定する。これはSR設定でありVBR設定ではない。
+- `0x04010C` から `0x040148` まで複数の初期化routineを呼び、`0x04014A–0x04014E` でliteral `0x00040C5C` へjumpする。
+- `0x040150–0x040166` と `0x040176–0x04018C` はROM上のtable/pointerを使うcopy loop、`0x040168–0x040174` は `0x01000000` から `0x0107FFFF` までのlongword clear loopとして読める。
+- `0x040192–0x0401A0` は `0xF000` から `0xF3FF` の範囲をclearする。
+- このentryと上記の連続範囲ではVBR writeを確認しない。既存§9の全126 ROM chunk opcode auditとも整合するが、RAM codeや外部boot処理を含む実機全体でVBRが設定されないという証明ではない。
+
+### B. 0x00040B18の処理形
+
+- `0x040B18` はR0をstackへ退避し、`0x00040770` のwordをSRへ設定した後、register群を保存する。続いてentry時のR0をR8へ保持する。
+- handler内では `0x00040770` を基点とするcontrol/state fieldsを読み、R8の値に応じてROM table `0x00040664` または `0x00040770` 内のtableを使ったindirect dispatchへ進む。
+- `0x040B80–0x040B8C` はR8からindexを計算し、`0x00040664` のtable entryをR11へ読み込んでindirect callする。別branch `0x040BA4–0x040BAE` もstate structure内のtableからtargetを読みindirect callする。
+- 従って `0x00040B18` は単純なreturn stubや未使用dataではなく、status/event値を受けて複数のhandlerへ振り分けるdispatcher-like entryである。個々のevent codeやhandlerの製品上の意味は未確定。
+
+### C. VBR調査への影響
+
+- §17の条件付き結論は維持する: VBR=0なら `long[VBR+0xFC]` は `0x00040B18`。
+- 今回のboot path確認では、少なくとも `0x040100–0x0401A0` の初期化列にVBR writeは見つからず、`0x040C5C` へ制御を渡す。
+- ただし、VBR reset value、ROM entry以前のboot処理、外部／RAM codeによる変更は確定していない。よって実機VBR=0とは断定せず、`0x000423E8` のruntime targetも未確定のままとする。
+- 5つのR4=20 callsiteをC4B0 callerとみなす根拠は増えていない。
+
+次は、SH-2 CPU／MU2000 boot仕様の一次資料でVBR reset・初期化条件を確認するか、実機状態のVBR値を取得できる証拠を探す。VBR値が確定するまではconditional resultとして扱う。
