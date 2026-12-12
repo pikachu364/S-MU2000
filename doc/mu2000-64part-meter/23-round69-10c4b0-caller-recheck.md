@@ -1278,3 +1278,75 @@ Callback target registration remains:
 The two external callers (append caller and setter caller) have not been identified in ROM. Thus the callback input byte's immediate producer is known, but the higher-level source of the byte is still external/unresolved. The value stored into the callback slot is also external/unresolved.
 
 **Next:** determine whether the external setter caller supplies `0x0010C4B0`, and identify the external append caller that supplies the byte in R5. This would complete both target provenance and R4 data provenance for the `0x00154108` candidate.
+
+
+## 2026-12-12 index-28 investigation: event-code 28 vs selector E195
+
+### 1. Selector E195: expanded full-ROM reference audit
+
+Newly scanned regions outside the earlier 0x00100000-0x00113FFF writer audit:
+- `0x0C8000-0x0CBFFF.txt` SHA-1 `f7c47e1e6e470cb39dc79aae770e4b85ea8ccd2b`
+- `0x0CC000-0x0CFFFF.txt` SHA-1 `8d1c209557d845e8064c04f507614e39f740771b`
+- `0x0D0000-0x0D3FFF.txt` SHA-1 `f95559f2f0a4a7fb7a00bac6e4a6281c5f03f5c7`
+- `0x0EC000-0x0EFFFF.txt` SHA-1 `bd6ed86ad735ef72592acf00f2f682d9d08014e6`
+- `0x0F0000-0x0F3FFF.txt` SHA-1 `5bd14746e251e4f699664ca5df99534ff0e5eddb`
+- `0x110000-0x113FFF.txt` SHA-1 `fbdc1669f2ce65818f2d3ce54d135fe24935e00f`
+- `0x1DC000-0x1DFFFF.txt` SHA-1 `8ae90c2502c1908319b3dd7ddb516f7b58196afd`
+
+Additional references to `0x0043E194/0x0043E195` were found in 0x0C/0x0D/0x0EC/0x0F regions. Inspection shows these are selector/state readers or writes to adjacent state bytes, not new stores of a selector value to E195. Examples:
+- 0x0EDAC4 and 0x0EDC2A read E195 and compare against 18/19.
+- 0x0EE19A reads E195 and compares against 15.
+- 0x0EF984 reads E195 and compares against 31.
+- 0x0EFDD4 and 0x0EFEA0 read E195 and compare against 23/other state.
+- 0x0F20D0 reads E195 and compares against 12.
+- 0x0C/0x0D functions update E190/E194/E197 state bytes or read E195; no E195=28 store found.
+
+A broader `0x0043E180-0x0043E1AF` literal scan also found E190/E191 state accesses in 0x0CC000. These update/read E190/E191 or other fields; no write to E190+5 (=E195) was identified.
+
+### 2. Runtime snapshot check
+
+All 10 supplied 256-KiB snapshots cover `0x00420000-0x0045FFFF`. In every snapshot:
+- `byte[0x0043E194] = 0x00`
+- `byte[0x0043E195] = 0x00`
+
+Thus none of the supplied snapshots captures selector value 28. This is a snapshot fact only; it does not prove that E195 never becomes 28 at runtime.
+
+### 3. Separate event-code-28 producer discovered
+
+There is a second meaning of “28” in the event-queue subsystem. It must not be conflated with selector byte E195.
+
+- `0x001121E2` is the +4 field of table records for indices 27, 28 and 29 (the same pointer is shared across these three records).
+- This routine has a conditional path that sets `R4=28` and tail-jumps to `0x000C91F8`.
+- A separate routine beginning at `0x0011214E` also has a conditional path that sets `R4=28` and tail-jumps to `0x000C91F8`.
+- `0x000C91F8` uses R4 as an event index, updates bitmaps at `0x0043DE44` and `0x0043DE40`, and stores R5 at `0x00421094 + 4*R4`. For R4=28, the payload slot is `0x00421104`.
+- The `0x0010CA04` mapper used by one branch maps other input codes to event indices (including 29/34/35/31/44/45); its fixed mapping does not produce 28. The explicit R4=28 branches are separate.
+- Event consumer `0x000CDD94` reads the event code at `0x0043DE3C`, reads the corresponding payload from `0x00421094`, and calls `0x000C93B0`. The event-28 jump-table entry dispatches to `0x000C97D4`, which calls `0x001471A8` (string-length helper) and other event helpers. This path does not write E195.
+
+This establishes a real event-code-28 generation/queue path, but **not** a writer of selector `0x0043E195`. The two “28” values belong to different mechanisms unless a further link is proven.
+
+### 4. Index-28 selector dispatch conditions
+
+The dispatcher `0x001124FC` is called repeatedly by the `0x001169AC` polling loop, after `0x0012C9CC` and `0x000BDE76`. The one-time setup path begins at `0x001169D6`. The two loop-neighbor routines do not directly reference E195; indirect helper side effects remain possible.
+
+For the normal table-dispatch path, the decisive final gates are:
+- bit 0 of `byte[0x0043E194]` must be clear; if set, control goes to the alternate branch at `0x001126CE`.
+- `byte[0x0043E196]` must be zero; nonzero branches to the exit path.
+- `byte[0x0043E195]` must be below 35. Value 28 selects the index-28 record.
+- Index-28 record address is `0x001DCE4C + 28*12 = 0x001DCF9C`:
+  - +0 = `0x00113244`
+  - +4 = `0x001121E2`
+  - +8 longword = `0x01000000` (the byte read at +8 is nonzero).
+- Because +8 is nonzero, dispatcher calls `0x00115BD2` before the +0 callback, then calls `0x00113244`, then `0x00115BF0` after it; the post-handler result is written to record+4. The dispatcher itself does not call the initial +4 pointer.
+- `0x00113244` reads `long[0x0043E1D0]` into R4 and `long[0x0043E1BC]` into R5, then calls `0x00137A38`.
+
+There are additional preflight checks before these final gates: `0x001261EE` reads `0x0103F7D4`; `0x0015116A` checks bit 8 of word `0x00008380`; the dispatcher also tests flags in `0x0043E236`. Their exact combined state truth table remains to be documented.
+
+### 5. Current conclusion and next step
+
+- The event subsystem has explicit code-28 producers (`0x0011214E` and `0x001121E2`) that enqueue event 28 through `0x000C91F8`; they do not write E195.
+- The index-28 table record selects `0x00113244`, with pre/post handlers because +8=1.
+- The earlier 26 direct E195 writer sites still contain no fixed value 28. Expanded E194/E195 scans found readers and adjacent-state updates, but no additional E195=28 store.
+- All supplied snapshots show E195=0.
+- Therefore the actual writer of `0x0043E195=28` remains unlocated. It may be a dynamic/external writer or an alias-based store not yet traced. Do not equate the event-code-28 queue path with the E195 selector until a dataflow link is demonstrated.
+
+Next: trace the caller(s) of `0x0011214E`/`0x001121E2` and the producer/consumer of `0x0043DE3C`; in parallel, complete the preflight truth table for `0x001124FC`. Keep the E195 writer as an explicit unresolved item.
