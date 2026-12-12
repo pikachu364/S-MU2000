@@ -62,7 +62,7 @@ ROM listing ref: `data/split-rom-dump-0x4000`
 命令列を再確認した結果:
 
 1. `0x0010C4B8` はR4の下位byteをstackへ保存し、`0x0010C4BA-0x0010C4BE` で `& 0x7F` を適用する。従ってこのroutineが後段へ渡す入力は、R4の下位byteを7-bit化したunsigned値 `0..127`。R4をpointerとしてdereferenceする処理はこのentry区間にない。
-2. gateは順に `byte[0x0043E23A] == 0x3A`、`byte[0x0043E23B] != 0`、`word[0x0043E1A8] & 1 != 0`。どれかが不成立なら `0x0043E1D0` へのStoreへ進まない。
+2. gateは順に `byte[0x0043E23A] == 0x3A`、`byte[0x0043E23B] != 0`、`word[0x0043E1A8] & 1 == 0`。どれかが不成立なら `0x0043E1D0` へのStoreへ進まない。
 3. `0x0010C4E0-0x0010C4E6` で7-bit化済み値をR4として `0x00137524` に渡す。戻り値のlow wordが16ならStoreを抑止し、それ以外の場合に `0x0010C4F0` で `0x0043E1D0` へ値をStoreする。
 4. この範囲内のJSRは `0x0010C4E4` の `JSR @R3` 一箇所で、literal poolから得たtargetは `0x00137524`。これはcallee内部のhelper callであり、`0x0010C4B0` のcaller edgeではない。
 
@@ -1242,7 +1242,7 @@ The callback invocation path is:
 
 - `byte[0x0043E23A] == 58` is required.
 - `byte[0x0043E23B] == 0` is required.
-- `word[0x0043E1A8] & 1 != 0` is required.
+- `word[0x0043E1A8] & 1 == 0` is required.
 - It sets R5=`SP+4` (a local stack buffer), then calls `0x00137524` with R4=R14.
 - If helper return R0 is 16, it skips the Store. Otherwise `0x0010C4F0 MOV.L R14,@R3` writes the masked input byte to `[0x0043E1D0]`.
 
@@ -1366,7 +1366,7 @@ The C4B0 Store path is now directly verified from the instruction sequence at `0
 
 `R4 → R14 → (R14 & 0x7F) → conditional 0x00137524 lookup → [0x0043E1D0] = R14`
 
-Conditions: `byte[0x0043E23A]==58`, `byte[0x0043E23B]==0`, and bit0 of `word[0x0043E1A8]` set; helper result must not equal 16. This is a confirmed Store, not merely a possible R5-buffer write.
+Conditions: `byte[0x0043E23A]==58`, `byte[0x0043E23B]==0`, and bit0 of `word[0x0043E1A8]` clear; helper result must not equal 16. This is a confirmed Store, not merely a possible R5-buffer write.
 
 The index-28 primary callback at `0x00113244` independently loads `long[0x0043E1D0]` into R4 and `long[0x0043E1BC]` into R5, then calls `0x00137A38`. Therefore the static data dependency `0x0010C4B0 → [0x0043E1D0] → 0x00113244 → 0x00137A38` is confirmed. What remains unproven is execution order/causality: the selector writer for `0x0043E195=28` is still unknown, and the runtime callback target in `0x01079CF0` is not captured by supplied snapshots.
 
@@ -1376,3 +1376,8 @@ The two indirect caller candidates remain:
 2. `0x00148724 JSR @R0`: R0=`long[object+12]`; R4=`byte[@input_ptr+]`; R5=`long[object+4]` (ignored by C4B0); object and callback pointer provenance remain unknown.
 
 All ten supplied RAM snapshots have `0x0043E1D0=0` and `0x0043E1BC=0`, so the confirmed dataflow is inactive in those captured states. This does not exclude runtime activation in an uncaptured state.
+
+
+### C4B0 gate polarity correction
+
+Rechecked SH-2 `TST #1,R0; BF 0x0010C4F2` at `0x0010C4D6-0x0010C4D8`: SH-2 sets T=1 when the AND result is zero; BF branches when T=0. Therefore the Store path requires **bit0 of `word[0x0043E1A8]` clear**, not set. The correct complete gate is E23A=58, E23B=0, E1A8 bit0=0, and helper return !=16. Earlier “bit0 set” wording is superseded.
