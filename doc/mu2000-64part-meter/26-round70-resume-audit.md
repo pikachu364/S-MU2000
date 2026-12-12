@@ -172,3 +172,85 @@ object+0x0Cはiterationごとに再loadされる。従って静的には「一�
 state=1 branchはcallback invocationではなく、**object+4をdestinationとするlength byteのoverlap-safe copyと、object内offsetの進行更新**を行う経路と判断できる。これは前節のstate!=1かつpositive lengthというcallback dispatch gateの解釈を補強する。
 
 このhelper自体はobject+0x0Cを書かず、callback target登録元の証拠にもならない。R6 object creator、+0x0C writer、実callback targetは引き続き未確認。
+
+
+## 9. 0x001486ECの直接callerを追跡 — 10 callsiteは同一caller routine内
+
+調査追記日: 2026-12-12
+
+参照:
+- private-data: `ram-dumps/chunks-0x4000-0x00100000-0x00180000/0x144000-0x147FFF.txt`
+- blob SHA-1: `d99a09a92fe94e3c946ca4e1509cfb687c3a66a7`
+- caller routine: `0x00147694`（prologue `0x00147694`、epilogue `0x00147DEE`）
+- caller-of-caller: `0x001470A0`（`0x001470CA JSR @R3`、R3 target=`0x00147694`）
+
+### 9.1 direct callsite一覧
+
+`0x001486EC` へのdirect BSRを `0x100000–0x17FFFF` のROM listing 32 chunkで照合した結果、検出した10 callsiteはすべて同一routine `0x00147694` 内に集中する。
+
+- `0x00147CB4`
+- `0x00147CDA`
+- `0x00147CF0`
+- `0x00147D0A`
+- `0x00147D2C`
+- `0x00147D3A`
+- `0x00147D52`
+- `0x00147D60`
+- `0x00147D86`
+- `0x00147DB8`
+
+各callsite直前の `MOV R9,R6` により、`0x001486EC` のentry R6は常にR9 local object base。従って、この10 callsiteのobject生成／初期化はcaller routine `0x00147694` 内で追跡できる。
+
+### 9.2 objectのstack allocationとfield初期化
+
+`0x00147694` prologue内:
+
+- `0x001476AC`: immediate `0x00C8` をR9へload。
+- `0x001476B2`: R9 += R15。従ってR9はstack frame内のlocal objectを指す。
+- `0x001476B8`: `long[object+0]` = R10 = 0。
+- `0x001476BC`: `long[object+4]` = 0。
+- `0x001476BE`: `long[object+8]` = 0。
+- `0x00147710`: `long[object+0x0C]` = entry R5。
+- `0x00147716`: `long[object+0]` = entry R4。
+- `0x00147718`: `long[object+4]` = entry R6。
+- `0x0014771A`: `long[object+8]` = 0。
+
+caller-of-caller `0x001470A0` からの唯一確認できるdirect setup:
+
+- `0x001470C2`: R5=0。
+- `0x001470C6`: R7=stack argument。
+- `0x001470C8`: R6=stack argument。
+- `0x001470CA`: `JSR @R3`（R3=`0x00147694`）。
+- delay slot `0x001470CC`: R4=1。
+
+この呼出し形では、`0x00147694` のlocal objectは少なくとも次の値で初期化される:
+
+```
+object+0x00 = 1
+object+0x04 = incoming R6
+object+0x08 = 0
+object+0x0C = incoming R5 = 0
+```
+
+### 9.3 10 callsiteがcallback invocationではない理由
+
+`0x001486EC` のdispatch gateは前節の通り、`object+0 == 1` の場合はcallback loopではなくhelper `0x00145AEC` のcopy branchへ進む。
+
+今回追跡したcaller `0x00147694` はobject+0へentry R4を格納し、そのentry R4はcaller-of-caller `0x001470CA` のdelay slotで1に設定される。10箇所すべてのcallsiteでR6=R9であるため、このobjectに対する10回の `0x001486EC` 呼び出しはstate=1 copy branchを実行する。object+0x0Cは0であり、callback targetとしてdereferenceされない。
+
+**重要な区別:** `0x00147694` は `0x001486EC` の直接callerであることを確認したが、この実呼出し群はcallback dispatchの実例ではない。従ってこの結果をC4B0 callerの証拠や、nonzero callback pointer writerの証拠として扱わない。
+
+### 9.4 更新判定と残課題
+
+確認済み:
+- `0x001486EC` のROM direct callerは、今回の `0x100000–0x17FFFF` listing検索では `0x00147694` 内の10箇所。
+- `0x00147694` はR9をstack local objectとして生成し、+0/+4/+8/+0x0Cを初期化する。
+- `0x001470A0` からの呼び出しではR4=1、R5=0が渡り、callback field +0x0Cは0。したがってこの呼び出し群はcopy mode。
+
+未確認:
+- `0x00147694` の他のentry／computed callerが存在するか（direct literal/branch検索外）。
+- `0x001486EC` のstate!=1 callback branchを実際に通る別caller／runtime object。
+- +0x0Cへnonzero function pointerを格納する別initializer、またはruntime writer。
+- C4B0がこのobject callback pathへ登録されるか。
+
+検索範囲の限界: 直接BSR target文字列を対象としたROM listing検索であり、register-indirect call、computed dispatch、RAM code、runtime patchは除外できない。
