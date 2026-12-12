@@ -756,3 +756,12 @@ VBR=0の場合の候補pathをさらに追跡。vector slot 0xFC→0x40B18、han
 - `0x001514B4`は`0x001514B8`で`0x001526D0`をindirect JSRする。`0x001526D0`は`0x001526E2`でinitializer `0x00152836`をBSRする。
 - `0x00152836`は`0x00152848`で`long[0x01079CF0]=0`をstoreする。これはcallback slotのclear writer。setter storeは`0x001540BE`、invoker readは`0x001540EE`であり、3者を別々に確認した。
 - `0x001514B4`の上位caller、slot clear後にsetterが実行される順序、runtime slot valueは未確認。slot clear pathはC4B0登録の証拠ではない。詳細は[23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)。
+
+### 1.59 Round 69 — callback candidate R4 provenance refinement
+
+- `0x0015351A`の2 caller（`0x00152030`／`0x00152092`）へ渡るR4は `0x00153ADA→0x00155ED4` 経由の `0x0107A010`。155ED4はそのアドレスliteralを返す。15351Aは `long[long[0x0107A00C]+4]` へ保存し、初期化後のpointer関係では `[0x0107A014]=0x0107A010`。従って、この経路はstate pointer設定でありC4B0 callback targetの証拠ではない。
+- `0x00153274`のcaller `0x0015195A` はR4=`0x010781CC`、R5は上位caller由来。
+- `0x00154688` は `0x001524F6`／`0x00152504`／tail-JMP stub `0x0015342A` から到達し、`0x00154738`でcallback invoker `0x001540E4`を呼ぶ。slot実値は未確認。
+- setter `0x0015251C→0x00153AEA→0x001540BA` が `[0x01079CF0]` に保存するのはsetter entry時のR4。object+4から取得したR0ではない。setter callerとR4 sourceは未解決。
+- `0x0015234A` の `[0x0015251C]=D32C432B` はコードword表示であり、0x0015251Cへのpointer xrefではない。static ROM caller未発見は維持する。
+- C4B0 callerは依然未確定。詳細根拠: [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)。
