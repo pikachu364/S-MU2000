@@ -1441,12 +1441,13 @@ call instruction `0x00154108`は、R3=`long[0x01079CF0]`、R4=`MOV.B @R14+,R4`�
 - `0x001540BA`はslot address `0x01079CF0`をR2へloadし、RTS delay slot `0x001540BE`でcaller R4を`[0x01079CF0]`へstoreする。
 - 2つのtrampolineはR4を変更しない。slotへ登録される値はsetter chain entry時のR4である。R4がどのobject field／tableから生成されるかは未確認。
 
-ROM listing `[0x100000,0x180000)` の32 chunkでabsolute literal表記と隣接halfword pairを再照合した結果:
+ROM listing全126 chunk `[0x000000,0x1F6000)`でabsolute literal表記を走査し、setter entryについては隣接halfword pairとdirect BSR targetも照合した結果:
 - `0x00153AEA`へのliteral referenceは`0x0015251C`内の1箇所。
 - `0x001540BA`へのliteral referenceは`0x00153AEA`内の1箇所。
 - `0x001540E4`へのliteral referenceは`0x00153312`、`0x00153A04`、`0x00154736`の3箇所。
-- `0x0015251C`を指すabsolute literal／`0015 251C` halfword pairは対象32 chunkで未検出。
-- `0x0015405A`の直接caller候補は上記3箇所のliteral loadとして確認。`0x001540E4`、`0x001540BA`、`0x0015251C`、`0x001486EC`を直接targetとするBSRは対象32 chunkで未検出。
+- `0x0015251C`を指すabsolute literal／`0015 251C` halfword pair／direct BSR targetは全126 chunkで未検出。
+- `0x0015405A`へのliteral loadは6箇所、direct BSRは2箇所を確認。計8 callsiteで、詳細は後続のappend/reset caller監査を参照。
+- `0x001540E4`、`0x001540BA`、`0x0015251C`、`0x001486EC`をdirect BSR targetとする命令は対象中間32 chunkで未検出。BSR reachは当該関数近傍に限られる。
 
 この結果はROM listing `[0x100000,0x180000)`に限定される。RAM callback registration、別ROM範囲、computed pointer、別table経由のcallerを否定しない。
 
@@ -1454,7 +1455,33 @@ ROM listing `[0x100000,0x180000)` の32 chunkでabsolute literal表記と隣接h
 
 - `0x00154108`はcallback invoker内のcallsiteであり、`0x0010C4B0`へのcallerと確定したわけではない。`long[0x01079CF0]`のruntime valueが未確認である。
 - setter chainはslotへcaller R4を保存することまで確認したが、`0x0015251C`のcallerとR4の生成元は未解決。
-- `0x0015405A`への直接caller3箇所を確認したが、これらroutineの上位callerとappend時のR5 byteの外部生成元は未解決。
-- 次は、`0x0015251C`のdynamic caller／registration元と`0x01079CF0` writer lifecycleを追う。並行して`0x0015405A`の3 callerの上位caller・R5 producerを調べる。
+- `0x0015405A`への静的callsiteは8箇所（6 literal-load＋2 direct BSR）、caller routineは7個。R4/R5が確定する経路と、helper後のR4が未解決の経路がある。上位callerと外部R5 producerは未解決。
+- 次は、`0x0015251C`のdynamic caller／registration元と`0x01079CF0` writer lifecycleを追う。並行して7 caller routineの上位caller・R5 producerを調べる。
 - `0x00148724`のobject+12 callback候補は別dispatch系として維持し、`0x00154108`のslotと同一視しない。
 - 実際のcallback pointerが`0x0010C4B0`と確認されるまでは、C4B0 callerは未特定のままとする。
+
+## 2026-12-12 追加調査 — append/reset 0x0015405Aのstatic caller全件再照合
+
+ROM listing全126 chunkでliteral `0015405A`を走査し、近傍32 chunk `[0x100000,0x180000)`ではdirect BSR targetも確認した。`0x0015405A`へのliteral loadは6箇所、direct BSRは2箇所、計8 callsiteを確認。以下はlistingで確認できた静的edgeであり、RAM callback／computed targetを含む全runtime callerの網羅ではない。
+
+| callsite | caller routine | transfer | R4 / R5 at append entry |
+|---|---|---|---|
+| `0x001532CA` | `0x00153274` | `JSR @R3` via literal at `0x001532C8` | R4=0、R5=0。count reset path。 |
+| `0x0015330E` | `0x00153274` | `JSR @R3` via literal at `0x0015330C` | R4=R12、R5=6。R12はroutine entry R4由来。R4がzeroかどうかはcaller入力に依存。 |
+| `0x0015353C` | `0x0015351A` | `JSR @R3` via literal at `0x00153538` | R4=R11、R5=R11。R11はroutine内のloop index。 |
+| `0x001546B6` | `0x00154688` | `JSR @R3` via literal at `0x001546B4` | R4=0、R5=0。count reset path。 |
+| `0x00154D84` | `0x001547AA` | `JSR @R1` via literal at `0x00154D82` | R5=4。R4は直前の`0x00154F44` helper path等でclobberされ得るため未解決。append/resetどちらかは未確定。 |
+| `0x00154E38` | `0x00154DE6` | tail `JMP @R1` via literal at `0x00154E34` | R5=5。R4は直前の`0x00154EEE` helper内で変更され得るため未解決。append/resetどちらかは未確定。 |
+| `0x00154260` | `0x00154204` | direct `BSR 0x0015405A` | R13=entry R4。BSR delay slotでR4=R13+6。R5=2 if `word[R13+0x2C]==3`, otherwise 0。 |
+| `0x00154380` | `0x00154304` | direct `BSR 0x0015405A` | R13=entry R4。BSR delay slotでR4=R13+6。R5=3 if `word[R13+0x2C]==3`, otherwise 1。 |
+
+追加2 BSR siteでは、entry R4から作られたR13 baseに6を加えた値をappend routineのR4へ渡す。R5 byteはrecord `+0x2C` wordが3かどうかで2/0または3/1に分岐する。製品上のイベント名・byte意味は未確定。
+
+6 literal siteのうち`0x00154D84`と`0x00154E38`はR4のreaching definitionがcalleeによって変化するため、call直前のR4を定数として分類しない。`0x0015405A`がR4=0でresetする仕様と合わせ、実際にbufferへappendされるかどうかは未解決。
+
+### 判定
+
+- append/reset routine entryは`0x0015405A`。`0x0015405C`はprologue最初の命令。
+- static callerは8 callsite／7 caller routine。既知3 callsiteという以前の集計は不完全であり、この表で置き換える。
+- `0x001540E4` invokerの直接caller3箇所（`0x00153314`／`0x00153A06`／`0x00154738`）とは別の監査結果である。append routine callerをinvoker callerと混同しない。
+- setter `0x0015251C`のcallerとslot `0x01079CF0`に登録される実callback pointerは依然未解決。`0x0010C4B0` callerが確定したわけではない。
