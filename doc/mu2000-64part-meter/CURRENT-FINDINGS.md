@@ -725,6 +725,8 @@ VBR=0の場合の候補pathをさらに追跡。vector slot 0xFC→0x40B18、han
 - All 10 RAM snapshots have E194=0 and E195=0.
 
 
-- Confirmed Store: `0x0010C4B0` conditionally writes `R14=(R4&0x7F)` to `0x0043E1D0` at `0x0010C4F0`; gates are E23A=58, E23B=0, E1A8 bit0 set, and `0x00137524` return !=16. C4B0 uses a local stack buffer for the helper and ignores caller R5.
+- Confirmed Store: `0x0010C4B0` conditionally writes `R14=(R4&0x7F)` to `0x0043E1D0` at `0x0010C4F0`; gates are E23A=58, E23B=0, E1A8 bit0 clear, and `0x00137524` return !=16. C4B0 uses a local stack buffer for the helper and ignores caller R5.
 - Confirmed consumer: `0x00113244` loads E1D0 into R4 and E1BC into R5, then calls `0x00137A38`. Static data dependency confirmed; execution order remains conditional on E195=28 and dispatcher gates.
 - All ten snapshots have E1D0=0 and E1BC=0.
+
+- C4B0 gate polarity corrected: `TST #1,R0; BF` requires E1A8 bit0 **clear**, not set.
