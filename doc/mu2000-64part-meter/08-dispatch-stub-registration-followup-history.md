@@ -809,9 +809,9 @@ family A wrapper `0x00124D50/0x00124D7A/0x00124DA4`は、処理開始時に`0x00
 - 前者は読み出したpointerへ`JMP`し、delay slot側でstackからR1を復元。もう一方も同様にVBR由来pointerへ間接jumpする。
 - したがって、SR.IMASK状態に応じてVBR近傍のvector pointerを選択し、間接dispatchする構造である。VBR領域の正確なvector名・製品上の役割は未確定。
 
-### 2. `0x00042240`はVBR-4 pointerへのindirect dispatch
+### 2. `0x00042240`はVBR+0xFC pointerへのindirect dispatch
 
-`0x00042240`はSRをstackへ退避し、VBRを読み、VBR-4のlongwordをfunction pointerとして読み出して`JMP @R1`する。`0x00042384`の一部経路と同じVBR-4 entryを利用する。
+`0x00042240`はSRをstackへ退避し、VBRを読み、VBR+0xFCのlongwordをfunction pointerとして読み出して`JMP @R1`する。`0x00042384`の一部経路と同じVBR+0xFC entryを利用する。
 
 ### 3. family B wrapperの前後処理の再解釈
 
@@ -990,17 +990,17 @@ descriptor `+0x0C` byteは、外側gateでbit 6が検査されるほか、この
 
 `0x001251C0`（type32）は`0x001216D8`から戻った後、保存していた前段helperの結果をR4へ戻し、`0x0011568A`へindirect jumpする。`0x00125244`（type33）は`0x001216D8`のR0をbyte countとして`0x0042DA64`からcaller bufferへcopyした後、同じ`0x0011568A`を呼ぶ。
 
-`0x0011568A`は既存Round 15のとおり、入力R4が`-1`なら0へ正規化し、それ以外では`0x00042240`を呼ぶ。`0x00042240`はVBR-4にあるlongwordをfunction pointerとして間接jumpする。従ってtype32／33 wrapper全体では、`0x001216D8`後段にVBR経由のindirect dispatchが続くことは確認できる。ただし、そのVBR pointerの実値が対象stub群のいずれかを指す証拠はまだない。この経路を`0x001219C4`のcallback-array dispatchやBC descriptor `+0x04` callbackと同一視しない。
+`0x0011568A`は既存Round 15のとおり、入力R4が`-1`なら0へ正規化し、それ以外では`0x00042240`を呼ぶ。`0x00042240`はVBR+0xFCにあるlongwordをfunction pointerとして間接jumpする。従ってtype32／33 wrapper全体では、`0x001216D8`後段にVBR経由のindirect dispatchが続くことは確認できる。ただし、そのVBR pointerの実値が対象stub群のいずれかを指す証拠はまだない。この経路を`0x001219C4`のcallback-array dispatchやBC descriptor `+0x04` callbackと同一視しない。
 
 ### 7. 今回の結論と次の確認
 
 - `0x001217B8`はBC descriptor列のdata/count recordを16-byte strideで消費する処理。descriptor callback `+0x04`を実行する処理ではない。
 - `0x001218CC`は`base+0xDB`で選ぶ固定data tableのbyte列を10回転記する処理。BC descriptorおよびB8 object callbackとは独立している。
 - 両routineは`0x00121962`を共通呼出し、scratch bufferの終端／長さ情報をR0で返す。`0x001219C4` callback-array dispatcherへは直接接続しない。
-- type32／33 wrapperの後段には`0x0011568A`→VBR-4 pointerの別indirect dispatchがあるが、対象stubとの対応は未確認。
+- type32／33 wrapperの後段には`0x0011568A`→VBR+0xFC pointerの別indirect dispatchがあるが、対象stubとの対応は未確認。
 - `0x001217B8`が参照するobject `+0x0C` data table pointerの実値・table内容、`0x001216D8`のR4=0 callsiteの上位caller、`0x0011568A`が最終的にjumpするVBR pointer実値、B8/BC実データとstub address mappingは未解決。
 
-次は、(1) `0x001E1800-0x001E4E00`のROM extract取得後にB8 object／BC descriptorの実pointerとobject `+0x0C` data table内容を照合、(2) `0x001216D8`のR4=0 callsiteの上位callerを追跡、(3) VBR-4の実pointerとstub群を照合する。
+次は、(1) `0x001E1800-0x001E4E00`のROM extract取得後にB8 object／BC descriptorの実pointerとobject `+0x0C` data table内容を照合、(2) `0x001216D8`のR4=0 callsiteの上位callerを追跡、(3) VBR+0xFCの実pointerとstub群を照合する。
 
 ## 追加調査 Round 19 — type32／33のB8実体・BC callback列とstub群への間接経路（2026-12-08）
 
@@ -1103,11 +1103,11 @@ type32のdescriptor wrapper `0x0012090E`等からの経路は、単に固定hand
 - 両routineは`0x00121962`でscratch length/check byteを確定する。`0x001219C4` callback-array dispatcherへの直接callはない。
 - `0x001219C4`は別branchのcallback-array executor。`0x00121E48`は別のBC管理経路でdescriptor+4 callback pointerをbase内slotへ登録するが、今回の`0x001216D8`→`0x001217B8/0x001218CC`から`0x001219C4`へ渡すdirect connectionはまだ確認できない。
 - type32/33のselected B8 object+4/+8 callback pointerは`0x0012261A`／`0x00122A7C`／`0x00121E94`であり、対象stub群そのものではない。type33 descriptor callbackも固定handler群で、今回追った範囲にCF groupへのdirect linkはない。
-- type32 BC callback wrapperには`0x0004B946`→`0x00162BC8`というindirect dispatchがある。entry `0x00162BC8`の実値が欠けているため、対象stub群への最終接続は未確定。type32/33 wrapper末尾の`0x0011568A`→`0x00042240`→VBR-4 pointerも別個の未解決indirect path。
+- type32 BC callback wrapperには`0x0004B946`→`0x00162BC8`というindirect dispatchがある。entry `0x00162BC8`の実値が欠けているため、対象stub群への最終接続は未確定。type32/33 wrapper末尾の`0x0011568A`→`0x00042240`→VBR+0xFC pointerも別個の未解決indirect path。
 
 ### 7. 次に必要なdump
 
-優先して取得・照合すべき範囲は`0x00162BBC`を含むmemory/ROM extract（最低`0x00162BBC`～`0x00162C00`）。その値が対象CF stub群を指すか確認する。並行して`VBR-4` pointerの実値もsnapshotから採取する。これら2つのindirect targetが確定すれば、type32 descriptor callback pathとtype32/33 wrapper末尾pathのstub接続を分離して判定できる。
+優先して取得・照合すべき範囲は`0x00162BBC`を含むmemory/ROM extract（最低`0x00162BBC`～`0x00162C00`）。その値が対象CF stub群を指すか確認する。並行して`VBR+0xFC` pointerの実値もsnapshotから採取する。これら2つのindirect targetが確定すれば、type32 descriptor callback pathとtype32/33 wrapper末尾pathのstub接続を分離して判定できる。
 
 
 ## 追加調査 Round 20 — `0x00162BC8` 実値取得可否の確認（2026-12-09）
