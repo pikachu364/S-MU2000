@@ -722,3 +722,5 @@ undefined
 | `0x00148724 JSR @R0` | R0=`long[R14+12]`、R5=`long[R14+4]`、R4=`MOV.B @R11+,R4`。C4B0とargument shape一致の最優先候補 | R6 object producer、+12 target writer、R0==`0x0010C4B0`の実証 | [23 Round 69](23-round69-10c4b0-caller-recheck.md) |
 
 | `0x00148724` static target check | 全126 ROM chunksで `0010 C4B0`／`0014 86EC` word pairなし。10 RAM snapshotsでも両pointer値なし | dynamic registration、R6 object、object+12 target producer | [23 Round 69](23-round69-10c4b0-caller-recheck.md) |
+
+| `0x00154108` / `0x01079CF0` | R3=`long[0x01079CF0]`、R4=input byte、R5=output buffer。setter `0x0015251C→0x00153AEA→0x001540BA` がcaller R4をslotへ保存 | external/API callerのR4値。slotにC4B0が登録されるか | [23 Round 69](23-round69-10c4b0-caller-recheck.md) |
