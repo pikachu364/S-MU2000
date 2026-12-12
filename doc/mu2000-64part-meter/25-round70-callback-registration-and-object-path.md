@@ -1,0 +1,171 @@
+# Round 70 — Callback登録元と実行経路の解明
+
+調査日: 2026-12-12  
+ソース解析基準コミット: `4032712f56184d795e8d739036dd6b4915d524ab`  
+ROM listing ref: `data/split-rom-dump-0x4000`
+
+## 目的
+
+`0x0010C4B0` の実caller候補を、callback slot `0x01079CF0` の登録元と実行経路から絞る。あわせて代替callback `0x00148724` のobject layoutを調べる。Round 69で実施済みのliteral xref／direct branch監査は繰り返さず、既存結果を前提として残りのdef-useとruntime値を区別する。
+
+## 1. 既存調査との重複確認
+
+既存資料:
+- [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)
+- [24-round69-120000-127fff-indirect-callback-audit.md](24-round69-120000-127fff-indirect-callback-audit.md)
+- [22-global-01070604-store-paths-and-dispatch-followup.md](22-global-01070604-store-paths-and-dispatch-followup.md) §10.20–10.21
+- [08-dispatch-stub-registration-followup-history.md](08-dispatch-stub-registration-followup-history.md)
+
+Round 69までに確認済み:
+- `0x0015251C → 0x00153AEA → 0x001540BA` のsetter trampoline chainと、setter entry R4をslotへ保存する命令。
+- slot初期化 `0x00152848`、reader `0x001540F0`、callback callsite `0x00154108`。
+- `0x0015405A` append/reset routineからcallback input byteへ至る即時データ経路。
+- `0x00148724` がobject+0x0Cのfunction pointerを呼び、input byteをR4へ渡すこと。
+- 既知の `0x0043E604` descriptor familyは `0x001486EC` のobject layoutと型不一致。ユーザー指定に従い再調査対象から除外する。
+
+Round 70では、setter caller／登録値、slotの取得可能性、代替objectのfield lifecycleを中心に確認する。
+
+## 2. Callback slot 0x01079CF0
+
+### 2.1 Setter chain
+
+private-data listing:
+- `ram-dumps/chunks-0x4000-0x00100000-0x00180000/0x150000-0x153FFF.txt`
+- blob SHA-1: `99afc4e07ad787999596bf345ce297ba8a32107d`
+
+命令列:
+- `0x0015251C`: PC-relative literalから `0x00153AEA` をR3へloadし、`JMP @R3`。
+- `0x00153AEA`: PC-relative literalから `0x001540BA` をR3へloadし、`JMP @R3`。
+- `0x001540BA`: slot address `0x01079CF0` をR2へload。
+- `0x001540BC`: `RTS`。delay slot `0x001540BE` の `MOV.L R4,@R2` が実行され、callerから受けたR4を `[0x01079CF0]` へ保存する。
+
+両trampolineはR4を変更しない。従って登録値は `0x0015251C` entry時のR4そのものである。
+
+注意: `0x00153AE8` は直前routineの `RTS` delay slotであり、`0x00153AEA` からentryした場合には実行されない。setterのR4生成やobject+4 readとして解釈しない。
+
+### 2.2 Setter callerと登録値
+
+Round 69のROM listing全126 chunk監査では、`0x0015251C` を指すabsolute literal、隣接halfword pair `0015 251C`、direct BSR targetは検出されていない。したがって、ROM listing上の通常の静的callerは未特定である。
+
+この結果は外部/API callerまたはruntime-computed dispatchの可能性を残すが、どちらかを証明するものではない。setter entry時R4の値も未確認であり、`0x0010C4B0` が登録されるとはまだ結論できない。
+
+### 2.3 Slot lifecycle
+
+| 段階 | 命令／routine | 確認内容 |
+|---|---|---|
+| 初期化 | `0x001526D0 → 0x00152836` | setup内でzeroを準備 |
+| clear writer | `0x00152848` | `long[0x01079CF0] = 0` |
+| register writer | `0x001540BE` | setter entry R4をslotへstore |
+| read/null check | `0x001540F0–0x001540F4` | `long[0x01079CF0]` を読み、zeroならcallback loopをskip |
+| invocation | `0x00154104–0x0015410A` | slot valueをR3へloadし、`JSR @R3`。delay slotでinput byteをR4へload |
+
+`0x001514B4 → 0x001526D0 → 0x00152836` はclear setup側の静的経路。setterとの実行順序は未確認。今回確認したinvoker後処理 `0x00154114` はcount byte `0x01079CEF` をzeroにする処理であり、callback slot `0x01079CF0` を解除する命令ではない。clear以外のde-registration writerは未確認。
+
+### 2.4 Callback input byteの生成
+
+`0x00154108` callsite:
+- R3 = `long[0x01079CF0]`
+- R4 = `byte[@R14+]`。R14は `0x01079CCD` を指す。
+- R5 = output cursor R13。初期値は `0x01079A25`。
+- callback後、output cursorは20 byte進む。
+
+即時producer `0x0015405A` はcount `byte[0x01079CEF]` を参照し、countが34未満でentry R4がnonzeroの場合、caller R5のbyteを `0x01079CCD + count` へappendしてcountを増やす。entry R4がzeroの経路はcount reset。従ってbyte dataflowは次の通り。
+
+```text
+external append caller R5
+  → 0x0015405A
+  → [0x01079CCD + count]
+  → 0x00154108 callback R4
+```
+
+`0x0015405A` のstatic callsiteはRound 69で8箇所（6 literal-load＋2 direct BSR）、7 caller routineまで列挙済み。ただし各callerの上位callerおよびR5 byteの最終生成元は未確定。setter R4の生成経路とは別dataflowである。
+
+### 2.5 RAM snapshotによるslot値確認の可否
+
+保存済みsnapshot 11点は各262,144 byteで、既存解析上のcapture windowは `0x00420000–0x0045FFFF`。slot `0x01079CF0` はこの範囲外である。したがって、現存snapshotからslot実値を読み出すことはできない。
+
+既存のsnapshot pointer scanで `0x0015251C`、`0x001540BA`、`0x0010C4B0` の値が0 hitだった結果も、このslot値を否定する証拠ではない。slot address自体がsnapshot windowに含まれないためである。
+
+**判定:** slot lifecycleの静的writer／readerは確認済み。slot runtime valueと登録条件は未確認。現状の資料だけでは `0x0010C4B0` 登録の有無を確定できない。
+
+## 3. 代替callback path: 0x001486EC / 0x00148724
+
+private-data listing:
+- `ram-dumps/chunks-0x4000-0x00100000-0x00180000/0x148000-0x14BFFF.txt`
+- blob SHA-1: `033624fd082949b345d76682c6e707db75da4270`
+
+### 3.1 Object layoutとして読めるfield
+
+`0x001486EC` はentry R6をobject pointerとしてR14へ移す。entry R4はinput pointerとしてR11へ、entry R5はlength／loop limitとしてR13へ保持する。
+
+callback loop側で確認できるfield利用:
+- `object+0x00`: state/mode。longwordが1かどうかで処理経路を選択。
+- `object+0x04`: callback時にR5へ渡すpointer/context。C4B0がcallback targetの場合、R5は無視される。
+- `object+0x08`: progress/current offset。callbackごとにincrement。
+- `object+0x0C`: callback function pointer。longwordをR0へloadして `0x00148724 JSR @R0`。
+
+### 3.2 +4 / +8 writerと+12 reader
+
+`object+0x00 == 1` の経路ではhelper `0x00145AEC` をcallした後:
+- `0x00148710`: `long[object+4] += entry R5` をstore。
+- `0x00148718`: `long[object+8] += entry R5` をstore。
+
+callback loop経路では:
+- `0x00148720`: `long[object+0x0C]` をR0へload。
+- `0x00148722`: `long[object+4]` をR5へload。
+- `0x00148724`: `JSR @R0`。delay slot `0x00148726` で `byte[@R11+]` をR4へload。
+- `0x0014872E–0x00148736`: object+8の値を更新し、loop countを進める。
+
+この関数内でobject+4とobject+8へのStoreは確認できる。一方、object+0x0Cはこの関数ではread-onlyであり、同fieldのwriterは未特定。R6 objectの生成元も未特定である。
+
+### 3.3 C4B0とのsignature照合
+
+`0x00148724` のcall形はR4=input byte、R5=object+4 pointer、target=object+0x0C pointer。C4B0はR4の下位byteをindexとして使い、incoming R5を使用しないため、引数形は互換する。
+
+ただし、object+0x0Cに実際に `0x0010C4B0` が設定される証拠はない。R6 object生成元、+0x0C writer、callback target runtime値は未解決。従ってこれはsignature-compatible candidateであり、確認済みcallerではない。
+
+既存Round 69で除外済みの `0x0043E604–0x0043E85C` descriptor familyは、+4がscalar `0x98`、+8がbyte state、+12がflag-clear handler pointerであり、このobject layoutと型不一致。再調査しない。
+
+## 4. C4B0とreader chainの接続状況
+
+確認済みの静的依存:
+- `0x0010C4B0` はR4 byteを7-bit化し、gate成立時に `0x0043E1D0` へStore。
+- `0x00113244` は `long[0x0043E1D0]` をR4へloadし、`0x00137A38` をcall。
+- `0x001124FC` selector tableのindex 28 callbackは `0x00113244`。
+
+未確認:
+- slot `0x01079CF0` またはobject+0x0CにC4B0が登録されるか。
+- C4B0実行とselector E195=28のruntime ordering。
+- C4B0のcaller側gateとinput byteの実際の値。
+- `0x00113244` readerとC4B0 writerが同一イベント／同一処理phaseに属するか。
+
+このため、C4B0→E1D0→13244の静的data dependencyは維持するが、実行時caller・因果関係・イベント同一性は確定扱いにしない。
+
+## 5. Round 70判定
+
+| 完了条件 | 判定 |
+|---|---|
+| C4B0直接／間接caller | 未確定。signature-compatibleなslot invoker経路とobject callback経路を特定 |
+| Callback登録値 | 未確定。setterはcaller R4をslotへ保存するが、callerとR4値が不明 |
+| 登録条件 | 未確定。clear setupは確認、clear後のsetter実行条件／順序は未確認 |
+| R4 input byte生成 | 即時producer `0x0015405A` とbuffer経由を確認。外部append callerの最終byte生成元は未確定 |
+| 代替object field | +4/+8の局所writer、+12のreaderを確認。+12 writerとR6 object creatorは未確定 |
+| RAM capture | 既存snapshot範囲外のためslot値を確認できない |
+| C4B0→E1D0→13244実行順序 | 未確認 |
+
+## 6. 次の調査
+
+1. setter `0x0015251C` の静的callerがない前提を維持し、外部/API境界またはruntime registrationの仕様・呼び出し元資料を探す。根拠なしに外部API名を推定しない。
+2. 実機captureで `0x01079CF0` を含むmemory windowを取得できる場合、clear後／setter後／invoker直前のslot値を照合する。
+3. `0x0015405A` の8 callsiteをcaller routine単位で整理し、R5 byteとR4 append/reset controlのreaching definitionを追う。
+4. `0x001486EC` に渡されるR6 objectの上位生成元を探し、同じlayoutの+0x0C writerを追う。+4/+8の局所更新を外部initializerと混同しない。
+5. 実callback targetがC4B0と確定した場合に限り、R4入力とC4B0 gate、E1D0 Store、13244 reader、E195 selector順序を一続きの実行経路として検証する。
+
+## 7. 根拠ファイル
+
+| private-data path | blob SHA-1 | 使用範囲 |
+|---|---|---|
+| `ram-dumps/chunks-0x4000-0x00100000-0x00180000/0x150000-0x153FFF.txt` | `99afc4e07ad787999596bf345ce297ba8a32107d` | 0x0015251C、0x00153AEA、0x0015405A、0x001540BA |
+| `ram-dumps/chunks-0x4000-0x00100000-0x00180000/0x154000-0x157FFF.txt` | `94dc24d5e175f51374e9c481b0a7b628c461e7f4` | 0x001540BE、0x001540EE–0x00154114 |
+| `ram-dumps/chunks-0x4000-0x00100000-0x00180000/0x148000-0x14BFFF.txt` | `033624fd082949b345d76682c6e707db75da4270` | 0x001486EC–0x00148736 |
+| `ram-dumps/README.md` | — | snapshotサイズ、capture window、取得条件の制限 |
