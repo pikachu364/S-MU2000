@@ -1528,3 +1528,16 @@ ROM listing全126 chunkでliteral `0015405A`を走査し、近傍32 chunk `[0x10
 3. `0x00154688` もinvokerを呼ぶが、slot valueは未解決。
 4. 最優先は `0x0015251C` に渡るR4のruntime source／dynamic callerと、`0x01079CF0` のwriter lifecycle。次点で `0x001486EC` のobject+12 writerとR6 object producerを追う。
 5. C4B0→E1D0→113244→137A38およびE195=28の実行条件は、既存の確定事項と仮説を分けたまま維持する。
+
+
+## 2026-12-12 追加調査 — callback slot 0x01079CF0の初期化経路
+
+同じROM chunk `0x150000-0x153FFF.txt`（blob SHA-1 `99afc4e07ad787999596bf345ce297ba8a32107d`）でslot clear pathを確認した。
+
+- routine `0x001514B4` は`0x001514B6`で`0x001526D0`をR3へloadし、`0x001514B8`で`JSR @R3`する。call前にR4/R5を設定していない。
+- `0x001526D0`はprologue後、`0x001526E2`で`BSR 0x00152836`を実行する。
+- initializer entry `0x00152836`はR7=0を設定し、`0x00152838`で`0x01079CF0` addressをR3へload、`0x00152848`でR7を`[0x01079CF0]`へstoreする。従ってcallback slotのzero-clear pathが存在する。
+- 同initializerは`0x0107A010`、`0x01079F18`等も初期化する。slot clearは`0x001526D0`のsetup sequence内で行われる。
+- `0x001514B4`自体の上位callerは今回のchunk内ではliteral xref／direct BSRを確認できず、未解決。`0x0015251C` setterとの呼び出し順序、setterがslot clear後にいつ実行されるかも未確認。
+
+これにより`0x01079CF0`について、少なくともROM上のclear writer（`0x00152848`）とsetter writer（`0x001540BE`）、invoker reader（`0x001540EE`）を分離できた。clear pathの確認は、slotに`0x0010C4B0`が登録されることを示さない。
