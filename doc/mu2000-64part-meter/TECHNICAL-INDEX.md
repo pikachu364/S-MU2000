@@ -755,3 +755,12 @@ undefined
 | `0x0015251C→0x00153AEA→0x001540BA` | R4を変更せずslot `0x01079CF0`へStoreするtail-call chain | setter callerはROM全126 chunk監査で未検出。外部/APIまたはcomputed dispatchは未証明 | [25 Round 70](25-round70-callback-registration-and-object-path.md) |
 | `0x0015405A→0x00154108` | append caller R5 byteを`0x01079CCD+count`へ保存し、callback R4へ渡す。count上限34 | 8 callsiteの上位callerとR5 byte生成元 | [25 Round 70](25-round70-callback-registration-and-object-path.md) |
 | `0x001486EC / 0x00148724` | R6 object、+4 context/output pointer、+8 progress、+0x0C callback pointer。+4/+8の局所writerと+0x0C readerを確認 | R6 object creator、+0x0C writer、runtime target | [25 Round 70](25-round70-callback-registration-and-object-path.md) |
+
+
+## Round 70追補 — VBR+0xFC indirect callback
+
+| 対象 | 確認できたこと | 未解決事項 | 詳細 |
+|---|---|---|---|
+| `0x000423E8` | `STC VBR,R1`→`ADD R0,R1`（R0は`EXTU.B #-4`後で`0xFC`）→`MOV.L @R1,R1`→`JMP @R1`。従ってtargetは`long[VBR+0xFC]` | VBR runtime値、vector slot値 | [25 Round 70 §8](25-round70-callback-registration-and-object-path.md) |
+| `0x001247E8` R8 target | literal `0x000423E8`をR8へload。5 callsite `0x001248AC/0x0012490E/0x00124998/0x001249E4/0x00124A30`はdelay slot `MOV #20,R4` | VBR+0xFCがC4B0か、20のC4B0側意味／gate | [25 Round 70 §8](25-round70-callback-registration-and-object-path.md) |
+| lower ROM VBR write audit | `0x000000–0x07FFFF` decoded listingで実行VBR write未検出。raw `0x48FA` at `0x0004F412`はdata-like sequence内で実行性未確認 | upper ROM／RAM code／external bootからのVBR設定、runtime VBR値 | [25 Round 70 §8](25-round70-callback-registration-and-object-path.md) |
