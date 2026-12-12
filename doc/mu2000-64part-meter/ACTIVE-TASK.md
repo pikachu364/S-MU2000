@@ -9,6 +9,8 @@
 
 **Round 70 — Callback登録元と実行経路の解明。** 最優先は `0x01079CF0` のsetter callerと登録R4の値を確定し、`0x00154108` の実callback targetが `0x0010C4B0` か確認すること。
 
+Round 70追補: slot clear側の上位経路 `0x0014F414→0x001514B4→0x001526D0→0x00152836` を確認。`0x00152848` はR7=0を `0x01079CF0` にstoreする初期化処理であり、非zero callback登録ではない。`0x0014F414` の上位caller、setter `0x0015251C` caller、setter entry R4は引き続き未確認（[25 §14](25-round70-callback-registration-and-object-path.md)）。
+
 Round 69までにsetter chain `0x0015251C→0x00153AEA→0x001540BA`、slot clear `0x00152848`、reader `0x001540F0`／callback call `0x00154108` は静的に確認済み。setterはentry R4をslotへそのまま保存するが、setter callerとR4値は未確認。既存RAM snapshotは `0x00420000–0x0045FFFF` の範囲であり、slot `0x01079CF0` は含まれない。
 
 代替経路 `0x001486EC→0x00148724` はobject+0x0C callbackをbyte入力R4で呼ぶ。object+4/+8の局所更新は確認済み。同一chunk `0x148000–0x14BFFF` の単純な `MOV.L Rn,@(12,Rm)` store走査ではR15 stack spill以外の+0x0C writerを検出しなかったが、address先行生成型・別chunk・runtime writerは未確認。R6 object生成元も未確認（[25 §13](25-round70-callback-registration-and-object-path.md)）。既知の `0x0043E604` descriptor familyは型不一致のため再調査しない。
