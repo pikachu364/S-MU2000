@@ -1236,11 +1236,19 @@ The callback invocation path is:
 
 `[0x01079CF0] → 0x00154108 JSR @R3`, with R4=input byte and R5=output buffer.
 
-### C. C4B0 signature match
+### C. C4B0 signature and confirmed E1D0 Store
 
-`0x0010C4B0` receives R4 as byte/index, masks it to 7 bits, and passes R4 plus R5 output-buffer pointer to `0x00137524`, which writes an 8-byte block to the R5 destination.
+`0x0010C4B0` copies incoming R4 to R14 and masks R14 to 7 bits. Its Store path is:
 
-At `0x00154108`, R4 is a byte from input stream `0x01079CCD`, and R5 is output pointer `0x01079A25` advanced by 20 bytes per item. This is strongly compatible with C4B0's R4/R5 calling convention. It is not yet proof that the registered pointer is C4B0.
+- `byte[0x0043E23A] == 58` is required.
+- `byte[0x0043E23B] == 0` is required.
+- `word[0x0043E1A8] & 1 != 0` is required.
+- It sets R5=`SP+4` (a local stack buffer), then calls `0x00137524` with R4=R14.
+- If helper return R0 is 16, it skips the Store. Otherwise `0x0010C4F0 MOV.L R14,@R3` writes the masked input byte to `[0x0043E1D0]`.
+
+Important correction: C4B0 does **not** use the caller's R5 as the helper output buffer. Incoming R5 is ignored; `0x00137524` writes its 8-byte lookup block into C4B0's local stack buffer. The 8-byte copy is a validity/lookup step; the externally visible Store is the 7-bit R4 value to E1D0.
+
+At `0x00154108`, R4 is a byte from input stream `0x01079CCD`; R5=`0x01079A25` is passed by the caller but ignored by C4B0. The byte is appended by `0x0015405C` from its caller's R5 parameter. At `0x00148724`, R4 is a byte from the input buffer pointer supplied to `0x001486EC`; R5 is object+4 and would likewise be ignored by C4B0. Both are signature-compatible dynamic callback candidates; neither target registration is confirmed.
 
 ### D. unresolved callback address argument
 
@@ -1350,3 +1358,21 @@ There are additional preflight checks before these final gates: `0x001261EE` rea
 - Therefore the actual writer of `0x0043E195=28` remains unlocated. It may be a dynamic/external writer or an alias-based store not yet traced. Do not equate the event-code-28 queue path with the E195 selector until a dataflow link is demonstrated.
 
 Next: trace the caller(s) of `0x0011214E`/`0x001121E2` and the producer/consumer of `0x0043DE3C`; in parallel, complete the preflight truth table for `0x001124FC`. Keep the E195 writer as an explicit unresolved item.
+
+
+## 2026-12-12 confirmed C4B0 → E1D0 dataflow
+
+The C4B0 Store path is now directly verified from the instruction sequence at `0x0010C4B0-0x0010C4F6`:
+
+`R4 → R14 → (R14 & 0x7F) → conditional 0x00137524 lookup → [0x0043E1D0] = R14`
+
+Conditions: `byte[0x0043E23A]==58`, `byte[0x0043E23B]==0`, and bit0 of `word[0x0043E1A8]` set; helper result must not equal 16. This is a confirmed Store, not merely a possible R5-buffer write.
+
+The index-28 primary callback at `0x00113244` independently loads `long[0x0043E1D0]` into R4 and `long[0x0043E1BC]` into R5, then calls `0x00137A38`. Therefore the static data dependency `0x0010C4B0 → [0x0043E1D0] → 0x00113244 → 0x00137A38` is confirmed. What remains unproven is execution order/causality: the selector writer for `0x0043E195=28` is still unknown, and the runtime callback target in `0x01079CF0` is not captured by supplied snapshots.
+
+The two indirect caller candidates remain:
+
+1. `0x00154108 JSR @R3`: R3=`long[0x01079CF0]`; R4=input byte from `0x01079CCD`; callback pointer is registered through `0x0015251C→0x00153AEA→0x001540BA`. R4 source is `0x0015405C` append caller's R5 byte. This is the best traced registration/input pipeline, but the stored callback address is unknown.
+2. `0x00148724 JSR @R0`: R0=`long[object+12]`; R4=`byte[@input_ptr+]`; R5=`long[object+4]` (ignored by C4B0); object and callback pointer provenance remain unknown.
+
+All ten supplied RAM snapshots have `0x0043E1D0=0` and `0x0043E1BC=0`, so the confirmed dataflow is inactive in those captured states. This does not exclude runtime activation in an uncaptured state.
