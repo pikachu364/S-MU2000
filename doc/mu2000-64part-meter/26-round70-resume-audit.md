@@ -97,3 +97,52 @@ VBR+0xFC経路についても、標準reset後のVBR=0、vector #63 target `0x00
 - feature branch: 変更なし
 - PR／merge: 実施なし
 - この記録はdocs branch内の調査継続メモとして追加する。
+
+
+## 6. 代替object callbackの実行条件を命令列から再確認
+
+調査追記日: 2026-12-12
+
+参照:
+- private-data: `ram-dumps/chunks-0x4000-0x00100000-0x00180000/0x148000-0x14BFFF.txt`
+- blob SHA-1: `033624fd082949b345d76682c6e707db75da4270`
+- 確認範囲: `0x001486EC–0x00148740`
+
+### 6.1 分岐条件と2つの処理経路
+
+`0x001486EC` entryで `R14=R6`（object base）、`R11=R4`（input pointer）、`R13=R5`（length／loop limit）を保持する。
+
+- `0x001486FA–0x001486FE`: `long[object+0]` を読み、値が1なら `0x00148702` 側へ進む。値が1以外なら `0x0014871A` へ分岐する。
+- state=1側: `0x00148704–0x00148718` でhelper `0x00145AEC` を呼び、object+4とobject+8をentry R5分だけ加算更新した後、callback loopへ入らずreturn pathへ進む。
+- state!=1側: `0x0014871A–0x0014871C` でR13をsigned-positive判定する。R13が0以下ならcallback loopを実行せずreturnする。正の場合のみ `0x00148720` 以降へ進む。
+
+したがって、**この関数のcallback dispatch条件は少なくとも state!=1 かつ entry R5>0**。state=1はcallback実行ではなくhelper／offset更新経路を選ぶ。
+
+### 6.2 callback loopの引数・継続条件
+
+state!=1かつR5>0の経路では、各iterationで次を実行する。
+
+- `0x00148720`: `R0=long[object+0x0C]`（callback target）。
+- `0x00148722`: `R5=long[object+4]`（context pointer）。
+- `0x00148724`: `JSR @R0`。
+- delay slot `0x00148726`: `R4=byte[ R11 ]` をloadし、R11を1 byte進める。
+- `0x00148728–0x0014872A`: callback return R0が `0xFFFFFFFF`（-1）ならloopを終了。
+- それ以外は `0x0014872E–0x00148736` でloop counter R12と `object+8` を1ずつ進め、残りlengthと比較して継続する。
+
+object+0x0Cはiterationごとに再loadされる。従って静的には「一度だけtargetをcacheして呼ぶ」形ではなく、各iteration時点のfield値をcall targetに使う。ただし、通常の単一thread実行でcallback自身がfieldを書き換えるか、割込み等が介在するかは別途runtime証拠が必要。
+
+### 6.3 既存結論との整合・未解決
+
+- この確認は既存§3のobject layoutを具体化するもので、+0x0C writerやR6 creatorを新たに発見したものではない。
+- object+0x0Cはこの関数内ではread-only。+4/+8の更新はstate=1 branchに限定され、callback branch内の+8更新はprogress counter。
+- C4B0はR4 byte引数とのsignature compatibilityを持つ候補のまま。object+0x0Cの実値がC4B0である証拠はない。
+- `0x0043E604` descriptor familyは既存の型不一致判定を維持し、再調査していない。
+
+**更新判定:** alternative object callbackのdispatch gateは静的に明確化できた（state!=1かつpositive length）。一方、object生成元、+0x0C writer、callback target実値、C4B0接続は未解決のまま。
+
+## 7. 今回の作業範囲と変更
+
+- 新規に読み直したROM範囲: `0x148000–0x14BFFF` の該当routine。
+- 既存の全ROM xref監査は再実行していない。
+- firmware source code: 変更なし。
+- docs branchのみ更新。
