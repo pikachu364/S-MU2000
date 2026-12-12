@@ -309,3 +309,12 @@ Notes:
 - これらはcallback slot setterのentry R4とは別のdataflowである。append byteの値をsetter登録targetやC4B0 pointerと同一視しない。
 
 **更新された理解:** callback input byte bufferは単一の外部byte streamではなく、reset callsiteと条件付き／定数byte append callsiteの集合から組み立てられる。今回、静的に確認できたappend候補byteは `0,1,2,3,4,5,6`。ただしbyte 0はappend経路のR5候補であり、同callsiteでR4=0なら実際にはreset動作となる。byte 0のappend実行は未確認。
+
+
+## 12. Round 70追補 — byte-6 producer routineのlocal caller境界
+
+`0x0015330E` callsiteを含むroutineは、`0x00153274`付近からR14/R13/R12/R11/R10を保存し、entry R4をR12へ保持する。今回、`0x00153274`をdirect `BRA`／`BSR` targetとする命令を、branch displacementの到達範囲を含むadjacent listing chunks `0x150000–0x153FFF` と `0x154000–0x157FFF` で調べたが検出しなかった。
+
+`0x1519CC`／`0x1519CE` に隣接halfword `0015 3274` が見えるが、周辺は `0x1519CA BSR 0x15192E` に続くinstruction streamで、`0015` と`3274`はそれぞれ命令としてdecodeされる。従って `0x00153274` absolute pointerの証拠には数えない。
+
+この範囲ではroutineのdirect callerは未特定。indirect dispatch／computed target／runtime callback、または別のentry pathは未監査。従って `0x0015330E` のR12 nonzero gateは確認できるが、R12の実値とその上位callerは未解決のままとする。
