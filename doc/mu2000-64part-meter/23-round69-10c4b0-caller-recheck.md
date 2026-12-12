@@ -789,3 +789,73 @@ private-data repositoryのlistingに対して `0010C4B0` と `0x0010C4B0` のGit
 直近windowでregister definitionが解決できないsiteは未解決として残す。125箇所すべてのcaller不存在を証明したわけではない。
 
 **次:** `0x0012C000-0x0012FFFF` を走査する。前chunkで見つかった `0x0012C4BC`／`0x0012C5FC` 等のconsumer／producer関係も、必要に応じて後続コードと照合する。
+
+
+## 2026-12-12 追加 — 0x0043DADC callback slotのwriter／caller確定
+
+### A. slot readerとcallsite
+
+ROM listing `0x00114000-0x00117FFF`:
+- `0x00116CD4`: R9 = `0x0043DADC`
+- `0x00116D0E`: R3 = `0x0043DADC`
+- `0x00116D10`: R1 = `long[0x0043DADC]`、nonzero check
+- `0x00116D16`: R1 = `long[R9]`（同じslot）
+- `0x00116D18`: `JSR @R1`
+- `0x00116D1A`: delay slotでR4 = R15
+- 2つ目の経路は `0x00116D5A-0x00116D64`。同じslotを読み、`0x00116D64 JSR @R1`、delay slot `0x00116D66 MOV R15,R4)。
+
+したがってこのcallbackにはstack context pointer（R4=R15）が渡される。これは `0x0010C4B0` の既知R4用途（下位byteを7-bit indexとして扱う）とは異なる引数形であり、このslotをC4B0 callerとする根拠はない。
+
+### B.唯一確認できたliteral writer
+
+ROM listing `0x00040000-0x00043FFF`:
+- `0x00042570`: R3 = `0x0043DADC`
+- `0x00042572`: `MOV.L R4,@R3` — R4をcallback slotへstoreする。
+
+全126 ROM chunk（`[0x000000,0x1F6000)`）で `0x0043DADC` のabsolute literal xrefを走査した結果、検出は次の4箇所のみ。
+- writer `0x00042570)
+- reader側literal load `0x00116CD4)、`0x00116D0E)、`0x00116D5A)
+
+### C. writerへのcallerとR4値
+
+同じ全126 chunkで `0x00042570` のabsolute literal xrefを走査。検出したcallerは次の4箇所で、すべて `0x000AC000-0x000AFFFF` chunk内。
+
+| caller callsite | R4 at call | 意味 |
+|---|---:|---|
+| `0x000AF3D0` | `0x000AEF54`（直前 `0x000AF3CC` literal load） | callback登録 |
+| `0x000AF414` | `0x00000000`（delay slot `MOV #0,R4`） | slot clear |
+| `0x000AF506` | `0x00000000`（delay slot `MOV #0,R4`） | slot clear |
+| `0x000AF5D0` | `0x00000000`（delay slot `MOV #0,R4`） | slot clear |
+
+このため、今回発見した全literal callerに限れば、slotへ登録されるnonzero targetは `0x000AEF54` のみ。clear callerは3箇所。別のalias経由storeがないことまでは、このliteral xrefだけでは証明しない。
+
+### D. registered handlerの引数形
+
+`0x000AEF54` は保存registerを積んだ後、`0x000AEF70 MOV.B @R4,R14` でR4が指すcontext dataを読む。よって `0x00116D18/0x00116D64` のR4=R15と整合する。C4B0の7-bit scalar index入力とは異なる。
+
+このhandler bodyで確認したindirect callは、R12=`0x010001BC`、R2/R3=`0x000AFC74` 等の別targetであり、C4B0への直接callは今回のbody範囲では見つからない。helper先の全経路がC4B0へ到達しないという意味ではない。
+
+### E. PART+ snapshotでのslot値
+
+`ram-dumps/README.md` のPART-operation snapshot群をbase64で読み、各262,144-byte imageのoffset `0x3DADC`（RAM address base `0x00400000` を適用した `0x0043DADC`）を確認した。baseは既知の `0x0042158F` がoffset `0x2158F` で `00/10/20/30/40/41` になることで検証した。
+
+| snapshot | `0x0042158F` | `0x0043DADC` |
+|---|---:|---:|
+| baseline-before-part-00 | `00` | `00000000` |
+| after-part-plus-16 | `10` | `00000000` |
+| after-part-plus-32 | `20` | `00000000` |
+| after-part-plus-48 | `30` | `00000000` |
+| after-part-plus-64 | `40` | `00000000` |
+| after-part-plus-65 | `41` | `00000000` |
+
+この6 capture時点ではcallback slotはclear状態。これだけで通常動作中の一時登録がないとは結論しない。
+
+### 判定
+
+**確認済み:** `0x00116D18/0x00116D64` は `long[0x0043DADC]` 経由のindirect call。literal writer `0x00042570` はR4をslotへstoreし、既知4 caller中nonzero登録値は `0x000AEF54`、残り3 callerはzero clear。6 PART+ snapshotではslotはzero。
+
+**除外:** この `0x0043DADC` callback slotを `0x0010C4B0` の直接callerとする仮説。登録targetとcallsite R4形が一致しない。
+
+**未確認:** `0x000AEF54` handlerからそのhelper先を含めたC4B0への二次到達有無、alias store、他のcallback slot／computed dispatch経路。
+
+**次:** 他のregister-indirect targetでmemory-derived pointerを使うsiteを引き続き追い、C4B0のtarget equalityとcall直前R4を同一call pathで確認する。
