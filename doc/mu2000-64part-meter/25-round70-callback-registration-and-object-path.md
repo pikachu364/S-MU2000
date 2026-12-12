@@ -636,3 +636,41 @@ big-endian 32-bitとしてoffset `0xFC` の2 wordを読むと:
 - 既知5 callsiteはR4=20を維持してwrapperへ入り、wrapperがR0を`0xFEF1`へ置換する。よって `0x418A0` 到達時の引数組は少なくともR4=20、R12=`0xFFFFF170`、R13=`0x40770`。R0/R8 selectorは`0xFFFFFEF1`。
 - 次はRenesas SH7043 hardware manualで`0xFFFFF170`／`0xFFFFF27C`のregister mappingを照合し、同時に `0xFFFFF170` のpointer read先の初期化箇所を調べる。C4B0との接続は依然未確認。
 
+
+
+
+## 22. Round 70追補 — 0xFFFFF170 / 0xFFFFF27Cの正体を訂正（cache array / RAM overlay）
+
+調査追補日: 2026-12-12
+
+一次資料:
+- Renesas, *SH7040, SH7041, SH7042, SH7043, SH7044, SH7045 Group Hardware Manual*, Rev.6.00, REJ09B0044-0600O.
+- §9.1 Overview、§9.1.3 Table 9.1、§9.2.1、§9.3 Table 9.2／§9.3.1、§9.4.1–9.4.2（printed pp.155–160）。
+- 公式PDF: https://www.renesas.com/en/document/mah/sh7040-sh7041-sh7042-sh7043-sh7044-sh7045-group-hardware-manual
+
+### A. アドレス分類の訂正
+
+- §9.3 Table 9.2はcache address arrayを `0xFFFFF000–0xFFFFF3FF`、cache data arrayを `0xFFFFF400–0xFFFFF7FF` と定義する。
+- 従って `0xFFFFF170`（offset `0x170`）と `0xFFFFF27C`（offset `0x27C`）はいずれも**cache address array領域内**であり、通常の周辺MMIO register addressではない。
+- §9.1 Overviewおよび§9.3は、cacheが使用されていない場合、tag/data array spaceをon-chip RAMとして利用できると明記する。
+- CCRは `0xFFFF8740`（§9.1.3 Table 9.1）。power-on resetでは0に初期化されるが、manual reset／standbyでは初期化されない（§9.2.1）。cache enable bitはCS0–CS3およびDRAM spaceごとに定義される。
+- §9.4.1–9.4.2によればcache有効中はCPU等からarrayへのwrite不可、read値もundefined。従って該当コードの通常read/writeが成立するには、アクセス時にcache arrayがRAMとして利用可能な状態（cache disabled）が必要となる。
+
+### B. ROM側の直接的な使い方
+
+参照listing: `ram-dumps/chunks-0x4000-0x00000000-0x00080000/0x040000-0x043FFF.txt`（blob SHA `7c5a4f43c8a279cf7466f9462821438d64b96034`）。
+
+- `0x041450`等はliteral `0xFFFFF170`をR12/R0へロードし、offset +8、+9をbyte read、+4をword readする。
+- `0x0414BA`はbyte `1`を[base+9]へstore。+4がnonzeroの場合、`0x0414C2–0x0414C4`はlong[base]をpointerとして読み、そのpointer+0x0CへR15をstoreする。
+- `0x04220C–0x042216`はbase `0xFFFFF170`に対し、+4へword 0、+8/+9へbyte 0、baseへlong `0xFFFFFFFF`、+6へword `0xFFFF`を書き込む。`0x04221C–0x042222`は+8 byteがnonzeroになるまでpollする。
+- これらは同領域をfield付きRAM structureとして扱う命令列と整合し、通常の周辺registerという前回の解釈を否定する。
+- `0x41A44`のread target `0xFFFFF27C`も同じcache address array領域に属する。ROM上のaddress tableがこのaddressを指定することは確定したが、当該fieldのwriterとruntime valueはまだ未特定。
+
+### C. 訂正後の評価と未解決事項
+
+- §21の「memory-mapped address／MMIO register候補」という分類は撤回する。正しくは**cache address arrayのRAM overlay候補**である。
+- power-on reset直後のCCR=0はCPU仕様で確定。ただしmanual reset／standbyではCCRが保持されるため、あらゆる起動条件でCCR=0とは断定しない。
+- 今回のROMコードがこの領域をread/writeすることは確認できたが、ROM全体でCCR `0xFFFF8740` を変更するwriterの有無、実行時CCR値、cache enable stateの遷移は未監査。
+- 次はCCR addressへのwrite候補をROM全体で確認し、cache array RAM overlayの有効期間を絞る。また `0xFFFFF27C` のwriterと `0xFFFFF170` base structureのpointer field初期化元を追う。
+- C4B0との接続は依然未確認。
+
