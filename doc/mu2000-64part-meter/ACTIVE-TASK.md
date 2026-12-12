@@ -534,3 +534,13 @@ VBR=0の場合の候補pathをさらに追跡。vector slot 0xFC→0x40B18、han
 - 詳細・chunk SHA・確認範囲: [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)。
 
 **次:** `0x130000-0x133FFF` を同じ手順で監査し、memory/table/RAM-derived target候補を優先して追う。C4B0 targetが確定するまでR4 producerを推測しない。
+
+
+## Round 69追加進捗 — memory-derived callback候補（2026-12-12）
+
+- `0x00130B46 JSR @R1` は `0x001F5584 + 4*R9` のROM pointer tableを介するmemory-derived callback。
+- tableの確認済み7-entryは `0x00132A16`、`0x00132A20`、`0x00130A86`、`0x00130A50`、`0x001309E2`、`0x001309CE`、`0x00130998`。C4B0は含まれない。
+- call時R4は `0x00428D64 + index*0x134` のrecord pointerで、C4B0のscalar byte入力とは異なる。上位callerとR9範囲は未確認。
+- 詳細: [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)。
+
+**次:** `0x138000-0x13FFFF` の残るmemory-derived callsiteをCFG-awareに解決し、次に `0x140000-0x143FFF` を監査する。
