@@ -95,6 +95,8 @@ S-MU2000のレベルメーターを実機MU2000の16／32／64パート構成に
 | [21-record-f6-writer-and-base-followup.md](21-record-f6-writer-and-base-followup.md) | record `+0xF6` の静的writer候補、直接caller、record base生成元の継続調査 |
 | [22-global-01070604-store-paths-and-dispatch-followup.md](22-global-01070604-store-paths-and-dispatch-followup.md) | global `[0x01070604]` の4 Store経路と `0x001132DE` 上位dispatchの継続調査 |
 | [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md) | Round 69の `0x0010C4B0` caller監査の再照合メモ |
+| [24-round69-120000-127fff-indirect-callback-audit.md](24-round69-120000-127fff-indirect-callback-audit.md) | `0x120000–0x127FFF`のindirect callback監査とVBR+0xFC vector候補 |
+| [25-round70-callback-registration-and-object-path.md](25-round70-callback-registration-and-object-path.md) | Round 70のcallback slot登録／実行経路と代替object callback解析 |
 | [統合調査記録](../mu2000-64part-meter-investigation.md) | 原文・過去の調査経緯・訂正履歴 |
 
 ## 更新ルール
