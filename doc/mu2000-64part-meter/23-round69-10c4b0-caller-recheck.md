@@ -1130,3 +1130,43 @@ private-data repoの6 snapshot（各262,144 bytes、base `0x00420000` としてo
 `0x00130ADC`／`0x001F5584` はRound 09の `09-132aa8-caller-record-pointer.md` が既にcallback dispatcher／table候補として記録し、未解決事項に残している。今回の7-entry decodeはその既存課題への追加照合であり、新規caller発見として数えない。table候補のslot 7（`0x001F55A0`）は今回の7つのcode pointer列の後にあり、table全長・slot7の意味・R9範囲は未確定のまま。
 
 **次:** `0x148000-0x14BFFF` 以降のindirect callを同じ手順で走査し、RAM/table-derived targetでR4がscalarとなるsiteだけを優先して追う。
+
+
+## 2026-12-12 重要候補 — 0x00148724 indirect callback / R4 byte producer
+
+ROM listing:
+- `0x148000-0x14BFFF.txt`, blob SHA-1 `033624fd082949b345d76682c6e707db75da4270`
+- `0x10C000-0x10FFFF.txt`, blob SHA-1 `a9a4f38ea3cfc6823430b4f12e44e95a23727d5d`
+- `0x134000-0x137FFF.txt`, blob SHA-1 `abd346a2bee6a57ab3b48b98b17df316d67df2cd`
+
+### A. callsiteとR4生成元
+
+`0x00148724 JSR @R0` は、これまで見たrecord-pointer型callsiteとは異なり、C4B0のargument shapeに一致する有力候補。
+
+- routine entry `0x001486EC`: R14=R6（object pointer）、R11=R4（input buffer pointer）、R13=R5（input length）。
+- `0x00148720 MOV.L @(12,R14),R0`: callback targetをobject+12から取得。
+- `0x00148722 MOV.L @(4,R14),R5`: destination/buffer pointerをobject+4から取得。
+- `0x00148724 JSR @R0` のdelay slot `0x00148726 MOV.B @R11+,R4`: R4はinput bufferから読んだ1 byte。R11はpost-increment。
+- return後にR0==-1ならloopを終了。そうでなければR12を増やし、object+8のoffsetを更新して次byteへ進む。
+
+### B. C4B0とのsignature照合
+
+`0x0010C4B0` はR4をbyteとして受け、`AND #127` で7-bit化する。その後R5をstack上のbyte-buffer pointerとして `0x00137524` に渡し、helperはR5宛に8-byteデータをcopyする。
+
+`0x00148724` はR4にinput byte、R5にobject+4のpointerを渡すため、引数の形は互換。従って `0x00148724` は現時点で最優先のregister-indirect caller候補とする。
+
+ただし、`R0 = long[R14+12]` の実値が `0x0010C4B0` になる証拠はまだない。object+12のproducer、R6 objectの生成元、実行時のobject contentsが未解決。signature matchだけでC4B0 callerと確定しない。
+
+### C. static xref / object source check
+
+- `0x001486EC` のliteral/static xrefを、private-data repoの全126 ROM chunks（`[0x000000,0x1F6000)`）で検索したが、直接参照を発見していない。これはdynamic registrationやRAM-resident pointerを否定しない。
+- 既存の `09-132aa8-caller-record-pointer.md`、Round 69の `23/24/25`、`TECHNICAL-INDEX.md` に `0x00148724` の記録はなく、今回の新規候補。
+- `MOV.L Rn,@(12,Rm)` の全ROM chunk scanでは複数writerがあるが、`0x00148724` のR14 objectと同一構造だと確認できたwriterはまだない。
+- `0x0013693C` は `0x0013B372` から呼ばれるが、そのR5はstack pointer。calleeは `0x0106BE04 + index*stride` のrecordにR5を+12で格納するため、現時点ではC4B0 callback pointer writerとは判定しない。
+- `0x001024B8`〜`0x00102500` を+12に格納する別descriptor初期化も見つかったが、これらのtargetはC4B0ではなく、`0x00148724` のobjectとの同一性も未確認。
+
+### 判定 / 次
+
+`0x00148724` はR4 byte producerとR5 pointerの双方がC4B0のsignatureに合うため、Round 69の最優先候補へ昇格。ただしtarget R0は未解決で、C4B0 callerとしての確定は保留。
+
+次は、(1) `0x001486EC` に渡されるR6 objectのproducer、(2) object+12の設定元、(3) object+4のbuffer pointer設定元、(4) callback target候補がC4B0になる実行条件を追う。特に `0x00148720` のobject+12 writerを、register provenanceとRAM snapshotで照合する。
