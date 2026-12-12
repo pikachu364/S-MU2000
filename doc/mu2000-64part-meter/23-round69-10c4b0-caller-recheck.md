@@ -882,3 +882,39 @@ ROM table `0x001DDEFC` は連続する33個の32-bit code pointer（index 0..32�
 ### 判定
 
 このcomputed jump tableはC4B0への直接target sourceではない。ただし `0x00117968`、`0x00117B86` 等の各handler内部の二次dispatch／callbackまで全件追跡したものではない。またdispatch code上ではselectorの明示的な範囲checkを確認できていないため、実行時selectorが常に0..32に制限されるとはまだ断定しない。
+
+## 2026-12-12 追加 — 隣接callback slot 0x0043DAD8の照合
+
+### A. reader／writer
+
+ROM listing `0x00040000-0x00043FFF`:
+- `0x00042562`: R2 = `0x0043DAD8`、R3 = `0x00115E94`、`JMP @R3`
+- delay slot `0x00042568`: `MOV.L R4,@R2` — incoming R4をslotへstoreする。
+- `0x000425C6`: R2 = `0x0043DAD8`
+- `0x000425C8`: R0 = `long[0x0043DAD8]`
+- `0x000425CA`: `JSR @R0`
+
+全126 ROM chunksで `0x0043DAD8` absolute literal xrefを走査した結果、上記writer／readerの2箇所のみ。
+
+### B. writer wrapperへのcallerとR4値
+
+全126 chunksで `0x00042562` literal xrefを走査した結果、次の2 callerのみ。
+
+| caller site | R4 at transfer | 登録target |
+|---|---:|---|
+| `0x000AE4F4` tail JMP | `0x000AE5FC`（直前 `0x000AE4E8` load） | `0x000AE5FC` |
+| `0x000AF3C8` JSR | `0x000AF344`（直前 `0x000AF3C4` load） | `0x000AF344` |
+
+- `0x000AE5FC` は `0x000AE5FC` entryから始まるhandler。R14へ `long[0x010001A0]` をloadし、そのrecord内のcounter／tableを更新する。
+- `0x000AF344` は `long[0x010001D0]` の4 wordをincrementする小routine。
+- どちらも登録targetは `0x0010C4B0` ではない。各handlerの二次helperをすべて追跡したという意味ではない。
+
+### C. snapshot値
+
+6 PART+ snapshotのRAM base `0x00400000` を適用し、`0x0043DAD8` の4 byteをbig-endian pointerとして読むと、全snapshotで `00 04 25 DE` = `0x000425DE`。
+
+`0x000425DE` はROM listing上の `RTS` entry（直前 `0x000425DC` は別routineのdelay-slot instruction）。従って保存済み6 captureではこのslotはno-op return targetを指す。これはcapture時点の値であり、通常動作中に一時的に `0x000AE5FC`／`0x000AF344` へ切り替わる可能性は残る。
+
+### 判定
+
+このslotは別のregister-indirect callback経路だが、確認できた2登録targetはC4B0ではなく、保存snapshotの値も `0x000425DE`。今回のliteral xref範囲ではC4B0 caller候補から除外する。alias store／別の初期化機構までは否定しない。
