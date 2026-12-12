@@ -297,7 +297,7 @@ Address表記注意：chunk `0x014000-0x017FFF`は`0x14000-0x17FFF`であり、t
 | 対象 | 確認できたこと | 未解決事項 | 詳細 |
 |---|---|---|---|
 | `0x0012CCBC` caller | `R5=7`設定後、`0x0012CCD4`で `(byte[object+0x0E] >> 4) & 7` に上書き。selector 0～7 | object+0x0Eのwriter、実行時selector分布 | [09 §35](09-132aa8-caller-record-pointer.md) |
-| `0x00130ADC` | R9 selectorで `long[0x001F5584 + selector*4]`をindirect JSR。R4はpart record pointer | 8 slot実値・初期化元 | [09 §10、§35](09-132aa8-caller-record-pointer.md) |
+| `0x00130ADC` | R9 selectorで `long[0x001F5584 + selector*4]`をindirect JSR。R4はpart record pointer。今回7個のROM code pointer候補をdecode、C4B0なし | slot7（`0x001F55A0`）の意味、table全長、R9生成元／範囲 | [09 §10、§35](09-132aa8-caller-record-pointer.md)、[23 Round 69](23-round69-10c4b0-caller-recheck.md) |
 | `0x001F5584-0x001F55A3` | 8-entry callback table候補。slot 7 addressは`0x001F55A0` | raw dump、memory map、bank／overlay、各target | [09 §35](09-132aa8-caller-record-pointer.md) |
 | `0x0012CCBC` part-list index | `(byte[object+0x12] << 4) + (byte[object+0x0E] & 0x0F)` | object field生成元、part-list indexの製品上の意味 | [09 §35](09-132aa8-caller-record-pointer.md) |
 
@@ -716,3 +716,6 @@ undefined
 | 0x100EA0 BRAF table | index 0–9の分岐先を解決 | 各ブロックの機能意味・C4B0接続 | 23-round69-10c4b0-caller-recheck.md |
 
 | 0x104000–0x107FFF indirect-call pilot | C4B0 literal 0件、間接呼出し333箇所抽出。冒頭の一部ターゲットのみ個別解決 | 全333箇所のtarget def-use、RAM/table経由 | 23-round69-10c4b0-caller-recheck.md |
+
+| `0x00142xxx` RAM callback dispatch | `0x00142950`等は`0x0043FDD8+R12`、`0x00142CF8/0x00142D18`は`0x0043FDEC+R0`からtargetをload。call時R4=stack buffer pointer。6 snapshotの該当10 longwordは全て0 | runtime registration時点、別snapshot／別実行状態 | [23 Round 69](23-round69-10c4b0-caller-recheck.md) |
+| `0x00145524` | `0x00145574`の16-entry jump tableは同一copy routine内のentryへ分岐。C4B0 targetなし | なし（当該tableの範囲） | [23 Round 69](23-round69-10c4b0-caller-recheck.md) |
