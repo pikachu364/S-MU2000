@@ -281,3 +281,31 @@ private-data listing `0x154000–0x157FFF`（blob SHA-1 `94dc24d5e175f51374e9c48
 これは同chunk内のdirect branchのみの結果である。indirect transfer、別entryからのfall-through、別chunkにある複雑なcontrol-flowは未否定。従って `0x001550AA`を「確実に非実行」とは断定せず、VBR write候補としての優先度を下げる。
 
 現時点ではROM内に実行可能と確定したVBR writeはない。`[VBR+0xFC]`のruntime targetは引き続き未解決。
+
+
+## 11. Round 70追補 — 0x0015405Aの8 callsiteとR4/R5 reaching definition
+
+private-data evidence:
+- `0x150000-0x153FFF.txt`, SHA-1 `99afc4e07ad787999596bf345ce297ba8a32107d`
+- `0x154000-0x157FFF.txt`, SHA-1 `94dc24d5e175f51374e9c481b0a7b628c461e7f4`
+
+`0x0015405A` はentry R4がzeroならcount byte `0x01079CEF`をzeroへresetし、entry R4がnonzeroかつcount<34ならentry R5 byteを `0x01079CCD+count` へappendする。Round 69で数えた8 callsiteについて、今回call直前のR4/R5を再構成した。
+
+| callsite | transfer | entry R4 reaching definition | entry R5 reaching definition | static conclusion |
+|---|---|---|---|---|
+| `0x001532CA` | `JSR @R3` | delay slot `MOV R5,R4`; preceding `R5=0` | `0` | count reset |
+| `0x0015330E` | `JSR @R3` | `R12`; caller routine entry R4を `0x0015327A` で保存 | `6` | R12!=0ならbyte 6をappend、zeroならreset |
+| `0x0015353C` | `JSR @R3` | delay slot `MOV R11,R4`; `R11=R10=0` initialized at `0x00153526/0x0015352A` | `R11=0` | count reset |
+| `0x00154260` | direct `BSR` | delay slot `ADD #6,R4`; R4は `R13+6`、R13はcaller entry R4を `0x0015420E` で保存 | `0` if `word[R13+0x2C] != 3`; `2` if equal 3 | R4 nonzero時、record field gateでbyte 0/2を選択 |
+| `0x00154380` | direct `BSR` | delay slot `ADD #6,R4`; R4は `R13+6` | `1` if `word[R13+0x2C] != 3`; `3` if equal 3 | R4 nonzero時、同じrecord field gateでbyte 1/3を選択 |
+| `0x001546B6` | `JSR @R3` | delay slot `MOV R5,R4`; preceding `R5=0` | `0` | count reset |
+| `0x00154D84` | `JSR @R1` | `0x0015EAD0` loaded to R4 at `0x00154D5C` | delay slot `MOV R2,R5`; R2=`4` | pointer nonzero; byte 4 append |
+| `0x00154E38` | tail `JMP @R1` | `0x0015EAD4` loaded to R4 at `0x00154E08` | `5` set at `0x00154E06` | pointer nonzero; byte 5 append |
+
+Notes:
+- `0x00154260`／`0x00154380`は同じrecord word `[R13+0x2C]` の `==3` 判定でR5 byteを二択する。R13の元pointer生成元と、そのrecord fieldの製品上の意味は未確認。
+- `0x0015330E` のR12はroutine entry R4の保存値であり、nonzero条件とbyte 6のappendは静的に分離できるが、entry R4の上位生成元は未確認。
+- `0x00154D84`／`0x00154E38` はliteral pointer `0x0015EAD0`／`0x0015EAD4` をR4へ置き、byte 4／5をappendする経路。
+- これらはcallback slot setterのentry R4とは別のdataflowである。append byteの値をsetter登録targetやC4B0 pointerと同一視しない。
+
+**更新された理解:** callback input byte bufferは単一の外部byte streamではなく、reset callsiteと条件付き／定数byte append callsiteの集合から組み立てられる。今回、静的に確認できたappend候補byteは `0,1,2,3,4,5,6`。ただしbyte 0はappend経路のR5候補であり、同callsiteでR4=0なら実際にはreset動作となる。byte 0のappend実行は未確認。
