@@ -550,3 +550,45 @@ big-endian 32-bitとしてoffset `0xFC` の2 wordを読むと:
 - 5つのR4=20 callsiteをC4B0 callerとみなす根拠は増えていない。
 
 次は、SH-2 CPU／MU2000 boot仕様の一次資料でVBR reset・初期化条件を確認するか、実機状態のVBR値を取得できる証拠を探す。VBR値が確定するまではconditional resultとして扱う。
+
+
+## 19. Round 70追補 — SH7043 reset仕様によりVBR初期値を確定
+
+調査追補日: 2026-12-12
+
+一次資料:
+- Renesas, SH7040, SH7041, SH7042, SH7043, SH7044, SH7045 Group Hardware Manual, Rev.6.00 (2003-05), document REJ09B0044-0600O.
+- 公式PDF: https://www.renesas.com/en/document/mah/sh7040-sh7041-sh7042-sh7043-sh7044-sh7045-group-hardware-manual
+- §5.1.3 Table 5.3–5.4 (printed pp.89–90), §5.2.1–5.2.2 (printed p.91)。
+- 対象MU2000のCPUはSH7043系（SH-2 core）。同manualはSH7043を明示的な対象型番に含む。
+
+### A. Hardware reset semantics
+
+- Renesas manual §5.2.1は、power-on reset時にVBRを H'00000000 へclearすると明記する。
+- §5.2.2はmanual reset後もpower-on resetと同様に処理すると説明する。従って両reset経路で、reset exception processing開始時のVBRは0。
+- §5.1.3 Table 5.3では、vector offset H'000000FC–H'000000FF はvector number 63、sourceは「Trap instruction (user vector)」と定義される。
+- Table 5.4ではaddress error／interrupt／instruction exceptionのvector addressを VBR + vector offset と定義する。
+
+### B. Firmware pathとの照合
+
+- 0x000423E8 は MOV #-4,R0 → EXTU.B R0,R0 によりR0=0xFCを作り、STC VBR,R1 → ADD R0,R1 → MOV.L @R1,R1 → JMP @R1 を実行する。従って参照先は正確に long[VBR+0xFC]。
+- これはSH7043 vector tableのuser trap vector #63を読む処理に一致する。
+- ROM listingの 0x0000FC:0004／0x0000FE:0B18 はbig-endian longword 0x00040B18。
+- よって、通常のpower-on resetまたはmanual reset後、VBRがソフトウェアにより変更されていない状態なら、0x000423E8 は 0x00040B18 へjumpする。
+
+### C. 既存調査との統合判定
+
+- §9のROM全126 chunk auditでは、SH7043のVBR write形式 LDC Rm,VBR (4n2E)／LDC.L @Rm+,VBR (4n27) に該当する実行可能なVBR設定は確認されていない。
+- §18で確認したreset startup 0x040100–0x0401A0 にもVBR writeはなく、SR設定後に初期化routineを経て 0x00040C5C へ移る。
+- したがって、**標準reset boot後のVBR=0はCPU仕様で確定し、ROM内のVBR再設定も未検出**。この組合せから、通常のfirmware実行時もVBR=0が維持されるという強い静的根拠が得られた。
+- ただし、ROM外のRAM-resident code、debugger、外部boot／runtime patchによる変更可能性までは否定しない。実機register captureがないため「全runtime状態で絶対に0」とはしない。
+
+### D. 0x40B18／C4B0への影響
+
+- 0x000423E8 のVBR indirect targetは、標準reset bootでは 0x00040B18 と判断できる。従って 0x0010C4B0 がこのvector slotの直接targetである可能性は除外できる。
+- vector #63のhandler 0x00040B18自身はstate／tableに基づく後続dispatchを行う。C4B0がその下流targetに含まれるかは別問題で、まだ未確認。
+- 既存5箇所のR4=20 callsiteはvector #63 wrapperへのcallsiteであり、C4B0直接callerとは扱わない。
+
+**§17–§18の「実機VBR値未確定」は、SH7043 reset後の初期値については本節で更新する。** 未解決として残すのはreset後のsoftware/runtime overwrite可能性と、0x40B18内部の下流dispatch先である。
+
+次は 0x00040B18 の実際の入力register／stack frameと、R8=0xFCの分岐経路を追い、vector #63 handlerの到達先を限定する。
