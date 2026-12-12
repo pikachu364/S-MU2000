@@ -7,26 +7,24 @@
 
 ## 現在の焦点
 
-**Round 69候補: `0x00113244` 系入力生成元の追跡。最初に `0x0010C4B0` の上位caller、dispatch source、R4入力元を調べる。**
+**Round 70 — Callback登録元と実行経路の解明。** 最優先は `0x01079CF0` のsetter callerと登録R4の値を確定し、`0x00154108` の実callback targetが `0x0010C4B0` か確認すること。
 
-Round 68-Aで `0x0010C4B0` が `0x0043E1D0` を条件付き更新すること、および `0x00113244` が同globalを36-byte stride tableのindexとして読むことを確認した。両routineの上位callerとruntime orderingは未確定。Round 69では両者を同一イベントと仮定せず、まず `0x0010C4B0` の呼び出し元とR4生成元を独立に追跡する。
+Round 69までにsetter chain `0x0015251C→0x00153AEA→0x001540BA`、slot clear `0x00152848`、reader `0x001540F0`／callback call `0x00154108` は静的に確認済み。setterはentry R4をslotへそのまま保存するが、setter callerとR4値は未確認。既存RAM snapshotは `0x00420000–0x0045FFFF` の範囲であり、slot `0x01079CF0` は含まれない。
 
-詳細結果: [22-global-01070604-store-paths-and-dispatch-followup.md](22-global-01070604-store-paths-and-dispatch-followup.md) §10.20–10.21
+代替経路 `0x001486EC→0x00148724` はobject+0x0C callbackをbyte入力R4で呼ぶ。object+4/+8の局所更新は確認したが、+0x0C writerとR6 object生成元は未確認。既知の `0x0043E604` descriptor familyは型不一致のため再調査しない。
 
-4つのStore site（`0x00136892`／`0x001377EE`／`0x00138C88`／`0x001390B2`）について、Store直前値とroutine内の局所条件に加え、一部のcaller chainを追跡中。`0x00135994` については `0x1169D6` → `0x12C96C` → `0x12E980` → `0x1317B2` → `0x135994` の経路を接続した。`0x001377D6` のcallerは `0x10D10A` まで、`0x001383E4` のcallerは `0x10FDF2` まで確認したが、さらに上位のdispatch／引数生成元は未完了。global readerとの実行時順序も未確認。現段階で `0x01070604` を単一用途pointerと解釈しない。
-
-詳細結果: [22-global-01070604-store-paths-and-dispatch-followup.md](22-global-01070604-store-paths-and-dispatch-followup.md)
+詳細結果: [25-round70-callback-registration-and-object-path.md](25-round70-callback-registration-and-object-path.md)。既存経緯: [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)、[24-round69-120000-127fff-indirect-callback-audit.md](24-round69-120000-127fff-indirect-callback-audit.md)。
 
 ## 次に行う調査
 
-1. **最優先 — `0x00154108` callback targetの実値:** invokerが読む `long[0x01079CF0]` のsetter `0x0015251C→0x00153AEA→0x001540BA` を呼ぶ上位caller／dynamic registrationを追い、slotへ渡されるR4が `0x0010C4B0` か確認する。
-2. **setter値の生成元:** setter entry時のR4はtrampoline内で変更されない。callerのR4設定、object／descriptor／table経由の値供給を特定する。slot値を確認できない場合は未確定のままとする。
-3. **input byte producer:** append/reset routine entry `0x0015405A` の8 static callsite（7 caller routine）を起点に上位callerを追い、append時のR5 byte生成元とR4 reset/append判定を特定する。`0x0015351A`のentry R4=`0x0107A010`はstate pointerであり、C4B0 callback targetの根拠として扱わない。
-4. **代替候補 `0x00148724`:** object+`0x0C` callback pointerのwriterとR6 object生成元を独立に追う。`0x00154108`のslot経路と同一視しない。
-5. caller／targetが確定した後、call直前R4とC4B0 gate（E23A=`0x3A`、E23B=0、E1A8 bit0 clear、helper return !=16）を同一経路で確認する。`0x00113244`／E195 selector経路との実行順序は別課題として扱う。
-6. callerが見つからない場合は、監査したROM範囲・transfer形式・未監査のRAM dispatch経路を明記し、未発見を不存在と表現しない。
+1. **最優先 — setter caller／登録R4:** `0x0015251C` は全126 ROM chunkのabsolute literal／隣接halfword pair／direct BSR監査でcaller未検出。外部/API境界またはruntime-computed dispatchの根拠を探す。R4が `0x0010C4B0` かは未確定のままとする。
+2. **slot runtime capture:** `0x01079CF0` を含む実機memory windowを取得できる場合、clear後・setter後・invoker直前の値を比較する。既存snapshotは対象address範囲外。
+3. **input byte producer:** `0x0015405A` の8 static callsite（7 caller routine）について、caller上位chain、R5 byte、R4 append/reset controlのreaching definitionを追う。
+4. **代替object path:** `0x001486EC` に渡るR6 objectの生成元と、同一layoutのobject+0x0C writerを追う。+4/+8の `0x00148710`／`0x00148718`／`0x00148736` の局所更新と外部initializerを混同しない。
+5. callback targetがC4B0と確定した場合のみ、call直前R4、C4B0 gate、`0x0043E1D0` Store、`0x00113244` reader、E195 selectorとの実行順序を同一pathで検証する。
+6. 未発見の経路は監査範囲・transfer形式・未確認のRAM dispatchを明記し、不存在とは表現しない。
 
-**Round 69完了条件:** `0x0010C4B0` のcaller chain（直接／間接）、R4入力生成元、call条件を根拠付きで分類する。未解決のdispatch形式と範囲は明示する。
+**Round 70完了条件:** C4B0の直接／間接caller、callback登録値と条件、R4入力生成経路を根拠付きで確定する。確認できない登録値・実行順序・object生成元は未確認として残す。
 
 ## 確認済みの足場
 
