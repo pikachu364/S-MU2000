@@ -21,7 +21,7 @@ Round 68-Aで `0x0010C4B0` が `0x0043E1D0` を条件付き更新すること、
 
 1. **最優先 — `0x00154108` callback targetの実値:** invokerが読む `long[0x01079CF0]` のsetter `0x0015251C→0x00153AEA→0x001540BA` を呼ぶ上位caller／dynamic registrationを追い、slotへ渡されるR4が `0x0010C4B0` か確認する。
 2. **setter値の生成元:** setter entry時のR4はtrampoline内で変更されない。callerのR4設定、object／descriptor／table経由の値供給を特定する。slot値を確認できない場合は未確定のままとする。
-3. **input byte producer:** append/reset routine entry `0x0015405A` の8 static callsite（7 caller routine）を起点に上位callerを追い、append時のR5 byte生成元とR4 reset/append判定を特定する。
+3. **input byte producer:** append/reset routine entry `0x0015405A` の8 static callsite（7 caller routine）を起点に上位callerを追い、append時のR5 byte生成元とR4 reset/append判定を特定する。`0x0015351A`のentry R4=`0x0107A010`はstate pointerであり、C4B0 callback targetの根拠として扱わない。
 4. **代替候補 `0x00148724`:** object+`0x0C` callback pointerのwriterとR6 object生成元を独立に追う。`0x00154108`のslot経路と同一視しない。
 5. caller／targetが確定した後、call直前R4とC4B0 gate（E23A=`0x3A`、E23B=0、E1A8 bit0 clear、helper return !=16）を同一経路で確認する。`0x00113244`／E195 selector経路との実行順序は別課題として扱う。
 6. callerが見つからない場合は、監査したROM範囲・transfer形式・未監査のRAM dispatch経路を明記し、未発見を不存在と表現しない。
@@ -644,6 +644,7 @@ VBR=0の場合の候補pathをさらに追跡。vector slot 0xFC→0x40B18、han
 - `0x0015351A` callers `0x00152030`／`0x00152092` のR4は `0x00153ADA→0x00155ED4` 経由で `0x0107A010`。155ED4はglobal内容でなくアドレスliteralを返す。15351Aはそれを `long[long[0x0107A00C]+4]` にStoreし、初期化後は `long[0x0107A014]=0x0107A010`。state pointer設定でありC4B0 callback targetの証拠ではない。
 - `0x00153274` caller `0x0015195A` のR4はstack localからの `0x010781CC`、R5は上位caller由来。
 - `0x00154688` callersは `0x001524F6`／`0x00152504` とtail-JMP stub `0x0015342A`。154688は15405AをR4=R5=0でresetし、1540E4を呼ぶ。
+- `0x00153274` caller entry `0x00151940`を確認。callsite `0x0015195A`でR4=`0x010781CC`、R5=entry caller由来を渡す。`0x00151940`のupper callerとR5 sourceは未解決。
 - `0x0015251C` のliteral xrefと誤認しかけた `0x0015234A` commentは、[15251C]にある命令word `D32C432B` の表示でありpointer値ではない。exact `0015 251C` pairは `[0,0x100000)` でも未検出。既存監査の `[0x100000,0x180000)` と合わせ、static referenceは未発見。
 - `0x001540BA` のRTS delay slot `0x001540BE` がslot `[0x01079CF0]` へ保存するのはincoming R4。object+4からロードしたR0ではない。
 - 次は `0x0015251C` callerのdynamic R4 source／slot writer lifecycleを追う。詳細は23-round69 memo。
