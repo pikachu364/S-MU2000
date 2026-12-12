@@ -89,3 +89,12 @@ The scan did not cover the remainder of ROM because the broader scan was not com
 2. If no VBR write exists, validate whether the reset/startup environment leaves VBR=0.
 3. If VBR=0 is established, classify the `0x000423E8` route as `0x40B18 -> 0x414F0`, not C4B0.
 4. Otherwise resolve the runtime `long[VBR+0xFC]` value before excluding or accepting the candidate.
+
+
+## 8. 0x000414F0 → 0x00041BD0 follow-up
+
+The selected routine `0x000414F0` loads R11=`0x00041BD0` at `0x00041518`, then calls it at `0x0004151C` with R1=R10 and delay-slot R2=R8. R4 remains the incoming value 20 on this path.
+
+The routine `0x00041BD0` uses R2/R13-based state and descriptor arrays. It overwrites R4 at `0x00041BD6` from `byte[R2+11]`, then computes and updates entries through the R13-based tables. The inspected body does not call `0x0010C4B0` and contains no register-indirect callback call in the examined range through its return at `0x00041C54`.
+
+Thus, **conditional on VBR=0**, the specific path from `0x000423E8` through vector slot `0xFC` resolves as `0x00040B18` → table index 14 → `0x000414F0` → `0x00041BD0`, with no C4B0 call found in these routines. This does not resolve the VBR register globally or exclude a different VBR value.
