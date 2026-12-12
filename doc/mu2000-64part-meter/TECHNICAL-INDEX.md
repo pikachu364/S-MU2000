@@ -780,4 +780,4 @@ undefined
 
 | 対象 | 確認できたこと | 未確定事項 | 詳細 |
 |---|---|---|---|
-| `0x0015405A` | 8 static callsiteのR4/R5を再構成。R4=0でcount reset、R4!=0かつcount<34でR5 byte append。append候補byteは1–6とconditional 0/2/1/3の組み合わせ | R12/R13上位生成元、`word[R13+0x2C]` fieldの意味、実行時call順序 | [25 Round 70 §11](25-round70-callback-registration-and-object-path.md) |
+| `0x0015405A` | 8 static callsiteのR4/R5を再構成。R4=0でcount reset、R4!=0かつcount<34でR5 byte append。append候補byteは1–6とconditional 0/2/1/3の組み合わせ | R12/R13上位生成元、`word[R13+0x2C]` fieldの意味、`0x00153274` direct caller（adjacent chunk未検出）、実行時call順序 | [25 Round 70 §11](25-round70-callback-registration-and-object-path.md) |
