@@ -687,3 +687,12 @@ big-endian 32-bitとしてoffset `0xFC` の2 wordを読むと:
 - `0x041A44`はtable+0x58から得た`0xFFFFF27C`をreadし、値が`0xFFFFFFFF`かどうかを判定する。従ってこれは周辺status registerではなく、cache-array RAM overlay内のRAM fieldとして扱われていると解釈するのが妥当。fieldの製品機能上の意味とwriterは未特定。
 
 この追加確認により、§21のMMIO解釈の撤回はROM側の実際のload/store patternからも支持される。
+
+
+### E. Cache Control Register（CCR）address literalの部分監査
+
+- CCR address `0xFFFF8740`（SH7043 manual §9.1.3）を、ROM listingのbig-endian literal／隣接halfword pattern `FFFF 8740` として照合した。
+- 今回の追加走査範囲は `0x000000–0x17FFFF` の96 chunk（各0x4000 bytes）。この範囲では該当literal／隣接halfword pairを検出しなかった。
+- 未走査範囲は `0x180000–0x1F5FFF` の30 chunk。したがってROM全体でCCR address referenceが存在しないとは結論しない。
+- このpattern scanは、別のbaseからの加算等でCCR addressを計算するcodeや、RAM/external codeによるwriteを除外しない。
+- 既知のRAM-overlay access pathはcache disabled状態を要求するが、CCR runtime valueと全実行期間のcache enable stateは未確定。次は残り30 chunkの確認と、computed-address writerの可能性を評価する。
