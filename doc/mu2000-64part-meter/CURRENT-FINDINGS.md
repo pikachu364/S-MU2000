@@ -768,3 +768,10 @@ VBR=0の場合の候補pathをさらに追跡。vector slot 0xFC→0x40B18、han
 
 
 - 保存RAM画像11点の全byte offset BE32 scanで `0x0015251C`／`0x001540BA`／`0x0010C4B0` は0 hit。ただし画像は `0x00420000` 基点の256 KiB範囲で、slot `0x01079CF0` を含まないため、runtime slot値の観測ではない。詳細は[23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)。
+
+
+### 1.61 Round 69 — 0x00151940 input-processing caller
+
+- `0x00151940` routineは`0x0015195A`で`0x00153274`をindirect JSRする。R4=`0x010781CC`（`0x00151944` literal load後にstack保存し、delay slotで復元）、R5=caller entry R5。
+- `0x00151940`のabsolute literal xrefはROM listing `[0x100000,0x180000)`の32 chunkで未検出。direct BSR targetも近傍chunkで未検出。split-halfword／BRAF／RAM callback経路は未監査で、upper callerは未解決。
+- これは`0x001540E4`へ至るinput-processing path。setter `0x0015251C`のcallback target R4 dataflowとは別であり、C4B0登録の証拠ではない。詳細は[23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)。
