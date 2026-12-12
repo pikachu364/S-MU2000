@@ -738,7 +738,15 @@ VBR=0の場合の候補pathをさらに追跡。vector slot 0xFC→0x40B18、han
 
 - `0x001540E4`への直接literal/JSR edgeをROM listing `[0x100000,0x180000)` の32 chunkで照合し、`0x00153312→0x00153314`、`0x00153A04→0x00153A06`、`0x00154736→0x00154738` の3 callsiteを確認。caller routine entryはそれぞれ `0x00153274`、`0x0015351A`、`0x00154688`。
 - `0x001540E4`は`long[0x01079CF0]`のcallback pointerを読み、nonzeroなら`byte[0x01079CEF]`件のinput byteを`0x01079CCD`からR4へ渡す。R5は`0x01079A25`から始まるoutput cursorで、各iterationで20 byte進む。loop後にcountをzeroへ戻す。
-- append/reset routineのentryは`0x0015405A`（`MOV #34,R2`）。`0x0015405C`はentry直後のprologue命令であり、従来のroutine entry表記を訂正した。`0x0015405A`の既知callsiteは`0x0015330E`、`0x0015353C`、`0x001546B6`。caller R5 byteをinput bufferへ追加し、R4=0の経路ではcountをresetする。
+- append/reset routineのentryは`0x0015405A`（`MOV #34,R2`）。`0x0015405C`はentry直後のprologue命令であり、従来のroutine entry表記を訂正した。full caller auditで8 callsite（6 literal-load＋2 direct BSR）、7 caller routineを確認。caller R5 byteをinput bufferへ追加し、R4=0の経路ではcountをresetする。詳細は§1.58。
 - callback setterは`0x0015251C→0x00153AEA→0x001540BA`。`0x001540BA`のRTS delay slot `0x001540BE`がcaller R4を`[0x01079CF0]`へstoreする。2 trampolineはR4を変更しないため、登録値はsetter entry時のR4。setter callerとR4生成元は未解決。
 - 32 chunkのliteral/halfword pair照合では`0x00153AEA`のreferenceは`0x0015251C`、`0x001540BA`のreferenceは`0x00153AEA`、`0x001540E4`のreferenceは上記3 callsite。`0x0015251C`を指す明示literal／`0015 251C` pairは未検出。register-indirect／RAM callback経路は未否定。
 - `0x00154108`はinvoker内のcallback callsiteであり、`0x0010C4B0`へのcallerとは未確定。`0x01079CF0`のruntime valueが確認されるまでC4B0はsignature-compatible candidateに留める。詳細根拠は[23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)。
+
+### 1.58 Round 69 — 0x0015405A append/reset caller full audit
+
+- `0x0015405A`へのstatic callsiteは計8箇所。literal-load経由が`0x001532CA`／`0x0015330E`／`0x0015353C`／`0x001546B6`／`0x00154D84`／`0x00154E38`、direct BSRが`0x00154260`／`0x00154380`。caller routineは`0x00153274`／`0x0015351A`／`0x00154688`／`0x001547AA`／`0x00154DE6`／`0x00154204`／`0x00154304`。
+- `0x001532CA`と`0x001546B6`はR4=0、R5=0のcount reset path。`0x0015330E`はR4=R12、R5=6。`0x0015353C`はR4=R11、R5=R11。
+- `0x00154260`はR4=entry R4+6、R5はrecord `+0x2C` wordが3なら2、それ以外0。`0x00154380`は同じくR4=entry R4+6、R5は同fieldが3なら3、それ以外1。
+- `0x00154D84`はR5=4だがR4は先行helper callでclobberされ得る。`0x00154E38`はtail JMPでR5=5だが、R4は`0x00154EEE` helperで変更され得る。両pathのappend/reset区分は未確定。
+- 全126 ROM chunkのliteral scanで`0x0015405A`の6 literal refsを確認。対象中間32 chunkのdirect BSR scanで2 siteを確認。runtime indirect/computed callerの不存在を意味しない。詳細は[23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)。
