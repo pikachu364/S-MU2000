@@ -737,4 +737,4 @@ undefined
 
 | `0x001540E4` callback invoker | 直接callerは`0x00153314`／`0x00153A06`／`0x00154738`。`0x01079CF0`のcallbackをinput byte R4／output cursor R5で呼び、countを処理後clear | runtime slot value、callerの上位dispatch | [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md) |
 | `0x0015251C→0x00153AEA→0x001540BA` | setter entry R4を`0x01079CF0`へstore。trampolineはR4を変更しない | setter caller、R4 value source、C4B0登録の有無 | [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md) |
-| `0x0015405A` append/reset | entry `0x0015405A`（prologue first instruction `0x0015405C`）。caller R5 byteを`0x01079CCD+count`へ追加、count上限34 | 既知3 callerの上位caller、append R5 source | [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md) |
+| `0x0015405A` append/reset | entry `0x0015405A`（prologue first instruction `0x0015405C`）。static callsite 8箇所（6 literal-load＋2 BSR）、7 caller routine。caller R5 byteを`0x01079CCD+count`へ追加、count上限34 | caller上位chain、R5 producer、helper後のR4によるappend/reset判定 | [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md) |
