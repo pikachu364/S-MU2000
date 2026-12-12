@@ -479,3 +479,41 @@ Round 70追加検証。private-data branch `data/split-rom-dump-0x4000` の `ram
 **制約:** computed address、register-indirect dispatch、runtime-built table、RAM-resident code、外部entryはこの文字列／隣接halfword走査では捕捉できない。従ってsetter caller不在やC4B0非登録を証明しない。setter entry R4およびslot runtime valueは引き続き未確認。
 
 データ出典: `S-MU2000-private-data/ram-dumps/chunks-0x4000-0x00000000-0x00080000/`（branch `data/split-rom-dump-0x4000`）。
+
+
+## 17. VBR=0時の+0xFC vector table entry照合
+
+調査追補日: 2026-12-12
+
+§8–§10で残っていた `0x000423E8` の `long[VBR+0xFC]` targetについて、ROM先頭のvector table相当領域と、offset `0xFC` が指すhandler候補を照合した。
+
+### A. ROM address 0x0000–0x00FFの値
+
+参照listing:
+- `ram-dumps/chunks-0x4000-0x00000000-0x00080000/0x000000-0x003FFF.txt`
+- blob SHA-1: `d60a61c8102779c01b026102ebeaec78be3bf217`
+
+big-endian 32-bitとしてoffset `0xFC` の2 wordを読むと:
+
+- `0x0000FC: 0004`
+- `0x0000FE: 0B18`
+- 合成値: `0x00040B18`
+
+従って、**VBRが0である場合に限り** `long[VBR+0xFC] = 0x00040B18` となる。
+
+### B. 0x00040B18のentry確認
+
+参照listing:
+- `ram-dumps/chunks-0x4000-0x00000000-0x00080000/0x040000-0x043FFF.txt`
+- blob SHA-1: `7c5a4f43c8a279cf7466f9462821438d64b96034`
+
+`0x00040B18` は実際のinstruction sequenceで始まり、最初にR0をstackへ保存し、`0x00040770` のwordを読んでSRへ設定する。その後register saveを行い、entry R0をR8へ保持してexception/status値に応じたbranch・table dispatchへ進む。これは単なる未使用データaddressではなく、handler-like code entryである。
+
+### C. 判定と限界
+
+- VBR=0という条件下では、VBR+0xFC targetは `0x0010C4B0` ではなく `0x00040B18` となる。この条件下のvector routeはC4B0 caller候補から除外できる。
+- ただし、このlisting調査だけでは実機のVBR runtime値が0であることを証明しない。
+- §9の正しいopcode `4n2E/4n27` によるROM全126 chunk監査では、実行可能なVBR writeはまだ確定していない。RAM-resident code、外部boot処理、runtime patchは未確認。
+- よって `0x000423E8` の実targetは依然runtime VBR値に依存する。今回の結果は「VBR=0ならtarget=0x00040B18」という条件付き確定であり、実行時targetの確定ではない。
+
+次に必要なのは、実機VBR値またはVBR設定／保持条件の一次根拠を得ること。これが得られるまでは、5つのR4=20 callsiteをC4B0 callerと扱わない。
