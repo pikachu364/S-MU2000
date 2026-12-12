@@ -690,3 +690,12 @@ Round 70追補: ROM vector table相当領域で `0x0000FC:0004` / `0x0000FE:0B18
 
 
 Round 70追補: boot path `0x040100` はSRを設定し、初期化routine群の後 `0x00040C5C` へjumpする。RAM clear／ROM table copyも確認したが、この範囲にVBR writeはない。`0x00040B18` は `0x00040770` のstateを参照し、R8値に応じてROM tableからindirect dispatchするdispatcher-like entry。VBR=0時のconditional targetという§17の結論は維持し、実機VBR値は未確定（[25 §18](25-round70-callback-registration-and-object-path.md)）。
+
+
+## Round 70更新 — SH7043 VBR reset仕様の確認（2026-12-12）
+
+- Renesas SH7040–SH7045 Hardware Manual §5.2.1により、power-on resetでVBR=0。§5.2.2ではmanual resetも同様に扱う。
+- 同manual §5.1.3 Table 5.3でvector offset 0xFCはvector #63（Trap instruction / user vector）。Table 5.4は通常exceptionのvector addressをVBR+offsetと定義。
+- 0x000423E8はR0=0xFCを生成してVBR+0xFCを読み、targetへjumpする。ROM vector値は0x00040B18。
+- 全126 ROM chunkの正しいVBR write opcode auditで実行可能なVBR writeは未確認。startup 0x040100–0x0401A0にもVBR writeなし。標準reset boot後のVBR=0は強く支持され、0x423E8のtargetは0x40B18と判断できる。ROM外runtime overwriteは未確認。
+- 0x40B18はvector #63 handlerのentryであり、その内部の下流dispatchにC4B0が含まれるかは未解決。次はR8=0xFC経路とstack/register frameを解析する（[25 §19](25-round70-callback-registration-and-object-path.md)）。
