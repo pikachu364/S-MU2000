@@ -544,3 +544,15 @@ VBR=0の場合の候補pathをさらに追跡。vector slot 0xFC→0x40B18、han
 - 詳細: [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)。
 
 **次:** `0x138000-0x13FFFF` の残るmemory-derived callsiteをCFG-awareに解決し、次に `0x140000-0x143FFF` を監査する。
+
+
+## Round 69追加進捗 — RAM callback table照合（2026-12-12）
+
+- `0x00142950/0x00142A08/0x00142A84/0x00142B00/0x00142B90` はRAM table `0x0043FDD8+R12` 経由のindirect call。R4=R13はstack buffer pointer。
+- `0x00142CF8/0x00142D18` は `0x0043FDEC+R0` 経由のindirect call。R4=R13はstack buffer pointer。
+- 6つのPART snapshotで `0x0043FDD8-0x0043FDFC` の10 longwordは全て0。snapshot時点限定の観測であり、runtime tableの不在を一般化しない。
+- `0x00145524` はcopy routine内の16-entry jump table。C4B0 targetではない。
+- `0x00130ADC/0x001F5584` はRound 09既存課題の再照合。新規caller扱いしない。
+- 詳細: [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)。
+
+**次:** `0x148000-0x14BFFF` 以降のindirect callを抽出し、R4がscalarとなるmemory/table-derived callsiteを優先する。
