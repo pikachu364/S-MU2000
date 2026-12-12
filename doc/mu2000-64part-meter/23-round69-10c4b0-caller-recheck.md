@@ -1542,3 +1542,15 @@ ROM listing全126 chunkでliteral `0015405A`を走査し、近傍32 chunk `[0x10
 - `0x001514B4`自体の上位callerは今回のchunk内ではliteral xref／direct BSRを確認できず、未解決。`0x0015251C` setterとの呼び出し順序、setterがslot clear後にいつ実行されるかも未確認。
 
 これにより`0x01079CF0`について、少なくともROM上のclear writer（`0x00152848`）とsetter writer（`0x001540BE`）、invoker reader（`0x001540EE`）を分離できた。clear pathの確認は、slotに`0x0010C4B0`が登録されることを示さない。
+
+## 2026-12-12 追加確認 — callback pointer snapshot scan
+
+private-data ref `data/split-rom-dump-0x4000` の保存RAM画像11点を全byte offsetでbig-endian 32-bit scanした。
+
+- `baseline-before-part-00.bin` / `baseline-before-part-01.bin`
+- `after-part-plus-16.bin` / `after-part-plus-32.bin` / `after-part-plus-48.bin` / `after-part-plus-64.bin` / `after-part-plus-65.bin`
+- `boot-check.bin` / `play1-check.bin` / `play2-check.bin` / `play3-check.bin`
+
+検索値 `0x0015251C`、`0x001540BA`、`0x0010C4B0` は全11画像で0 hit。従って、これら保存画像内にsetter entry／setter trampoline／C4B0 pointerの直接値は見つからない。
+
+重要な範囲制限: これらの画像は従来のPART snapshot解析で `0x00420000` 基点の領域として扱っている256 KiB imageであり、callback slot `0x01079CF0` 自体を含まない。従ってこのscanはruntime slotの中身を観測したものではない。slotのclear writer `0x00152848`、setter writer `0x001540BE`、reader `0x00154108` の静的関係は維持し、runtime valueは未解決。
