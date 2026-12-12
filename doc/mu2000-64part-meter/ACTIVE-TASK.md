@@ -655,3 +655,12 @@ VBR=0の場合の候補pathをさらに追跡。vector slot 0xFC→0x40B18、han
 - 11保存RAM画像（baseline 2、PART+ 5、boot 1、play 3）の全byte offsetでBE32検索。`0x0015251C`、`0x001540BA`、`0x0010C4B0`はいずれも0 hit。
 - 画像は`0x00420000`基点の256 KiB範囲で、`0x01079CF0` callback slotを含まない。したがってruntime slot値の確認には使えない。
 - 次はsetter callerのdynamic registration元、またはslotを含む`0x0107xxxx` RAM captureを得る経路を追う。詳細は23-round69 memo。
+
+
+## Round 69 — 1486EC descriptor writer type check（2026-12-12）
+
+- `0x0010244E`／`0x001031B2`は16 descriptor（base `0x0043E604..0x0043E85C`, stride `0x28`）の`+12`に`0x00102488..0x00102500` flag-clear handlerを設定。
+- descriptor `+4`は`0x000CEE76`戻り値`0x0043E098`のlow byte `0x98`、`+8`はbyte state。`0x001486EC`が使うbuffer pointer/offset/callback objectとは`+4`の意味が一致しない。
+- `0x0010244E`側R9、`0x001031B2`側R8はいずれも`0x000CEE76`で、1486ECではない。literal pool中の見かけ上の`MOV.L Rn,@(12,Rm)`を実Storeと誤認しない。
+- このdescriptor familyは1486EC object writer候補から除外。R6 object producerと同型の+12 writerは未解決。
+- 詳細は23-round69 memo。次は+4が実際にbuffer pointerとなるwriterとR6 provenanceを追う。
