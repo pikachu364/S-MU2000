@@ -9,6 +9,8 @@
 
 **Round 70 — Callback登録元と実行経路の解明。** 最優先は `0x01079CF0` のsetter callerと登録R4の値を確定し、`0x00154108` の実callback targetが `0x0010C4B0` か確認すること。
 
+Round 70参照再走査: private-data listing `0x100000–0x17FFFF` 全64 chunkでsetter chain／clear path／`0x0014F414`のliteral・direct branch参照を再照合。`0x001514B4`への唯一の外部参照は `0x0014F416`→`JSR @R3`。`0x0014F414`上位caller、setter `0x0015251C` callerは同範囲で未検出。`0x15234A`の `[0x15251C]` loadはopcode bytes `0xD32C432B`の読出しであり、function pointerではない（[25 §15](25-round70-callback-registration-and-object-path.md)）。
+
 Round 70追補: slot clear側の上位経路 `0x0014F414→0x001514B4→0x001526D0→0x00152836` を確認。`0x00152848` はR7=0を `0x01079CF0` にstoreする初期化処理であり、非zero callback登録ではない。`0x0014F414` の上位caller、setter `0x0015251C` caller、setter entry R4は引き続き未確認（[25 §14](25-round70-callback-registration-and-object-path.md)）。
 
 Round 69までにsetter chain `0x0015251C→0x00153AEA→0x001540BA`、slot clear `0x00152848`、reader `0x001540F0`／callback call `0x00154108` は静的に確認済み。setterはentry R4をslotへそのまま保存するが、setter callerとR4値は未確認。既存RAM snapshotは `0x00420000–0x0045FFFF` の範囲であり、slot `0x01079CF0` は含まれない。
