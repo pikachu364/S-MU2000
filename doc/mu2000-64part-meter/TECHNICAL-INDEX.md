@@ -726,3 +726,6 @@ undefined
 | `0x00154108` / `0x01079CF0` | R3=`long[0x01079CF0]`、R4=input byte、R5=output buffer。setter `0x0015251C→0x00153AEA→0x001540BA` がcaller R4をslotへ保存 | external/API callerのR4値。slotにC4B0が登録されるか | [23 Round 69](23-round69-10c4b0-caller-recheck.md) |
 
 | `0x0015405C` → `0x00154108` | Append caller R5 byte is stored at `0x01079CCD+count`; later loaded into callback R4. Count at `0x01079CEF`, max 34 | external append caller and its R5 source | [23 Round 69](23-round69-10c4b0-caller-recheck.md) |
+
+| `0x0011214E/0x001121E2 → 0x000C91F8` | Conditional R4=28 event-code producer; writes payload at `0x00421104` and event bitmaps | Distinguish event code 28 from selector `0x0043E195`; E195 writer remains unknown | [23 Round 69](23-round69-10c4b0-caller-recheck.md) |
+| `0x001124FC` index 28 | E194 bit0 clear, E196=0, E195<35; index28 record +8=1 invokes pre/post handlers around `0x00113244` | Full preflight truth table and E195=28 writer | [23 Round 69](23-round69-10c4b0-caller-recheck.md) |
