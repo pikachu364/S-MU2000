@@ -679,3 +679,11 @@ R8 callsite群（0x10C3B6/0x10C418/0x10C45E）はR8=0x001361D6、R10 callsite群
 - 0x001186E4 routineのR13/R14は0x00042D94/0x00042E5C。線形listing上の0x0011879E stack loadは該当call pathを通らず、R13 targetのreaching definitionではない。call delay slotでR4=R15となる。
 - これらの個別確認は0x0010C4B0 callerを発見していない。未解決callsite、他chunkのcallback経路は残る。
 - 詳細: [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)。
+
+
+### 1.54 Round 69 — 0x11C000–0x11FFFF indirect-call pilot
+
+- 151個のJSR/JMP @Rnを抽出。135箇所はPC-relative literal targetを抽出でき、C4B0一致なし。13箇所は100行以内の直近定義を得られず未解決。
+- R11の3 callsite（0x0011EA6E/0x0011EAD4/0x0011EAE0）は線形上のstack restoreをreaching definitionと誤認しやすいが、branch pathはrestoreを通らず、R11=0x000ACC8C。C4B0ではない。
+- 今回はpilotであり、全151箇所の全path def-use完了ではない。C4B0 caller／R4 producerは未特定。
+- 詳細: [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)。
