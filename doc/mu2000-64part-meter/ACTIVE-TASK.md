@@ -504,3 +504,13 @@ R8=0x001361D6、R10=0x0013B08A、R13=0x0013AF14の固定target callsite群を確
 前項で100行以内の探索では未解決だった13 siteをfunction prologueまで追跡。`0x0011E23E`（R11設定 `0x0011E24C`）と `0x0011E350`（R11設定 `0x0011E360`）の2 routine内のR11 callはすべてtarget `0x000ACC8C`。delay slotのR4は18または19。従って0x11C000–0x11FFFF chunkのpilotでC4B0 targetは確認されていない。詳細は [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)。
 
 **次:** 0x11C000 chunkの他のPC-relative indirect call群は今回のtarget抽出結果を保管し、次のchunkへ進む。C4B0 caller未特定を維持。
+
+
+### Round 69追加 — 0x120000–0x127FFF indirect callback / VBR追跡
+
+- 0x120000 chunkのrecord/descriptor callback候補は既存08-dispatch-stub-registration-followup-history.mdのBC/B8 callback解析と重複するものが中心。重複調査を避ける。
+- 0x124000 chunkのR8 callは9箇所。前半4箇所はR8=0x00134FA8。後半5箇所はR8=0x000423E8、R4=20。
+- 0x000423E8はVBR-4のlongwordを読み、そのpointerへJMPする。従ってVBR-4実値が0x0010C4B0なら間接callerとなる可能性があるが、現時点では未確認。
+- 詳細 [24-round69-120000-127fff-indirect-callback-audit.md](24-round69-120000-127fff-indirect-callback-audit.md)。
+
+**次:** ROM全域のVBR writeと初期化元を追い、VBR-4のruntime pointerを解決する。C4B0 caller／R4 producerは未確定。
