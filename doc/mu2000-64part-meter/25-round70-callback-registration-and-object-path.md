@@ -458,3 +458,24 @@ private-data branch `data/split-rom-dump-0x4000` の `0x100000–0x17FFFF` を16
 この結果により、`0x0014F414` の上位callerは `0x100000–0x17FFFF` 内では見つからず、setter thunk `0x0015251C` のcallerも同範囲では未特定である。これは当該範囲のlisting上のstatic xref結果であり、`0x000000–0x0FFFFF`、RAM-resident code、runtime-generated pointer、external entry、computed dispatchを否定しない。
 
 **更新:** slot clearのROM内chainは確定したが、setter登録chainはまだcaller境界の外側にある。setter entry R4の生成元・登録値は未解決。C4B0への接続は未証明。
+
+
+## 16. Lower ROM range independent xref check (0x000000–0x07FFFF)
+
+Round 70追加検証。private-data branch `data/split-rom-dump-0x4000` の `ram-dumps/chunks-0x4000-0x00000000-0x00080000/` にある32 chunk（各0x4000 byte）を個別に取得し、setter／callback関連addressの参照を再走査した。
+
+対象:
+- setter trampoline: `0x0015251C`, `0x00153AEA`, `0x001540BA`
+- clear helper: `0x001514B4`
+- C4B0 candidate: `0x0010C4B0`
+
+検索条件:
+- listing上のaddress文字列（上記5 address）
+- 32-bit absolute addressを構成し得る隣接halfword pair `0015 / 251C` および `0010 / C4B0`（前後行を含めて照合）
+- 各chunk全行を対象。32 chunkすべてで一致なし。
+
+**結果:** `0x000000–0x07FFFF` から上記setter／clear helper／C4B0への明示的なliteral参照またはlisting上のdirect target表記は検出されなかった。これは下位ROM範囲についての追加negative evidenceであり、既存の全ROM範囲監査を置き換えるものではない。
+
+**制約:** computed address、register-indirect dispatch、runtime-built table、RAM-resident code、外部entryはこの文字列／隣接halfword走査では捕捉できない。従ってsetter caller不在やC4B0非登録を証明しない。setter entry R4およびslot runtime valueは引き続き未確認。
+
+データ出典: `S-MU2000-private-data/ram-dumps/chunks-0x4000-0x00000000-0x00080000/`（branch `data/split-rom-dump-0x4000`）。
