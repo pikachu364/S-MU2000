@@ -718,3 +718,8 @@ VBR=0の場合の候補pathをさらに追跡。vector slot 0xFC→0x40B18、han
 
 
 - Additional R4 provenance for the `0x00154108` candidate: `0x0015405C` appends caller R5 byte to `0x01079CCD+count` (count at `0x01079CEF`, capped at 34); `0x00154108` reads that byte into callback R4. The external append caller remains unknown.
+
+
+- Index-28 distinction: `0x0011214E` and `0x001121E2` can enqueue event code 28 through `0x000C91F8` (payload slot `0x00421104`); this does not write selector `0x0043E195`. The selector writer remains unknown.
+- Dispatcher index 28 uses record `0x001DCF9C` (+0=`0x00113244`, +4=`0x001121E2`, +8=`0x01000000`); E194 bit0 must be clear, E196 zero, and E195 below 35. The nonzero +8 flag triggers `0x00115BD2` before and `0x00115BF0` after callback.
+- All 10 RAM snapshots have E194=0 and E195=0.
