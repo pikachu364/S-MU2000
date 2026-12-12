@@ -719,3 +719,4 @@ undefined
 
 | `0x00142xxx` RAM callback dispatch | `0x00142950`等は`0x0043FDD8+R12`、`0x00142CF8/0x00142D18`は`0x0043FDEC+R0`からtargetをload。call時R4=stack buffer pointer。6 snapshotの該当10 longwordは全て0 | runtime registration時点、別snapshot／別実行状態 | [23 Round 69](23-round69-10c4b0-caller-recheck.md) |
 | `0x00145524` | `0x00145574`の16-entry jump tableは同一copy routine内のentryへ分岐。C4B0 targetなし | なし（当該tableの範囲） | [23 Round 69](23-round69-10c4b0-caller-recheck.md) |
+| `0x00148724 JSR @R0` | R0=`long[R14+12]`、R5=`long[R14+4]`、R4=`MOV.B @R11+,R4`。C4B0とargument shape一致の最優先候補 | R6 object producer、+12 target writer、R0==`0x0010C4B0`の実証 | [23 Round 69](23-round69-10c4b0-caller-recheck.md) |
