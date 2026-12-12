@@ -764,3 +764,13 @@ undefined
 | `0x000423E8` | `STC VBR,R1`→`ADD R0,R1`（R0は`EXTU.B #-4`後で`0xFC`）→`MOV.L @R1,R1`→`JMP @R1`。従ってtargetは`long[VBR+0xFC]` | VBR runtime値、vector slot値 | [25 Round 70 §8](25-round70-callback-registration-and-object-path.md) |
 | `0x001247E8` R8 target | literal `0x000423E8`をR8へload。5 callsite `0x001248AC/0x0012490E/0x00124998/0x001249E4/0x00124A30`はdelay slot `MOV #20,R4` | VBR+0xFCがC4B0か、20のC4B0側意味／gate | [25 Round 70 §8](25-round70-callback-registration-and-object-path.md) |
 | lower ROM VBR write audit | `0x000000–0x07FFFF` decoded listingで実行VBR write未検出。raw `0x48FA` at `0x0004F412`はdata-like sequence内で実行性未確認 | upper ROM／RAM code／external bootからのVBR設定、runtime VBR値 | [25 Round 70 §8](25-round70-callback-registration-and-object-path.md) |
+
+
+## Round 70 VBR opcode audit — corrected result
+
+| 対象 | 現在確認できること | 状態・注意 | 詳細 |
+|---|---|---|---|
+| SH-2 `LDC Rm,VBR` / `LDC.L @Rm+,VBR` | 正しいopcodeは `4n2E` / `4n27`。ROM listing全126 chunk `0x000000–0x1F5FFF`を再検索 | 前回の `4nEA/4nFA`検索結果は無効。opcode-shaped word候補は存在するが実行VBR writeは未確定 | [25 Round 70 §9](25-round70-callback-registration-and-object-path.md) |
+| `0x001550AA` | `412E`候補。周辺はdata/code境界未確定 | entry point・branch target・literal xref・到達性を追加確認する | [25 Round 70 §9.3](25-round70-callback-registration-and-object-path.md) |
+| `0x0015E8C4` / `0x001D4B1A` | VBR opcode-shaped wordがASCII text内に出現 | data false positive | [25 Round 70 §9.3](25-round70-callback-registration-and-object-path.md) |
+| `[VBR+0xFC]` | `0x000423E8` がvector slotを読む | VBR runtime値・slot target・C4B0との一致は未確認 | [25 Round 70 §8–9](25-round70-callback-registration-and-object-path.md) |
