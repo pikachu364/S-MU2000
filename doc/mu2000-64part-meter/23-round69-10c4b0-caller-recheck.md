@@ -1573,8 +1573,9 @@ ROM listing `[0x100000,0x180000)`の32 chunkで`0x00151940`のabsolute literal r
 ## 2026-12-12 追加調査 — 0x001486EC object+12 writer候補の型照合
 
 対象ROM listing: 
-- `0x100000-0x103FFF.txt` SHA-1 `5a7f...`（chunk ref `data/split-rom-dump-0x4000`）
-- `0x0CC000-0x0CFFFF.txt`（same ref）
+- `0x100000-0x103FFF.txt` SHA-1 `e35c4c91c1b911b9113880ac8fc546397c18435d`
+- `0x0CC000-0x0CFFFF.txt` SHA-1 `8d1c209557d845e8064c04f507614e39f740771b`
+- both from private-data ref `data/split-rom-dump-0x4000`
 
 ### A. 0x0043E604–0x0043E85C descriptor family
 
