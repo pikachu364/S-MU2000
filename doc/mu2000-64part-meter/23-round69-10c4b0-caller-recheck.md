@@ -1554,3 +1554,18 @@ private-data ref `data/split-rom-dump-0x4000` の保存RAM画像11点を全byte 
 検索値 `0x0015251C`、`0x001540BA`、`0x0010C4B0` は全11画像で0 hit。従って、これら保存画像内にsetter entry／setter trampoline／C4B0 pointerの直接値は見つからない。
 
 重要な範囲制限: これらの画像は従来のPART snapshot解析で `0x00420000` 基点の領域として扱っている256 KiB imageであり、callback slot `0x01079CF0` 自体を含まない。従ってこのscanはruntime slotの中身を観測したものではない。slotのclear writer `0x00152848`、setter writer `0x001540BE`、reader `0x00154108` の静的関係は維持し、runtime valueは未解決。
+
+
+## 2026-12-12 追加調査 — 0x00151940 caller entryの上位xref監査
+
+`0x00153274`をcallする`0x0015195A`は、routine entry `0x00151940`内の`JSR @R3`である。周辺命令から次を確認した。
+
+- `0x00151944`でliteral `0x010781CC`をR3へloadし、`0x00151948`でstack localへ保存する。
+- `0x00151946`でentry R5をstackへ保存する。
+- `0x00151958`で`0x00153274`をR3へloadし、`0x0015195A`で`JSR @R3`。delay slot `0x0015195C`でstack local `0x010781CC`をR4へ渡す。
+- `0x00151956`で元のentry R5を復元し、`0x0015195A` callより前にR5へ戻す。
+- 従って`0x00153274` entryはR4=`0x010781CC`、R5=caller `0x00151940`のentry R5。
+
+ROM listing `[0x100000,0x180000)`の32 chunkで`0x00151940`のabsolute literal referenceを走査し未検出。direct BSR targetも近傍chunk `0x150000-0x153FFF`で未検出。split-halfword pair／BRAF relative table／RAM callback registrationは未監査であり、上位caller不存在とは結論しない。
+
+判定: `0x00153274`の直前R4はstate/input buffer base `0x010781CC`、R5は上位caller由来まで追跡した。`0x00151940`自体のdispatch元とR5 producerは未解決。これらはinput-processing経路であり、setter `0x0015251C`へ渡すcallback target R4とは別のdataflowである。
