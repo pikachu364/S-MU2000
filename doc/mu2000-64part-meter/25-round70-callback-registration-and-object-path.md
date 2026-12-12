@@ -211,3 +211,59 @@ Round 70追補では `0x040000–0x07FFFF` の各0x4000 chunkもlisting上で確
 VBR+0xFC dispatchの命令列、R8 target load、R4=20の5 callsiteは静的に確認できた。一方、VBR設定命令とVBR runtime値は依然として未解決である。従って5 callsiteを `0x0010C4B0` のcallerと断定しない。
 
 次に必要なのは、upper-ROM／RAM-resident codeでのVBR write候補探索、または実機でのVBR値および `[VBR+0xFC]` のcaptureである。targetが `0x0010C4B0` と確定した場合に限り、R4=20を入力とするC4B0 gate・E1D0 Store・reader/selector順序を検証する。
+
+
+## 9. Round 70訂正 — SH-2 VBR write opcode再監査（2026-12-12）
+
+### 9.1 opcode定義の訂正
+
+Renesas SH-2 Software ManualのLDC instruction tableに基づき、VBR writeのopcodeは以下である。
+
+- `LDC Rm,VBR`: `0100mmmm00101110` = `4n2E`
+- `LDC.L @Rm+,VBR`: `0100mmmm00100111` = `4n27`
+
+参照: [Renesas SH-2E Software Manual, LDC instruction](https://www.renesas.com/en/document/mas/sh-2e-software-manual#page=114)、[Renesas SH-1/SH-2/SH-DSP Software Manual, LDC instruction](https://www.renesas.com/en/document/mas/sh-1sh-2sh-dsp-software-manual#page=193)。
+
+**訂正:** §8.2の前回監査で使用した `4nEA`／`4nFA` はVBR write opcodeではない。このため、前回の「lower ROMでVBR write未検出」という結論は無効。§8.2のopcode検索結果は本節で置き換える。§8.2に記したstartup周辺の個別コード観察は、VBR write不存在を示す根拠には使わない。
+
+### 9.2 再検索範囲と方法
+
+private-data branch `data/split-rom-dump-0x4000` のROM listing全126 chunkを対象に、word列 `4n2E`／`4n27` とdecoded mnemonic `LDC ... VBR`／`LDC.L ... VBR` を検索した。
+
+- `0x000000–0x07FFFF`: 32 chunks
+- `0x080000–0x0FFFFF`: 32 chunks
+- `0x100000–0x17FFFF`: 32 chunks
+- `0x180000–0x1F5FFF`: 30 chunks
+
+合計126 chunks。対象はROM listingであり、RAM-resident code、external boot source、runtime patchは対象外。
+
+### 9.3 opcode-shaped candidatesと分類
+
+検索で得た候補は以下。**いずれも現段階で実行されたVBR writeとは認定しない。**
+
+| address | word | listing / context | 判定 |
+|---|---|---|---|
+| `0x001550AA` | `412E` | `0x15508E–0x1550C8`の混在領域。直後にdata-like word列が続き、`0x1550C8`付近からprologue風列が始まる | code/data境界と到達性未確認。唯一、追加のcontrol-flow調査を要する候補 |
+| `0x0015E8C4` | `4D2E` | `0x4553,0x545F,0x5458,...`等、ASCII textを構成するword列内 | data false positive |
+| `0x0018D3FC` | `4A2E` | surrounding wordsが連続したdata-like／undecoded sequence | executableか未確認 |
+| `0x0018EB28`, `0x0018EBD8` | `452E`, `412E` | `0x45xx`から`0x40xx`へ連続して変化するword列内 | table-like data。実行根拠なし |
+| `0x0018FB62`, `0x0019068C`, `0x00193DE6`, `0x001C326A`, `0x001C330A` | `4527`, `4927`, `4827`, `4027`, `4027` | decoded mnemonicでなく`.word`表示 | LDC.L候補wordだがdata/code境界未確認 |
+| `0x00192934`, `0x00193E36`, `0x001979F6` | `4A2E`, `4B2E`, `4A2E` | 隣接wordが連続的に増加するtable-like sequence | table-like data。実行根拠なし |
+| `0x001B9682–0x001B96F2` | repeated `402E` | 16-byte strideで同じwordが反復するrecord-like structure | structured data false positive |
+| `0x001B9868`, `0x001B98F0` | `402E` | surrounding fields repeat in data-like pattern | structured data false positive |
+| `0x001D481C`, `0x001D482A`, `0x001D4B1A` | `4D2E` | `0x1D4B1A`周辺は"SendVar..."等のASCII text。前二者も同一data-like region | data false positive |
+| `0x001DD004` | `4E2E` | `0x1DCFF0`付近のmixed dataの後、ゼロword列に続く | data-like; executable根拠なし |
+| `0x001979F6` | `4A2E` | `0x49xx`から`0x4Axx`へ連続するword sequence | table-like data |
+
+`0x001550AA`以外は、現時点で文字列・連続word table・反復record・ゼロ領域などのデータ文脈を確認した。これらのwordが偶然SH-2 opcodeと一致しても、control-flow reachabilityがなければVBR設定命令とは扱わない。
+
+### 9.4 現時点の結論と次の作業
+
+- 正しいopcodeでのROM全域検索は完了した。
+- 実行可能なVBR write命令はまだ確定していない。
+- `0x001550AA` は前後のcode/data boundary、entry point、branch target、literal xrefを調べる必要がある。
+- `0x0015E8C4`／`0x001D4B1A`等はASCII data内の一致であり、VBR write候補から除外する。
+- ROM listingにないRAM-resident code／external boot／runtime patchからのVBR更新は未確認。
+- `[VBR+0xFC]` の実値は依然未確定。C4B0との一致を示す証拠はない。
+
+次は `0x001550AA` の実行可能性をcontrol-flowから判定し、ROM外のVBR初期化経路はruntime captureまたはRAM code evidenceが得られた場合にのみ追跡する。
