@@ -730,3 +730,5 @@ VBR=0の場合の候補pathをさらに追跡。vector slot 0xFC→0x40B18、han
 - All ten snapshots have E1D0=0 and E1BC=0.
 
 - C4B0 gate polarity corrected: `TST #1,R0; BF` requires E1A8 bit0 **clear**, not set.
+
+- Candidate R4 producer path refined: `0x0015405C` appends caller R5 bytes to `0x01079CCD`; `0x00154108` reads them into R4 and calls `long[0x01079CF0]`. Callback registration chain is `0x0015251C→0x00153AEA→0x001540BA`; actual callback pointer and external caller remain unknown.
