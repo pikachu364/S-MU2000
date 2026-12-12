@@ -11,7 +11,7 @@
 
 Round 69までにsetter chain `0x0015251C→0x00153AEA→0x001540BA`、slot clear `0x00152848`、reader `0x001540F0`／callback call `0x00154108` は静的に確認済み。setterはentry R4をslotへそのまま保存するが、setter callerとR4値は未確認。既存RAM snapshotは `0x00420000–0x0045FFFF` の範囲であり、slot `0x01079CF0` は含まれない。
 
-代替経路 `0x001486EC→0x00148724` はobject+0x0C callbackをbyte入力R4で呼ぶ。object+4/+8の局所更新は確認したが、+0x0C writerとR6 object生成元は未確認。既知の `0x0043E604` descriptor familyは型不一致のため再調査しない。
+代替経路 `0x001486EC→0x00148724` はobject+0x0C callbackをbyte入力R4で呼ぶ。object+4/+8の局所更新は確認済み。同一chunk `0x148000–0x14BFFF` の単純な `MOV.L Rn,@(12,Rm)` store走査ではR15 stack spill以外の+0x0C writerを検出しなかったが、address先行生成型・別chunk・runtime writerは未確認。R6 object生成元も未確認（[25 §13](25-round70-callback-registration-and-object-path.md)）。既知の `0x0043E604` descriptor familyは型不一致のため再調査しない。
 
 Round 70追補で、`0x001247E8` がR8へ `0x000423E8` をloadし、5 callsite `0x001248AC/0x0012490E/0x00124998/0x001249E4/0x00124A30` がdelay slot `MOV #20,R4` でVBR dispatchを呼ぶことを再確認。lower ROM `0x000000–0x07FFFF` のdecoded listingではVBR write命令を未検出（`0x0004F412`のraw `0x48FA`はdata-like sequence内で実行性未確認）。VBR runtime値・`[VBR+0xFC]` targetは未確定。
 
