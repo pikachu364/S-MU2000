@@ -716,3 +716,6 @@ Round 70訂正（Renesas SH7043 manual §9）: `0xFFFFF170`／`0xFFFFF27C`は周
 
 
 Round 70追加確認: ROM table `0x40770`の+0x34は`0xFFFFF170`、+0x58は`0xFFFFF27C`。前者は`0x4220C–0x42216`でfield初期化され、`0x4221C–0x42222`でpollされるRAM structure。後者は`0x41A44`が`0xFFFFFFFF` sentinel checkするRAM fieldとして使われる。cache address array RAM overlayの解釈を補強するが、F27Cのwriter／意味は未特定。
+
+
+Round 70 CCR audit status: Renesas manualのCCR address `0xFFFF8740`について、ROM listing `0x000000–0x17FFFF`の96 chunkをliteral／隣接halfword pair scanし、hitなし。残り`0x180000–0x1F5FFF`の30 chunkは未走査。computed address／RAM codeは対象外のため「CCR writerなし」とは未確定。cache-array RAM overlay accessの間はcache disabledが必要。runtime CCR stateは引き続き要確認（[25 §22.E](25-round70-callback-registration-and-object-path.md)）。
