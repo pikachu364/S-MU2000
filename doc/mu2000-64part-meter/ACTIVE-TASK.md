@@ -514,3 +514,8 @@ R8=0x001361D6、R10=0x0013B08A、R13=0x0013AF14の固定target callsite群を確
 - 詳細 [24-round69-120000-127fff-indirect-callback-audit.md](24-round69-120000-127fff-indirect-callback-audit.md)。
 
 **次:** ROM全域のVBR writeと初期化元を追い、VBR+0xFCのruntime pointerを解決する。C4B0 caller／R4 producerは未確定。
+
+
+### Round 69補足 — VBR+0xFC vector target follow-up
+
+`0x000423E8`は `long[VBR+0xFC]` を読む（MOV #-4後のEXTU.Bによりoffsetは0xFC）。低位vector tableの `0x000000FC` は `0x00040B18`。VBR=0ならそこへdispatchし、handlerはsecondary table index 14から `0x000414F0` を選ぶ。VBR=0は未確定で、0x000000–0x07FFFFのlistingではVBR writeなし。残りROMのVBR write探索が必要。詳細 [25-round69-vbr-fc-vector-followup.md](25-round69-vbr-fc-vector-followup.md)。
