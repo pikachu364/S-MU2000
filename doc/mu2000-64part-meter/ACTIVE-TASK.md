@@ -713,3 +713,6 @@ Round 70追加: vector #63 pathのR13=0x40770、R12=long[0x407A4]=0xFFFFF170。h
 
 
 Round 70訂正（Renesas SH7043 manual §9）: `0xFFFFF170`／`0xFFFFF27C`は周辺MMIO registerではなく、cache address array `0xFFFFF000–0xFFFFF3FF`内のaddress。cache未使用時はこのarrayをon-chip RAMとして利用可能。ROMの`0x4220C–0x42216`は`0xFFFFF170`をfield付きRAM structureとして初期化し、`0x4221C`は+8をpollする。§21のMMIO分類を撤回し、§22で訂正。power-on reset CCR=0だがmanual reset/standbyではCCR保持。CCR `0xFFFF8740`のROM writerとruntime enable stateは未監査。詳細: [25 §22](25-round70-callback-registration-and-object-path.md)。
+
+
+Round 70追加確認: ROM table `0x40770`の+0x34は`0xFFFFF170`、+0x58は`0xFFFFF27C`。前者は`0x4220C–0x42216`でfield初期化され、`0x4221C–0x42222`でpollされるRAM structure。後者は`0x41A44`が`0xFFFFFFFF` sentinel checkするRAM fieldとして使われる。cache address array RAM overlayの解釈を補強するが、F27Cのwriter／意味は未特定。
