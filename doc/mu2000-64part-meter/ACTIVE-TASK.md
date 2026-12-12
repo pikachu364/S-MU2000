@@ -647,3 +647,10 @@ VBR=0の場合の候補pathをさらに追跡。vector slot 0xFC→0x40B18、han
 - `0x0015251C` のliteral xrefと誤認しかけた `0x0015234A` commentは、[15251C]にある命令word `D32C432B` の表示でありpointer値ではない。exact `0015 251C` pairは `[0,0x100000)` でも未検出。既存監査の `[0x100000,0x180000)` と合わせ、static referenceは未発見。
 - `0x001540BA` のRTS delay slot `0x001540BE` がslot `[0x01079CF0]` へ保存するのはincoming R4。object+4からロードしたR0ではない。
 - 次は `0x0015251C` callerのdynamic R4 source／slot writer lifecycleを追う。詳細は23-round69 memo。
+
+
+## Round 69 — RAM snapshot pointer audit（2026-12-12）
+
+- 11保存RAM画像（baseline 2、PART+ 5、boot 1、play 3）の全byte offsetでBE32検索。`0x0015251C`、`0x001540BA`、`0x0010C4B0`はいずれも0 hit。
+- 画像は`0x00420000`基点の256 KiB範囲で、`0x01079CF0` callback slotを含まない。したがってruntime slot値の確認には使えない。
+- 次はsetter callerのdynamic registration元、またはslotを含む`0x0107xxxx` RAM captureを得る経路を追う。詳細は23-round69 memo。
