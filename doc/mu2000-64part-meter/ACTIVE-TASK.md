@@ -524,3 +524,13 @@ R8=0x001361D6、R10=0x0013B08A、R13=0x0013AF14の固定target callsite群を確
 ### Round 69補足 — VBR vector handlerの二次dispatch
 
 VBR=0の場合の候補pathをさらに追跡。vector slot 0xFC→0x40B18、handler secondary table index 14→0x414F0、0x414F0→0x41BD0。0x41BD0はR13-based state/descriptor arrayを更新し、調査したbody内でC4B0 callなし。VBR=0自体は未確定。詳細 [25-round69-vbr-fc-vector-followup.md](25-round69-vbr-fc-vector-followup.md)。
+
+
+## Round 69追加進捗（2026-12-12）
+
+- `0x128000-0x12BFFF` のindirect call/jump 125箇所、`0x12C000-0x12FFFF` の135箇所を抽出。
+- `0x0012CE30 JSR @R11` はR11=`0x000BE1C0` の固定ROM targetと確定。R4はR14 loop counter由来で、C4B0 callerではない。
+- 今回の2 chunkでC4B0 callerは未発見。全siteのCFG-aware def-use完了とは扱わない。
+- 詳細・chunk SHA・確認範囲: [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)。
+
+**次:** `0x130000-0x133FFF` を同じ手順で監査し、memory/table/RAM-derived target候補を優先して追う。C4B0 targetが確定するまでR4 producerを推測しない。
