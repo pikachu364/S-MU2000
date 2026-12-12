@@ -1029,3 +1029,53 @@ Round 69のregister-indirect caller追跡を継続し、private-data ROM listing
 今回の2 chunkからC4B0 callerは特定できなかった。特に `0x0012CE30` はregister-indirect callだが、target registerは固定ROM helperであり、C4B0ではない。R4もloop counter由来である。
 
 次は `0x130000–0x133FFF` chunkを同じ手順で抽出し、PC-relative fixed targetとmemory/table/RAM-derived targetを分離する。C4B0 targetが見つかった場合のみ、そのcall pathのR4をCFG-awareに遡り、7-bit scalar入力の生成元を確定する。
+
+
+## 2026-12-12 追加調査 — 0x130B46 memory-derived callback tableの照合
+
+ROM listing:
+- `ram-dumps/chunks-0x4000-0x00100000-0x00180000/0x130000-0x133FFF.txt`
+- blob SHA-1: `436c6e5362f8f020417e1376afea522169ad33d3`
+- callback table listing: `ram-dumps/chunks-0x4000-0x00180000-0x00200000/0x1F4000-0x1F5FFF.txt`
+- blob SHA-1: `88800c884aeded6da1f009313fcc4911a667ab8e`
+
+### A. memory-derived indirect call
+
+`0x00130B46 JSR @R1` は、単純なPC-relative literal callではないため候補として追跡した。
+
+- routine `0x00130ADC` はR4→R12、R5→R9、R6→R10を保存し、R12 byteが64未満の経路へ進む。
+- `0x00130B0C` でR1=`0x0043EAC0`、R8=`0x0043EAC0 + 9*R12` を計算する。
+- `0x00130B20` でbyte[R8+R11]を読み、sentinel `0x7F` まで走査する。
+- `0x00130B24-0x00130B2C` でR9をindexとする `0x001F5584 + 4*R9` のpointer slotを作り、stackへ保存する。
+- `0x00130B40` でそのslotのlongwordをR1へloadし、`0x00130B46` でcallする。
+- call直前のR4は `0x00428D64 + (unsigned byte[R8+R11])*0x134`。これはrecord base pointerであり、`0x0010C4B0` が要求するscalar byte indexとは異なる。
+
+### B. ROM tableのdecode
+
+`0x001F5584` から連続する7個の32-bit pointer候補をbig-endianでdecodeした。
+
+| table index | target |
+|---:|---:|
+| 0 | `0x00132A16` |
+| 1 | `0x00132A20` |
+| 2 | `0x00130A86` |
+| 3 | `0x00130A50` |
+| 4 | `0x001309E2` |
+| 5 | `0x001309CE` |
+| 6 | `0x00130998` |
+
+この7-entry範囲に `0x0010C4B0` は存在しない。index 6以降の領域はpointer列として連続していないため、table全長やR9の許容範囲はcaller側の確認なしに断定しない。
+
+### 判定
+
+`0x00130B46` はmemory-derived callback callsiteとして確認できたが、確認したROM table entryのtargetはすべてC4B0以外であり、R4もrecord pointerである。従って現時点ではC4B0 callerとして採用しない。
+
+未確認は `0x00130ADC` の上位caller、R5/R9の生成元と範囲、table外slotの実行可能性、および各callback先からの二次到達である。今回の結果はこのtableの確認範囲に限定する。
+
+### 同chunk内の区別例
+
+- `0x00131522/0x00131528/0x0013152E` はroutine内のliteral target `0x001309EE`／`0x00130858`／`0x0013089C` を使用するcall sequence。literal poolと実行pathの重なりを考慮し、線形listing上の `MOV.B`／`MOV.L` をreaching definitionと誤認しない。
+- `0x00135590`／`0x00135608`／`0x00135636` はR14=`0x00145AEC` の固定target経路であり、memory-derived C4B0候補ではない。
+- `0x00139F50` はR9=`0x00134DC4` の固定target。 `0x0013D850` の該当pathはR8=`0x0013F2B0` の固定targetであり、いずれもC4B0ではない。
+
+**次:** `0x00138000-0x0013FFFF` のmemory-derived候補のうち、未解決のcallsiteをCFGとprologueまで戻って整理する。その後、`0x00140000-0x00143FFF` へ進む。C4B0 targetが確定するまではR4生成元を推測しない。
