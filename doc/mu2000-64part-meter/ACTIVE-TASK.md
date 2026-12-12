@@ -614,3 +614,5 @@ VBR=0の場合の候補pathをさらに追跡。vector slot 0xFC→0x40B18、han
 - 詳細: [23 Round 69](23-round69-10c4b0-caller-recheck.md)。
 
 - Gate polarity recheck: SH-2 `TST #1,R0; BF` means E1A8 bit0 must be **clear** for the C4B0 Store path. The earlier “set” wording was incorrect and is superseded.
+
+- R4 provenance for candidate callback path: external input byte is appended by `0x0015405C` (incoming R5) to `0x01079CCD`; `0x00154108` reads each byte into R4 and calls `long[0x01079CF0]`. Setter: `0x0015251C→0x00153AEA→0x001540BA`, with callback value supplied by an external object+4. No static xref to 15405C found in 0x100000-0x17FFFF; actual callback value remains unknown.
