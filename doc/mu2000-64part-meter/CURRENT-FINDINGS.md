@@ -765,3 +765,6 @@ VBR=0の場合の候補pathをさらに追跡。vector slot 0xFC→0x40B18、han
 - setter `0x0015251C→0x00153AEA→0x001540BA` が `[0x01079CF0]` に保存するのはsetter entry時のR4。object+4から取得したR0ではない。setter callerとR4 sourceは未解決。
 - `0x0015234A` の `[0x0015251C]=D32C432B` はコードword表示であり、0x0015251Cへのpointer xrefではない。static ROM caller未発見は維持する。
 - C4B0 callerは依然未確定。詳細根拠: [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)。
+
+
+- 保存RAM画像11点の全byte offset BE32 scanで `0x0015251C`／`0x001540BA`／`0x0010C4B0` は0 hit。ただし画像は `0x00420000` 基点の256 KiB範囲で、slot `0x01079CF0` を含まないため、runtime slot値の観測ではない。詳細は[23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)。
