@@ -62,7 +62,7 @@ ROM listing ref: `data/split-rom-dump-0x4000`
 命令列を再確認した結果:
 
 1. `0x0010C4B8` はR4の下位byteをstackへ保存し、`0x0010C4BA-0x0010C4BE` で `& 0x7F` を適用する。従ってこのroutineが後段へ渡す入力は、R4の下位byteを7-bit化したunsigned値 `0..127`。R4をpointerとしてdereferenceする処理はこのentry区間にない。
-2. gateは順に `byte[0x0043E23A] == 0x3A`、`byte[0x0043E23B] != 0`、`word[0x0043E1A8] & 1 == 0`。どれかが不成立なら `0x0043E1D0` へのStoreへ進まない。
+2. gateは順に `byte[0x0043E23A] == 0x3A`、`byte[0x0043E23B] == 0`、`word[0x0043E1A8] & 1 == 0`。どれかが不成立なら `0x0043E1D0` へのStoreへ進まない。
 3. `0x0010C4E0-0x0010C4E6` で7-bit化済み値をR4として `0x00137524` に渡す。戻り値のlow wordが16ならStoreを抑止し、それ以外の場合に `0x0010C4F0` で `0x0043E1D0` へ値をStoreする。
 4. この範囲内のJSRは `0x0010C4E4` の `JSR @R3` 一箇所で、literal poolから得たtargetは `0x00137524`。これはcallee内部のhelper callであり、`0x0010C4B0` のcaller edgeではない。
 
@@ -1248,7 +1248,7 @@ The callback invocation path is:
 
 Important correction: C4B0 does **not** use the caller's R5 as the helper output buffer. Incoming R5 is ignored; `0x00137524` writes its 8-byte lookup block into C4B0's local stack buffer. The 8-byte copy is a validity/lookup step; the externally visible Store is the 7-bit R4 value to E1D0.
 
-At `0x00154108`, R4 is a byte from input stream `0x01079CCD`; R5=`0x01079A25` is passed by the caller but ignored by C4B0. The byte is appended by `0x0015405C` from its caller's R5 parameter. At `0x00148724`, R4 is a byte from the input buffer pointer supplied to `0x001486EC`; R5 is object+4 and would likewise be ignored by C4B0. Both are signature-compatible dynamic callback candidates; neither target registration is confirmed.
+At `0x00154108`, R4 is a byte from input stream `0x01079CCD`; R5=`0x01079A25` is passed by the caller but ignored by C4B0. The byte is appended by `0x0015405A` from its caller's R5 parameter. At `0x00148724`, R4 is a byte from the input buffer pointer supplied to `0x001486EC`; R5 is object+4 and would likewise be ignored by C4B0. Both are signature-compatible dynamic callback candidates; neither target registration is confirmed.
 
 ### D. unresolved callback address argument
 
@@ -1264,20 +1264,20 @@ The ten available RAM snapshots do not cover address `0x01079CF0` (they cover `0
 **Next:** identify the external/API caller of `0x0015251C` or obtain runtime state for `0x01079CF0`. Specifically determine whether setter R4 is `0x0010C4B0`. Until then, report `0x00154108` as signature-compatible and strongly supported, not a confirmed C4B0 caller.
 
 
-## 2026-12-12 R4 input-byte producer — 0x0015405C
+## 2026-12-12 R4 input-byte producer — 0x0015405A
 
-The same subsystem contains an input-buffer append/reset routine at `0x0015405C`.
+The same subsystem contains an input-buffer append/reset routine at `0x0015405A`.
 
 - R14 is loaded with count address `0x01079CEF`; R6 reads the current count.
 - If count is at/above `0x22` (34), the routine exits without appending.
 - If entry R4 is nonzero, original R5 is saved on stack and copied into R5; the routine computes the current byte offset, stores the saved R5 byte at `0x01079CCD + count`, then increments `byte[0x01079CEF]`.
 - If entry R4 is zero, it resets `byte[0x01079CEF]` to zero.
 
-Therefore the input stream consumed by `0x00154108` is populated by `0x0015405C`: the byte later delivered as callback R4 is the caller-supplied R5 byte of the append path, stored at `0x01079CCD + count`, then loaded by `MOV.B @R14+,R4`.
+Therefore the input stream consumed by `0x00154108` is populated by `0x0015405A`: the byte later delivered as callback R4 is the caller-supplied R5 byte of the append path, stored at `0x01079CCD + count`, then loaded by `MOV.B @R14+,R4`.
 
 Combined candidate flow:
 
-`external append caller R5 byte → 0x0015405C → [0x01079CCD + count] → 0x00154108 callback R4`
+`external append caller R5 byte → 0x0015405A → [0x01079CCD + count] → 0x00154108 callback R4`
 
 Callback target registration remains:
 
@@ -1372,7 +1372,7 @@ The index-28 primary callback at `0x00113244` independently loads `long[0x0043E1
 
 The two indirect caller candidates remain:
 
-1. `0x00154108 JSR @R3`: R3=`long[0x01079CF0]`; R4=input byte from `0x01079CCD`; callback pointer is registered through `0x0015251C→0x00153AEA→0x001540BA`. R4 source is `0x0015405C` append caller's R5 byte. This is the best traced registration/input pipeline, but the stored callback address is unknown.
+1. `0x00154108 JSR @R3`: R3=`long[0x01079CF0]`; R4=input byte from `0x01079CCD`; callback pointer is registered through `0x0015251C→0x00153AEA→0x001540BA`. R4 source is `0x0015405A` append caller's R5 byte. This is the best traced registration/input pipeline, but the stored callback address is unknown.
 2. `0x00148724 JSR @R0`: R0=`long[object+12]`; R4=`byte[@input_ptr+]`; R5=`long[object+4]` (ignored by C4B0); object and callback pointer provenance remain unknown.
 
 All ten supplied RAM snapshots have `0x0043E1D0=0` and `0x0043E1BC=0`, so the confirmed dataflow is inactive in those captured states. This does not exclude runtime activation in an uncaptured state.
@@ -1396,8 +1396,65 @@ The registration chain is:
 - `0x001540BA` stores incoming R4 into `[0x01079CF0]`.
 - The caller of `0x0015251C` and the runtime value registered in `0x01079CF0` remain unknown.
 
-The input-byte producer is `0x0015405C`: it uses `0x01079CEF` as the current length and, when its R4 enable/valid flag is nonzero and length is below 34, stores incoming R5 byte to `0x01079CCD + length`; it then advances the length byte. The callback loop at `0x00154108` consumes those bytes as R4, decrements the length, advances its separate R13 output cursor by 20, and clears the length after processing. No static reference to `0x0015405C` was found in the scanned `0x00100000-0x0017FFFF` listing; its caller is likely external or indirect.
+The input-byte producer is `0x0015405A`: it uses `0x01079CEF` as the current length and, when its R4 enable/valid flag is nonzero and length is below 34, stores incoming R5 byte to `0x01079CCD + length`; it then advances the length byte. The callback loop at `0x00154108` consumes those bytes as R4, decrements the length, advances its separate R13 output cursor by 20, and clears the length after processing. No static reference to `0x0015405A` was found in the scanned `0x00100000-0x0017FFFF` listing; its caller is likely external or indirect.
 
-Thus the most complete R4 provenance is `external input byte → 0x0015405C R5 → 0x01079CCD → 0x00154108 R4 → runtime callback slot 0x01079CF0`. If that slot contains `0x0010C4B0`, C4B0's own gates determine whether E1D0 is updated. This registration value has not been observed, so the target remains a candidate, not a confirmed runtime call.
+Thus the most complete R4 provenance is `external input byte → 0x0015405A R5 → 0x01079CCD → 0x00154108 R4 → runtime callback slot 0x01079CF0`. If that slot contains `0x0010C4B0`, C4B0's own gates determine whether E1D0 is updated. This registration value has not been observed, so the target remains a candidate, not a confirmed runtime call.
 
 The second candidate remains `0x00148724`: `0x001486EC` loops over a caller-supplied input pointer, loads each byte into R4, and calls the callback pointer at `object+12`; R5 is `object+4` and is ignored by C4B0. The object and callback target provenance are unknown.
+
+
+## 2026-12-12 追加調査 — callback invoker 0x001540E4 と登録stubのcaller監査
+
+参照ROM listing（private-data ref `data/split-rom-dump-0x4000`）:
+- `ram-dumps/chunks-0x4000-0x00100000-0x00180000/0x150000-0x153FFF.txt` — blob SHA-1 `99afc4e07ad787999596bf345ce297ba8a32107d`
+- `ram-dumps/chunks-0x4000-0x00100000-0x00180000/0x154000-0x157FFF.txt` — blob SHA-1 `94dc24d5e175f51374e9c481b0a7b628c461e7f4`
+- xref対象はROM listing `[0x100000,0x180000)` の32 chunk。関連chunk以外も同じrefから取得して照合した。
+
+### A. callback invoker 0x001540E4の直接caller
+
+`0x001540E4`へのPC-relative literal loadと直後のindirect JSRを3箇所確認した。いずれもcaller側でR3/R2へtargetをロードしてからJSRする。
+
+| caller routine | literal load | callsite | 直前の関連処理 |
+|---|---:|---:|---|
+| `0x00153274` | `0x00153312` | `0x00153314` (`JSR @R2`) | `0x0015330E`でappend/reset routine `0x0015405A`をR4=`R12`、R5=6でcallした後にinvokerをcall。routine内の`0x001532CA`ではR4=0で同append/reset routineをcallする。 |
+| `0x0015351A` | `0x00153A04` | `0x00153A06` (`JSR @R3`) | `0x0015353C`で`0x0015405A`をR4=R11、R5=R11でcall。複数record処理後にinvokerをcallする。 |
+| `0x00154688` | `0x00154736` | `0x00154738` (`JSR @R3`) | `0x001546B6`で`0x0015405A`をR4=0、R5=0でcallし、後段のstate処理後にinvokerをcallする。 |
+
+この3箇所は、`0x001540E4`を直接callする静的edgeとして確認できた。`0x001540E4`自身の呼び出し元がこれら3箇所だけであるとは断定しない。今回の対象はROM listing `[0x100000,0x180000)`であり、indirect/computed dispatchや範囲外は別途監査が必要。
+
+### B. invokerとinput bufferの処理
+
+`0x001540E4` entryはcallback slot `long[0x01079CF0]`を読み、zeroならcallback loopをskipする。nonzeroならcount byte `byte[0x01079CEF]`を読み、input buffer `0x01079CCD`から1 byteずつR4へ渡す。R5にはoutput-side buffer `0x01079A25`を渡し、各iterationでR5側cursorを20 byte進める。loop終了後に`0x01079CEF`をzeroへ戻す。
+
+call instruction `0x00154108`は、R3=`long[0x01079CF0]`、R4=`MOV.B @R14+,R4`（R14=`0x01079CCD`）、R5=R13（初期値`0x01079A25`）で実行される。したがってcallbackの即時R4 producerはinput buffer byteである。
+
+### C. append/reset routine entryの訂正
+
+既存メモでappend/reset routineを`0x0015405C`と表記していたが、routine entryは`0x0015405A`（`MOV #34,R2`）であり、`0x0015405C`はそのprologue最初のpush命令である。以後、routine entry表記を`0x0015405A`へ統一する。
+
+`0x0015405A`はcount `byte[0x01079CEF]`を参照し、上限34の範囲でcallerのR5 byteを`0x01079CCD + count`へappendする。R4はappend/resetの制御値として使われ、R4=0の経路ではcountをresetする。`0x00154108`が後で同じbuffer byteをR4として読む。
+
+### D. callback target setter chainとxref結果
+
+- `0x0015251C`はPC-relative literalから`0x00153AEA`をR3へloadしてJMPする。
+- `0x00153AEA`は`0x001540BA`をR3へloadしてJMPする。
+- `0x001540BA`はslot address `0x01079CF0`をR2へloadし、RTS delay slot `0x001540BE`でcaller R4を`[0x01079CF0]`へstoreする。
+- 2つのtrampolineはR4を変更しない。slotへ登録される値はsetter chain entry時のR4である。R4がどのobject field／tableから生成されるかは未確認。
+
+ROM listing `[0x100000,0x180000)` の32 chunkでabsolute literal表記と隣接halfword pairを再照合した結果:
+- `0x00153AEA`へのliteral referenceは`0x0015251C`内の1箇所。
+- `0x001540BA`へのliteral referenceは`0x00153AEA`内の1箇所。
+- `0x001540E4`へのliteral referenceは`0x00153312`、`0x00153A04`、`0x00154736`の3箇所。
+- `0x0015251C`を指すabsolute literal／`0015 251C` halfword pairは対象32 chunkで未検出。
+- `0x0015405A`の直接caller候補は上記3箇所のliteral loadとして確認。`0x001540E4`、`0x001540BA`、`0x0015251C`、`0x001486EC`を直接targetとするBSRは対象32 chunkで未検出。
+
+この結果はROM listing `[0x100000,0x180000)`に限定される。RAM callback registration、別ROM範囲、computed pointer、別table経由のcallerを否定しない。
+
+### E. 判定と次の追跡
+
+- `0x00154108`はcallback invoker内のcallsiteであり、`0x0010C4B0`へのcallerと確定したわけではない。`long[0x01079CF0]`のruntime valueが未確認である。
+- setter chainはslotへcaller R4を保存することまで確認したが、`0x0015251C`のcallerとR4の生成元は未解決。
+- `0x0015405A`への直接caller3箇所を確認したが、これらroutineの上位callerとappend時のR5 byteの外部生成元は未解決。
+- 次は、`0x0015251C`のdynamic caller／registration元と`0x01079CF0` writer lifecycleを追う。並行して`0x0015405A`の3 callerの上位caller・R5 producerを調べる。
+- `0x00148724`のobject+12 callback候補は別dispatch系として維持し、`0x00154108`のslotと同一視しない。
+- 実際のcallback pointerが`0x0010C4B0`と確認されるまでは、C4B0 callerは未特定のままとする。
