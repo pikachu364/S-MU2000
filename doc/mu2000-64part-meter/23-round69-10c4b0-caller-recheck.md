@@ -1518,7 +1518,7 @@ ROM listing全126 chunkでliteral `0015405A`を走査し、近傍32 chunk `[0x10
 
 ### D. setter semanticsを明確化
 
-`0x00153AEA` は `0x001540BA` へtail-JMPし、`0x00153AE8` の `MOV.L @(4,R4),R0` はR0に戻り値を用意する。R4自体はtrampolineで変更されない。
+`0x00153AEA` entryはliteral `0x001540BA`をR3へloadしてtail-JMPする。`0x00153AE8 MOV.L @(4,R4),R0` は直前routineの`0x00153AE6 RTS`のdelay slotであり、`0x00153AEA` entryからのsetter pathでは実行されない。R4自体はtrampolineで変更されない。
 
 `0x001540BA` はR2へ `0x01079CF0` のslot addressをロードし、RTS delay slot `0x001540BE` で **incoming R4そのもの** を `[0x01079CF0]` へStoreする。object+4からロードしたR0がslotへ保存されるわけではない。実際のslot値の生成元は、引き続き `0x0015251C` のcaller R4を追う必要がある。
 
