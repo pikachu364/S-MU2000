@@ -681,3 +681,6 @@ VBR=0の場合の候補pathをさらに追跡。vector slot 0xFC→0x40B18、han
 - これはcallback input byte生成経路であり、setter `0x0015251C` の登録R4とは別dataflow。C4B0登録を示すものではない。
 
 詳細: [25-round70-callback-registration-and-object-path.md §13](25-round70-callback-registration-and-object-path.md)。
+
+
+Round 70追補: lower ROM `0x000000–0x07FFFF` の32個の0x4000-byte listing chunkを追加走査。setter trampoline `0x0015251C/0x00153AEA/0x001540BA`、clear helper `0x001514B4`、C4B0 `0x0010C4B0` のaddress文字列と隣接halfword pair（`0015/251C`、`0010/C4B0`）は全chunkで未検出。computed/indirect/RAM dispatchは対象外であり、caller不存在の証明ではない（[25 §16](25-round70-callback-registration-and-object-path.md)）。
