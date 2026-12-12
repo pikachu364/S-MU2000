@@ -1199,3 +1199,58 @@ private-data repoの全126 disassembly chunks（address interval `[0x000000,0x1F
 **現在の結論:** `0x00148724` はR4 byte / R5 buffer pointerのsignatureがC4B0と一致するため有力なregister-indirect caller候補。ただしtarget R0、R6 object producer、object+12 writerのいずれも未確定。現時点でC4B0 callerと断定しない。
 
 **次:** `0x001486EC` のR6 object producerを探す。静的xrefがないため、`0x00148724` を呼び得るruntime registration／table path、object+12のdynamic assignment、object+4 buffer setupを優先して確認する。
+
+
+## 2026-12-12 最重要callback chain — 0x00154108 / 0x01079CF0
+
+ROM listing:
+- `0x150000-0x153FFF.txt`, blob SHA-1 `99afc4e07ad787999596bf345ce297ba8a32107d`
+- `0x154000-0x157FFF.txt`, blob SHA-1 `94dc24d5e175f51374e9c481b0a7b628c461e7f4`
+- C4B0 implementation: `0x10C000-0x10FFFF.txt`, blob SHA-1 `a9a4f38ea3cfc6823430b4f12e44e95a23727d5d`
+
+### A. callback invocation at 0x00154108
+
+`0x00154108 JSR @R3` is the strongest currently found C4B0-compatible indirect caller.
+
+- R3 = `long[0x01079CF0]` (R11 holds address `0x01079CF0`; `0x00154104 MOV.L @R11,R3`).
+- R4 = `byte[@R14+]` (delay slot `0x0015410A MOV.B @R14+,R4`; R14 was loaded with `0x01079CCD`).
+- R5 = R13 (`0x00154106 MOV R13,R5`; R13 was loaded with `0x01079A25`).
+- R12 is the remaining byte count from `0x01079CEF`; after each callback it decrements. R13 advances by 20 bytes per iteration.
+- The callback is optional: `0x001540F2 TST R3,R3`; if zero, branch to `0x00154114` and skip callback loop.
+
+### B. callback pointer setter chain
+
+The slot `0x01079CF0` is initialized to zero by `0x00152848 MOV.L R7,@R3` after R7=0 and R3=`0x01079CF0`.
+
+A setter path is present:
+
+1. `0x0015251C`: `MOV.L @(PC),R3` loads `0x00153AEA`; `JMP @R3` tailcalls it.
+2. `0x00153AEA`: loads `0x001540BA`; `JMP @R3` tailcalls it.
+3. `0x001540BA`: loads address `0x01079CF0` into R2; `0x001540BC RTS` has delay slot `0x001540BE MOV.L R4,@R2`. Thus the caller-supplied R4 is stored unchanged as the callback pointer at `0x01079CF0`.
+
+Therefore the callback pointer's provenance is:
+
+`external/API caller R4 → 0x0015251C → 0x00153AEA → 0x001540BA → [0x01079CF0]`.
+
+The callback invocation path is:
+
+`[0x01079CF0] → 0x00154108 JSR @R3`, with R4=input byte and R5=output buffer.
+
+### C. C4B0 signature match
+
+`0x0010C4B0` receives R4 as byte/index, masks it to 7 bits, and passes R4 plus R5 output-buffer pointer to `0x00137524`, which writes an 8-byte block to the R5 destination.
+
+At `0x00154108`, R4 is a byte from input stream `0x01079CCD`, and R5 is output pointer `0x01079A25` advanced by 20 bytes per item. This is strongly compatible with C4B0's R4/R5 calling convention. It is not yet proof that the registered pointer is C4B0.
+
+### D. unresolved callback address argument
+
+The setter chain preserves R4 unchanged, but no in-ROM caller of `0x0015251C` was found in the complete ROM chunk scan. No big-endian pointer pair `0015 251C` was found elsewhere in the ROM. The address therefore appears to be an external/API entry or dynamically invoked wrapper. The actual R4 supplied by that external caller is unknown.
+
+The ten available RAM snapshots do not cover address `0x01079CF0` (they cover `0x00420000-0x0045FFFF`), so they cannot resolve the registered callback value. The earlier all-snapshot search for `0x0010C4B0` was limited to the captured RAM window and does not rule out this external slot.
+
+### E. current ranking
+
+1. `0x00154108`: highest-priority candidate. Both R4 byte and R5 output pointer match C4B0; target is a runtime callback slot with a concrete setter chain.
+2. `0x00148724`: secondary candidate. R4 byte and R5 object buffer pointer match, but object+12 target and R6 producer remain unresolved; no static xref to `0x001486EC`.
+
+**Next:** identify the external/API caller of `0x0015251C` or obtain runtime state for `0x01079CF0`. Specifically determine whether setter R4 is `0x0010C4B0`. Until then, report `0x00154108` as signature-compatible and strongly supported, not a confirmed C4B0 caller.
