@@ -733,3 +733,4 @@ undefined
 | `0x0010C4B0 → 0x0043E1D0` | R4 masked to 7 bits; gates E23A=58, E23B=0, E1A8 bit0=0; helper 137524 return !=16; then Store R14 to E1D0 | Which indirect caller registers C4B0; E195=28 writer/order | [23 Round 69](23-round69-10c4b0-caller-recheck.md) |
 | `0x00113244 → 0x00137A38` | Loads E1D0 into R4 and E1BC into R5, then calls 137A38 | Dispatcher selector E195=28 and preflight gates | [23 Round 69](23-round69-10c4b0-caller-recheck.md) |
 | C4B0 E1A8 gate polarity | `TST #1,R0; BF` means bit0 clear is required | Recheck any further SH-2 flag branches | [23 Round 69](23-round69-10c4b0-caller-recheck.md) |
+| `0x0015405C → 0x00154108` | Appends incoming R5 byte to `0x01079CCD`; dispatcher loads each byte into R4 and calls `long[0x01079CF0]` | Runtime callback value and external setter caller | [23 Round 69](23-round69-10c4b0-caller-recheck.md) |
