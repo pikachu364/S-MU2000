@@ -13,6 +13,8 @@ Round 69までにsetter chain `0x0015251C→0x00153AEA→0x001540BA`、slot clea
 
 代替経路 `0x001486EC→0x00148724` はobject+0x0C callbackをbyte入力R4で呼ぶ。object+4/+8の局所更新は確認したが、+0x0C writerとR6 object生成元は未確認。既知の `0x0043E604` descriptor familyは型不一致のため再調査しない。
 
+Round 70追補で、`0x001247E8` がR8へ `0x000423E8` をloadし、5 callsite `0x001248AC/0x0012490E/0x00124998/0x001249E4/0x00124A30` がdelay slot `MOV #20,R4` でVBR dispatchを呼ぶことを再確認。lower ROM `0x000000–0x07FFFF` のdecoded listingではVBR write命令を未検出（`0x0004F412`のraw `0x48FA`はdata-like sequence内で実行性未確認）。VBR runtime値・`[VBR+0xFC]` targetは未確定。
+
 詳細結果: [25-round70-callback-registration-and-object-path.md](25-round70-callback-registration-and-object-path.md)。既存経緯: [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)、[24-round69-120000-127fff-indirect-callback-audit.md](24-round69-120000-127fff-indirect-callback-audit.md)。
 
 ## 次に行う調査
