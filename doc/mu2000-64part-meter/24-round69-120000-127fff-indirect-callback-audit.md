@@ -59,7 +59,7 @@ R8 callsitesは当初6箇所と数えたが、再抽出で9箇所と訂正した
 - これを使うcallsite: `0x001248AC`、`0x0012490E`、`0x00124998`、`0x001249E4`、`0x00124A30`
 - 5箇所すべてのdelay slotでR4 = 20。
 
-### 2.2 0x000423E8の実体 — VBR-4 indirect dispatch
+### 2.2 0x000423E8の実体 — VBR+0xFC indirect dispatch
 
 private ROM listing `ram-dumps/chunks-0x4000-0x00000000-0x00080000/0x040000-0x043FFF.txt` で確認。
 
@@ -77,9 +77,9 @@ private ROM listing `ram-dumps/chunks-0x4000-0x00000000-0x00080000/0x040000-0x04
 000423FC  MOV.L   @R15+,R1
 ```
 
-したがって `0x000423E8` の実際のjump targetは `long[VBR-4]`。targetはROM listing上の固定literalではなく、CPUのVBR値とその直前wordに依存する。
+したがって `0x000423E8` の実際のjump targetは `long[VBR+0xFC]`。targetはROM listing上の固定literalではなく、CPUのVBR値とその直前wordに依存する。
 
-5 callsitesはR4=20をVBR経由targetへ渡す。よって、VBR-4のruntime値が `0x0010C4B0` ならC4B0への間接caller経路が成立する可能性がある。現時点ではVBR-4の実値を取得していないため、**有力な未検証仮説**として扱う。
+5 callsitesはR4=20をVBR経由targetへ渡す。よって、VBR+0xFCのruntime値が `0x0010C4B0` ならC4B0への間接caller経路が成立する可能性がある。現時点ではVBR+0xFCの実値を取得していないため、**有力な未検証仮説**として扱う。
 
 ### 2.3 既知のB8 object+8 callbackとの区別
 
@@ -89,21 +89,21 @@ private ROM listing `ram-dumps/chunks-0x4000-0x00000000-0x00080000/0x040000-0x04
 
 ## 3. VBR追跡の現在地
 
-- `0x000423E8` がVBR-4を読むことは命令列で確認済み。
+- `0x000423E8` がVBR+0xFCを読むことは命令列で確認済み。
 - 今回確認した低位ROM listing範囲 `0x000000–0x03FFFF` では、`LDC Rn,VBR`／`LDC.L ... VBR` の表記を検出しなかった。
 - これは低位ROM範囲の文字列／listing走査に限る。ROM全域でVBR writeがないとは結論しない。
-- VBR初期化元、VBR-4の実アドレス、VBR-4に保存されたpointer値、実行時に値が変わるかは未解決。
+- VBR初期化元、VBR+0xFCの実アドレス、VBR+0xFCに保存されたpointer値、実行時に値が変わるかは未解決。
 
 ## 4. 判定
 
 **確認済み**
 - 0x120000 chunkの大部分のmemory-derived callback候補は既存08 historyのBC/B8 descriptor機構と重複。
 - 0x124000 chunkのR8=0x00134FA8 callsは固定target。
-- 後半5つのR8 callsは0x000423E8を経由し、R4=20でVBR-4 pointerへdispatchする。
+- 後半5つのR8 callsは0x000423E8を経由し、R4=20でVBR+0xFC pointerへdispatchする。
 - 0x124FEA／0x12515Cは既知B8+8 callback機構。
 
 **未確認**
-- VBR-4に格納された実pointer。
+- VBR+0xFCに格納された実pointer。
 - VBRの初期化元と更新元。
 - `0x000423E8`経由targetが `0x0010C4B0` となる実行条件の有無。
 - C4B0 callerが見つかった場合のR4=20以外の供給経路、およびR4 scalarの生成元。
@@ -111,6 +111,11 @@ private ROM listing `ram-dumps/chunks-0x4000-0x00000000-0x00080000/0x040000-0x04
 ## 5. 次の優先作業
 
 1. ROM全域でVBR write（`LDC Rn,VBR`等）を確認し、boot／exception初期化routineまで追う。
-2. VBRの実値が分かればVBR-4のpointerを解決する。RAM snapshotにVBR値が含まれない場合は、既知のメモリマップ・初期化コード・runtime captureのいずれかで補う。
-3. VBR-4 targetがC4B0でなければ、このvector routeを除外し、別のregister-indirect callerへ戻る。
+2. VBRの実値が分かればVBR+0xFCのpointerを解決する。RAM snapshotにVBR値が含まれない場合は、既知のメモリマップ・初期化コード・runtime captureのいずれかで補う。
+3. VBR+0xFC targetがC4B0でなければ、このvector routeを除外し、別のregister-indirect callerへ戻る。
 4. C4B0 targetが成立した場合は、`0x001248AC`等のcaller conditionとR4=20の由来を同一pathで確認する。
+
+
+## 訂正 — vector offsetの符号化
+
+`0x000423E8`／`0x00042240`等の命令列は `MOV #-4,R0` の後に `EXTU.B R0,R0` を実行するため、R0は `0xFFFFFFFC` ではなく `0x000000FC`。従って参照先は `long[VBR+0xFC]`。`0x00042384`の `MOV #-8,R0` → `EXTU.B` は `long[VBR+0xF8]`。本書内のVBR offset表記はこの訂正に従う。
