@@ -687,3 +687,6 @@ Round 70追補: lower ROM `0x000000–0x07FFFF` の32個の0x4000-byte listing c
 
 
 Round 70追補: ROM vector table相当領域で `0x0000FC:0004` / `0x0000FE:0B18` を確認。従ってVBR=0なら `long[VBR+0xFC]=0x00040B18`。0x40B18はhandler-like code entry。VBR=0時のVBR dispatch routeはC4B0を指さないが、実機VBR値は未確認のため条件付き結果に留める（[25 §17](25-round70-callback-registration-and-object-path.md)）。
+
+
+Round 70追補: boot path `0x040100` はSRを設定し、初期化routine群の後 `0x00040C5C` へjumpする。RAM clear／ROM table copyも確認したが、この範囲にVBR writeはない。`0x00040B18` は `0x00040770` のstateを参照し、R8値に応じてROM tableからindirect dispatchするdispatcher-like entry。VBR=0時のconditional targetという§17の結論は維持し、実機VBR値は未確定（[25 §18](25-round70-callback-registration-and-object-path.md)）。
