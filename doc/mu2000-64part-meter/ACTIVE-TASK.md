@@ -666,3 +666,14 @@ VBR=0の場合の候補pathをさらに追跡。vector slot 0xFC→0x40B18、han
 - `0x0010244E`側R9、`0x001031B2`側R8はいずれも`0x000CEE76`で、1486ECではない。literal pool中の見かけ上の`MOV.L Rn,@(12,Rm)`を実Storeと誤認しない。
 - このdescriptor familyは1486EC object writer候補から除外。R6 object producerと同型の+12 writerは未解決。
 - 詳細は23-round69 memo。次は+4が実際にbuffer pointerとなるwriterとR6 provenanceを追う。
+
+
+## Round 70追補 — callback input byteのrecord-field producer上位経路（2026-12-12）
+
+- `0x001541CC→0x00154204→0x00154260` は `0x001543B0` のreturn pointerをrecord baseとして使い、`word[record+0x2C]` が3ならbyte 2、そうでなければbyte 0を `0x0015405A` へ渡す。record pointerがnonzeroの経路に限る。
+- `0x001542CA→0x00154304→0x00154380` は `0x00154628` のreturn pointerをrecord baseとして使い、同じfieldが3ならbyte 3、そうでなければbyte 1を渡す。record pointerがnonzeroの経路に限る。
+- 両系統のrecord table baseは `0x010787FE`、strideは46 bytes、entry数は最大50。offset `+0x2C` は16-bit field。field値3の製品上の意味は未確定。
+- `0x00154F00` はliteral pointer経由で `0x001542B0` と `0x0015412E` をindirect callする。従って `0x0015412E` のROM内callerは確認できたが、`0x00154F00` の上位callerと引数起点は未解決。
+- これはcallback input byte生成経路であり、setter `0x0015251C` の登録R4とは別dataflow。C4B0登録を示すものではない。
+
+詳細: [25-round70-callback-registration-and-object-path.md §13](25-round70-callback-registration-and-object-path.md)。
