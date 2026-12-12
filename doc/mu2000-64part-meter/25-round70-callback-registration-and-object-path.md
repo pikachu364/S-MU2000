@@ -387,3 +387,53 @@ Notes:
 この限定検索は、`ADD #12,Rn` 等で実効addressを先に生成してから `MOV.L Rm,@Rn` する形、indexed store、別chunkのinitializer、RAM/runtime writerを網羅しない。したがって+0x0C writer不存在とは結論しない。
 
 **更新:** 代替object pathの+0x0Cは、`0x001486EC-0x00148736` 内ではread-only。さらに同一chunkの単純な `@(12,Rn)` storeもstack spill以外に未検出。R6 object生成元と外部writerは引き続き未確認である。
+
+
+## 14. Round 70追補 — slot clearの上位初期化経路
+
+調査追補日: 2026-12-12
+
+参照ROM listing:
+- `0x14C000–0x14FFFF.txt`, blob SHA-1 `d99a09a92fe94e3c946ca4e1509cfb687c3a66a7`
+- `0x150000–0x153FFF.txt`, blob SHA-1 `99afc4e07ad787999596bf345ce297ba8a32107d`
+
+### A. 新たに確認した呼び出し鎖
+
+```
+0x0014F414
+  JSR @R3 [R3 = 0x001514B4]
+    0x001514B4
+      JSR @R3 [R3 = 0x001526D0]
+        0x001526D0
+          BSR 0x00152836
+            0x00152848: MOV.L R7,@R3
+              [R3 = 0x01079CF0, R7 = 0]
+```
+
+根拠:
+- `0x0014F416`: literal `0x001514B4`をR3へload。
+- `0x0014F418`: `JSR @R3)。delay slotはNOP。
+- `0x001514B6`: literal `0x001526D0`をR3へload。
+- `0x001514B8`: `JSR @R3`。delay slotはNOP。
+- `0x001526E2`: `BSR 0x00152836`。
+- `0x00152838`: literal `0x01079CF0`をR3へload。
+- `0x00152848`: R7（このroutine内でzero初期化）を `@R3` へstore。
+
+### B. この経路の意味
+
+これはslot `0x01079CF0` のclear／初期化経路を、`0x0014F414` まで一段上流へ延長した結果である。setter chain `0x0015251C→0x00153AEA→0x001540BA` の呼び出しを示すものではない。従って、clear実行は確認できても、登録値の生成・登録条件・setter callerの証拠にはならない。
+
+`0x001514B4` は `0x001526D0` の戻り値をR4へ移すが、slot clear側 `0x00152836` はR7=0を書き込む。ここでのR4はslotに保存されない。
+
+### C. caller境界
+
+- `0x0014F414` へのdirect BRA/BSRまたはliteral pointerは、今回照合したlisting群では未検出。
+- 照合範囲は `0x100000–0x147FFF` の各16KB chunk、`0x14C000–0x14FFFF`、既取得の `0x148000–0x14BFFF`、`0x150000–0x153FFF`、`0x154000–0x157FFF`、`0x158000–0x15FFFF`。全ROM・RAM・runtime computed dispatchを網羅した検索ではない。
+- `0x001514B4` は `0x0014F414` からのindirect callであることを確認したが、`0x0014F414` 自身の上位callerは未確認。
+- `0x0015251C` setter thunkのcallerも依然未確認。今回の初期化経路とsetter経路は分離して扱う。
+
+### D. 更新判定
+
+**確認済み:** `0x0014F414→0x001514B4→0x001526D0→0x00152836` がslot clearへ到達するROM内経路。
+
+**未確認:** `0x0014F414` の上位caller、setter `0x0015251C` のcaller、setter entry R4の生成元・実値、slotへの非zero登録条件。C4B0との接続は未証明。
