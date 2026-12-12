@@ -1254,3 +1254,27 @@ The ten available RAM snapshots do not cover address `0x01079CF0` (they cover `0
 2. `0x00148724`: secondary candidate. R4 byte and R5 object buffer pointer match, but object+12 target and R6 producer remain unresolved; no static xref to `0x001486EC`.
 
 **Next:** identify the external/API caller of `0x0015251C` or obtain runtime state for `0x01079CF0`. Specifically determine whether setter R4 is `0x0010C4B0`. Until then, report `0x00154108` as signature-compatible and strongly supported, not a confirmed C4B0 caller.
+
+
+## 2026-12-12 R4 input-byte producer — 0x0015405C
+
+The same subsystem contains an input-buffer append/reset routine at `0x0015405C`.
+
+- R14 is loaded with count address `0x01079CEF`; R6 reads the current count.
+- If count is at/above `0x22` (34), the routine exits without appending.
+- If entry R4 is nonzero, original R5 is saved on stack and copied into R5; the routine computes the current byte offset, stores the saved R5 byte at `0x01079CCD + count`, then increments `byte[0x01079CEF]`.
+- If entry R4 is zero, it resets `byte[0x01079CEF]` to zero.
+
+Therefore the input stream consumed by `0x00154108` is populated by `0x0015405C`: the byte later delivered as callback R4 is the caller-supplied R5 byte of the append path, stored at `0x01079CCD + count`, then loaded by `MOV.B @R14+,R4`.
+
+Combined candidate flow:
+
+`external append caller R5 byte → 0x0015405C → [0x01079CCD + count] → 0x00154108 callback R4`
+
+Callback target registration remains:
+
+`external setter caller R4 → 0x0015251C → 0x00153AEA → 0x001540BA → [0x01079CF0]`
+
+The two external callers (append caller and setter caller) have not been identified in ROM. Thus the callback input byte's immediate producer is known, but the higher-level source of the byte is still external/unresolved. The value stored into the callback slot is also external/unresolved.
+
+**Next:** determine whether the external setter caller supplies `0x0010C4B0`, and identify the external append caller that supplies the byte in R5. This would complete both target provenance and R4 data provenance for the `0x00154108` candidate.
