@@ -437,3 +437,24 @@ Notes:
 **確認済み:** `0x0014F414→0x001514B4→0x001526D0→0x00152836` がslot clearへ到達するROM内経路。
 
 **未確認:** `0x0014F414` の上位caller、setter `0x0015251C` のcaller、setter entry R4の生成元・実値、slotへの非zero登録条件。C4B0との接続は未証明。
+
+
+## 15. Round 70追補 — 0x100000–0x17FFFF全chunkの参照再走査とfalse xref除外
+
+調査追補日: 2026-12-12
+
+private-data branch `data/split-rom-dump-0x4000` の `0x100000–0x17FFFF` を16KB単位の64 listing chunkで照合した。対象はsetter chain各entry `0x0015251C`／`0x00153AEA`／`0x001540BA`、clear path `0x001514B4`／`0x001526D0`、および `0x0014F414`。
+
+### A. 見つかった参照と除外
+
+- `0x14F416` のliteral loadだけが `0x001514B4` を指し、`0x14F418 JSR @R3` で呼ぶ。これは§14で記録したclear path上位経路。
+- `0x0014F414` を指すliteral pointer／direct BRA／BSRは、この64 chunk内で未検出。
+- `0x0015251C` について、同アドレスを関数pointer値としてloadするxrefは未検出。
+- `0x15234A D874` はPC-relativeで `0x15251C` の4 bytesを読み、値 `0xD32C432B` をR8へloadする命令である。これは `0x0015251C` というaddressをR8へloadする処理ではない。したがってsetter thunkへのfunction-pointer xrefとして数えない。
+- `0x00153AEA`／`0x001540BA` への外部literal/direct branch referenceも、この範囲では未検出。
+
+### B. 判定と検索限界
+
+この結果により、`0x0014F414` の上位callerは `0x100000–0x17FFFF` 内では見つからず、setter thunk `0x0015251C` のcallerも同範囲では未特定である。これは当該範囲のlisting上のstatic xref結果であり、`0x000000–0x0FFFFF`、RAM-resident code、runtime-generated pointer、external entry、computed dispatchを否定しない。
+
+**更新:** slot clearのROM内chainは確定したが、setter登録chainはまだcaller境界の外側にある。setter entry R4の生成元・登録値は未解決。C4B0への接続は未証明。
