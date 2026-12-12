@@ -462,3 +462,16 @@ R8=0x001361D6、R10=0x0013B08A、R13=0x0013AF14の固定target callsite群を確
 - [ ] 333箇所のJSR/JMP @Rnを関数単位に整理し、境界をまたぐレジスタ定義も含めてターゲット追跡。
 - [ ] 特に冒頭のR12 indirect call群は定義元が前chunkにある可能性があるため、0x103xxx側へ遡る。
 - [ ] 明示リテラル不在だけでC4B0経路なしと結論しない。
+
+
+## 2026-12-12 Round 69 continuation — indirect caller audit
+
+- `0x001DCE4C` 12-byte callback table dispatcher（`0x001124FC`）の `0x0011267A/0x0011269A` を再照合。index 28は `0x00113244`、index 31は `0x001132DE`。35-entry tableに `0x0010C4B0` はないため、このdispatcherはC4B0 caller候補から除外。
+- 新規に `0x0043DADC` global callback slotを発見。`0x00116D18/0x00116D64` がslot値をregister-indirect callするが、唯一確認できたliteral writer `0x00042570` の4 caller中、nonzero登録値は `0x000AEF54` のみ。3 callerはzero clear。したがってこのslotの直接targetはC4B0ではない。
+- `0x0043DADC` のabsolute literal xrefと `0x00042570` のabsolute literal callerを全126 ROM chunksで監査。6 PART+ snapshotでもslotは全てzero（RAM base 0x00400000を既知byte `0x0042158F` で照合）。
+- 追加で `0x0011AABC/0x0011AAC8` のcomputed dispatch table `0x001DDEFC` をdecode。index 0..32のtargetは `0x00117968`～`0x0011AFA4` のROM routinesで、C4B0は含まれない。
+- `0x0010C4B0` のcallerとR4 producerは未特定。今回の除外は上記2 dispatcher／callback機構に限り、別のRAM slot、encoded pointer、computed dispatchを否定しない。
+
+詳細: [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)
+
+**次:** 他のmemory-derived register-indirect callsite／callback registrationを探索し、targetがC4B0になる経路を特定する。targetが見つかった場合はcall直前のR4生成元と条件を同じCFG pathで追跡する。
