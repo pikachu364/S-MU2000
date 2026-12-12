@@ -723,3 +723,8 @@ VBR=0の場合の候補pathをさらに追跡。vector slot 0xFC→0x40B18、han
 - Index-28 distinction: `0x0011214E` and `0x001121E2` can enqueue event code 28 through `0x000C91F8` (payload slot `0x00421104`); this does not write selector `0x0043E195`. The selector writer remains unknown.
 - Dispatcher index 28 uses record `0x001DCF9C` (+0=`0x00113244`, +4=`0x001121E2`, +8=`0x01000000`); E194 bit0 must be clear, E196 zero, and E195 below 35. The nonzero +8 flag triggers `0x00115BD2` before and `0x00115BF0` after callback.
 - All 10 RAM snapshots have E194=0 and E195=0.
+
+
+- Confirmed Store: `0x0010C4B0` conditionally writes `R14=(R4&0x7F)` to `0x0043E1D0` at `0x0010C4F0`; gates are E23A=58, E23B=0, E1A8 bit0 set, and `0x00137524` return !=16. C4B0 uses a local stack buffer for the helper and ignores caller R5.
+- Confirmed consumer: `0x00113244` loads E1D0 into R4 and E1BC into R5, then calls `0x00137A38`. Static data dependency confirmed; execution order remains conditional on E195=28 and dispatcher gates.
+- All ten snapshots have E1D0=0 and E1BC=0.
