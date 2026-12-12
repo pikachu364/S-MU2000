@@ -715,3 +715,6 @@ VBR=0の場合の候補pathをさらに追跡。vector slot 0xFC→0x40B18、han
 - Callback slot setter: `0x0015251C → 0x00153AEA → 0x001540BA`; RTS delay slot at `0x001540BE` stores caller-supplied R4 into `[0x01079CF0]`. The setter caller and actual R4 value remain unknown.
 - C4B0's R4-byte/R5-output-buffer signature matches, but registration of `0x0010C4B0` is not proven. Treat as strong candidate, not confirmed caller.
 - Detailed evidence and next steps are in [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md).
+
+
+- Additional R4 provenance for the `0x00154108` candidate: `0x0015405C` appends caller R5 byte to `0x01079CCD+count` (count at `0x01079CEF`, capped at 34); `0x00154108` reads that byte into callback R4. The external append caller remains unknown.
