@@ -743,3 +743,4 @@ undefined
 | `0x00154688` callers | `0x001524F6`, `0x00152504`, plus tail-JMP stub `0x0015342A`; then `0x00154738→0x001540E4` | callback slot runtime value | [23 Round 69](23-round69-10c4b0-caller-recheck.md) |
 
 | `0x001514B8→0x001526D0→0x00152836` | setup sequenceが`0x00152848`で`long[0x01079CF0]=0`をstore。callback slot clear path | `0x001514B4`上位caller、clear後のsetter実行順序 | [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md) |
+| `0x00151940→0x0015195A→0x00153274` | R4=`0x010781CC`、R5=entry caller由来。153274後にcallback invoker pathへ進む | `0x00151940` upper caller、R5 source。setter `0x0015251C`のtarget R4とは別dataflow | [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md) |
