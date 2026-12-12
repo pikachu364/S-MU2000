@@ -1396,7 +1396,7 @@ The registration chain is:
 - `0x001540BA` stores incoming R4 into `[0x01079CF0]`.
 - The caller of `0x0015251C` and the runtime value registered in `0x01079CF0` remain unknown.
 
-The input-byte producer is `0x0015405A`: it uses `0x01079CEF` as the current length and, when its R4 enable/valid flag is nonzero and length is below 34, stores incoming R5 byte to `0x01079CCD + length`; it then advances the length byte. The callback loop at `0x00154108` consumes those bytes as R4, decrements the length, advances its separate R13 output cursor by 20, and clears the length after processing. No static reference to `0x0015405A` was found in the scanned `0x00100000-0x0017FFFF` listing; its caller is likely external or indirect.
+The input-byte producer is `0x0015405A`: it uses `0x01079CEF` as the current length and, when its R4 control value is nonzero and length is below 34, stores incoming R5 byte to `0x01079CCD + length`; it then advances the length byte. The callback loop at `0x00154108` consumes those bytes as R4, advances its separate R13 output cursor by 20, and clears the length after processing. Subsequent full-ROM xref audit found six literal-load callsites and two direct BSR callsites to `0x0015405A` (eight callsites across seven caller routines); their detailed arguments and unresolved reaching definitions are recorded in the append/reset caller audit below.
 
 Thus the most complete R4 provenance is `external input byte → 0x0015405A R5 → 0x01079CCD → 0x00154108 R4 → runtime callback slot 0x01079CF0`. If that slot contains `0x0010C4B0`, C4B0's own gates determine whether E1D0 is updated. This registration value has not been observed, so the target remains a candidate, not a confirmed runtime call.
 
