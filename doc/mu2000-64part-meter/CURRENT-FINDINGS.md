@@ -697,3 +697,8 @@ R8 callsite群（0x10C3B6/0x10C418/0x10C45E）はR8=0x001361D6、R10 callsite群
 ### 1.56 Round 69 — VBR+0xFC mediated indirect-call candidate
 
 0x124000–0x127FFF chunkのR8 callを再抽出し9箇所に訂正。R8=0x00134FA8の前半4箇所は固定target。後半5箇所はR8=0x000423E8、R4=20。0x000423E8はVBR+0xFCからlongwordを読み、その値へJMPするため、VBR+0xFCが0x0010C4B0ならC4B0 caller経路となる可能性がある。VBR+0xFC実値は未取得で、現段階では仮説。詳細 [24-round69-120000-127fff-indirect-callback-audit.md](24-round69-120000-127fff-indirect-callback-audit.md)。
+
+
+### Round 69補足 — VBR+0xFC vector target follow-up
+
+`0x000423E8`は `long[VBR+0xFC]` を読む（MOV #-4後のEXTU.Bによりoffsetは0xFC）。低位vector tableの `0x000000FC` は `0x00040B18`。VBR=0ならそこへdispatchし、handlerはsecondary table index 14から `0x000414F0` を選ぶ。VBR=0は未確定で、0x000000–0x07FFFFのlistingではVBR writeなし。残りROMのVBR write探索が必要。詳細 [25-round69-vbr-fc-vector-followup.md](25-round69-vbr-fc-vector-followup.md)。
