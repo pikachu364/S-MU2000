@@ -707,3 +707,11 @@ R8 callsite群（0x10C3B6/0x10C418/0x10C45E）はR8=0x001361D6、R10 callsite群
 ### Round 69補足 — VBR vector handlerの二次dispatch
 
 VBR=0の場合の候補pathをさらに追跡。vector slot 0xFC→0x40B18、handler secondary table index 14→0x414F0、0x414F0→0x41BD0。0x41BD0はR13-based state/descriptor arrayを更新し、調査したbody内でC4B0 callなし。VBR=0自体は未確定。詳細 [25-round69-vbr-fc-vector-followup.md](25-round69-vbr-fc-vector-followup.md)。
+
+
+## Round 69 candidate update (2026-12-12)
+
+- Highest-priority signature-compatible indirect call: `0x00154108 JSR @R3`. R3 is loaded from runtime callback slot `0x01079CF0`; R4 is one input byte from `0x01079CCD`; R5 is output pointer `0x01079A25`.
+- Callback slot setter: `0x0015251C → 0x00153AEA → 0x001540BA`; RTS delay slot at `0x001540BE` stores caller-supplied R4 into `[0x01079CF0]`. The setter caller and actual R4 value remain unknown.
+- C4B0's R4-byte/R5-output-buffer signature matches, but registration of `0x0010C4B0` is not proven. Treat as strong candidate, not confirmed caller.
+- Detailed evidence and next steps are in [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md).
