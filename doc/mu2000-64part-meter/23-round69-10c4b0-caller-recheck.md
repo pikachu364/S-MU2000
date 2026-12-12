@@ -957,3 +957,36 @@ ROM listing `0x00040000-0x00043FFF`:
 **未確認:** chunk内487 indirect callの残り全件、他chunkのstack-passed callback、別のRAM slot／computed dispatch。C4B0 callerとR4 producerは引き続き未特定。
 
 **次:** `0x118000–0x11BFFF` の未解決callsiteを関数境界ごとに整理し、stack/register引数由来targetとtable/RAM-derived targetを区別する。次chunkへ進む場合も、直前chunk境界を含めてprologueとbranch pathを追う。
+
+
+## 2026-12-12 追加 — 0x11C000–0x11FFFF indirect-call scan pilot
+
+参照ROM listing:
+- private-data path: `ram-dumps/chunks-0x4000-0x00100000-0x00180000/0x11C000-0x11FFFF.txt`
+- ref: `data/split-rom-dump-0x4000`
+- blob SHA-1: `2966f7dea584d4812a10d194365246efc3da9392`
+
+### A. 抽出・近傍def-useの集計
+
+- `JSR @Rn`／`JMP @Rn`: 151箇所。
+- call直前100 listing行以内でtarget registerの直近らしい定義を機械的に拾えたもの: 138箇所。
+- そのうちPC-relative `MOV.L @(disp,PC),Rn` が直近定義となるもの: 135箇所。literal commentのtarget値を抽出してC4B0と比較したが、`0x0010C4B0` は0件。
+- 13箇所はこの単純な100行後方探索で直近定義を拾えず、未解決として残す。
+- 3箇所はstack restore `0x0011EA40 MOV.L @R15+,R11` が線形上の直近定義に見えるが、実際のbranch pathではこのrestoreを通らない。以下で解決。
+
+### B. R11 callsiteのbranch-path解決
+
+- routine内 `0x0011E9E8` がR11=`0x000ACC8C` をPC-relative literalから設定。
+- `0x0011EA00-0x0011EA16` のstate byte (`byte[R12+22]`) 分岐により、case 1は `0x0011EA4A`、case 3は `0x0011EAB4` へ直接分岐する。
+- `0x0011EA6E JSR @R11` はcase 1 block内。delay slotでR4=2。
+- `0x0011EAD4 JSR @R11` と `0x0011EAE0 JSR @R11` はcase 3 block内。R4はそれぞれ18、19。
+- `0x0011EA40` のR11 restoreはcase blockへのbranch targetより前に位置するが、case 1／3のbranch pathはそこを通らない。したがってこれら3 callsiteのR11は `0x000ACC8C` のまま。
+- よって3箇所もC4B0 callerではない。線形listingでnearest defを選ぶだけでは誤る例として記録する。
+
+### 判定・範囲
+
+**確認済み:** 135 PC-relative literal targetはすべてC4B0以外。R11の3 siteもCFG上 `0x000ACC8C` に解決。今回のpilotでC4B0 targetを確認したsiteは0件。
+
+**未確認:** 13 siteのtarget register定義、その他のbranch-sensitive path、stack/table/RAM-derived target。151箇所すべての全path def-use完了とは扱わない。
+
+**次:** 未解決13 siteのfunction entry／prologueを逆方向に追い、chunk境界をまたぐ定義とcomputed/table targetを確認する。R4はtarget registerとは別に、C4B0 targetが見つかったcall path上でのみ追跡する。
