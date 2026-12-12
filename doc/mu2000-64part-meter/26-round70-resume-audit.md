@@ -303,3 +303,28 @@ object+0x0C = 0
 - これは `0x001470A0 -> 0x00147694` の直接呼び出し経路についての結論。別の入口経路や別のローカルオブジェクトについて、callback branch が存在しないことを意味しない。
 - object+0x0C が非ゼロとなる callback-branch 用オブジェクトの生成元、実際に非ゼロ target を渡す caller、および C4B0 との接続は依然として未確認。
 
+## 11. object+0x0C の類似書き込みを確認 — 24-byte record copy は callback object と未接続
+
+`0x001486EC` の callback target field `[object+0x0C]` の生成元を探す過程で、ROM listing `0x14C000-0x14FFFF` の `0x0014FC24-0x0014FF7C` に、offset `+0x0C` を含む複数の構造体コピーを確認した。
+
+### 確認できた処理
+
+- `0x0014FC24-0x0014FC3C`：`R12` を source、`R11` を destination として、offset `+0x00,+0x04,+0x08,+0x0C,+0x10,+0x14` の6 longword（24 bytes）をコピー。
+- `0x0014FC5C-0x0014FC72`：別 source `R8` から同じ24-byte領域を `R11` へコピー。
+- `0x0014FCC0-0x0014FCD8`：`R13` から `R12` へ同じ6 longwordをコピー。
+- `0x0014FCDA-0x0014FCF2`：global template `0x01074CC8` から `R12` へ同じ6 longwordをコピー。
+- `0x0014FD74-0x0014FD8A` および `0x0014FE88-0x0014FE9E`、`0x0014FF66-0x0014FF7C` にも同種の24-byte copyがある。
+
+### callback object と同一視できない理由
+
+- この周辺では、コピー対象の `+0x0C` を含む24-byte recordを転送していることまでは確認できる。
+- しかし、これらのrecord baseが `0x001486EC` に渡される証拠は見つかっていない。
+- 当該routine内では、recordの `+0x0C` を読み出して `JSR @R0` する処理も確認できない。したがって、offset `+0x0C` が関数ポインタであるとは言えない。
+- 近傍の `0x0014FB8C` はglobal領域 `0x01074CB0` を24-byte単位で扱い、source候補として `0x01074CC8` を参照する。これは別のrecord/table処理として保留し、callback object の生成元候補にはまだ採用しない。
+
+### 現時点の判断
+
+これは「offset +0x0C を持つ別の24-byte record family」の確認であり、`0x001486EC` のcallback target fieldとの関連は未証明。単に同じoffsetへlongwordを書いているという理由だけで、callback登録経路に結び付けない。
+
+次に関連を判定するには、`0x01074CB0/0x01074CC8` のrecordが `0x001486EC` の呼び出し元へ渡るxref、または当該recordの `+0x0C` を間接call targetとして使う実行箇所が必要。
+
