@@ -23,7 +23,7 @@ Round 70追補で、`0x001247E8` がR8へ `0x000423E8` をloadし、5 callsite `
 
 1. **最優先 — setter caller／登録R4:** `0x0015251C` は全126 ROM chunkのabsolute literal／隣接halfword pair／direct BSR監査でcaller未検出。外部/API境界またはruntime-computed dispatchの根拠を探す。R4が `0x0010C4B0` かは未確定のままとする。
 2. **slot runtime capture:** `0x01079CF0` を含む実機memory windowを取得できる場合、clear後・setter後・invoker直前の値を比較する。既存snapshotは対象address範囲外。
-3. **input byte producer:** 8 callsiteのR4/R5 reaching definitionを追加確認。resetは `0x001532CA`／`0x0015353C`／`0x001546B6`、append候補はbyte 6（R12!=0）、record field `word[R13+0x2C]` による0/2・1/3選択、pointer `0x0015EAD0`／`0x0015EAD4`によるbyte 4/5。R12/R13の上位生成元とrecord fieldの意味は未確認。詳細は [25 §11](25-round70-callback-registration-and-object-path.md)。
+3. **input byte producer:** 8 callsiteのR4/R5 reaching definitionを追加確認。resetは `0x001532CA`／`0x0015353C`／`0x001546B6`、append候補はbyte 6（R12!=0）、record field `word[R13+0x2C]` による0/2・1/3選択、pointer `0x0015EAD0`／`0x0015EAD4`によるbyte 4/5。R12/R13の上位生成元とrecord fieldの意味は未確認。byte-6 producer routine `0x00153274` はadjacent chunkのdirect BRA/BSR caller未検出。indirect/runtime entryは未確認。詳細は [25 §11](25-round70-callback-registration-and-object-path.md)。
 4. **代替object path:** `0x001486EC` に渡るR6 objectの生成元と、同一layoutのobject+0x0C writerを追う。+4/+8の `0x00148710`／`0x00148718`／`0x00148736` の局所更新と外部initializerを混同しない。
 5. callback targetがC4B0と確定した場合のみ、call直前R4、C4B0 gate、`0x0043E1D0` Store、`0x00113244` reader、E195 selectorとの実行順序を同一pathで検証する。
 6. 未発見の経路は監査範囲・transfer形式・未確認のRAM dispatchを明記し、不存在とは表現しない。
