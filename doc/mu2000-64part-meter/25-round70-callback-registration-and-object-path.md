@@ -674,3 +674,16 @@ big-endian 32-bitとしてoffset `0xFC` の2 wordを読むと:
 - 次はCCR addressへのwrite候補をROM全体で確認し、cache array RAM overlayの有効期間を絞る。また `0xFFFFF27C` のwriterと `0xFFFFF170` base structureのpointer field初期化元を追う。
 - C4B0との接続は依然未確認。
 
+
+
+### D. ROM内のRAM構造体としての追加裏付け
+
+同じlistingのROM-side address table `0x00040770` を再確認した。
+
+- `0x407A4`（table+0x34）= `0xFFFFF170`。
+- `0x407C8`（table+0x58）= `0xFFFFF27C`。
+- `0x0414BA`は`[0xFFFFF170+9]`へ1を書き、`[0xFFFFF170+4]`を確認したうえで、`long[0xFFFFF170]`をpointerとして`pointer+0x0C`へR15を保存する。
+- `0x04220C–0x042216`は同baseの+4、+6、+8、+9とbase longwordを初期化し、`0x04221C–0x042222`は+8をpollする。
+- `0x041A44`はtable+0x58から得た`0xFFFFF27C`をreadし、値が`0xFFFFFFFF`かどうかを判定する。従ってこれは周辺status registerではなく、cache-array RAM overlay内のRAM fieldとして扱われていると解釈するのが妥当。fieldの製品機能上の意味とwriterは未特定。
+
+この追加確認により、§21のMMIO解釈の撤回はROM側の実際のload/store patternからも支持される。
