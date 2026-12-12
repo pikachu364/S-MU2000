@@ -859,3 +859,26 @@ ROM listing `0x00040000-0x00043FFF`:
 **未確認:** `0x000AEF54` handlerからそのhelper先を含めたC4B0への二次到達有無、alias store、他のcallback slot／computed dispatch経路。
 
 **次:** 他のregister-indirect targetでmemory-derived pointerを使うsiteを引き続き追い、C4B0のtarget equalityとcall直前R4を同一call pathで確認する。
+
+
+## 2026-12-12 追加 — 0x0011AABC computed jump table
+
+参照:
+- ROM listing: `ram-dumps/chunks-0x4000-0x00180000-0x00200000/0x1DC000-0x1DFFFF.txt`
+- blob SHA-1: `8ae90c2502c1908319b3dd7ddb516f7b58196afd`
+- dispatch code: `0x0011AABC-0x0011AACA` in `0x00118000-0x0011BFFF)
+
+命令列:
+- `0x0011AABC`: R3 = `0x0043E8D7`
+- `0x0011AABE`: R0 = `byte[0x0043E8D7]`
+- `0x0011AAC0`: R1 = `0x001DDEFC`
+- `0x0011AAC2`: unsigned byte化
+- `0x0011AAC4`: R0 *= 4
+- `0x0011AAC6`: R0 = `long[0x001DDEFC + R0]`
+- `0x0011AAC8`: `JMP @R0`
+
+ROM table `0x001DDEFC` は連続する33個の32-bit code pointer（index 0..32）を含む。index 33位置 `0x001DDF80` からはASCII/text dataが始まる。decodeした33 targetの中に `0x0010C4B0` はない。
+
+### 判定
+
+このcomputed jump tableはC4B0への直接target sourceではない。ただし `0x00117968`、`0x00117B86` 等の各handler内部の二次dispatch／callbackまで全件追跡したものではない。またdispatch code上ではselectorの明示的な範囲checkを確認できていないため、実行時selectorが常に0..32に制限されるとはまだ断定しない。
