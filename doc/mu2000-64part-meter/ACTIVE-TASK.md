@@ -2,7 +2,7 @@
 
 <badge>現在の作業</badge>
 
-最終更新: 2026-12-11  
+最終更新: 2026-12-12  
 ソース解析基準: `4032712f56184d795e8d739036dd6b4915d524ab`
 
 ## 現在の焦点
@@ -19,10 +19,12 @@ Round 68-Aで `0x0010C4B0` が `0x0043E1D0` を条件付き更新すること、
 
 ## 次に行う調査
 
-1. **最優先 — `0x0010C4B0` caller追跡:** register-indirect `JSR/JMP`、`BSRF/BRAF`、computed pointer、dispatch table、RAM callback registrationを調べ、callerとR4生成元を特定する。
-2. **caller到達条件:** caller発見後、call直前のR4設定、event/state gate、および `0x0043E23A`／`0x0043E23B`／`0x0043E1A8` の状態を同一経路で確認する。
-3. **`0x00113244`との関係:** wrapperの上位callerと `0x0043E1D0` のwriter実行時点を独立に追い、同じtable epochを参照するかを検証する。値の一致や近接だけで接続しない。
-4. callerが見つからない場合は、監査したROM範囲・transfer形式・未監査のRAM dispatch経路を明記し、未発見を不存在と表現しない。
+1. **最優先 — `0x00154108` callback targetの実値:** invokerが読む `long[0x01079CF0]` のsetter `0x0015251C→0x00153AEA→0x001540BA` を呼ぶ上位caller／dynamic registrationを追い、slotへ渡されるR4が `0x0010C4B0` か確認する。
+2. **setter値の生成元:** setter entry時のR4はtrampoline内で変更されない。callerのR4設定、object／descriptor／table経由の値供給を特定する。slot値を確認できない場合は未確定のままとする。
+3. **input byte producer:** append/reset routine entry `0x0015405A` の既知caller `0x00153274`／`0x0015351A`／`0x00154688` を上位callerまで追い、append時のR5 byte生成元を特定する。
+4. **代替候補 `0x00148724`:** object+`0x0C` callback pointerのwriterとR6 object生成元を独立に追う。`0x00154108`のslot経路と同一視しない。
+5. caller／targetが確定した後、call直前R4とC4B0 gate（E23A=`0x3A`、E23B=0、E1A8 bit0 clear、helper return !=16）を同一経路で確認する。`0x00113244`／E195 selector経路との実行順序は別課題として扱う。
+6. callerが見つからない場合は、監査したROM範囲・transfer形式・未監査のRAM dispatch経路を明記し、未発見を不存在と表現しない。
 
 **Round 69完了条件:** `0x0010C4B0` のcaller chain（直接／間接）、R4入力生成元、call条件を根拠付きで分類する。未解決のdispatch形式と範囲は明示する。
 
@@ -236,7 +238,7 @@ Round 68-Aで `0x0010C4B0` が `0x0043E1D0` を条件付き更新すること、
 ### Round 69追加確認 — writer gate snapshot照合（2026-12-11）
 
 - manifest内10 snapshotと追加の `baseline-before-part-01.bin` を確認。全11点で `0x0043E23A=00`、`0x0043E23B=00`、`0x0043E1A8=0000`、`0x0043E1D0=00000000`。PART+系列の `0x0042158F` は `00/10/20/30/40/41` と既存値に一致。
-- したがってsnapshot採取時点では `0x0010C4B0` の3 gateは全て不成立。snapshot間の一時的成立・未採取時の動作は否定しない。
+- snapshotではE23A=0のためE23A gateだけが不成立。E23B=0とE1A8 bit0 clearは必要条件を満たす。helper return値とsnapshot間の一時状態は未確認。
 - `0x0043E23A` は既存履歴とROM listingの照合で、`0x000D0C92` の戻りrecord pointer `+1` byteを `0x000F9F4C` がstoreするstate byteと確認。fieldの意味と `0x3A` の設定条件は未確定。
 - 詳細: [22 §10.21.5–10.21.6](22-global-01070604-store-paths-and-dispatch-followup.md)。
 
@@ -587,9 +589,9 @@ VBR=0の場合の候補pathをさらに追跡。vector slot 0xFC→0x40B18、han
 
 ## Round 69 — callback R4 byte producer（2026-12-12）
 
-- `0x0015405C` is append/reset routine: nonzero entry R4 appends caller R5 byte to `0x01079CCD + count`, then increments count at `0x01079CEF`; zero entry R4 resets count. Count is capped at 34.
+- `0x0015405A` is the append/reset routine entry (`0x0015405C` is its first prologue instruction): nonzero entry R4 appends caller R5 byte to `0x01079CCD + count`, then increments count at `0x01079CEF`; zero entry R4 resets count. Count is capped at 34.
 - `0x00154108` later loads that byte into callback R4 via `MOV.B @R14+,R4`.
-- Thus callback R4 immediate producer is known: external append caller R5 → `0x0015405C` → input buffer → `0x00154108` R4. The external append caller remains unknown.
+- Thus callback R4 immediate producer is known: external append caller R5 → `0x0015405A` → input buffer → `0x00154108` R4. The external append caller remains unknown.
 - Callback target R3 is separately set through `0x0015251C→0x00153AEA→0x001540BA`; setter caller R4 remains unknown.
 - 詳細: [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)。
 
@@ -615,4 +617,15 @@ VBR=0の場合の候補pathをさらに追跡。vector slot 0xFC→0x40B18、han
 
 - Gate polarity recheck: SH-2 `TST #1,R0; BF` means E1A8 bit0 must be **clear** for the C4B0 Store path. The earlier “set” wording was incorrect and is superseded.
 
-- R4 provenance for candidate callback path: external input byte is appended by `0x0015405C` (incoming R5) to `0x01079CCD`; `0x00154108` reads each byte into R4 and calls `long[0x01079CF0]`. Setter: `0x0015251C→0x00153AEA→0x001540BA`, with callback value supplied by an external object+4. No static xref to 15405C found in 0x100000-0x17FFFF; actual callback value remains unknown.
+- R4 provenance for candidate callback path: external input byte is appended by `0x0015405A` (incoming R5) to `0x01079CCD`; `0x00154108` reads each byte into R4 and calls `long[0x01079CF0]`. Setter: `0x0015251C→0x00153AEA→0x001540BA` stores setter-entry R4 unchanged; the caller and R4 source are unknown. No direct literal xref to `0x0015251C` was found in ROM listing `[0x100000,0x180000)`.
+
+
+## Round 69追加調査 — callback invoker caller監査（2026-12-12）
+
+- `0x001540E4`のstatic callerは`0x00153314`、`0x00153A06`、`0x00154738`。各caller routineは`0x00153274`、`0x0015351A`、`0x00154688`。
+- `0x001540E4`は`long[0x01079CF0]`をcallback targetとして読み、input buffer `0x01079CCD`のbyteをR4、output cursor `0x01079A25`（20-byte stride）をR5としてcallbackを呼ぶ。count `0x01079CEF`は処理後zeroへ戻る。
+- setter chain `0x0015251C→0x00153AEA→0x001540BA`はR4を変更せず、`0x001540BE`のRTS delay slotで`[0x01079CF0]`へstoreする。setter caller／登録値は未解決。
+- append/reset routineのentryは`0x0015405A`。`0x0015405C`はprologue先頭命令。既知callerは3箇所だが、その上位callerとR5 byte sourceは未解決。
+- 対象ROM listing `[0x100000,0x180000)`の32 chunkで`0x001540E4`のliteral referenceは3箇所。`0x0015251C`への明示literal／split-halfword pairは未検出。これはindirect／RAM registrationを否定しない。
+- C4B0は引数形の合うcallback候補に留まる。`0x01079CF0`の実値が得られるまでcaller確定としない。
+- 詳細: [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)。
