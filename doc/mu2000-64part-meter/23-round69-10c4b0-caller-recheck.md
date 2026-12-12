@@ -1170,3 +1170,32 @@ ROM listing:
 `0x00148724` はR4 byte producerとR5 pointerの双方がC4B0のsignatureに合うため、Round 69の最優先候補へ昇格。ただしtarget R0は未解決で、C4B0 callerとしての確定は保留。
 
 次は、(1) `0x001486EC` に渡されるR6 objectのproducer、(2) object+12の設定元、(3) object+4のbuffer pointer設定元、(4) callback target候補がC4B0になる実行条件を追う。特に `0x00148720` のobject+12 writerを、register provenanceとRAM snapshotで照合する。
+
+
+## 2026-12-12 追加検証 — static pointer / snapshot search
+
+### Full-ROM word-pair scan
+
+private-data repoの全126 disassembly chunks（address interval `[0x000000,0x1F6000)`）を走査し、SH2 big-endian 32-bit pointer表現として隣接する16-bit wordsを照合した。
+
+- `0x0010C4B0` に対応する `0010` → `C4B0` の隣接word pair: 0件。
+- `0x001486EC` に対応する `0014` → `86EC` の隣接word pair: 0件。
+- 文字列 `1486EC` の直接literal/static xrefも0件。
+
+従って `0x00148724` のR0 targetがC4B0であることを示すROM内の静的pointer entryは今回の全chunk scanでは見つからない。computed target、RAM registration、外部設定を否定するものではない。
+
+### RAM snapshot pointer search
+
+10 snapshots（PART baseline/16/32/48/64/65、boot-check、play1-check、play2-check、play3-check）の全byte offsetを走査し、aligned/unalignedを問わず32-bit big-endian valueとして `0x0010C4B0` と `0x001486EC` を検索した。全10 snapshotで両値とも0件。
+
+この結果は当該snapshotにpointer値が存在しないという観測に限る。objectが別memory regionにある、call時だけ一時登録される、snapshot取得時点が実行pathと異なる可能性は残る。
+
+### object+12 writer false lead
+
+- `0x0013B372 JSR @R1` はR1=`0x0013693C`。callerはR5=R13（stack pointer）を渡し、callee `0x0013693C` はそのR5を `0x0106BE04 + index*stride + 12` に保存する。今回確認したcaller pathではfunction pointer登録ではない。
+- `0x001024B8`〜`0x00102500` の小関数群はそれぞれ固定RAM byteをzeroにするcallback。別routineがこれらのaddressをdescriptor+12へ保存するが、C4B0ではなく、`0x001486EC` のobjectとの同一性も未確認。
+- `0x001394F0` の+12 storeは `0x00139C40` のbyte decode return R0を保存する経路であり、callback pointer storeではない。
+
+**現在の結論:** `0x00148724` はR4 byte / R5 buffer pointerのsignatureがC4B0と一致するため有力なregister-indirect caller候補。ただしtarget R0、R6 object producer、object+12 writerのいずれも未確定。現時点でC4B0 callerと断定しない。
+
+**次:** `0x001486EC` のR6 object producerを探す。静的xrefがないため、`0x00148724` を呼び得るruntime registration／table path、object+12のdynamic assignment、object+4 buffer setupを優先して確認する。
