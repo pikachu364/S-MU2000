@@ -744,3 +744,4 @@ undefined
 
 | `0x001514B8→0x001526D0→0x00152836` | setup sequenceが`0x00152848`で`long[0x01079CF0]=0`をstore。callback slot clear path | `0x001514B4`上位caller、clear後のsetter実行順序 | [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md) |
 | `0x00151940→0x0015195A→0x00153274` | R4=`0x010781CC`、R5=entry caller由来。153274後にcallback invoker pathへ進む | `0x00151940` upper caller、R5 source。setter `0x0015251C`のtarget R4とは別dataflow | [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md) |
+| `0x001486EC` object+12 audit | `0x0043E604..0x0043E85C` descriptor familyは+12にflag-clear handlersを設定するが、+4はscalar `0x98`、+8はbyte state。`0x001486EC` buffer-object型との一致なし | R6 object provenance、同型+12 writer | [23 Round 69](23-round69-10c4b0-caller-recheck.md) |
