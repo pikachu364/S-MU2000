@@ -564,3 +564,12 @@ VBR=0の場合の候補pathをさらに追跡。vector slot 0xFC→0x40B18、han
 - R4 byte、R5 buffer pointerのargument shapeがC4B0と一致。signature-compatibleな最優先候補だが、target R0がC4B0である証拠は未取得。
 - 次はR6 objectのproducerとobject+12 writer、object+4 buffer pointerのproducerを追う。C4B0確定まで断定しない。
 - 詳細: [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)。
+
+
+## Round 69候補の静的pointer検証（2026-12-12）
+
+- 全126 ROM chunksでbig-endian adjacent word pair `0010 C4B0` と `0014 86EC` を検索、いずれも0件。
+- 10 RAM snapshots全byte offsetで32-bit value `0x0010C4B0`／`0x001486EC` を検索、いずれも0件。
+- `0x00148724` はsignature-compatibleだが、target R0とR6 object producer、object+12 writerは未解決。C4B0 callerと断定しない。
+- 次はdynamic registration／table pathとobject+12、+4のproducerを追う。
+- 詳細: [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)。
