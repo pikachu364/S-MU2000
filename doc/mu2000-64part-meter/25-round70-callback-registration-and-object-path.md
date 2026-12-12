@@ -592,3 +592,32 @@ big-endian 32-bitとしてoffset `0xFC` の2 wordを読むと:
 **§17–§18の「実機VBR値未確定」は、SH7043 reset後の初期値については本節で更新する。** 未解決として残すのはreset後のsoftware/runtime overwrite可能性と、0x40B18内部の下流dispatch先である。
 
 次は 0x00040B18 の実際の入力register／stack frameと、R8=0xFCの分岐経路を追い、vector #63 handlerの到達先を限定する。
+
+
+## 20. Round 70追補 — vector #63 wrapperがR0を上書きする点と実際のhandler dispatch
+
+調査追補日: 2026-12-12
+
+### A. 0x423E8 wrapperのR0 def-use訂正
+
+- `0x000423E8` は例外entryそのものではなく、VBR+0xFCのvector entryを読むwrapperである。
+- `0x423EA` でR0=-4、`0x423EE` でEXTU.BによりR0=0xFCを作り、`0x423F2–0x423F6` で `long[VBR+0xFC]` をR1へ読む。
+- 重要: `0x423F8` の `MOV.W @(2,PC),R0` はliteral `0xFEF1` をR0へロードし、次の `0x423FA JMP @R1` の前にR0を上書きする。従ってtarget handler entry時のR0は0xFCではなく、SH-2 MOV.Wのsign extension後の `0xFFFFFEF1`。
+- 以前の「handler内R8=0xFC経路を追う」は誤り。0xFCはvector table offsetであり、handlerに渡すselector値ではない。§19末尾の次工程記述を本節で訂正する。
+
+### B. 0x40B18のselector計算とtable entry
+
+- `0x40B18` はR0をstackへ退避し、SR設定後に復元し、`0x40B48 MOV R0,R8` でR8へ保存する。したがってR8=`0xFFFFFEF1`。
+- `0x40B70 CMP/PL R8` はnegative値のためpositive branchを取らない。
+- `0x40B74` は `0xFEFF` をR0へsign-extend。続く `CMP/HI R0,R8` と `CMP/HI R8,R0` の比較では、R8=`0xFFFFFEF1` は範囲 `0xFFFFFED9..0xFFFFFEFF` 内に入るため、境界外branchを取らずtable dispatchへ進む。
+- `0x40B84–0x40B8A` の計算は `(0xFEFF - 0xFEF1) * 4 = 0x38`。table base `0x00040664` のentry index 14、address `0x0004069C` を読む。
+- listingの `0x4069C:0004` / `0x4069E:18A0` はbig-endian longword `0x000418A0`。よって標準reset vector pathの次段targetは `0x000418A0`。
+
+### C. 0x418A0の確認範囲
+
+- `0x418A0` は `0x41A44` を呼ぶ。`0x41A44` は `long[ R13 + 0x58 ]` を読み、値が `0xFFFFFFFF` ならR0に `0xFFFFF9ED` を返し、それ以外は0を返す。
+- `0x418A8` はその戻り値を検査し、非zeroならreturn側へ分岐する。zeroならR4等の追加条件を検査し、`R12/R13` 基点の状態構造を更新する処理へ進む。
+- この経路はvector #63からstatus/state handlerへ入ることを示すが、現段階ではMU2000機能上の名称やC4B0への接続を証明しない。
+- 従って更新後の静的chainは `VBR+0xFC → 0x40B18 → table[14] at 0x4069C → 0x418A0 → 0x41A44/state-dependent logic`。
+- C4B0がこの下流state処理から呼ばれるかは未解決。次は `0x418A0` のR4/R12/R13入力由来と、`0x41A44` が読むstate fieldの初期化・更新箇所を追う。
+
