@@ -621,3 +621,18 @@ big-endian 32-bitとしてoffset `0xFC` の2 wordを読むと:
 - 従って更新後の静的chainは `VBR+0xFC → 0x40B18 → table[14] at 0x4069C → 0x418A0 → 0x41A44/state-dependent logic`。
 - C4B0がこの下流state処理から呼ばれるかは未解決。次は `0x418A0` のR4/R12/R13入力由来と、`0x41A44` が読むstate fieldの初期化・更新箇所を追う。
 
+
+
+## 21. Round 70追補 — vector #63 handlerのR12/R13はMMIO address table由来
+
+調査追補日: 2026-12-12
+
+- `0x40B4E` はliteral `0x00040770` をR13へロードする。
+- `0x40B50` は `MOV.L @(52,R13),R12`。disp=52 bytesなのでROM data `0x407A4–0x407A7` を読む。listing halfword pair `FFFF F170` はbig-endian longword `0xFFFFF170`。従ってR12=`0xFFFFF170`。
+- handler内の `0x40B52/0x40B5E` は `[R12+0x0A]` と `[R12+0x09]` をbyte access。 `0x40B64` は `[R12]` をlong readし、その値をpointerとして `pointer+0x0C` にR15を書き込む。
+- `0x418A0` が呼ぶ `0x41A44` は `MOV #88,R0; MOV.L @(R0,R13),R0`。R13=`0x40770` なので実際のread addressは `0x407C8`。ROM data `0x407C8–0x407CB` = `FFFF F27C`、従ってread対象は `0xFFFFF27C`。
+- 以上より`0x40770`はhandlerのstate structureそのものというより、少なくとも該当offsetにMMIO addressを保持するROM-side address tableとして使われる。R12と41A44のread先はそれぞれ `0xFFFFF170`、`0xFFFFF27C`。
+- これらはmemory-mapped addressであることまではアドレス形状とaccess patternから支持されるが、SH7043 manual上のregister名・MU2000側の用途は未照合。意味付けは保留する。
+- 既知5 callsiteはR4=20を維持してwrapperへ入り、wrapperがR0を`0xFEF1`へ置換する。よって `0x418A0` 到達時の引数組は少なくともR4=20、R12=`0xFFFFF170`、R13=`0x40770`。R0/R8 selectorは`0xFFFFFEF1`。
+- 次はRenesas SH7043 hardware manualで`0xFFFFF170`／`0xFFFFF27C`のregister mappingを照合し、同時に `0xFFFFF170` のpointer read先の初期化箇所を調べる。C4B0との接続は依然未確認。
+
