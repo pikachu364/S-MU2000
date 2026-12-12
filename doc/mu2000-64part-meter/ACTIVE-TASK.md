@@ -583,3 +583,12 @@ VBR=0の場合の候補pathをさらに追跡。vector slot 0xFC→0x40B18、han
 - setterのcallerとR4の実値は未解決。C4B0のR4 byte / R5 output-buffer signatureと強く一致するが、登録値がC4B0である証拠はまだない。
 - 次は `0x0015251C` のexternal/API caller、またはruntime `0x01079CF0` 値を確認する。
 - 詳細: [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)。
+
+
+## Round 69 — callback R4 byte producer（2026-12-12）
+
+- `0x0015405C` is append/reset routine: nonzero entry R4 appends caller R5 byte to `0x01079CCD + count`, then increments count at `0x01079CEF`; zero entry R4 resets count. Count is capped at 34.
+- `0x00154108` later loads that byte into callback R4 via `MOV.B @R14+,R4`.
+- Thus callback R4 immediate producer is known: external append caller R5 → `0x0015405C` → input buffer → `0x00154108` R4. The external append caller remains unknown.
+- Callback target R3 is separately set through `0x0015251C→0x00153AEA→0x001540BA`; setter caller R4 remains unknown.
+- 詳細: [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)。
