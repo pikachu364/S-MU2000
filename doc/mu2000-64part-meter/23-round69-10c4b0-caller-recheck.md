@@ -1381,3 +1381,23 @@ All ten supplied RAM snapshots have `0x0043E1D0=0` and `0x0043E1BC=0`, so the co
 ### C4B0 gate polarity correction
 
 Rechecked SH-2 `TST #1,R0; BF 0x0010C4F2` at `0x0010C4D6-0x0010C4D8`: SH-2 sets T=1 when the AND result is zero; BF branches when T=0. Therefore the Store path requires **bit0 of `word[0x0043E1A8]` clear**, not set. The correct complete gate is E23A=58, E23B=0, E1A8 bit0=0, and helper return !=16. Earlier “bit0 set” wording is superseded.
+
+
+### 154108 callback slot and R4 byte producer — refined
+
+The callback executor at `0x00154108` reads the callback pointer from `long[0x01079CF0]`, reads each input byte from `0x01079CCD` into R4, and invokes the pointer with `JSR @R3`. The caller supplies R5=`0x01079A25`, but C4B0 ignores incoming R5.
+
+The registration chain is:
+
+`external object → 0x0015251C → 0x00153AEA → 0x001540BA → [0x01079CF0]`
+
+- `0x0015251C` jumps to `0x00153AEA`.
+- `0x00153AEA` loads `long[object+4]` into R0 and tail-jumps to `0x001540BA`.
+- `0x001540BA` stores incoming R4 into `[0x01079CF0]`.
+- The caller of `0x0015251C` and the runtime value registered in `0x01079CF0` remain unknown.
+
+The input-byte producer is `0x0015405C`: it uses `0x01079CEF` as the current length and, when its R4 enable/valid flag is nonzero and length is below 34, stores incoming R5 byte to `0x01079CCD + length`; it then advances the length byte. The callback loop at `0x00154108` consumes those bytes as R4, decrements the length, advances its separate R13 output cursor by 20, and clears the length after processing. No static reference to `0x0015405C` was found in the scanned `0x00100000-0x0017FFFF` listing; its caller is likely external or indirect.
+
+Thus the most complete R4 provenance is `external input byte → 0x0015405C R5 → 0x01079CCD → 0x00154108 R4 → runtime callback slot 0x01079CF0`. If that slot contains `0x0010C4B0`, C4B0's own gates determine whether E1D0 is updated. This registration value has not been observed, so the target remains a candidate, not a confirmed runtime call.
+
+The second candidate remains `0x00148724`: `0x001486EC` loops over a caller-supplied input pointer, loads each byte into R4, and calls the callback pointer at `object+12`; R5 is `object+4` and is ignored by C4B0. The object and callback target provenance are unknown.
