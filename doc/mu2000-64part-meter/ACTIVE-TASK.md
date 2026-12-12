@@ -637,3 +637,12 @@ VBR=0の場合の候補pathをさらに追跡。vector slot 0xFC→0x40B18、han
 - 追加2 direct BSRを含め、合計8 callsite／7 caller routine。`0x00154D84`（R5=4）と`0x00154E38`（tail JMP、R5=5）はhelperがR4をclobberし得るため、append/resetの実際の分岐は未解決。
 - 全126 ROM chunkで`0x0015251C` literal／`0015 251C` pair／direct BSRを未検出。setterのcallerはdynamic registration等のruntime経路に残る。
 - 詳細と各callsiteのR4/R5は[23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)。
+
+## Round 69追加追跡 — R4 provenance refinement（2026-12-12）
+
+- `0x0015351A` callers `0x00152030`／`0x00152092` のR4は `0x00153ADA→0x00155ED4` 経由で `0x0107A010`。155ED4はglobal内容でなくアドレスliteralを返す。15351Aはそれを `long[long[0x0107A00C]+4]` にStoreし、初期化後は `long[0x0107A014]=0x0107A010`。state pointer設定でありC4B0 callback targetの証拠ではない。
+- `0x00153274` caller `0x0015195A` のR4はstack localからの `0x010781CC`、R5は上位caller由来。
+- `0x00154688` callersは `0x001524F6`／`0x00152504` とtail-JMP stub `0x0015342A`。154688は15405AをR4=R5=0でresetし、1540E4を呼ぶ。
+- `0x0015251C` のliteral xrefと誤認しかけた `0x0015234A` commentは、[15251C]にある命令word `D32C432B` の表示でありpointer値ではない。exact `0015 251C` pairは `[0,0x100000)` でも未検出。既存監査の `[0x100000,0x180000)` と合わせ、static referenceは未発見。
+- `0x001540BA` のRTS delay slot `0x001540BE` がslot `[0x01079CF0]` へ保存するのはincoming R4。object+4からロードしたR0ではない。
+- 次は `0x0015251C` callerのdynamic R4 source／slot writer lifecycleを追う。詳細は23-round69 memo。
