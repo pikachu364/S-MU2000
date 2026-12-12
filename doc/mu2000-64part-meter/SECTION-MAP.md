@@ -3,8 +3,8 @@
 基準ファイル: `doc/mu2000-64part-meter-investigation.md`  
 基準ブランチ: `feature/mu2000-64part-meter`  
 ソース解析基準コミット: `4032712f56184d795e8d739036dd6b4915d524ab`  
-この文書の更新日: 2026-12-11  
-現在の調査状態: [ACTIVE-TASK.md](ACTIVE-TASK.md) を正とする（2026-12-11 Round 68-A実施中。global [0x01070604]の4 Store経路は局所生成元まで確認、上位callerと時系列は未完了）
+この文書の更新日: 2026-12-12  
+現在の調査状態: [ACTIVE-TASK.md](ACTIVE-TASK.md) を正とする（Round 70 — callback登録元・slot lifecycle・代替object callback経路を追跡中。slot実値とC4B0登録有無は未確定）
 
 ## 目的と位置づけ
 
@@ -84,6 +84,9 @@ ChatGPTで調査を再開する場合は、[README.md](README.md) と [AI-START-
 | [20-16mode-lcd-lookup-tables-history.md](20-16mode-lcd-lookup-tables-history.md) | 詳細調査本文・解析根拠・snapshot照合・訂正履歴。本文中の未解決事項／次の調査は記録当時の状態であり、現行結論ではない。 | 原文根拠・過去の調査経緯を確認するときだけ参照 |
 | [21-record-f6-writer-and-base-followup.md](21-record-f6-writer-and-base-followup.md) | `0x001396B4` の `+0xF6..+0x115` writer、直接caller `0x0013A3BC`、dispatch record baseとの同一性の未解決点 | 後続の継続調査資料。静的writerの確認と動的接続の未確認を区別する |
 | [22-global-01070604-store-paths-and-dispatch-followup.md](22-global-01070604-store-paths-and-dispatch-followup.md) | global `[0x01070604]` の4 Store経路、値生成元、局所条件、既知caller、`0x001132DE` の上位dispatch未解決点 | Round 68-Aのglobal Store経路とreader時系列を追うとき |
+| [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md) | `0x0010C4B0` caller監査の再照合、`0x01079CF0` callback slotの既知setter／reader経路、R4 input byteの即時producer | Round 69の再照合履歴。setter caller・slot値・runtime orderingは未解決 | 
+| [24-round69-120000-127fff-indirect-callback-audit.md](24-round69-120000-127fff-indirect-callback-audit.md) | `0x120000–0x127FFF`のindirect call監査、VBR+0xFC vector dispatch候補 | VBR runtime値とvector targetは未確認 | 
+| [25-round70-callback-registration-and-object-path.md](25-round70-callback-registration-and-object-path.md) | callback slot setter／clear／reader lifecycle、input byte producer、`0x001486EC` object+4/+8/+0x0C field path | setter caller・登録値、R6 object creator・+0x0C writer、runtime順序 | Round 70の現行調査結果 |
 
 ## 原本の節割り当て詳細
 
