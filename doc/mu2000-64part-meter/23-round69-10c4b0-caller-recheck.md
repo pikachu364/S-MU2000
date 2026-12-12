@@ -918,3 +918,42 @@ ROM listing `0x00040000-0x00043FFF`:
 ### 判定
 
 このslotは別のregister-indirect callback経路だが、確認できた2登録targetはC4B0ではなく、保存snapshotの値も `0x000425DE`。今回のliteral xref範囲ではC4B0 caller候補から除外する。alias store／別の初期化機構までは否定しない。
+
+## 2026-12-12 追加 — 0x118000–0x11BFFF indirect-call target pilot
+
+参照ROM listing:
+- private-data path: `ram-dumps/chunks-0x4000-0x00100000-0x00180000/0x118000-0x11BFFF.txt`
+- ref: `data/split-rom-dump-0x4000`
+- blob SHA-1: `b4d83bede0ff28a3734ebdc28dca9a7ba886e1d9`
+- chunk全体から `JSR @Rn`／`JMP @Rn` を487箇所抽出。今回の記録はそのうち個別にdef-use／CFGを確認した範囲であり、487件全体のtarget解決ではない。
+
+### A. 0x00118022 routine内のR12/R14 indirect call
+
+- routine prologue後、`0x00118056` がR12=`0x000C7CE6`、`0x00118058` がR14=`0x000C7C90` を設定する。
+- `0x001180AA JSR @R12` はこの固定R12をtargetとする。直前の分岐ブロックでR4は0/1/2/3のいずれかを設定し、delay slotはNOP。
+- `0x001180CE JSR @R14` は固定R14をtargetとする。分岐ブロックでR4は0/2/4/1/3/5のいずれか。
+- 後続 `0x001180B4`／`0x001180D8`／`0x001180E6`／`0x001180EC` はPC-relative literalからそれぞれ `0x000C7D74`／`0x000C7D68`／`0x000C7D74`／`0x001173C8` をロードしてcallする固定target経路。
+- これらの確認済みtargetに `0x0010C4B0` はない。
+
+### B. 0x00118106 routine内のR12 call
+
+- `0x0011812A` がR12=`0x0011C03C` をPC-relative literalから設定。
+- `0x00118150`／`0x0011815E JSR @R12` はこの固定targetをcallする。delay slot `MOV R9,R4` によりR4はR9由来（同routineでR9=`0x1010`）。
+- したがって、この2 callsiteもC4B0 callerではない。
+
+### C. 0x001186E4 routineのR13/R14と見かけ上のstack load
+
+- `0x00118728` でR13=`0x00042D94`、`0x0011872C` でR14=`0x00042E5C` を設定。
+- R13 callsite: `0x00118742`、`0x0011875A`、`0x0011876A`、`0x001187DC`、`0x001187EC`、`0x001187FC`。各callのdelay slotは `MOV R15,R4`。
+- R14 callsite: `0x001187A8`、`0x001187B8`、`0x001187C8`、`0x0011880C`、`0x0011881C`、`0x0011882C`。同じくdelay slotでR4=R15。
+- `0x0011879E MOV.L @(16,R15),R13` が線形listing上に存在するため、初見ではstack-derived function pointer候補に見える。しかし、このroutineのcase dispatchは `0x0011873C BT 0x001187DC` で該当blockへ直接分岐し、`0x0011879E` を含む区間を通らない。従ってこのstack loadは上記R13 callsiteへ到達するdefではない。
+- 確認したCFG pathではR13 target=`0x00042D94)、R14 target=`0x00042E5C`。R4はcontext pointer相当のR15であり、C4B0 entryが要求する7-bit scalar indexとは一致しない。
+- この区間は「線形逆アセンブルに見えるload」をcaller pathのreaching definitionと誤認しないための注意例として記録する。別entryからの重なり実行や未確認pathまで一般化しない。
+
+### 判定
+
+**確認済み:** 上記3 routine内で個別確認したregister-indirect callsiteは固定ROM targetへ解決し、`0x0010C4B0` callerではない。特に `0x0011879E` の見かけ上のstack-derived targetは、該当call pathのdefではない。
+
+**未確認:** chunk内487 indirect callの残り全件、他chunkのstack-passed callback、別のRAM slot／computed dispatch。C4B0 callerとR4 producerは引き続き未特定。
+
+**次:** `0x118000–0x11BFFF` の未解決callsiteを関数境界ごとに整理し、stack/register引数由来targetとtable/RAM-derived targetを区別する。次chunkへ進む場合も、直前chunk境界を含めてprologueとbranch pathを追う。
