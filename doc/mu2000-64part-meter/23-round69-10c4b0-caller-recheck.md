@@ -1569,3 +1569,33 @@ private-data ref `data/split-rom-dump-0x4000` の保存RAM画像11点を全byte 
 ROM listing `[0x100000,0x180000)`の32 chunkで`0x00151940`のabsolute literal referenceを走査し未検出。direct BSR targetも近傍chunk `0x150000-0x153FFF`で未検出。split-halfword pair／BRAF relative table／RAM callback registrationは未監査であり、上位caller不存在とは結論しない。
 
 判定: `0x00153274`の直前R4はstate/input buffer base `0x010781CC`、R5は上位caller由来まで追跡した。`0x00151940`自体のdispatch元とR5 producerは未解決。これらはinput-processing経路であり、setter `0x0015251C`へ渡すcallback target R4とは別のdataflowである。
+
+## 2026-12-12 追加調査 — 0x001486EC object+12 writer候補の型照合
+
+対象ROM listing: 
+- `0x100000-0x103FFF.txt` SHA-1 `5a7f...`（chunk ref `data/split-rom-dump-0x4000`）
+- `0x0CC000-0x0CFFFF.txt`（same ref）
+
+### A. 0x0043E604–0x0043E85C descriptor family
+
+`0x001023CE–0x00102448` と並行routine `0x00103132–0x001031AC` は、16個のbase address `0x0043E604`〜`0x0043E85C`（stride `0x28`）へdescriptorを初期化する。各descriptorの `+12` へ `0x00102488`〜`0x00102500`（stride 8）のhandler addressをstoreする命令は `0x0010244E` と `0x001031B2`。
+
+handler群 `0x00102488`〜`0x00102500` は各々literalで異なるbyte address `0x0043E88D`〜`0x0043E89C` を取得し、R2=0としてRTS delay slotでそのbyteへ0をstoreする。これはflag-clear handler群。
+
+### B. 1486ECとの型不一致
+
+このdescriptor familyの `+4` は `0x000CEE76` の戻り値 `0x0043E098` を `EXTU.B` した `0x98`（scalar byte）として保存される。`+8`はbyte state、`+12`はflag-clear handler pointer。従って `0x001486EC` が読む `+4` buffer pointer／`+8` offset／`+12` per-byte callbackというobject layoutとは `+4` の意味が一致しない。
+
+また、descriptor初期化routineのindirect helper callは、
+- `0x0010244E`側: R9=`0x000CEE76`、`0x00102458 JSR @R9`。
+- `0x001031B2`側: R8=`0x000CEE76`、`0x001031BC JSR @R8`。
+
+`0x000CEE76` はR4をbyte化し、R0へliteral address `0x0043E098` を返すhelper。どちらも `0x001486EC` targetではない。続く `0x000BED64` callも別descriptor processing pathであり、1486ECへの接続は確認できない。
+
+### C. 誤検出防止と判定
+
+`0x0010C2BA`／`0x0010C3B2`／`0x0010C4AE` などlisting上で `MOV.L Rn,@(12,Rm)` と見える行は、周辺literal pool内のhalfwordで、隣接wordと合わせると `0x00421C43` 等のliteral値になる。実行Storeとして数えない。
+
+判定: `0x0043E604` descriptor familyは実在する+12 writerだが、`0x001486EC` objectと同一型である証拠はなく、+4 fieldの意味も不一致。C4B0 caller候補／1486EC object writerとしては採用しない。`0x001486EC` のR6 object producerと同一型の+12 writerは未解決のまま。
+
+次は、実際のR6 object provenanceと、+4がbuffer pointerとして設定されるwriterだけを抽出する。`0x00148724` signature-compatible候補は引き続き別経路として保持する。
