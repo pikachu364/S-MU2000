@@ -573,3 +573,13 @@ VBR=0の場合の候補pathをさらに追跡。vector slot 0xFC→0x40B18、han
 - `0x00148724` はsignature-compatibleだが、target R0とR6 object producer、object+12 writerは未解決。C4B0 callerと断定しない。
 - 次はdynamic registration／table pathとobject+12、+4のproducerを追う。
 - 詳細: [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)。
+
+
+## Round 69最優先 — 0x00154108 / callback registration（2026-12-12）
+
+- `0x00154108 JSR @R3` は `R3=long[0x01079CF0]`、R4=`byte[@R14+]`（R14=`0x01079CCD`）、R5=R13（R13=`0x01079A25`）で呼び出す。R13は各回20 byte進む。
+- `0x01079CF0` は `0x00152848` でzero初期化。
+- setter chain: `0x0015251C → 0x00153AEA → 0x001540BA`。最後のRTS delay slot `0x001540BE MOV.L R4,@R2` がcaller R4を `[0x01079CF0]` に保存。
+- setterのcallerとR4の実値は未解決。C4B0のR4 byte / R5 output-buffer signatureと強く一致するが、登録値がC4B0である証拠はまだない。
+- 次は `0x0015251C` のexternal/API caller、またはruntime `0x01079CF0` 値を確認する。
+- 詳細: [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)。
