@@ -510,7 +510,7 @@ R8=0x001361D6、R10=0x0013B08A、R13=0x0013AF14の固定target callsite群を確
 
 - 0x120000 chunkのrecord/descriptor callback候補は既存08-dispatch-stub-registration-followup-history.mdのBC/B8 callback解析と重複するものが中心。重複調査を避ける。
 - 0x124000 chunkのR8 callは9箇所。前半4箇所はR8=0x00134FA8。後半5箇所はR8=0x000423E8、R4=20。
-- 0x000423E8はVBR-4のlongwordを読み、そのpointerへJMPする。従ってVBR-4実値が0x0010C4B0なら間接callerとなる可能性があるが、現時点では未確認。
+- 0x000423E8はVBR+0xFCのlongwordを読み、そのpointerへJMPする。従ってVBR+0xFC実値が0x0010C4B0なら間接callerとなる可能性があるが、現時点では未確認。
 - 詳細 [24-round69-120000-127fff-indirect-callback-audit.md](24-round69-120000-127fff-indirect-callback-audit.md)。
 
-**次:** ROM全域のVBR writeと初期化元を追い、VBR-4のruntime pointerを解決する。C4B0 caller／R4 producerは未確定。
+**次:** ROM全域のVBR writeと初期化元を追い、VBR+0xFCのruntime pointerを解決する。C4B0 caller／R4 producerは未確定。
