@@ -707,3 +707,6 @@ Round 70追補: boot path `0x040100` はSRを設定し、初期化routine群の�
 - `0x40B18` のtable selectorは `0xFEFF - 0xFEF1 = 0x0E`。table `0x40664` entry 14（`0x4069C`）は `0x000418A0`。
 - `0x418A0` は `0x41A44` を呼び、R13+0x58のstate値を検査。その後のR4/R12/R13依存state logicとC4B0の接続は未確認。
 - §19末尾の「R8=0xFC経路」は撤回。正しい次工程はR4/R12/R13の入力由来とstate field writerの追跡（[25 §20](25-round70-callback-registration-and-object-path.md)）。
+
+
+Round 70追加: vector #63 pathのR13=0x40770、R12=long[0x407A4]=0xFFFFF170。handlerはR12+9/+10をbyte readし、long[R12]のpointer+0x0Cへstack pointerを書き込む。下流`0x41A44`はlong[0x407C8]=long[0xFFFFF27C]を読む。MMIO register名／用途は未照合。既知callsiteからR4=20、R0/R8 selector=0xFFFFFEF1で`0x418A0`へ到達（[25 §21](25-round70-callback-registration-and-object-path.md)）。
