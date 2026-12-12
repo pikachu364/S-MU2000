@@ -684,3 +684,6 @@ VBR=0の場合の候補pathをさらに追跡。vector slot 0xFC→0x40B18、han
 
 
 Round 70追補: lower ROM `0x000000–0x07FFFF` の32個の0x4000-byte listing chunkを追加走査。setter trampoline `0x0015251C/0x00153AEA/0x001540BA`、clear helper `0x001514B4`、C4B0 `0x0010C4B0` のaddress文字列と隣接halfword pair（`0015/251C`、`0010/C4B0`）は全chunkで未検出。computed/indirect/RAM dispatchは対象外であり、caller不存在の証明ではない（[25 §16](25-round70-callback-registration-and-object-path.md)）。
+
+
+Round 70追補: ROM vector table相当領域で `0x0000FC:0004` / `0x0000FE:0B18` を確認。従ってVBR=0なら `long[VBR+0xFC]=0x00040B18`。0x40B18はhandler-like code entry。VBR=0時のVBR dispatch routeはC4B0を指さないが、実機VBR値は未確認のため条件付き結果に留める（[25 §17](25-round70-callback-registration-and-object-path.md)）。
