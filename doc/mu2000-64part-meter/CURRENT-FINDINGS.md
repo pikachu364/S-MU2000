@@ -775,3 +775,9 @@ VBR=0の場合の候補pathをさらに追跡。vector slot 0xFC→0x40B18、han
 - `0x00151940` routineは`0x0015195A`で`0x00153274`をindirect JSRする。R4=`0x010781CC`（`0x00151944` literal load後にstack保存し、delay slotで復元）、R5=caller entry R5。
 - `0x00151940`のabsolute literal xrefはROM listing `[0x100000,0x180000)`の32 chunkで未検出。direct BSR targetも近傍chunkで未検出。split-halfword／BRAF／RAM callback経路は未監査で、upper callerは未解決。
 - これは`0x001540E4`へ至るinput-processing path。setter `0x0015251C`のcallback target R4 dataflowとは別であり、C4B0登録の証拠ではない。詳細は[23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)。
+
+### 1.60 Round 69 — 1486EC descriptor candidate type check
+
+- `0x0010244E`／`0x001031B2`は16 descriptor（`0x0043E604..0x0043E85C`, stride `0x28`）の`+12`へ`0x00102488..0x00102500`のflag-clear handlersを設定する。
+- ただしdescriptor `+4`はhelper `0x000CEE76`の戻り値`0x0043E098`をbyte化した`0x98`であり、`0x001486EC`が使うbuffer pointerではない。helper targetも`0x000CEE76`で、1486ECではない。
+- よってこのdescriptor familyは1486ECのR6 objectと同一型とは認定しない。R6 object producerと同型の+12 writerは未解決。詳細は[23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)。
