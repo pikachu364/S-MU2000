@@ -497,3 +497,10 @@ R8=0x001361D6、R10=0x0013B08A、R13=0x0013AF14の固定target callsite群を確
 - 詳細 [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)。
 
 **次:** 未解決13 siteのfunction entry／prologueを追い、stack/table/RAM-derived targetとchunk境界を確認する。C4B0 caller未特定を維持。
+
+
+### Round 69補足 — 0x11C000 chunkのR11 callsites解決
+
+前項で100行以内の探索では未解決だった13 siteをfunction prologueまで追跡。`0x0011E23E`（R11設定 `0x0011E24C`）と `0x0011E350`（R11設定 `0x0011E360`）の2 routine内のR11 callはすべてtarget `0x000ACC8C`。delay slotのR4は18または19。従って0x11C000–0x11FFFF chunkのpilotでC4B0 targetは確認されていない。詳細は [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)。
+
+**次:** 0x11C000 chunkの他のPC-relative indirect call群は今回のtarget抽出結果を保管し、次のchunkへ進む。C4B0 caller未特定を維持。
