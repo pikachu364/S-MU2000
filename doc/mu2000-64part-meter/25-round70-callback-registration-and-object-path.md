@@ -318,3 +318,49 @@ Notes:
 `0x1519CC`／`0x1519CE` に隣接halfword `0015 3274` が見えるが、周辺は `0x1519CA BSR 0x15192E` に続くinstruction streamで、`0015` と`3274`はそれぞれ命令としてdecodeされる。従って `0x00153274` absolute pointerの証拠には数えない。
 
 この範囲ではroutineのdirect callerは未特定。indirect dispatch／computed target／runtime callback、または別のentry pathは未監査。従って `0x0015330E` のR12 nonzero gateは確認できるが、R12の実値とその上位callerは未解決のままとする。
+
+
+## 2026-12-12 追加調査 — 0x0015405Aのconditional byte producer上位経路
+
+対象ROM listing:
+- `ram-dumps/chunks-0x4000-0x00100000-0x00180000/0x154000-0x157FFF.txt`
+- blob SHA-1: `94dc24d5e175f51374e9c481b0a7b628c461e7f4`
+
+### A. record-field分岐の直接callerとR4 provenance
+
+#### byte 0 / 2 branch
+
+- `0x0015412E` routine内の `0x001541CC` が `BSR 0x00154204`。delay slot `0x001541CE` は `MOV R12,R5`。
+- 直前 `0x001541BA` は `BSR 0x001543B0`、delay slot `MOV R14,R4`。return後の `0x001541BE MOV R0,R4` により、`0x00154204` entry R4は `0x001543B0` の戻り値。
+- `0x00154204` はentry R4をR13へ保持し、`0x00154250` で `word[R13+0x2C]` を読む。値が3ならR5=2、そうでなければR5=0を設定し、`0x00154260` で `0x0015405A` をcall。delay slot `0x00154262` でR4=R13+6。
+- `0x001541C0` のTST後、R4がzeroでない経路だけが `0x001541C8–0x001541CC` に進む。従ってこのappend callは `0x001543B0` return pointerがnonzeroの場合に限定される。
+
+#### byte 1 / 3 branch
+
+- `0x001542B0` routine内の `0x001542CA` が `BSR 0x00154304`、delay slot `0x001542CC` は `MOV R14,R4`。
+- その直前 `0x001542B6` は `BSR 0x00154628`。return R0を `0x001542BA MOV R0,R14` で保持し、nonzero経路から `0x001542CA` に進む。従って `0x00154304` entry R4は `0x00154628` return pointer。
+- `0x00154304` はentry R4をR13へ保持し、`0x00154370` で同じ `word[R13+0x2C]` を読む。値が3ならR5=3、そうでなければR5=1を設定し、`0x00154380` で `0x0015405A` をcall。delay slot `0x00154382` でR4=R13+6。
+- `0x001542B0` は `0x001542B6` の `0x00154628` returnがnonzeroのときだけ `0x001542CA` に進む。
+
+### B. record tableの構造について確認できた範囲
+
+- `0x001543B0` はliteral `0x010787FE` をR13へloadし、byte fieldを46-byte strideで走査する。`0x001543D4–0x001543E8` では該当record近傍のbyte/word fieldを更新し、helper `0x00154434` をcallする。
+- `0x00154628` も同じbase `0x010787FE` を使い、46-byte strideで最大50 entryを走査する。各entryについてhelper `0x00145610` を呼び、その戻り値がzeroのentryを選ぶ形でR0へrecord baseを返す。該当entryがなければzeroを返す。
+- よって、上記2系統が使うR13は、同じ `0x010787FE` base／46-byte stride record table内のrecord pointerとして扱える。offset `+0x2C` はrecord内の16-bit fieldである。
+- ただし `+0x2C == 3` の製品上の意味、recordが表す対象、helper `0x00145610` の選択条件の完全な意味は未確定。ここではbyte producerの分岐条件としてのみ記録する。
+
+### C. indirect entry 0x0015412Eの呼び出し元
+
+- `0x00154F00` routineはliteral `0x001542B0` をR9へ、`0x0015412E` を `0x00154FC4` でR3へloadする。
+- `0x00154F1C JSR @R9` は `0x001542B0` へのindirect call。delay slot `0x00154F1E` はR4=R14。
+- `0x00154FCC–0x00154FD0` はR2をstackへpushした後、`0x00154FC4` でloadしたR3（`0x0015412E`）へ `JSR @R3`。call直前の引数はR4=R11、R5=R12、R6=R10、R7=R13で、stackにも1 wordを渡す。
+- これは `0x0015412E` のROM内indirect callerを特定した結果である。ただし `0x00154F00` 自体の上位callerと、このroutineに入る引数の起点は未確認。setter `0x0015251C` への接続もない。
+
+### D. 更新した判定
+
+- 8 callsiteのうち、record fieldでbyteを選ぶ2 direct BSRは、caller routineとrecord pointerの生成元まで一段追跡できた。
+- byte 0/2は `0x001543B0` return、byte 1/3は `0x00154628` returnをrecord pointerとして受け取る。両方とも `0x010787FE`／46-byte stride tableのrecordを参照する。
+- `word[record+0x2C] == 3` がbyte選択条件であることは確認済み。fieldの意味は未確定。
+- これらは `0x0015405A` → `0x00154108` のinput-byte dataflowであり、callback setterの登録値R4とは別経路。C4B0登録の根拠にはならない。
+
+次は `0x00154F00` の上位callerと、`0x001543B0`／`0x00154628` が使うrecord tableの初期化・field writerを必要範囲に限定して追う。setter caller／登録R4の未解決状態は維持する。
