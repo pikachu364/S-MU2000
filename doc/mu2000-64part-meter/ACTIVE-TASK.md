@@ -487,3 +487,13 @@ R8=0x001361D6、R10=0x0013B08A、R13=0x0013AF14の固定target callsite群を確
 - 詳細 [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)。
 
 **次:** 0x118000 chunkの未解決indirect callを関数境界・branch path込みで整理し、stack-passed callbackとRAM/table-derived targetを分離する。C4B0 caller／scalar R4 producerは未特定のまま維持。
+
+
+### Round 69追加 — 0x11C000–0x11FFFF indirect-call pilot
+
+- `JSR/JMP @Rn` 151箇所を抽出。135箇所は直近PC-relative literal targetを確認し、C4B0一致なし。
+- 13箇所は単純な100行後方探索でtarget defを得られず、未解決。
+- 3箇所（`0x0011EA6E/0x0011EAD4/0x0011EAE0`）は線形上のstack restore誤認をCFGで解消。case branchはrestoreを通らず、R11=`0x000ACC8C`。C4B0ではない。
+- 詳細 [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)。
+
+**次:** 未解決13 siteのfunction entry／prologueを追い、stack/table/RAM-derived targetとchunk境界を確認する。C4B0 caller未特定を維持。
