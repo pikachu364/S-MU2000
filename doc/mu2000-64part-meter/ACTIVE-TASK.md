@@ -17,6 +17,8 @@ Round 70追補で、`0x001247E8` がR8へ `0x000423E8` をloadし、5 callsite `
 
 詳細結果: [25-round70-callback-registration-and-object-path.md](25-round70-callback-registration-and-object-path.md)。既存経緯: [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)、[24-round69-120000-127fff-indirect-callback-audit.md](24-round69-120000-127fff-indirect-callback-audit.md)。
 
+**VBR監査の訂正（2026-12-12）:** 前回検索に使った `4nEA/4nFA` はVBR write opcodeではなかった。Renesas SH-2 manual準拠の `4n2E/4n27` でROM listing全126 chunk（`0x000000–0x1F5FFF`）を再検索済み。候補wordは複数あるが、現段階で実行可能なVBR writeと確定したものはない。`0x001550AA` はcode/data境界・到達性が未確認のため追加解析対象。`0x0015E8C4`／`0x001D4B1A`等はASCII文字列、他候補もtable／record状データ。RAM-resident codeとruntime VBR値は未確認。詳細は [25 §9](25-round70-callback-registration-and-object-path.md)。
+
 ## 次に行う調査
 
 1. **最優先 — setter caller／登録R4:** `0x0015251C` は全126 ROM chunkのabsolute literal／隣接halfword pair／direct BSR監査でcaller未検出。外部/API境界またはruntime-computed dispatchの根拠を探す。R4が `0x0010C4B0` かは未確定のままとする。
