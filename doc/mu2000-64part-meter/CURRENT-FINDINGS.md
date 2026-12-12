@@ -692,3 +692,8 @@ R8 callsite群（0x10C3B6/0x10C418/0x10C45E）はR8=0x001361D6、R10 callsite群
 ### 1.55 Round 69補足 — 0x11C000 chunkのR11 callsites解決
 
 前項の100行後方探索で未解決だったR11 callsite群をfunction prologueまで追跡。`0x0011E23E`（R11=`0x000ACC8C` at `0x0011E24C`）と `0x0011E350`（同target at `0x0011E360`）のroutine内でR11は再定義されず、callsitesのtargetは `0x000ACC8C`。R4 delay-slot valueは18/19。従ってこのchunkのpilotでC4B0 targetは確認されていない。詳細は [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)。
+
+
+### 1.56 Round 69 — VBR-4 mediated indirect-call candidate
+
+0x124000–0x127FFF chunkのR8 callを再抽出し9箇所に訂正。R8=0x00134FA8の前半4箇所は固定target。後半5箇所はR8=0x000423E8、R4=20。0x000423E8はVBR-4からlongwordを読み、その値へJMPするため、VBR-4が0x0010C4B0ならC4B0 caller経路となる可能性がある。VBR-4実値は未取得で、現段階では仮説。詳細 [24-round69-120000-127fff-indirect-callback-audit.md](24-round69-120000-127fff-indirect-callback-audit.md)。
