@@ -636,6 +636,7 @@ VBR=0の場合の候補pathをさらに追跡。vector slot 0xFC→0x40B18、han
 - direct BSR callsiteは2箇所：`0x00154260`（caller `0x00154204`）と`0x00154380`（caller `0x00154304`）。どちらもentry R4由来のR13に6を加えてR4へ渡す。R5はrecord `+0x2C` wordが3かどうかでそれぞれ2/0、3/1に分岐する。
 - 追加2 direct BSRを含め、合計8 callsite／7 caller routine。`0x00154D84`（R5=4）と`0x00154E38`（tail JMP、R5=5）はhelperがR4をclobberし得るため、append/resetの実際の分岐は未解決。
 - 全126 ROM chunkで`0x0015251C` literal／`0015 251C` pair／direct BSRを未検出。setterのcallerはdynamic registration等のruntime経路に残る。
+- slot lifecycle: `0x001514B8`→`0x001526D0`→`0x00152836`→`[0x01079CF0]=0` (`0x00152848`) のclear pathを確認。setter store `0x001540BE`、invoker read `0x001540EE`とは別段階。`0x001514B4`上位callerとclear後のsetter実行順序は未解決。
 - 詳細と各callsiteのR4/R5は[23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)。
 
 ## Round 69追加追跡 — R4 provenance refinement（2026-12-12）
