@@ -710,3 +710,6 @@ Round 70追補: boot path `0x040100` はSRを設定し、初期化routine群の�
 
 
 Round 70追加: vector #63 pathのR13=0x40770、R12=long[0x407A4]=0xFFFFF170。handlerはR12+9/+10をbyte readし、long[R12]のpointer+0x0Cへstack pointerを書き込む。下流`0x41A44`はlong[0x407C8]=long[0xFFFFF27C]を読む。MMIO register名／用途は未照合。既知callsiteからR4=20、R0/R8 selector=0xFFFFFEF1で`0x418A0`へ到達（[25 §21](25-round70-callback-registration-and-object-path.md)）。
+
+
+Round 70訂正（Renesas SH7043 manual §9）: `0xFFFFF170`／`0xFFFFF27C`は周辺MMIO registerではなく、cache address array `0xFFFFF000–0xFFFFF3FF`内のaddress。cache未使用時はこのarrayをon-chip RAMとして利用可能。ROMの`0x4220C–0x42216`は`0xFFFFF170`をfield付きRAM structureとして初期化し、`0x4221C`は+8をpollする。§21のMMIO分類を撤回し、§22で訂正。power-on reset CCR=0だがmanual reset/standbyではCCR保持。CCR `0xFFFF8740`のROM writerとruntime enable stateは未監査。詳細: [25 §22](25-round70-callback-registration-and-object-path.md)。
