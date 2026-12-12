@@ -725,7 +725,7 @@ undefined
 
 | `0x00154108` / `0x01079CF0` | R3=`long[0x01079CF0]`、R4=input byte、R5=output buffer。setter `0x0015251C→0x00153AEA→0x001540BA` がcaller R4をslotへ保存 | external/API callerのR4値。slotにC4B0が登録されるか | [23 Round 69](23-round69-10c4b0-caller-recheck.md) |
 
-| `0x0015405C` → `0x00154108` | Append caller R5 byte is stored at `0x01079CCD+count`; later loaded into callback R4. Count at `0x01079CEF`, max 34 | external append caller and its R5 source | [23 Round 69](23-round69-10c4b0-caller-recheck.md) |
+| `0x0015405A` → `0x00154108` | Append caller R5 byte is stored at `0x01079CCD+count`; later loaded into callback R4. Count at `0x01079CEF`, max 34 | external append caller and its R5 source | [23 Round 69](23-round69-10c4b0-caller-recheck.md) |
 
 | `0x0011214E/0x001121E2 → 0x000C91F8` | Conditional R4=28 event-code producer; writes payload at `0x00421104` and event bitmaps | Distinguish event code 28 from selector `0x0043E195`; E195 writer remains unknown | [23 Round 69](23-round69-10c4b0-caller-recheck.md) |
 | `0x001124FC` index 28 | E194 bit0 clear, E196=0, E195<35; index28 record +8=1 invokes pre/post handlers around `0x00113244` | Full preflight truth table and E195=28 writer | [23 Round 69](23-round69-10c4b0-caller-recheck.md) |
@@ -733,4 +733,8 @@ undefined
 | `0x0010C4B0 → 0x0043E1D0` | R4 masked to 7 bits; gates E23A=58, E23B=0, E1A8 bit0=0; helper 137524 return !=16; then Store R14 to E1D0 | Which indirect caller registers C4B0; E195=28 writer/order | [23 Round 69](23-round69-10c4b0-caller-recheck.md) |
 | `0x00113244 → 0x00137A38` | Loads E1D0 into R4 and E1BC into R5, then calls 137A38 | Dispatcher selector E195=28 and preflight gates | [23 Round 69](23-round69-10c4b0-caller-recheck.md) |
 | C4B0 E1A8 gate polarity | `TST #1,R0; BF` means bit0 clear is required | Recheck any further SH-2 flag branches | [23 Round 69](23-round69-10c4b0-caller-recheck.md) |
-| `0x0015405C → 0x00154108` | Appends incoming R5 byte to `0x01079CCD`; dispatcher loads each byte into R4 and calls `long[0x01079CF0]` | Runtime callback value and external setter caller | [23 Round 69](23-round69-10c4b0-caller-recheck.md) |
+| `0x0015405A → 0x00154108` | Appends incoming R5 byte to `0x01079CCD`; dispatcher loads each byte into R4 and calls `long[0x01079CF0]` | Runtime callback value and external setter caller | [23 Round 69](23-round69-10c4b0-caller-recheck.md) |
+
+| `0x001540E4` callback invoker | 直接callerは`0x00153314`／`0x00153A06`／`0x00154738`。`0x01079CF0`のcallbackをinput byte R4／output cursor R5で呼び、countを処理後clear | runtime slot value、callerの上位dispatch | [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md) |
+| `0x0015251C→0x00153AEA→0x001540BA` | setter entry R4を`0x01079CF0`へstore。trampolineはR4を変更しない | setter caller、R4 value source、C4B0登録の有無 | [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md) |
+| `0x0015405A` append/reset | entry `0x0015405A`（prologue first instruction `0x0015405C`）。caller R5 byteを`0x01079CCD+count`へ追加、count上限34 | 既知3 callerの上位caller、append R5 source | [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md) |
