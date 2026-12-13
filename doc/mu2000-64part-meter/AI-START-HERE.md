@@ -130,3 +130,6 @@ S-MU2000のレベルメーターを実機MU2000の16／32／64パート構成に
 
 
 - [33-round78-context-plus10-return-mode.md](33-round78-context-plus10-return-mode.md) — original target 0xFFFFF17A: readers/writers and its role in selecting direct RTE versus alternate callback/continuation handling.
+
+
+- [34-round79-alternate-return-callback-slot.md](34-round79-alternate-return-callback-slot.md) — shared callback pointer at system-table+100, selector values in R1, static slot value, and the object setup that enables context+10.
