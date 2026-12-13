@@ -1051,3 +1051,12 @@ Source: `pikachu364/S-MU2000-private-data`, branch `data/split-rom-dump-0x4000`,
 1. Trace all writers and constructors of node byte+11, starting with 0x040F2E and its R5 source, then all 0x042010 callsites.
 2. Establish caller-side bounds for values passed to 0x041BD0/0x042010 and check the -1/0 sentinel cases.
 3. Compare bitmap set/clear lifecycle against dispatcher scan timing to rule out stale out-of-domain bits.
+
+
+### Round 89 addendum — node byte+11 validation path
+
+- 0x040EC8–0x040EDE validates R4 via 0x041984 and R5 via 0x041944 before resolving the node record. 0x041944 rejects negative R1 and values greater than system-table+6; it accepts the inclusive range 0..count. Thus it does **not** by itself prove a 1..6 domain.
+- In 0x040F14–0x040F1C, R5=0 is replaced with byte[object+10]. At 0x040F2E (or the no-helper branch 0x040F3E), R5 is stored to object+11. The helper call 0x042010 at 0x040F34 is only taken when object status word+8 has bit 0x0010 set; otherwise the field is written without this bitmap/map update.
+- Constructor/clone loop 0x041AB8–0x041AE4 copies source entry word+2 into both object byte+10 and byte+11. This is another concrete producer of the node index field and must be traced back to its source entry population.
+- The six observed 0x042010 callsites are 0x040F30, 0x0410C2, 0x041222, 0x0412B0, 0x041358, and 0x04167A. They all pass the node object in R2; the helper itself uses byte[R2+11] as the index.
+- Therefore the domain mismatch is narrowed: scanner arithmetic and helper arithmetic are consistent, but static bounds validation allows zero and the copied word+2 source is not yet proven to be 1..6. The remaining question is whether only nonzero 1..6 values can reach set/clear helpers, and whether stale bits can survive object lifecycle transitions.
