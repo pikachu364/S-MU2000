@@ -984,3 +984,12 @@ byte[0xFFFFF17A] == 1はcallback有効側であり、1以外はcallbackをskip�
 - context+8 (0xFFFFF178), context+9 (0xFFFFF179), context+10 (0xFFFFF17A) remain distinct fields.
 - All writer paths converge on 0x041D24; dispatcher reads record+12 into R15 at 0x041D5C.
 - Detail: [38-round83-record-save-path-comparison.md](38-round83-record-save-path-comparison.md).
+
+
+## Round 84 — context+8/+9/+10 access inventory (2026-12-13)
+
+- +8 (0xFFFFF178) is the pending-work/dispatch gate: dispatcher consumes/clears it; helper paths set it.
+- +9 (0xFFFFF179) is conservatively labeled entry/dispatch state byte. Several paths set it before dispatch and dispatcher clears it, but the full role is not yet proven.
+- +10 (0xFFFFF17A) selects callback/continuation behavior; set by 0x041E88 after object setup and cleared by reset at 0x041EA4.
+- The three offsets are distinct bytes and must not be merged. Wider R12-relative matches are excluded unless R12 provenance establishes 0xFFFFF170.
+- Detail: [39-round84-context-byte-access-inventory.md](39-round84-context-byte-access-inventory.md).
