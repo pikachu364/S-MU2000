@@ -788,3 +788,12 @@ Round 70 CCR audit status: Renesas manualのCCR address `0xFFFF8740`について
 - With R13=0x00040770, static slot address is 0x000407D4 and contains 0xFFFFFFFF. No direct `MOV.L Rn,@(100,R13)` writer found in the 0x040000–0x043FFF listing chunk. Runtime installation remains unknown.
 - 0x041E50 links/initializes an object using system-table offsets +104/+108, allocates a 36-byte structure, then sets context+10 at 0x041E88. Object semantic role unresolved.
 - Detail: [34-round79-alternate-return-callback-slot.md](34-round79-alternate-return-callback-slot.md).
+
+
+## Round 80 — system-table map for 0xFFFFF1B4 / 0xFFFFF27C
+
+- System table base 0x40770 +64 points to 0xFFFFF1B4; VBR return dispatcher selects a record with 20-byte stride and reads record+12 as saved stack/frame pointer.
+- System table +88 points to 0xFFFFF27C; initializer 0x041E94 treats it as 8-byte entries, clears longwords at entry+0 and entry+4, count from system-table+18.
+- 0x041E94 is central RAM initializer; it also initializes +56 (0xFFFFF17C), +64 (0xFFFFF1B4), +68 (0xFFFFF288), +72 (0xFFFFF240), +76 (0xFFFFF258), +84 (0xFFFFF26C), +88 (0xFFFFF27C) pointer targets.
+- Field semantics and writers after initialization remain open. Do not assume these are same object family as node status objects.
+- Detail: [35-round80-system-table-record-list-layout.md](35-round80-system-table-record-list-layout.md).
