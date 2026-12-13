@@ -846,3 +846,9 @@ undefined
 | Address / routine | Confirmed use | Caution | Detail |
 |---|---|---|---|
 | 0xFFFFF17A (context+10) | Return dispatcher selector: 0 chooses register restore + RTE; 1 diverts to callback/continuation path | Exact higher-level meaning and runtime set event not yet established | [33 Round 78](33-round78-context-plus10-return-mode.md) |
+
+
+| Address / routine | Confirmed use | Caution | Detail |
+|---|---|---|---|
+| system-table +100 (0x407D4 when base=0x40770) | Shared callback/service pointer for alternate return and service paths; R1 supplies operation selector | Static value is 0xFFFFFFFF; runtime installation not found in current 16 KiB chunk | [34 Round 79](34-round79-alternate-return-callback-slot.md) |
+| 0x041E50 | Links/initializes object via system-table +104/+108, allocates 36-byte structure, sets context+10 | Object semantic role and runtime caller conditions unresolved | [34 Round 79](34-round79-alternate-return-callback-slot.md) |
