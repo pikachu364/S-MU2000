@@ -68,6 +68,19 @@ private-data listing:
 
 **判定:** VBR=0のROM default pathは `0x00040B18 → 0x000418A0`。このhandlerはR4=20を状態更新helper `0x000420B8` へR3として渡し、table／recordを処理する。確認したcall chain内にC4B0へのdirect／function-pointer callはない。実機VBR runtime値、別target、別の上位接続は未確認。
 
+## 4.3 handler return dispatcher 0x00041D24とcallback gate
+
+`0x00040B18` はhandler `0x000418A0` の復帰後、R0を `long[long[R12]+12]` へstoreし、`0x00041D24` へjumpする。return dispatcherには別のindirect callback gateがあるため、その条件とtargetを確認した。
+
+- `0x00041D24` は `byte[R12+10]` を検査する。値が1の場合、`long[R13+100]` をR11へloadし、`JSR @R11`（または別分岐で `JMP @R11`）する。値が1でない分岐ではsaved register contextをrestoreする。
+- default descriptorではR13=`0x00040770)。ROM data `long[0x000407D4]`（R13+100）は `0xFFFFFFFF` sentinelで、C4B0 addressではない。
+- startup path `0x00040C5C` はR13=`0x00040770`、R12=`long[R13+52]=0xFFFFF170`を設定する。`0x00041E94` initializationは `byte[R12+10]=0` をstoreする。
+- startupは続けて `0x00041E50` をcallする。同routineは `long[R13+108]`（`0x000407DC`）と `long[R13+104]`（`0x000407D8`）を検査し、どちらかが `0xFFFFFFFF` ならreturnする。ROM descriptorでは両方とも `0xFFFFFFFF` なので、`0x00041E88` の `byte[R12+10]=1` storeには到達しない。
+- 同chunk内で確認した `byte[R12+10]` への直接storeは、`0x00041E88`（条件付き1）と `0x00041EA4`（初期化0）。default descriptorのsentinel条件ではflagは初期化値0のまま。
+- 従って、確認できるdefault startup descriptorでは `0x00041D24` のindirect callback gateは有効化されず、callback target slot自体も `0xFFFFFFFF`。runtimeでR13/context flagが別設定される可能性までは、ROM listingだけで完全には否定しない。
+
+このreturn gateは、`0x000418A0` 内の固定ROM helper callとは別のindirectionである。現在のdefault descriptor値からC4B0への接続は確認できない。
+
 ## 5. 既知5 callsiteとC4B0の評価
 
 Round 70で確認済みの5 callsite:
