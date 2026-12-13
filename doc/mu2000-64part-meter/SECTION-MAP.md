@@ -189,3 +189,6 @@ ChatGPTで調査を再開する場合は、[README.md](README.md) と [AI-START-
 ## Round 75追加資料
 
 - [30-round75-vbr-context-plus8-gate.md](30-round75-vbr-context-plus8-gate.md): VBR default handlerのcontext+8 gateとrecord/list stateの連動。Round 72/74のVBR vector・return callback gate解析を前提とする。
+
+
+- [31-round76-node-status-and-shared-record-helpers.md](31-round76-node-status-and-shared-record-helpers.md): VBR handler node status wordのbase訂正、shared helper callsites、context+8 gate writers。
