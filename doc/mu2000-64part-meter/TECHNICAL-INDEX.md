@@ -795,3 +795,14 @@ undefined
 | `0x01079CF0` | RAM callback target slot。setter entry R4を保存し、invokerがtargetとして読む | runtime slot値はsnapshot範囲外で未取得 | [25 Round 70](25-round70-callback-registration-and-object-path.md)、[27 Round 71](27-round71-callback-setter-r4-vbr-separation.md) |
 | `0x000423E8` | `long[VBR+0xFC]` を読みindirect jumpするVBR dispatcher | VBR runtime値／vector target未確認。RAM slotとは別機構 | [25 Round 70 §8–9](25-round70-callback-registration-and-object-path.md)、[27 Round 71](27-round71-callback-setter-r4-vbr-separation.md) |
 | `0x0010C4B0` | R4 byteを7-bit化し、条件成立時に `0x0043E1D0` へStore | RAM slot／VBR targetとの接続は未立証 | [23 Round 69](23-round69-10c4b0-caller-recheck.md)、[27 Round 71](27-round71-callback-setter-r4-vbr-separation.md) |
+
+
+## Round 72 — VBR vector #63 default handler path
+
+| 対象 | 現在確認できること | 状態・注意 | 詳細 |
+|---|---|---|---|
+| `0x000000FC` | ROM vector table longwordは `0x00040B18` | VBR=0の場合のdefault entry。runtime VBR値は未確認 | [28-round72-vbr-default-vector-path.md](28-round72-vbr-default-vector-path.md) |
+| `0x000423E8` | R0=`0xFFFFFEF1` markerを渡し、`long[VBR+0xFC]`へindirect jump | VBR runtime値／slot targetは未確認 | [28 Round 72](28-round72-vbr-default-vector-path.md) |
+| `0x00040B18` | markerからhandler table index 14を選び、`0x000414F0`をcall | VBR=0のdefault pathに限定。下位helper経路は未解決 | [28 Round 72](28-round72-vbr-default-vector-path.md) |
+| `0x0004069C` | handler table entry 14 = `0x000414F0` | C4B0への直接callは今回確認範囲で未検出 | [28 Round 72](28-round72-vbr-default-vector-path.md) |
+| `0x000414F0` | context fieldsを検査し、R4=20を `0x00041984` へR1として渡す | `0x00041BD0`／`0x00041984`／`0x0004139A`下位処理とC4B0接続は未確認 | [28 Round 72](28-round72-vbr-default-vector-path.md) |
