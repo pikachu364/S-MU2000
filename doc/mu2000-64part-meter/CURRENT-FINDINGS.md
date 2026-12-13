@@ -805,3 +805,27 @@ VBR=0の場合の候補pathをさらに追跡。vector slot 0xFC→0x40B18、han
 setter chainのR4保持と2種類のindirection sourceの違いは静的命令列から確認できる（確度: 高）。一方、caller・登録値・runtime target・C4B0接続は未確認であり、推定で補完しない。Round 70の全域xref監査は再実施していない。
 
 詳細根拠: [27-round71-callback-setter-r4-vbr-separation.md](27-round71-callback-setter-r4-vbr-separation.md)。
+
+
+## Round 72 — VBR vector #63 default handler path（2026-12-13）
+
+### 確認済み
+
+- ROM vector tableの `0x000000FC` はbig-endian longword `0x00040B18`。VBR=0の場合、`long[VBR+0xFC]` のROM default entryは `0x00040B18`。
+- `0x000423E8` はR0=`0xFFFFFEF1` markerを作り、`long[VBR+0xFC]` を読みindirect jumpする。wrapper内でR4を変更しない。
+- VBR=0のdefault handler `0x00040B18` はmarkerからhandler table index 14を計算し、`long[0x0004069C]=0x000414F0` をcallする。
+- 既知5 callsiteのR4=20は `0x000414F0` へ引き継がれ、`0x00041984` call時のR1およびcontext+4との比較に使われる。
+- `0x000414F0` の今回確認範囲では `0x0010C4B0` への直接callは未検出。
+
+### 未確認
+
+- 実機runtimeのVBR値と `long[VBR+0xFC]` の値。
+- `0x000414F0` が呼ぶ `0x00041BD0`／`0x00041984`／`0x0004139A` の下位処理とC4B0へのindirect接続。
+- `0x0015251C` setter caller、entry R4生成元、RAM slot `0x01079CF0` のruntime値。
+- C4B0→E1D0→13244→E195のruntime ordering。
+
+### 判定・確度
+
+ROM vector table、wrapper、handler table entry、R4=20の局所dataflowは静的に確認（確度: 高）。VBR=0でのdefault handler entryがC4B0そのものではないことは確認できるが、そのhandler下位経路全体がC4B0へ到達しないとは未証明。runtime VBR/vector値が未取得のため、実機の実targetは未確定。
+
+詳細根拠: [28-round72-vbr-default-vector-path.md](28-round72-vbr-default-vector-path.md)。
