@@ -198,3 +198,6 @@ ChatGPTで調査を再開する場合は、[README.md](README.md) と [AI-START-
 
 
 - [33-round78-context-plus10-return-mode.md](33-round78-context-plus10-return-mode.md): context+10 (0xFFFFF17A) readers/writers and the return dispatcher branch distinction from context+8/+9.
+
+
+- [34-round79-alternate-return-callback-slot.md](34-round79-alternate-return-callback-slot.md): shared callback/service entry at system-table+100 and context+10 object setup.
