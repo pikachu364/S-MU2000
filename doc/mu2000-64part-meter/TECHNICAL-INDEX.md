@@ -868,3 +868,5 @@ undefined
 | Context +8/+9/+10 access inventory | +8 pending-work gate; +9 entry/dispatch state; +10 callback/continuation mode | Full producer call graph and semantic labels still open | [39 Round 84](39-round84-context-byte-access-inventory.md) |
 
 | Context+8 / context+6 | Set by 0x041BD0 and 0x042010 under node-index bounds/selector conditions; +6 may hold index or -1 sentinel | Exact +6 semantics and full producer graph unresolved | [40 Round 85](40-round85-pending-work-gate-producers.md) |
+
+| Context+6 / 0xFFFFF176 | Dispatch selector/index: dispatcher indexes system-table+60, maps to a record index, then selects 20-byte record from +64; -1 sentinel | Exact index domain and cross-caller consistency unresolved | [41 Round 86](41-round86-context-plus6-dispatch-selector.md) |
