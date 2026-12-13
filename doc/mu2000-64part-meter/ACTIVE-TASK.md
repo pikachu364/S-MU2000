@@ -7,7 +7,7 @@
 
 ## 現在の焦点
 
-**Round 72 — VBR vector #63 default target追跡。** Round 70のROM全域VBR opcode監査・xref監査を重複せず、`0x000423E8` の `VBR+0xFC` targetをROM vector tableとhandler tableまで追跡。VBR=0なら `0x00040B18` → handler table index 14 → `0x000418A0`、R4=20がhandlerから `0x000420B8` へR3として渡ることを確認した。runtime VBR／vector値とC4B0接続は未確認。詳細: [28-round72-vbr-default-vector-path.md](28-round72-vbr-default-vector-path.md)。
+**Round 72 — VBR vector #63 default target追跡。** Round 70のROM全域VBR opcode監査・xref監査を重複せず、`0x000423E8` の `VBR+0xFC` targetをROM vector tableとhandler tableまで追跡。VBR=0なら `0x00040B18` → handler table index 14 → `0x000418A0`。R4=20は下位nibbleがzeroの分岐で `0x000420B8` へR3として渡る。dispatcherはR13=`0x00040770`へ置換し、return gate `long[0x000407D4]`はFFFFFFFF sentinel。runtime VBR／context flag／C4B0接続は未確認。詳細: [28-round72-vbr-default-vector-path.md](28-round72-vbr-default-vector-path.md)。
 
 Round 70参照再走査: private-data listing `0x100000–0x17FFFF` 全64 chunkでsetter chain／clear path／`0x0014F414`のliteral・direct branch参照を再照合。`0x001514B4`への唯一の外部参照は `0x0014F416`→`JSR @R3`。`0x0014F414`上位caller、setter `0x0015251C` callerは同範囲で未検出。`0x15234A`の `[0x15251C]` loadはopcode bytes `0xD32C432B`の読出しであり、function pointerではない（[25 §15](25-round70-callback-registration-and-object-path.md)）。
 
