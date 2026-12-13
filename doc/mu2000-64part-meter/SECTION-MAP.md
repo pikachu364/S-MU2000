@@ -221,3 +221,5 @@ ChatGPTで調査を再開する場合は、[README.md](README.md) と [AI-START-
 - [41-round86-context-plus6-dispatch-selector.md](41-round86-context-plus6-dispatch-selector.md): context+6の読出し・書込みと、+60テーブルから+64レコードへのディスパッチ対応を整理。
 
 - [42-round87-selector-map-entry-layout.md](42-round87-selector-map-entry-layout.md): 0xFFFFF19C selector mapのエントリ数・4-byte stride・+0/+2 halfwordの用途を整理。
+
+- [43-round88-bitmap-and-selector-domain.md](43-round88-bitmap-and-selector-domain.md): 0xFFFFF17C bitmapのset/clear、bit scan、+60 selector table countとの不整合を記録。
