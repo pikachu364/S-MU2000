@@ -761,3 +761,12 @@ Round 70 CCR audit status: Renesas manualのCCR address `0xFFFF8740`について
 - VBR handlerの0x41BD0 call条件: word[long[context+0]+8] low nibble==0、R4!=0、同status word bit 0x10 set。
 - 次の最優先: node status word bit 0x10をsetするwriterと上位callerの特定。続いて0x42010 callerのR2/R4 provenance、+8 gate clear path、descriptor +56/+60/+64 layoutを追う。
 - 詳細: [31-round76-node-status-and-shared-record-helpers.md](31-round76-node-status-and-shared-record-helpers.md)。
+
+
+## Round 77 — node status bit 0x0010 writer候補
+
+- 0x040000–0x043FFF listing内でword[object+8]へ0x0010をORする5箇所を確認: 0x410BC、0x4121C、0x412AA、0x41354、0x41674。すべて0x42010 callに続く。
+- 0x410BC/0x4121C/0x412AA/0x41674はmask 0x8040を検査。0x41354はmask 0x8000を検査。
+- これは当該chunkの結果でありROM全域の完全一覧ではない。
+- 次は残りROM listingで同じstatus writer patternを探し、0x42010 callerのR2/R1/R4 provenanceとobject identityを追う。
+- 詳細: [32-round77-node-status-bit10-writers.md](32-round77-node-status-bit10-writers.md)。
