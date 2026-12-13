@@ -1,6 +1,6 @@
 # Rolling "continuous" binaries (see doc/release-builds.md).
 #
-# Publishes ONE prerelease on tag `continuous`, overwritten once daily
+# Publishes ONE prerelease on tag `continuous`, overwritten twice daily
 # + manual dispatch. Per-push validation stays in build.yml; this workflow
 # only publishes. AUv3 is excluded (needs baked ROMs).
 # Linux ships a tarball (bin/ + plugins/) plus a gui AppImage.
@@ -24,6 +24,7 @@ name: continuous-release
 on:
   schedule:
     - cron: "40 1 * * *"
+    - cron: "40 10 * * *"
   workflow_dispatch:
 
 concurrency:
@@ -228,7 +229,7 @@ jobs:
           prerelease: true
           make_latest: true
           body: |
-            Rolling build from `main` (scheduled once daily, skipped when main hasn't moved).
+            Rolling build from `main` (scheduled twice daily, skipped when main hasn't moved).
 
             **Unsigned, work-in-progress snapshot — expect breakage.** macOS builds are
             not signed or notarized, so Gatekeeper will warn (see `README-release.txt`
