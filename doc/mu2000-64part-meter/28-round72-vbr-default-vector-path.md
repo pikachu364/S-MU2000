@@ -60,7 +60,7 @@ private-data listing:
 - R4=20はR4=-1ではないため、status wordのbitを更新し、`0x000420B8` をR1=context+4、R2=context、R3=R4（20）でcallする。
 - `0x000420B8` はR3=20を処理量として保持し、`word[0xFFFFF27C]` とrecord table base `0xFFFFF1B4` 由来の20-byte recordを参照する。record+16の値とR7=20を比較し、条件に応じて減算・record field更新を行う。内部の主要callはdirect BSR `0x00042124`。実データはsnapshot範囲外。
 - `0x000418A0` はhelper復帰後、context statusのbit 0x20を検査する。bitがsetなら `long[long[context+12]]` をR0へloadして返し、そうでなければR0=0で復帰する。ここではloadした値をindirect callしていない。
-- `0x000418A0`／`0x00041BD0`／`0x000420B8`／`0x00042124` の確認範囲に `0x0010C4B0` へのdirect call、またはfunction-pointer callはない。
+- `0x000418A0` の `JSR @R11` targetはPC-relative ROM literalから解決できる固定helper `0x00041A44`／`0x00041BD0`／`0x000420B8`。`0x000420B8` の主要callはdirect BSR `0x00042124`。このchainでcall targetが `0x0010C4B0` になる箇所や、RAM上callback pointerをcallする箇所は確認していない。
 
 ## 4.2 隣接routineとの分離
 
@@ -79,7 +79,7 @@ Round 70で確認済みの5 callsite:
 
 各callsiteはR8=`0x000423E8`をtargetとし、delay slotでR4=20を設定する。Round 72で確認したVBR=0 default pathでは、R4=20はhandler `0x000414F0`へ引き継がれるが、handler内ではR4を参照しない。隣接routine `0x00041538` は別routineであり、これら5 callsiteからの到達は未確認。
 
-`0x000418A0`／`0x00041BD0`／`0x000420B8`／`0x00042124` の確認範囲にC4B0へのdirect／function-pointer callはない。ただし、別runtime targetや別caller経由の接続までは否定しない。実機VBRが0以外なら別targetが選ばれる可能性も残る。
+`0x000418A0`／`0x00041BD0`／`0x000420B8`／`0x00042124` の確認範囲で、call targetがC4B0になる箇所やRAM callback pointer callは確認していない。R11経由のJSRはPC-relative ROM literalで解決できる固定helper call。ただし、別runtime targetや別caller経由の接続までは否定しない。実機VBRが0以外なら別targetが選ばれる可能性も残る。
 
 ## 6. Round 72判定
 
