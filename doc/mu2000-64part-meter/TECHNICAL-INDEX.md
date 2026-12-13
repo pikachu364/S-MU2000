@@ -836,3 +836,8 @@ undefined
 | 0x00041BD0 | Shared record helper, 6 ROM callsites | R2 object family and product semantics unresolved | [31 Round 76](31-round76-node-status-and-shared-record-helpers.md) |
 | 0x00042010 | Shared record helper; can set context byte 0xFFFFF178 | 6 ROM callsites; not called directly by 0x418A0 | [31 Round 76](31-round76-node-status-and-shared-record-helpers.md) |
 | 0xFFFFF178 | Context byte gate; written by at least 0x41BD0 and 0x42010 paths | Runtime writer ordering and clear paths unresolved | [31 Round 76](31-round76-node-status-and-shared-record-helpers.md) |
+
+
+| Address / routine | Confirmed use | Caution | Detail |
+|---|---|---|---|
+| node status word bit 0x0010 | 5 set sites in 0x040000–0x043FFF chunk; each calls 0x42010 | Not yet a ROM-wide exhaustive writer list; object lifecycle unresolved | [32 Round 77](32-round77-node-status-bit10-writers.md) |
