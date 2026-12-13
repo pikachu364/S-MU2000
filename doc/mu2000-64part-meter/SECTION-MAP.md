@@ -213,3 +213,5 @@ ChatGPTで調査を再開する場合は、[README.md](README.md) と [AI-START-
 - [37-round82-record-stack-pointer-writers.md](37-round82-record-stack-pointer-writers.md): record+12のR15保存箇所3件と0x041D24 dispatcherでの読み戻しを整理。
 
 - [38-round83-record-save-path-comparison.md](38-round83-record-save-path-comparison.md): record+12保存経路3件の入口条件比較。context+8/+9/+10の区別を維持。
+
+- [39-round84-context-byte-access-inventory.md](39-round84-context-byte-access-inventory.md): context+8/+9/+10の直接参照・書き込み箇所と、広域スキャン時の誤帰属防止を整理。
