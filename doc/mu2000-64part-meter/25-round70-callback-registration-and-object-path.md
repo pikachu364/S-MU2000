@@ -613,7 +613,7 @@ big-endian 32-bitとしてoffset `0xFC` の2 wordを読むと:
 - `0x40B84–0x40B8A` の計算は `(0xFEFF - 0xFEF1) * 4 = 0x38`。table base `0x00040664` のentry index 14、address `0x0004069C` を読む。
 - listingの `0x4069C:0004` / `0x4069E:18A0` はbig-endian longword `0x000418A0`。よって標準reset vector pathの次段targetは `0x000418A0`。
 
-> **Round 72追記:** `0x418A0` のhelper chainを `0x41A44`／optional `0x41BD0`／`0x420B8`／`0x42124` まで確認。R4=20は下位nibbleがzeroの分岐で `0x420B8` へR3として渡される。handler復帰後の `0x41D24` には `long[R13+100]` のindirect callback gateがあるが、default descriptor `R13=0x40770` のtarget slot `long[0x407D4]` は `0xFFFFFFFF`。startupでは `byte[R12+10]` を0初期化し、`0x41E50` は `0x407D8/0x407DC` のsentinelによりenable flagを立てない。確認したchainにC4B0をcall targetとする箇所はない。runtime VBR／context stateは未取得。詳細は [28-round72-vbr-default-vector-path.md](28-round72-vbr-default-vector-path.md)。
+> **Round 72追記:** `0x418A0` のhelper chainを `0x41A44`／optional `0x41BD0`／`0x420B8`／`0x42124` まで確認。R4=20は下位nibbleがzeroの分岐で `0x420B8` へR3として渡される。handler復帰後の `0x41D24` には `long[R13+100]` のindirect callback gateがあるが、default descriptor `R13=0x40770` のtarget slot `long[0x407D4]` は `0xFFFFFFFF`。startupでは `byte[R12+10]` を0初期化し、`0x41E50` は `0x407D8/0x407DC` のsentinelによりenable flagを立てない。flag0側は固定routine `0x42204` でcontextをresetし、`byte[context+8]` のnonzero待ちloopへ進む。確認したchainにC4B0をcall targetとする箇所はない。runtime VBR／context stateは未取得。詳細は [28-round72-vbr-default-vector-path.md](28-round72-vbr-default-vector-path.md)。
 
 ### C. 0x418A0の確認範囲
 
