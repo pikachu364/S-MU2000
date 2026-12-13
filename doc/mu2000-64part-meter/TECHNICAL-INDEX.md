@@ -870,3 +870,5 @@ undefined
 | Context+8 / context+6 | Set by 0x041BD0 and 0x042010 under node-index bounds/selector conditions; +6 may hold index or -1 sentinel | Exact +6 semantics and full producer graph unresolved | [40 Round 85](40-round85-pending-work-gate-producers.md) |
 
 | Context+6 / 0xFFFFF176 | Dispatch selector/index: dispatcher indexes system-table+60, maps to a record index, then selects 20-byte record from +64; -1 sentinel | Exact index domain and cross-caller consistency unresolved | [41 Round 86](41-round86-context-plus6-dispatch-selector.md) |
+
+| 0xFFFFF19C / system-table+60 | 4-byte selector-map entries; count from system-table+6; word+0 maps to record index used by dispatcher; word+2 is helper-managed secondary field | Exact semantic roles of both halfwords and map population sequence remain open | [42 Round 87](42-round87-selector-map-entry-layout.md) |
