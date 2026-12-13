@@ -2,12 +2,12 @@
 
 <badge>現在の作業</badge>
 
-最終更新: 2026-12-12  
+最終更新: 2026-12-13  
 ソース解析基準: `4032712f56184d795e8d739036dd6b4915d524ab`
 
 ## 現在の焦点
 
-**Round 70 — Callback登録元と実行経路の解明。** 最優先は `0x01079CF0` のsetter callerと登録R4の値を確定し、`0x00154108` の実callback targetが `0x0010C4B0` か確認すること。
+**Round 71 — setter R4追跡とVBR dispatch分離。** Round 70の全域xref監査を重複せず、`0x0015251C` chainでR4がentry値のまま `0x01079CF0` へ保存される点を起点に、caller／R4生成元の未確認境界を整理する。`0x0010C4B0` 接続と `VBR+0xFC` dispatchはruntime target未取得のため未確定として扱う。詳細: [27-round71-callback-setter-r4-vbr-separation.md](27-round71-callback-setter-r4-vbr-separation.md)。
 
 Round 70参照再走査: private-data listing `0x100000–0x17FFFF` 全64 chunkでsetter chain／clear path／`0x0014F414`のliteral・direct branch参照を再照合。`0x001514B4`への唯一の外部参照は `0x0014F416`→`JSR @R3`。`0x0014F414`上位caller、setter `0x0015251C` callerは同範囲で未検出。`0x15234A`の `[0x15251C]` loadはopcode bytes `0xD32C432B`の読出しであり、function pointerではない（[25 §15](25-round70-callback-registration-and-object-path.md)）。
 
@@ -25,14 +25,13 @@ Round 70追補で、`0x001247E8` がR8へ `0x000423E8` をloadし、5 callsite `
 
 ## 次に行う調査
 
-1. **最優先 — setter caller／登録R4:** `0x0015251C` は全126 ROM chunkのabsolute literal／隣接halfword pair／direct BSR監査でcaller未検出。外部/API境界またはruntime-computed dispatchの根拠を探す。R4が `0x0010C4B0` かは未確定のままとする。
-2. **slot runtime capture:** `0x01079CF0` を含む実機memory windowを取得できる場合、clear後・setter後・invoker直前の値を比較する。既存snapshotは対象address範囲外。
-3. **input byte producer:** 8 callsiteのR4/R5 reaching definitionを追加確認。resetは `0x001532CA`／`0x0015353C`／`0x001546B6`、append候補はbyte 6（R12!=0）、record field `word[R13+0x2C]` による0/2・1/3選択、pointer `0x0015EAD0`／`0x0015EAD4`によるbyte 4/5。R12/R13の上位生成元とrecord fieldの意味は未確認。byte-6 producer routine `0x00153274` はadjacent chunkのdirect BRA/BSR caller未検出。indirect/runtime entryは未確認。詳細は [25 §11](25-round70-callback-registration-and-object-path.md)。
-4. **代替object path:** `0x001486EC` に渡るR6 objectの生成元と、同一layoutのobject+0x0C writerを追う。+4/+8の `0x00148710`／`0x00148718`／`0x00148736` の局所更新と外部initializerを混同しない。
-5. callback targetがC4B0と確定した場合のみ、call直前R4、C4B0 gate、`0x0043E1D0` Store、`0x00113244` reader、E195 selectorとの実行順序を同一pathで検証する。
-6. 未発見の経路は監査範囲・transfer形式・未確認のRAM dispatchを明記し、不存在とは表現しない。
+1. **setter caller／R4生成元:** `0x0015251C` のcallerはRound 70のROM全126 chunk監査で未検出。今回のchain再確認でもR4はentryから保存まで変更されない。次の決定的証拠は `0x01079CF0` を含む実機RAM capture、またはsetterを呼ぶ外部/API境界の一次資料。
+2. **C4B0接続:** RAM slot `[0x01079CF0]` またはVBR vector `[VBR+0xFC]` の実targetをcaptureできるまで、`0x0010C4B0` 登録／dispatchを確定しない。
+3. **VBR設定元:** VBR runtime値と `[VBR+0xFC]` targetは未確認。Round 70の正しいopcode監査結果を再利用し、同じopcode検索を反復しない。
+4. **実行順序:** targetがC4B0と確定した場合に限り、R4 input、C4B0 gate、`0x0043E1D0` Store、`0x00113244` reader、E195 selectorの順序を追う。
+5. 未発見の経路は監査範囲・transfer形式・未確認のruntime値を明記し、不存在とは表現しない。
 
-**Round 70完了条件:** C4B0の直接／間接caller、callback登録値と条件、R4入力生成経路を根拠付きで確定する。確認できない登録値・実行順序・object生成元は未確認として残す。
+**Round 71判定:** setter chainのR4保持とRAM slot／VBR dispatchの機構差は確認。setter caller、登録R4、slot runtime値、VBR runtime target、C4B0との接続は未確認。詳細は [27-round71-callback-setter-r4-vbr-separation.md](27-round71-callback-setter-r4-vbr-separation.md)。
 
 ## 確認済みの足場
 
@@ -719,3 +718,13 @@ Round 70追加確認: ROM table `0x40770`の+0x34は`0xFFFFF170`、+0x58は`0xFF
 
 
 Round 70 CCR audit status: Renesas manualのCCR address `0xFFFF8740`について、ROM listing `0x000000–0x17FFFF`の96 chunkをliteral／隣接halfword pair scanし、hitなし。残り`0x180000–0x1F5FFF`の30 chunkは未走査。computed address／RAM codeは対象外のため「CCR writerなし」とは未確定。cache-array RAM overlay accessの間はcache disabledが必要。runtime CCR stateは引き続き要確認（[25 §22.E](25-round70-callback-registration-and-object-path.md)）。
+
+
+## Round 71 — setter R4とVBR dispatchの分離（2026-12-13）
+
+- `0x0015251C → 0x00153AEA → 0x001540BA` はR4を変更せず、`0x001540BE` delay slotで `[0x01079CF0]=R4` を保存する。setter callerとentry R4の生成元／実値は未確認。
+- `0x0015234A` は `0x0015251C` のアドレスをfunction pointerとして読む命令ではなく、同位置の命令word `0xD32C432B` をR8へloadする。
+- RAM callbackは `long[0x01079CF0]` をtarget sourceとし、VBR dispatcher `0x000423E8` は `long[VBR+0xFC]` をtarget sourceとする。indirection sourceが異なるため、同じ登録機構と扱わない。
+- VBR dispatch callsite 5箇所のR4=20は確認済みだが、vector targetは未取得。R4形の互換性だけでは `0x0010C4B0` callerと確定できない。
+- Round 70のROM全域xref結果は再利用し、Round 71では同一xref scanを再実行していない。
+- 詳細根拠: [27-round71-callback-setter-r4-vbr-separation.md](27-round71-callback-setter-r4-vbr-separation.md)。
