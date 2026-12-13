@@ -127,3 +127,6 @@ S-MU2000のレベルメーターを実機MU2000の16／32／64パート構成に
 
 
 - [32-round77-node-status-bit10-writers.md](32-round77-node-status-bit10-writers.md) — node status bit 0x0010の設定箇所5件と0x42010への接続。
+
+
+- [33-round78-context-plus10-return-mode.md](33-round78-context-plus10-return-mode.md) — original target 0xFFFFF17A: readers/writers and its role in selecting direct RTE versus alternate callback/continuation handling.
