@@ -813,21 +813,22 @@ setter chainのR4保持と2種類のindirection sourceの違いは静的命令�
 
 - ROM vector tableの `0x000000FC` はbig-endian longword `0x00040B18`。VBR=0の場合、`long[VBR+0xFC]` のROM default entryは `0x00040B18`。
 - `0x000423E8` はR0=`0xFFFFFEF1` markerを作り、`long[VBR+0xFC]` を読みindirect jumpする。wrapper内でR4を変更しない。
-- VBR=0のdefault handler `0x00040B18` はmarkerからhandler table index 14を計算し、`long[0x0004069C]=0x000414F0` をcallする。
-- 既知5 callsiteのR4=20は `0x000414F0` へ引き継がれるが、handler命令範囲 `0x000414F0–0x0004150C` ではR4を参照しない。handlerはcontext `word[R12+8]` の状態を検査・更新し、optionalに `0x00041BD0` をcallしてR0=0で復帰する。
-- `0x00041538` はliteral/data領域を挟んだ別routineで、ここが `0x00041984` にR1=R4を渡す。`0x00041538` と `0x000414F0` のcaller/control-flow接続は未確認。`0x00041984`／`0x000412FC` のrange/table pathをdefault handlerへ結び付けない。
-- `0x000414F0` はbit条件により `0x00041BD0` をoptional callし、R0=0で復帰する。`0x00041538` は別routineで、`0x00041984`／`0x0004139A→0x000412FC→0x00042010/0x00042098→0x0004216C` のconditional pathを持つ。`0x000414F0`から `0x00041538` へのedgeは未確認。確認したdefault handler範囲内にC4B0へのdirect callは未検出。
+- `0x00040B18` はmarkerからhandler table index 14（byte offset `0x38`）を選ぶ。longword `long[0x0004069C]=0x000418A0` が正しいtarget。index 13の `long[0x00040698]=0x000414F0` と取り違えない。
+- VBR=0 default target `0x000418A0` は `0x00041A44` をcallし、context `[R12]` と `word[context+8]` を検査する。R4=20は `0x000420B8` call時にR3として渡され、table／record state処理に使われる。
+- `0x000418A0` はstatus bitに応じて `0x00041BD0` をoptional callし、さらに `0x000420B8` を直接callする。`0x000420B8` はtable／recordを更新し、内部の主要callはdirect BSR `0x00042124`。
+- `0x000418A0`／`0x00041BD0`／`0x000420B8`／`0x00042124` の確認範囲にC4B0へのdirect callまたはfunction-pointer callはない。
+- `0x000414F0` はtable index 13のentryであり、今回のVBR default targetではない。`0x00041538` も別routineで、`0x000418A0`からのedgeは未確認。
 
 ### 未確認
 
 - 実機runtimeのVBR値と `long[VBR+0xFC]` の値。
-- `0x000414F0` handler chainより上位のdispatch／別vector target／runtime callbackの有無。
-- 隣接routine `0x00041538` のcallerと、`0x000414F0`との接続有無。
+- `0x000418A0` が参照するcontext／tableのruntime内容と、status bitの実状態。
+- `0x000418A0` より上位のdispatch／別vector target／runtime callbackの有無。
 - `0x0015251C` setter caller、entry R4生成元、RAM slot `0x01079CF0` のruntime値。
 - C4B0→E1D0→13244→E195のruntime ordering。
 
 ### 判定・確度
 
-ROM vector table、wrapper、handler table entry、R4=20の局所dataflow（range max=7によるreject）とconditional helper/table pathは静的に確認（確度: 高）。確認したdefault handler chainにC4B0への直接／indirect function callはない。R4=20のdefault pathは `0xF7CC` returnで終了する。ただし、別target・未追跡経路・runtime callbackを含む不存在は未証明。runtime VBR/vector値が未取得のため、実機の実targetは未確定。
+ROM vector table、wrapper、handler table entry 14、`0x000418A0` の局所dataflow、およびR4=20が `0x000420B8` へR3として渡されることを静的に確認（確度: 高）。確認したdefault handler chain内にC4B0へのdirect／function-pointer callはないが、別target・未追跡経路・runtime callbackを含む不存在は未証明。runtime VBR/vector値が未取得のため、実機の実targetは未確定。
 
 詳細根拠: [28-round72-vbr-default-vector-path.md](28-round72-vbr-default-vector-path.md)。
