@@ -6,6 +6,8 @@
 - `0x040000-0x043FFF.txt` blob SHA: `fbdc1669f2ce65818f2d3ce54d135fe24935e00f`
 - `0x000000-0x003FFF.txt` contains the low vector table.
 
+> **Round 72 correction (2026-12-13):** The table longword at `0x0004069C` is `0x000418A0`, not `0x000414F0`. Entry 13 begins at `0x00040698` and points to `0x000414F0`; entry 14 begins at `0x0004069C` and points to `0x000418A0`. Therefore Sections 3, 4, 6 and 8 below contain a superseded entry-index interpretation. The VBR=0 default path is `0x00040B18 → 0x000418A0`; use [28-round72-vbr-default-vector-path.md](28-round72-vbr-default-vector-path.md) as the corrected analysis. The `0x000414F0` / `0x00041BD0` routine notes remain observations about that separate entry-13 routine, not the vector default target.
+
 ## 1. Vector offset calculation correction
 
 The vector wrapper at `0x000423E8` executes:
@@ -44,7 +46,7 @@ At `0x00040B18`, the handler:
 - loads the saved incoming R4 into R14 (for the `0x000423E8` path, incoming R4 is 20);
 - obtains table base `0x00040664`;
 - calculates the table index from R8 and selects entry index 14;
-- loads the longword at `0x0004069C`, which is `0x000414F0`;
+- computes byte offset `0x38`, so the selected entry begins at `0x0004069C`; the corrected longword value is `0x000418A0` (Round 72).
 - calls it through R11 at `0x00040B8C`.
 
 The index calculation is:
@@ -55,16 +57,16 @@ The index calculation is:
 - `SHLL2` scales the index to 56 bytes;
 - table address = `0x00040664 + 56 = 0x0004069C`.
 
-At `0x0004069C`, the big-endian longword is `0x000414F0`.
+At `0x0004069C`, the big-endian longword is `0x000418A0`. The value `0x000414F0` is the previous table entry at `0x00040698` (index 13).
 
-## 4. Target 0x000414F0
+## 4. Separate routine 0x000414F0 (table entry 13; not the default target)
 
 The routine at `0x000414F0`:
 - reads its state through R12/R13-based structures;
 - may call fixed helper `0x00041BD0` at `0x0004151C`;
 - the inspected path does not call `0x0010C4B0` directly.
 
-For the `0x000423E8` caller path, R4=20 remains the incoming value through the vector handler and into the call to `0x000414F0`; the inspected `0x000414F0` body does not use R4 as a C4B0-style byte index.
+The `0x000414F0` body does not use R4 as a C4B0-style byte index. It is not the selected handler for the `0x000423E8` VBR=0 path; the selected target is `0x000418A0`.
 
 ## 5. VBR initialization scope
 
@@ -79,7 +81,7 @@ The scan did not cover the remainder of ROM because the broader scan was not com
 - Confirmed: `0x000423E8` reads `long[VBR+0xFC]`.
 - Confirmed: low ROM table entry at `0x000000FC` is `0x00040B18`.
 - Conditional: if VBR=0, the vector handler is `0x00040B18`.
-- Conditional follow-on: handler `0x00040B18` computes secondary index 14 and selects `0x000414F0`.
+- Conditional follow-on (corrected in Round 72): handler `0x00040B18` computes secondary index 14 and selects `0x000418A0`.
 - No direct C4B0 call was found in the inspected `0x000414F0` path.
 - Unresolved: runtime VBR value, any VBR writes in the remaining ROM, and whether a nonzero VBR selects a different vector target.
 
@@ -87,14 +89,14 @@ The scan did not cover the remainder of ROM because the broader scan was not com
 
 1. Continue VBR-write search in remaining ROM chunks.
 2. If no VBR write exists, validate whether the reset/startup environment leaves VBR=0.
-3. If VBR=0 is established, classify the `0x000423E8` route as `0x40B18 -> 0x414F0`, not C4B0.
+3. If VBR=0 is established, classify the `0x000423E8` route as `0x40B18 -> 0x418A0`, not `0x414F0`.
 4. Otherwise resolve the runtime `long[VBR+0xFC]` value before excluding or accepting the candidate.
 
 
-## 8. 0x000414F0 → 0x00041BD0 follow-up
+## 8. Separate entry-13 routine 0x000414F0 → 0x00041BD0 follow-up (not VBR default path)
 
 The selected routine `0x000414F0` loads R11=`0x00041BD0` at `0x00041518`, then calls it at `0x0004151C` with R1=R10 and delay-slot R2=R8. R4 remains the incoming value 20 on this path.
 
 The routine `0x00041BD0` uses R2/R13-based state and descriptor arrays. It overwrites R4 at `0x00041BD6` from `byte[R2+11]`, then computes and updates entries through the R13-based tables. The inspected body does not call `0x0010C4B0` and contains no register-indirect callback call in the examined range through its return at `0x00041C54`.
 
-Thus, **conditional on VBR=0**, the specific path from `0x000423E8` through vector slot `0xFC` resolves as `0x00040B18` → table index 14 → `0x000414F0` → `0x00041BD0`, with no C4B0 call found in these routines. This does not resolve the VBR register globally or exclude a different VBR value.
+Thus, the inspected `0x000414F0` → `0x00041BD0` path is a separate entry-13 routine. It is not part of the VBR=0 default path selected by `0x000423E8`; Round 72 identifies that target as `0x000418A0`. The observations about `0x000414F0` do not establish anything about the `0x000418A0` handler.
