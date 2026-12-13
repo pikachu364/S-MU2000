@@ -967,3 +967,10 @@ byte[0xFFFFF17A] == 1はcallback有効側であり、1以外はcallbackをskip�
 - The +88 target 0xFFFFF27C has initialized fields +0/+2/+4/+8/+10, but helper 0x041C64 also accesses +16. Its total structure size is unknown; describe it as a state structure with a +16 field access, not a 12-byte structure.
 - 0x041CC4 clears the longword at record+0, covering both selector halfwords +0/+2.
 - A direct-store scan of 0x040000–0x043FFF found no direct store to system-table+92; indirect/computed writers and other ROM regions remain unverified.
+
+
+## Round 82 — record+12 saved stack pointer writers (2026-12-13)
+
+- Confirmed writers in the 0x040000–0x043FFF listing: 0x040AE8, 0x040B66, and 0x0414C4 each store R15 to +12 of the record pointer loaded from long[context+0].
+- All three paths set context+9=1 and transfer to dispatcher 0x041D24. Dispatcher 0x041D5C loads long[record+12] into R15 before register restore/continuation.
+- Thus record+12 is a live saved-stack-pointer field, not merely an initialized or passive record member. Detail: [37-round82-record-stack-pointer-writers.md](37-round82-record-stack-pointer-writers.md).
