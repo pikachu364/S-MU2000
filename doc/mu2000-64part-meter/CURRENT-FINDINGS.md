@@ -701,7 +701,7 @@ R8 callsite群（0x10C3B6/0x10C418/0x10C45E）はR8=0x001361D6、R10 callsite群
 
 ### Round 69補足 — VBR+0xFC vector target follow-up
 
-`0x000423E8`は `long[VBR+0xFC]` を読む（MOV #-4後のEXTU.Bによりoffsetは0xFC）。低位vector tableの `0x000000FC` は `0x00040B18`。VBR=0ならそこへdispatchし、handlerはsecondary table index 14から `0x000414F0` を選ぶ。VBR=0は未確定で、0x000000–0x07FFFFのlistingではVBR writeなし。残りROMのVBR write探索が必要。詳細 [25-round69-vbr-fc-vector-followup.md](25-round69-vbr-fc-vector-followup.md)。
+`0x000423E8`は `long[VBR+0xFC]` を読む（MOV #-4後のEXTU.Bによりoffsetは0xFC）。低位vector tableの `0x000000FC` は `0x00040B18`。VBR=0ならそこへdispatchし、handlerはsecondary table index 14から `0x000418A0` を選ぶ（Round72で訂正。`0x000414F0`はindex13）。VBR=0は未確定で、0x000000–0x07FFFFのlistingではVBR writeなし。残りROMのVBR write探索が必要。詳細 [25-round69-vbr-fc-vector-followup.md](25-round69-vbr-fc-vector-followup.md)。
 
 
 ### Round 69補足 — VBR vector handlerの二次dispatch
