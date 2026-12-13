@@ -974,3 +974,13 @@ byte[0xFFFFF17A] == 1はcallback有効側であり、1以外はcallbackをskip�
 - Confirmed writers in the 0x040000–0x043FFF listing: 0x040AE8, 0x040B66, and 0x0414C4 each store R15 to +12 of the record pointer loaded from long[context+0].
 - All three paths set context+9=1 and transfer to dispatcher 0x041D24. Dispatcher 0x041D5C loads long[record+12] into R15 before register restore/continuation.
 - Thus record+12 is a live saved-stack-pointer field, not merely an initialized or passive record member. Detail: [37-round82-record-stack-pointer-writers.md](37-round82-record-stack-pointer-writers.md).
+
+
+## Round 83 — record+12 entry-path comparison (2026-12-13)
+
+- 0x040A70→0x040AE8 and 0x040B24→0x040B66 share initial gates: context+10 callback mode, saved-status mask 0xF0, and context+9. In both, the record+12 save requires callback mode not taken, mask clear, and context+9 zero.
+- Their non-save/alternate branches differ; exact vector identity is not established.
+- 0x041430→0x0414C4 has separate checks: saved-status values, context+9, context+8, and context+4. At 0x0414BA it sets context+9=1; if context+4 is nonzero, it saves R15 to selected record+12.
+- context+8 (0xFFFFF178), context+9 (0xFFFFF179), context+10 (0xFFFFF17A) remain distinct fields.
+- All writer paths converge on 0x041D24; dispatcher reads record+12 into R15 at 0x041D5C.
+- Detail: [38-round83-record-save-path-comparison.md](38-round83-record-save-path-comparison.md).
