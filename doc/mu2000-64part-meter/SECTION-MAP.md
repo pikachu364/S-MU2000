@@ -195,3 +195,6 @@ ChatGPTで調査を再開する場合は、[README.md](README.md) と [AI-START-
 
 
 - [32-round77-node-status-bit10-writers.md](32-round77-node-status-bit10-writers.md): node status bit 0x0010を設定する5箇所と0x42010 call path。
+
+
+- [33-round78-context-plus10-return-mode.md](33-round78-context-plus10-return-mode.md): context+10 (0xFFFFF17A) readers/writers and the return dispatcher branch distinction from context+8/+9.
