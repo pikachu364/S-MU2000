@@ -797,3 +797,11 @@ Round 70 CCR audit status: Renesas manualのCCR address `0xFFFF8740`について
 - 0x041E94 is central RAM initializer; it also initializes +56 (0xFFFFF17C), +64 (0xFFFFF1B4), +68 (0xFFFFF288), +72 (0xFFFFF240), +76 (0xFFFFF258), +84 (0xFFFFF26C), +88 (0xFFFFF27C) pointer targets.
 - Field semantics and writers after initialization remain open. Do not assume these are same object family as node status objects.
 - Detail: [35-round80-system-table-record-list-layout.md](35-round80-system-table-record-list-layout.md).
+
+
+## Round 81 correction and next priority
+
+- Round 80's +88 interpretation is superseded: +88 -> 0xFFFFF27C is a 12-byte state object; +92 is a separate optional pointer to a count(+18) 8-byte-entry array (static sentinel 0xFFFFFFFF).
+- 0xFFFFF1B4 record+16 is decremented at 0x041652. On zero, 0x041C64 transfers selector/counter fields between the 20-byte record array and the +88 state object. Zero selectors choose the state object; nonzero selectors choose records.
+- Next: find runtime writer for system-table+92; trace producers of record+0/+2/+16 and source of count +18.
+- Detail: [36-round81-vbr-record-counter-and-state-object.md](36-round81-vbr-record-counter-and-state-object.md).
