@@ -3,8 +3,8 @@
 基準ファイル: `doc/mu2000-64part-meter-investigation.md`  
 基準ブランチ: `feature/mu2000-64part-meter`  
 ソース解析基準コミット: `4032712f56184d795e8d739036dd6b4915d524ab`  
-この文書の更新日: 2026-12-12  
-現在の調査状態: [ACTIVE-TASK.md](ACTIVE-TASK.md) を正とする（Round 70 — callback登録元・slot lifecycle・代替object callback経路を追跡中。slot実値とC4B0登録有無は未確定）
+この文書の更新日: 2026-12-13  
+現在の調査状態: [ACTIVE-TASK.md](ACTIVE-TASK.md) を正とする（Round 71 — setter R4追跡とVBR dispatch分離。setter caller・runtime target・C4B0接続は未確定）
 
 ## 目的と位置づけ
 
@@ -87,6 +87,8 @@ ChatGPTで調査を再開する場合は、[README.md](README.md) と [AI-START-
 | [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md) | `0x0010C4B0` caller監査の再照合、`0x01079CF0` callback slotの既知setter／reader経路、R4 input byteの即時producer | Round 69の再照合履歴。setter caller・slot値・runtime orderingは未解決 | 
 | [24-round69-120000-127fff-indirect-callback-audit.md](24-round69-120000-127fff-indirect-callback-audit.md) | `0x120000–0x127FFF`のindirect call監査、VBR+0xFC vector dispatch候補 | VBR runtime値とvector targetは未確認 | 
 | [25-round70-callback-registration-and-object-path.md](25-round70-callback-registration-and-object-path.md) | callback slot setter／clear／reader lifecycle、input byte producer、`0x001486EC` object+4/+8/+0x0C field path | setter caller・登録値、R6 object creator・+0x0C writer、runtime順序 | Round 70の現行調査結果 |
+| [26-round70-resume-audit.md](26-round70-resume-audit.md) | Round 70の追加照合・再開時の監査メモ | 当時の確認範囲と未解決事項は履歴として参照 | Round 70の補助記録 |
+| [27-round71-callback-setter-r4-vbr-separation.md](27-round71-callback-setter-r4-vbr-separation.md) | setter R4の保持、RAM callback slotとVBR+0xFC dispatchの機構差 | setter caller・R4生成元・runtime target・C4B0接続 | Round 71の現行調査結果 |
 
 ## 原本の節割り当て詳細
 
