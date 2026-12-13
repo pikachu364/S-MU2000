@@ -204,3 +204,8 @@ ChatGPTで調査を再開する場合は、[README.md](README.md) と [AI-START-
 
 
 - [35-round80-system-table-record-list-layout.md](35-round80-system-table-record-list-layout.md): system-table pointer/count descriptors, 0xFFFFF1B4 record table and 0xFFFFF27C list/state entries.
+
+
+## Round 81追加資料
+
+- [36-round81-vbr-record-counter-and-state-object.md](36-round81-vbr-record-counter-and-state-object.md): Round 80の+88/+92解釈を訂正し、0xFFFFF27Cの12-byte state object、+92 optional 8-byte-entry array、record+16 decrement、0x041C64のrecord/state transferを整理。
