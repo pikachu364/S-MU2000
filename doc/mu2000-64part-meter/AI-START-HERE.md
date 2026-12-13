@@ -133,3 +133,6 @@ S-MU2000のレベルメーターを実機MU2000の16／32／64パート構成に
 
 
 - [34-round79-alternate-return-callback-slot.md](34-round79-alternate-return-callback-slot.md) — shared callback pointer at system-table+100, selector values in R1, static slot value, and the object setup that enables context+10.
+
+
+- [35-round80-system-table-record-list-layout.md](35-round80-system-table-record-list-layout.md) — system-table pointer map; 0xFFFFF1B4 20-byte records and 0xFFFFF27C 8-byte list/state entries.
