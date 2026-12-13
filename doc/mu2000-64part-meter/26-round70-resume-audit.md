@@ -819,7 +819,7 @@ zero-clear後、`0x001097B2` で `0x0043E194` を参照し、0,1,2,3,4,5を比�
 
 ### 23.4 caller/dispatch xrefの検索結果と限界
 
-今回取得したROM listingの `0x124000-0x17FFFF` chunk群について、`8A48` および `96EA` のword表記を含む行を検索したが、`0x00108A48` または `0x001096EA` を明確な直接call/branch targetとして示す参照は見つからなかった。検索対象の範囲では、単純な直接参照からcallerを確定できていない。
+今回取得したROM listingの `0x100000-0x17FFFF` chunk群について、`8A48` および `96EA` のword表記を含む行を検索し、命令アドレス欄と無関係な同値を除外して確認したが、`0x00108A48` または `0x001096EA` を明確な直接call/branch targetとして示す参照は見つからなかった。検索対象の範囲では、単純な直接参照からcallerを確定できていない。
 
 ただし、この検索は完全なdispatch table解析ではない。16-bit値の組み合わせ、相対table、register-indirect call、runtime生成target等の可能性は残る。また `0x001096EA` のentry R4がどこで設定されるか、`0x00108A48` のentry R4と呼び出し元の関係も未確定である。従って「callerなし」とは結論しない。
 
