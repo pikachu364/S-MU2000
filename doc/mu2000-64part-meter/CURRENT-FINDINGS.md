@@ -813,6 +813,7 @@ setter chainのR4保持と2種類のindirection sourceの違いは静的命令�
 
 - ROM vector tableの `0x000000FC` はbig-endian longword `0x00040B18`。VBR=0の場合、`long[VBR+0xFC]` のROM default entryは `0x00040B18`。
 - `0x000423E8` はR0=`0xFFFFFEF1` markerを作り、`long[VBR+0xFC]` を読みindirect jumpする。wrapper内でR4を変更しない。
+- `0x00040B18` はcaller R13を保存後、`0x00040B4E` でliteral `0x00040770` をR13へloadして置き換える。caller側R13（`0x001247E8`ではstack-local）はhandler descriptorとして使われず、R4は引き継がれる。
 - `0x00040B18` はmarkerからhandler table index 14（byte offset `0x38`）を選ぶ。longword `long[0x0004069C]=0x000418A0` が正しいtarget。index 13の `long[0x00040698]=0x000414F0` と取り違えない。
 - VBR=0 default target `0x000418A0` は `0x00041A44` をcallし、context `[R12]` と `word[context+8]` を検査する。R4=20は `0x000420B8` call時にR3として渡され、table／record state処理に使われる。R13=`0x00040770`のROM descriptorはR12 context=`0xFFFFF170`、record table base=`0xFFFFF1B4`、list/state pointer=`0xFFFFF27C`を保持する。
 - `0x000418A0` はstatus bitに応じて `0x00041BD0` をoptional callし、さらに `0x000420B8` を直接callする。`0x000420B8` はtable／recordを更新し、内部の主要callはdirect BSR `0x00042124`。
