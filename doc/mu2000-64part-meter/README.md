@@ -127,3 +127,6 @@ MU2000の16／32／64パートメーター表示について、実機仕様・RA
 
 
 - [33-round78-context-plus10-return-mode.md](33-round78-context-plus10-return-mode.md) — VBR context+10 (0xFFFFF17A) return-mode flag and direct-RTE/alternate-continuation branch.
+
+
+- [34-round79-alternate-return-callback-slot.md](34-round79-alternate-return-callback-slot.md) — alternate return callback slot and context+10 setup path (Round 79).
