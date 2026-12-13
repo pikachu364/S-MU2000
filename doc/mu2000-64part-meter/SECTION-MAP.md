@@ -192,3 +192,6 @@ ChatGPTで調査を再開する場合は、[README.md](README.md) と [AI-START-
 
 
 - [31-round76-node-status-and-shared-record-helpers.md](31-round76-node-status-and-shared-record-helpers.md): VBR handler node status wordのbase訂正、shared helper callsites、context+8 gate writers。
+
+
+- [32-round77-node-status-bit10-writers.md](32-round77-node-status-bit10-writers.md): node status bit 0x0010を設定する5箇所と0x42010 call path。
