@@ -79,9 +79,9 @@ Round 70で確認済みの5 callsite:
 - `0x001249E4`
 - `0x00124A30`
 
-各callsiteはR8=`0x000423E8`をtargetとし、delay slotでR4=20を設定する。Round 72で確認したVBR=0 default pathでは、R4=20はhandler `0x000414F0`へ引き継がれ、`0x00041984`へのcall時にR1へ渡され、さらにcontext fieldとの比較に使われる。
+各callsiteはR8=`0x000423E8`をtargetとし、delay slotでR4=20を設定する。Round 72で確認したVBR=0 default pathでは、R4=20はhandler `0x000414F0`へ引き継がれ、`0x00041984`へのcall時にR1へ渡される。ただしdescriptor上限7を超えるため、context fieldとの比較より前に `0xF7CC` で拒否される。
 
-この経路でC4B0への直接callは今回確認した範囲にない。ただし `0x00041BD0`／`0x00041984`／`0x0004139A` の全処理や、別のindirect routeまで調査済みではない。従って「default pathからC4B0へ接続しない」とまでは断定せず、接続未立証として扱う。実機VBRが0以外なら別targetが選ばれる可能性も残る。
+range guard前のoptional `0x00041BD0` callはあり得るが、R4=20ではその後 `0xF7CC` を返して復帰する。今回確認したdefault path内にC4B0への直接／function-pointer callはない。実機VBRが0以外なら別targetが選ばれる可能性は残る。
 
 ## 6. Round 72判定
 
