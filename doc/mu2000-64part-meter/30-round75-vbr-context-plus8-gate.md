@@ -40,7 +40,7 @@ VBR handler `0x000418A0` は、word[context+8]のlow nibbleが0で、R4が0で�
 
 `0x41BD0` は以下を行う:
 1. handler `0x418C4–0x418C6` が `long[context+0]` をR8へloadし、call時にR2=R8を渡す。従って `0x41BD0` のR2はcontext baseではなく、context+0が指すnode/state object pointerである。\n2. R2+11、すなわち byte[`long[context+0]`+11] をR4へ読む。これは `byte[context+11]` ではない。
-2. descriptor `R13+60` のtableをindex `R4-1` で参照する。
+3. descriptor `R13+60` のtableをindex `R4-1` で参照する。
 4. context+6のword（call時R1=word[context+4]）と、descriptor `R13+64` のrecord array（20-byte stride）を使い、record fieldsを転送／更新する。
 5. 必要に応じてdescriptor `R13+56` のbitmapに、index modulo 8に対応するbit maskを適用する。
 6. unsigned compare `R4 > word[context+6]` がfalse、すなわち `R4 <= word[context+6]` の場合に `byte[context+8]=1` をstoreする（0x41C44–0x41C46）。
