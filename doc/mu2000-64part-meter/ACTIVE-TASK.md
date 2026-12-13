@@ -861,3 +861,11 @@ Round 70 CCR audit status: Renesas manualのCCR address `0xFFFF8740`について
 - Each map entry is 4 bytes: word+0 and word+2. Dispatcher 0x041D42 reads word+0 as the mapped record index; helpers 0x041BD0/0x042010 read and update both fields.
 - Keep distinct: context+6 is the selector index into this map; system-table+6 is the map's entry count.
 - Detail: [42-round87-selector-map-entry-layout.md](42-round87-selector-map-entry-layout.md).
+
+
+## Round 88 — bitmap producers and selector-domain discrepancy
+
+- Helpers 0x042010 and 0x041BD0 set/clear bits in system-table+56 target 0xFFFFF17C. They derive byte offset from node byte+11 >>3 and bit mask from index &7; set masks are 80/40/20/10/08/04/02/01, clear masks are 7F/BF/DF/EF/F7/FB/FD/FE.
+- 0x041DCE–0x041E2A scans this bitmap and stores computed R10 in context+6. The scan loop uses bound 0xE0 and 32-bit steps; it can inspect seven longwords (offsets 0..24), while initializer clears eight longwords (0..28).
+- **Unresolved mismatch:** static system-table+6 at 0x40776 is 6, and initializer 0x041EC4–0x041EDA clears six 4-byte entries at 0xFFFFF19C. Yet bitmap scan computes selector values in a much larger range (starting at 32); dispatcher uses context+6-1 to index this same +60 table. Do not assume the bitmap result and six-entry map index are reconciled until runtime patching/relocation or the scan path is fully explained.
+- Detail: [43-round88-bitmap-and-selector-domain.md](43-round88-bitmap-and-selector-domain.md).
