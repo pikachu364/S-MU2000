@@ -53,6 +53,19 @@ private-data listing:
 
 **判定:** VBR=0のROM default targetは単純なerror returnではなく、wrapper markerからhandler table index 14を選び、`0x000414F0`を実行する。R4=20はvector offsetではなく、このhandler側へ引き継がれる引数で、範囲判定・context field比較に使用される。ここからC4B0への接続はまだ立証されない。
 
+## 5. 既知5 callsiteとC4B0の評価
+
+Round 70で確認済みの5 callsite:
+- `0x001248AC`
+- `0x0012490E`
+- `0x00124998`
+- `0x001249E4`
+- `0x00124A30`
+
+各callsiteはR8=`0x000423E8`をtargetとし、delay slotでR4=20を設定する。Round 72で確認したVBR=0 default pathでは、R4=20はhandler `0x000414F0`へ引き継がれ、`0x00041984`へのcall時にR1へ渡され、さらにcontext fieldとの比較に使われる。
+
+この経路でC4B0への直接callは今回確認した範囲にない。ただし `0x00041BD0`／`0x00041984`／`0x0004139A` の全処理や、別のindirect routeまで調査済みではない。従って「default pathからC4B0へ接続しない」とまでは断定せず、接続未立証として扱う。実機VBRが0以外なら別targetが選ばれる可能性も残る。
+
 ## 6. Round 72判定
 
 | 項目 | 判定 |
@@ -70,7 +83,8 @@ private-data listing:
 
 1. 実機のVBR register値と、同時点の `long[VBR+0xFC]` をcaptureする。VBR=0ならROM default pathとの照合を行う。
 2. VBRが0以外の場合は、そのvector targetの命令列を局所追跡し、R4=20の引き継ぎとC4B0への到達を確認する。
-3. `0x000414F0` が呼ぶ `0x00041BD0`／`0x00041984`／`0x0004139A` を必要範囲で追跡し、C4B0との直接／indirect接続があるかを確認する。4. setter `0x0015251C` のcaller／R4生成元、RAM slot `0x01079CF0` のruntime値は別問題として保持する。今回のVBR調査からRAM slot登録値を推定しない。
+3. `0x000414F0` が呼ぶ `0x00041BD0`／`0x00041984`／`0x0004139A` を必要範囲で追跡し、C4B0との直接／indirect接続があるかを確認する。
+4. setter `0x0015251C` のcaller／R4生成元、RAM slot `0x01079CF0` のruntime値は別問題として保持する。今回のVBR調査からRAM slot登録値を推定しない。
 5. ROM全域VBR opcode監査・Round 70全域xref監査は再実行しない。
 
 ## 8. 変更範囲と根拠
