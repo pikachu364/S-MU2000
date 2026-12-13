@@ -1,6 +1,6 @@
 # 現在有効な調査結果
 
-最終照合日: 2026-12-11  
+最終照合日: 2026-12-13  
 ソース解析基準: `4032712f56184d795e8d739036dd6b4915d524ab`
 
 この文書は、現時点で有効な結論と、現在も結論が出ていない事項をまとめる。調査ラウンドごとの経緯、命令列、blob SHA、詳細な証拠は各リンク先を参照する。過去の調査時点の記録と現状が異なる場合があるため、現状判定にはこの文書末尾の一覧を使用する。
@@ -781,3 +781,27 @@ VBR=0の場合の候補pathをさらに追跡。vector slot 0xFC→0x40B18、han
 - `0x0010244E`／`0x001031B2`は16 descriptor（`0x0043E604..0x0043E85C`, stride `0x28`）の`+12`へ`0x00102488..0x00102500`のflag-clear handlersを設定する。
 - ただしdescriptor `+4`はhelper `0x000CEE76`の戻り値`0x0043E098`をbyte化した`0x98`であり、`0x001486EC`が使うbuffer pointerではない。helper targetも`0x000CEE76`で、1486ECではない。
 - よってこのdescriptor familyは1486ECのR6 objectと同一型とは認定しない。R6 object producerと同型の+12 writerは未解決。詳細は[23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)。
+
+
+## Round 71 — callback setterとVBR dispatch（2026-12-13）
+
+### 確認済み
+
+- Setter chain `0x0015251C → 0x00153AEA → 0x001540BA` はR4を変更しない。最終的に `0x001540BE` のdelay slotがentry R4を `[0x01079CF0]` へ保存する。
+- `0x0015234A` のPC-relative loadは `0x0015251C` の先頭命令word `0xD32C432B` を読むものであり、`0x0015251C` function pointerの参照ではない。
+- RAM callback slotのtarget sourceは `long[0x01079CF0]`。VBR dispatcher `0x000423E8` のtarget sourceは `long[VBR+0xFC]`。両者は別のindirection機構である。
+- `0x001247E8` からの既知5 callsiteはR4=20でVBR dispatcherを呼ぶ。ただしvector targetはruntime値依存。
+
+### 未確認
+
+- `0x0015251C` のcaller、setter entry R4の生成元と実値。
+- `[0x01079CF0]` の実行時登録値。
+- VBR runtime値および `[VBR+0xFC]` の実target。
+- RAM slotまたはVBR vector targetが `0x0010C4B0` であること。
+- C4B0 writer、E1D0 reader、E195 selectorの実行時順序。
+
+### 判定・確度
+
+setter chainのR4保持と2種類のindirection sourceの違いは静的命令列から確認できる（確度: 高）。一方、caller・登録値・runtime target・C4B0接続は未確認であり、推定で補完しない。Round 70の全域xref監査は再実施していない。
+
+詳細根拠: [27-round71-callback-setter-r4-vbr-separation.md](27-round71-callback-setter-r4-vbr-separation.md)。
