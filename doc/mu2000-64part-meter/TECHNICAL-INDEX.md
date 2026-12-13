@@ -805,4 +805,5 @@ undefined
 | `0x000423E8` | R0=`0xFFFFFEF1` markerを渡し、`long[VBR+0xFC]`へindirect jump | VBR runtime値／slot targetは未確認 | [28 Round 72](28-round72-vbr-default-vector-path.md) |
 | `0x00040B18` | markerからhandler table index 14を選び、`0x000418A0`をcall | VBR=0のdefault pathに限定。runtime VBRは未確認 | [28 Round 72](28-round72-vbr-default-vector-path.md) |
 | `0x0004069C` | handler table entry 14 = `0x000418A0`。entry 13 (`0x00040698`) = `0x000414F0` | C4B0へのdirect/function-pointer callは確認範囲内にない | [28 Round 72](28-round72-vbr-default-vector-path.md) |
-| `0x000414F0` | context fieldsを検査し、R4=20を `0x00041984` へR1として渡す。`0x414F0`はR4を参照しない。隣接 `0x41538` は別routineで `0x41984`／`0x412FC` pathを持つが、`0x414F0`からのedge未確認 | chain内にC4B0へのdirect／function-pointer callなし。table／recordの製品上の意味と別runtime経路は未確認 | [28 Round 72](28-round72-vbr-default-vector-path.md) |
+| `0x000418A0` | VBR=0 default target。R4=20を `0x000420B8` へR3として渡し、table／record stateを処理 | C4B0へのdirect／function-pointer callは確認範囲内にない。runtime VBR／context stateは未確認 | [28 Round 72](28-round72-vbr-default-vector-path.md) |
+| `0x000414F0` | handler table entry 13。VBR default entry 14ではない | 別routineとして扱い、default pathと混同しない | [25-round69-vbr-fc-vector-followup.md](25-round69-vbr-fc-vector-followup.md) |
