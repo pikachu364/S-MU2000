@@ -72,3 +72,7 @@ Do not confuse the later `context+9=0` store at `0x041D5A` with the `context+10`
 The `0x041E50` routine is called directly from `0x040C9C` (`JSR @R11`, with the literal target at `0x040CE0`). In the caller, `R12` is loaded from the system table at `0x040C64` and is the `0xFFFFF170` context pointer; `R13` is the system table base. The call occurs after initialization/helper calls to `0x041E94`, `0x041AAC`, `0x041A5C`, and `0x041B0C`. After `0x041E50` returns, the caller continues setup and eventually writes `context+9=1` at `0x040CBC`, then jumps to `0x041D24` at `0x040CC0`.
 
 This makes the set at `0x041E88` part of a larger setup/initialization path, not an isolated runtime store. It still does not by itself prove what external event enters `0x040C5C` or the exact intended abstract name of the mode.
+
+## Alternate-path callback pointer: unresolved static slot
+
+The alternate path at `0x041DA2` reads a function pointer from `[R13+100]` and calls it; `R1` is set to 2 or 3 in the adjacent path. With the system-table base observed as `0x00040770`, this corresponds to slot `0x000407D4`. The static listing currently shows `0xFFFFFFFF` at `0x407D4`, so the callable value may be supplied or patched by runtime initialization, or the base may be redirected in a runtime configuration not represented by the static image. A scan of this listing chunk found no direct `MOV.L Rn,@(100,Rn)` store to such a slot. Do not assign a semantic name to this callback until its runtime value or initialization path is found.
