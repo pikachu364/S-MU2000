@@ -25,7 +25,7 @@ Round 70追補で、`0x001247E8` がR8へ `0x000423E8` をloadし、5 callsite `
 
 ## 次に行う調査
 
-1. **VBR default handler:** 正しいtarget `0x000418A0` のcontext／table runtime stateを調べる。`0x000420B8` が参照するRAM context=`0xFFFFF170`、record table=`0xFFFFF1B4`、list/state=`0xFFFFF27C`の内容は既存snapshot範囲外で未取得。handler table entry 1=`0x00041538`、entry 13=`0x000414F0`は別routineとして扱い、entry14=`0x000418A0`と混同しない。
+1. **VBR default handler:** 正しいtarget `0x000418A0` のcontext／table runtime stateを調べる。RAM context=`0xFFFFF170`、record table=`0xFFFFF1B4`、list/state=`0xFFFFF27C`は既存snapshot範囲外。return gate flag `byte[0xFFFFF17A]`のruntime値を確認する。handler table entry 1=`0x00041538`、entry 13=`0x000414F0`は別routineとして扱い、entry14=`0x000418A0`と混同しない。
 2. **runtime VBR:** 実機のVBR register値と同時点の `long[VBR+0xFC]` をcaptureする。ROM default vector値だけでruntime targetを断定しない。
 3. **setter caller／R4生成元:** `0x0015251C` callerとentry R4生成元は未確認。Round 70の全126 chunk監査を繰り返さず、`0x01079CF0` を含むRAM captureまたは外部/API境界の一次資料を待つ。
 4. **RAM slot値:** `[0x01079CF0]` の実行時登録値は既存snapshot範囲外。VBR vectorとRAM callback slotを混同しない。
