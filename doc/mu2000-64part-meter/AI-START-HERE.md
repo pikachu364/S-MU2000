@@ -140,3 +140,5 @@ S-MU2000のレベルメーターを実機MU2000の16／32／64パート構成に
 - [36-round81-vbr-record-counter-and-state-object.md](36-round81-vbr-record-counter-and-state-object.md) — Round 80 interpretation correction (+88 target is a state structure (at least 20 bytes accessed; total size unknown); +92 is a separate optional 8-byte-entry array) and record+16 decrement/transfer helper analysis.
 
 - [37-round82-record-stack-pointer-writers.md](37-round82-record-stack-pointer-writers.md) — record+12 runtime writer sites and the common return-dispatch restore path.
+
+- [38-round83-record-save-path-comparison.md](38-round83-record-save-path-comparison.md) — compare three record+12 writer paths and their distinct context/status gates.
