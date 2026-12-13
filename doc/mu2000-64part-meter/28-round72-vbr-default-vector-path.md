@@ -47,6 +47,7 @@ private-data listing:
 - `0x00040B80–0x00040B8A` では、R8をNEGし、word `0xFEFF` と加算して4倍し、handler table `0x00040664` を引く。今回のR8ではbyte offset `14*4=0x38` となる。
 - longword `long[0x00040664+0x38] = long[0x0004069C]` は、listing `0x0004069C:0004`／`0x0004069E:18A0` より `0x000418A0`。
 - よってVBR=0時のdefault pathは `0x00040B18 → 0x000418A0`。R4=20はwrapperで変更されず、handler entryへ引き継がれる。
+- dispatcher `0x00040B18` はcallerのR13をstackへ保存するが、handler dispatch前の `0x00040B4E` でliteral `0x00040C10` の値 `0x00040770` をR13へ明示loadする。従ってcaller側（例: `0x001247E8` のstack-local R13=`R15+88`）はhandler内へ引き継がれず、handlerはdescriptor base `0x00040770` を使う。R4はこの範囲で上書きされない。
 
 **table indexの訂正:** `0x00040698` に始まるentry 13は `0x000414F0`。今回のentry 14はその次の `0x0004069C` で、targetは `0x000418A0`。以前の読み違いを訂正し、`0x000414F0` をVBR default targetとして扱わない。
 
