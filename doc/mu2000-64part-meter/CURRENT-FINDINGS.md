@@ -814,13 +814,15 @@ setter chainのR4保持と2種類のindirection sourceの違いは静的命令�
 - ROM vector tableの `0x000000FC` はbig-endian longword `0x00040B18`。VBR=0の場合、`long[VBR+0xFC]` のROM default entryは `0x00040B18`。
 - `0x000423E8` はR0=`0xFFFFFEF1` markerを作り、`long[VBR+0xFC]` を読みindirect jumpする。wrapper内でR4を変更しない。
 - VBR=0のdefault handler `0x00040B18` はmarkerからhandler table index 14を計算し、`long[0x0004069C]=0x000414F0` をcallする。
-- 既知5 callsiteのR4=20は `0x000414F0` へ引き継がれ、`0x00041984` call時のR1へ渡される。context+4比較には使われない。`0x00041984` はR1を `[R13+4]` と比較し、default handlerではR13=`0x00040770`、上限word=`0x0007`。R4=20は上限超過で `0xF7CC` を返し、`0x000414F0` はそこで復帰する。`0x000412FC` の20-byte stride table pathはR4=20では実行されない。一般式にR4=20を仮適用した `0xFFFFF330` は未参照の算術addressにすぎない。
-- `0x000414F0` はbit条件により `0x00041BD0` をoptional callし、その後 `0x00041984` でR4=20を拒否する。`0x0004139A→0x000412FC→0x00042010/0x00042098→0x0004216C` はrange guardを通過する別R4値でのconditional path。確認したcode chain内にC4B0へのdirect call／function-pointer callは未検出。
+- 既知5 callsiteのR4=20は `0x000414F0` へ引き継がれるが、handler命令範囲 `0x000414F0–0x0004150C` ではR4を参照しない。handlerはcontext `word[R12+8]` の状態を検査・更新し、optionalに `0x00041BD0` をcallしてR0=0で復帰する。
+- `0x00041538` はliteral/data領域を挟んだ別routineで、ここが `0x00041984` にR1=R4を渡す。`0x00041538` と `0x000414F0` のcaller/control-flow接続は未確認。`0x00041984`／`0x000412FC` のrange/table pathをdefault handlerへ結び付けない。
+- `0x000414F0` はbit条件により `0x00041BD0` をoptional callし、R0=0で復帰する。`0x00041538` は別routineで、`0x00041984`／`0x0004139A→0x000412FC→0x00042010/0x00042098→0x0004216C` のconditional pathを持つ。`0x000414F0`から `0x00041538` へのedgeは未確認。確認したdefault handler範囲内にC4B0へのdirect callは未検出。
 
 ### 未確認
 
 - 実機runtimeのVBR値と `long[VBR+0xFC]` の値。
-- `0x000414F0` handler chainより上位のdispatch／別vector target／runtime callbackの有無。R4=20のdefault pathはrange guardで終了する。conditional table pathを含め今回の局所code範囲を追跡したが、全runtime経路の不存在証明とはしない。
+- `0x000414F0` handler chainより上位のdispatch／別vector target／runtime callbackの有無。
+- 隣接routine `0x00041538` のcallerと、`0x000414F0`との接続有無。
 - `0x0015251C` setter caller、entry R4生成元、RAM slot `0x01079CF0` のruntime値。
 - C4B0→E1D0→13244→E195のruntime ordering。
 
