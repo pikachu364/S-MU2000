@@ -62,6 +62,7 @@ private-data listing:
 - `0x0004139A` は `BRA 0x000412FC` のstub。
 - `0x000412FC` はR4-1をindexとしてR13+64由来のrecord/tableを参照し、context／record fieldを更新する。条件に応じて `0x00042010` または `0x00042098` を直接callする。
 - `0x000412FC` のtable address計算は `long[R13+64] + (R4-1)*20`。default handlerではR13=`0x00040770` なのでtable base pointerは `long[0x000407B0]`。R4=20なら1-based entry 20（zero-based index 19、byte offset `0x17C`）を選ぶ。
+- ROM data `0x000407A4` はlongword `0xFFFFF170`、`0x000407B0` はlongword `0xFFFFF1B4`。default handlerは `R12=0xFFFFF170`、table base pointer=`0xFFFFF1B4` を参照する。R4=20のentry addressは `0xFFFFF1B4 + 0x17C = 0xFFFFF330`。このRAM addressは既存snapshot範囲 `0x00420000–0x0045FFFF` 外で、record runtime値は未取得。
 - `0x00042010` はR2 object、R13+60由来table、R13+64由来recordを更新する。
 - `0x00042098` はR2+12のpointerから+84のwordを検査・更新し、`0x0004216C` を直接callする。`0x0004216C` もR2/R3およびR13+64由来recordのword／longwordを更新する。
 - この限定されたcall chain `0x414F0 → (0x41BD0 / 0x41984 / 0x4139A→0x412FC) → (0x42010 / 0x42098→0x4216C)` では、C4B0へのdirect callおよびfunction-pointer callは確認していない。
