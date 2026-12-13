@@ -86,3 +86,9 @@ The count and pointer pairs show this is a RAM-layout descriptor table, not just
 2. Trace writers/readers of each `0xFFFFF27C` 8-byte entry field.
 3. Map system-table count fields +6 and +18 back to their initialization source.
 4. Compare list/state entries with node status objects only after pointer provenance proves the relationship.
+
+## ROM-wide literal-reference cross-check (available split range)
+
+A literal scan of all 16 available listing chunks covering `0x040000–0x07FFFF` found the exact halfword values `F1B4` and `F27C` only in the system-table data at `0x407B2` and `0x407CA`. Other text matches in later chunks are instruction addresses (for example, code at `0x04F1B4` / `0x04F27C`), not references to the RAM locations `0xFFFFF1B4` / `0xFFFFF27C`.
+
+This supports the conclusion that code in the scanned range reaches these RAM structures indirectly through the system-table pointer slots. It does not prove that no other access exists outside the available split range or through computed pointers.
