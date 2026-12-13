@@ -801,7 +801,14 @@ Round 70 CCR audit status: Renesas manualのCCR address `0xFFFF8740`について
 
 ## Round 81 correction and next priority
 
-- Round 80's +88 interpretation is superseded: +88 -> 0xFFFFF27C is a 12-byte state object; +92 is a separate optional pointer to a count(+18) 8-byte-entry array (static sentinel 0xFFFFFFFF).
+- Round 80's +88 interpretation is superseded: +88 -> 0xFFFFF27C is a state structure (at least 20 bytes accessed; total size unknown); +92 is a separate optional pointer to a count(+18) 8-byte-entry array (static sentinel 0xFFFFFFFF).
 - 0xFFFFF1B4 record+16 is decremented at 0x041652. On zero, 0x041C64 transfers selector/counter fields between the 20-byte record array and the +88 state object. Zero selectors choose the state object; nonzero selectors choose records.
 - Next: find runtime writer for system-table+92; trace producers of record+0/+2/+16 and source of count +18.
 - Detail: [36-round81-vbr-record-counter-and-state-object.md](36-round81-vbr-record-counter-and-state-object.md).
+
+
+## Round 81 refinement
+
+- Do not call 0xFFFFF27C a 12-byte structure of known total size: initializer clears fields through +10, but 0x041C64 accesses longword +16. Total extent unknown; +12/+14 semantics unknown.
+- 0x041CC4 clears a longword at source record+0, therefore clearing both selector halfwords +0/+2.
+- No direct R13-relative store to system-table+92 was found in the 0x040000–0x043FFF chunk; computed/indirect paths and other regions remain open.
