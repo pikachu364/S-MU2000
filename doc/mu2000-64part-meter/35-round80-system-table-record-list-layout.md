@@ -92,3 +92,22 @@ The count and pointer pairs show this is a RAM-layout descriptor table, not just
 A literal scan of all 16 available listing chunks covering `0x040000–0x07FFFF` found the exact halfword values `F1B4` and `F27C` only in the system-table data at `0x407B2` and `0x407CA`. Other text matches in later chunks are instruction addresses (for example, code at `0x04F1B4` / `0x04F27C`), not references to the RAM locations `0xFFFFF1B4` / `0xFFFFF27C`.
 
 This supports the conclusion that code in the scanned range reaches these RAM structures indirectly through the system-table pointer slots. It does not prove that no other access exists outside the available split range or through computed pointers.
+
+## Round 81 correction — +88 is a 12-byte state object, +92 is the separate 8-byte array pointer
+
+A re-read of the complete initialization block 0x041F8A–0x041FBE corrects the earlier interpretation:
+
+- System-table +88 (0x000407C8) points to 0xFFFFF27C, initialized once as a 12-byte state object: word +0, word +2, longword +4, word +8, and word +10 are cleared at 0x041F96, 0x041F98, 0x041F9E, 0x041F9C, and 0x041FA0 respectively.
+- System-table +92 (0x000407CC) is a different pointer slot, statically 0xFFFFFFFF. If valid at runtime, it points to an array of 8-byte entries. The count comes from system-table+18; 0x041FAC–0x041FBC clears each entry's longwords at +0/+4 and advances by 8.
+- Runtime code 0x0415B8–0x0415D2 and 0x041632–0x04163C accesses the +88 target as a single state object. Code 0x0415E0–0x041612 indexes the +92 target with an 8-byte stride.
+- Therefore, 0xFFFFF27C is not an 8-byte-entry array. The separate +92 target base and runtime installer remain unknown.
+
+## Round 81 — record+16 writer and record/state transfer
+
+- 0x041642–0x041650 selects a 20-byte record from the system-table+64 base (0xFFFFF1B4). 0x041652–0x041656 decrements the selected record's longword +16.
+- When record+16 reaches zero, 0x041662 calls 0x041C64 with R1=record index and R2=record pointer. The caller then updates record+8 status and conditionally calls 0x42010 (0x041666–0x041680).
+- 0x041C64 uses source record+0/+2 as selectors. A zero selector chooses the +88 state object (0xFFFFF27C); a nonzero selector computes a destination in the +64 record array using 20-byte stride.
+- 0x041CB2–0x041CB8 adds source record+16 to destination +16. 0x041CBA–0x041CC0 copies selector words +0/+2 to destination fields, then 0x041CC2–0x041CC4 clears source record+0.
+- This proves a structural relationship between the record array and the +88 state object. Product-level meanings of selectors/counter remain unknown.
+
+- Detail: [36-round81-vbr-record-counter-and-state-object.md](36-round81-vbr-record-counter-and-state-object.md).
