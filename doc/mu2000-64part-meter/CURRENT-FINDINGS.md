@@ -1009,3 +1009,11 @@ byte[0xFFFFF17A] == 1はcallback有効側であり、1以外はcallbackをskip�
 - 0x041E2A stores a value computed by scanning pending-vector bits into context+6. 0x041C50, initializer 0x041E9E, reset 0x042216, and post-dispatch 0x041DC2 can set it to -1. 0x042082 can store a node index there.
 - Best evidence-based label: dispatch selector/index with -1 sentinel. Whether all writers use exactly the same index domain remains unconfirmed.
 - Detail: [41-round86-context-plus6-dispatch-selector.md](41-round86-context-plus6-dispatch-selector.md).
+
+
+## Round 87 — selector map at 0xFFFFF19C (2026-12-13)
+
+- System-table+60 -> 0xFFFFF19C. Initializer 0x041EC8–0x041EDA clears a count(+6)-sized array, each entry 4 bytes with word+0 and word+2.
+- Dispatcher uses selected entry word+0 at 0x041D42 as record index into 0xFFFFF1B4. Helpers 0x041BD0 and 0x042010 inspect/update both entry halfwords, establishing two distinct per-entry fields.
+- Do not conflate context+6 (selector index) with system-table+6 (entry count).
+- Detail: [42-round87-selector-map-entry-layout.md](42-round87-selector-map-entry-layout.md).
