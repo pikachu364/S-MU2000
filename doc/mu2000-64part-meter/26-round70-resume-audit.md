@@ -328,3 +328,66 @@ object+0x0C = 0
 
 次に関連を判定するには、`0x01074CB0/0x01074CC8` のrecordが `0x001486EC` の呼び出し元へ渡るxref、または当該recordの `+0x0C` を間接call targetとして使う実行箇所が必要。
 
+
+
+## 12. 0x001500CC を追跡 — 24-byte record は文字列／拡張子検査を含む
+
+調査追記日: 2026-12-13
+
+参照:
+- private-data: `ram-dumps/chunks-0x4000-0x00100000-0x00180000/0x14C000-0x14FFFF.txt`
+- private-data: `ram-dumps/chunks-0x4000-0x00100000-0x00180000/0x150000-0x153FFF.txt`
+- 文字列検索helper: `0x0014718C`（listing `0x144000-0x147FFF`）
+
+### 12.1 record検査helperの引数
+
+呼出元 `0x0014FC18`、`0x0014FD26`、`0x0014FE74`、`0x0014FF54` は、いずれもrecord baseをR4、record+0x10のlongwordをR5として `0x001500CC` を呼ぶ。
+
+helper entry:
+- `0x001500DC`: R4（record base）をstackに保存。
+- `0x001500DE`: R5（record+0x10）をstackに保存。
+- `0x001500E0`: R5を46（ASCII '.'）に設定。
+- `0x001500E2`: `0x0014718C` を呼び、delay slotで保存済みrecord baseをR4へ戻す。
+- `0x001500E6`: helper戻り値をR10に保持。
+
+`0x0014718C` はR4が指すbyte列を走査し、R5で指定されたbyte（ここでは46、'.'）を探す処理として読める。NUL終端に達した場合は見つからない経路へ進む。したがって `0x001500CC` はrecord先頭をNUL終端文字列として扱い、まずピリオド位置を探している。
+
+### 12.2 +0x10 fieldの使用とsuffix処理
+
+保存したrecord+0x10の値は `0x001500EC` でR0へ戻され、`TST #32,R0` によりbit 5が検査される。このflagに応じて、後続のmode/status処理を通るか、suffix処理へ進むかが分岐する。
+
+suffix処理側では:
+- `0x00150012E-0x00150013C`（routine内の該当命令列）で、見つかった'.'位置の後ろから最大3 byteをlocal bufferへコピーする。
+- `0x001500144-0x001500160` で3 byteを走査し、ASCII 'a'–'z' の範囲なら各byteから0x20を引いて大文字化する。
+- `0x001500168` でbuffer末尾にNULを置く。
+- `0x001500164-0x001500176` で `0x0015E878` を基点とするlookup領域を参照し、`0x00145610` を呼び出して照合結果を得る。
+
+この命令列は、record先頭の文字列から拡張子らしき'.'以降の3文字を抽出・大文字化し、lookupする処理と整合する。ただし、lookup table `0x0015E878` の各entryの意味までは今回確定していないため、特定のファイル形式や機能名は付けない。
+
+### 12.3 24-byte record familyとの関係
+
+`0x0014FC18` 等の呼出元はrecord+0x10を検査helperへ渡し、戻り値が1の場合にrecord全体（+0x00〜+0x14の6 longword）をコピーする。
+
+よって、前節で見つけた24-byte record群は、少なくともこの処理経路では「先頭文字列」と「+0x10のflag」を使った検査・選別対象である。+0x0Cも6 longwordの一部としてコピーされるが、`0x001500CC` が+0x0Cをcallback targetとして呼ぶわけではない。
+
+### 12.4 判定と限界
+
+確認できたこと:
+- `0x001500CC` はrecord baseとrecord+0x10を受け取り、record baseの文字列中から'.'を検索する。
+- record+0x10のbit 5を分岐条件として参照する。
+- suffixらしき最大3文字を大文字化し、`0x0015E878` lookup領域と照合する処理がある。
+- 24-byte recordの+0x0Cはこの経路ではrecord copyの一要素であり、関数ポインタとして間接callされていない。
+
+未確認:
+- `0x0015E878` lookup tableの全entryの意味と、`0x00145610` の正確な比較仕様。
+- このrecord familyの上位機能名、および別のroutineで+0x0Cが別用途に使われる可能性。
+- このrecord familyと `0x001486EC` object callback pathの接続。
+
+**更新判定:** 24-byte record familyは文字列／拡張子検査を含む選別処理で使われている。したがって、offset +0x0Cが一致するだけではcallback objectと結び付けられないという前節の結論を維持する。C4B0との接続も確認されていない。
+
+## 13. 今回の追加調査範囲
+
+- `0x0014FB8C` 周辺のrecord検査helper呼出しとrecord copy。
+- `0x001500CC` の命令列および `0x0014718C` の文字列検索動作。
+- firmware source code: 変更なし。
+- docs branchのみ更新。
