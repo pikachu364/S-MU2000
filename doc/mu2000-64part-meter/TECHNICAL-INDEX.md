@@ -826,3 +826,13 @@ undefined
 | `0xFFFFF27C` | default descriptor `R13+88` list/state pointer; read by helper `0x41A44` | Node/link structure and writers unconfirmed | [30 Round 75](30-round75-vbr-context-plus8-gate.md) |
 | `0x00041BD0` | conditional record/list update; may set context+8 gate | Caller register provenance and product semantics unresolved | [30 Round 75](30-round75-vbr-context-plus8-gate.md) |
 | `0x00041D24` | return dispatcher; tests context+8 before context restore and context+10 callback gate | Full runtime branch frequency unknown | [28 Round 72](28-round72-vbr-default-vector-path.md), [30 Round 75](30-round75-vbr-context-plus8-gate.md) |
+
+
+## VBR node status and shared record helpers
+
+| Address / routine | Confirmed use | Caution | Detail |
+|---|---|---|---|
+| word[long[0xFFFFF170]+8] | VBR handler status word; low nibble and bit 0x10 gate record helper | Not the same as word[0xFFFFF178]; context+8 is a byte gate | [31 Round 76](31-round76-node-status-and-shared-record-helpers.md) |
+| 0x00041BD0 | Shared record helper, 6 ROM callsites | R2 object family and product semantics unresolved | [31 Round 76](31-round76-node-status-and-shared-record-helpers.md) |
+| 0x00042010 | Shared record helper; can set context byte 0xFFFFF178 | 6 ROM callsites; not called directly by 0x418A0 | [31 Round 76](31-round76-node-status-and-shared-record-helpers.md) |
+| 0xFFFFF178 | Context byte gate; written by at least 0x41BD0 and 0x42010 paths | Runtime writer ordering and clear paths unresolved | [31 Round 76](31-round76-node-status-and-shared-record-helpers.md) |
