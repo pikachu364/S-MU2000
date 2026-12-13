@@ -588,3 +588,41 @@ zero-clear後、`0x0011053C` で `byte[0x0043E194]` を読み、値に応じて�
 このroutineは+83の値を、`0x0015E878` を基点とする4-byte strideの文字列entry選択に利用している。これは+83が後段処理から読まれること、およびsuffix tableとの関係を裏付ける。ただし、このroutine単独では+83=12の特殊経路で何が選択されるか、table末尾のentryの意味、呼出し全体の機能名までは確定しない。既存のsuffix照合loopが走査するindex 0..10と、後段consumerが受け取る+83の値域は区別して扱う。
 
 **更新判定:** +70..+80のwriterを少なくとも一つ特定し、+83の後段readerも一つ確認した。上位caller・modeの意味・全writer集合・+83=12の扱いは継続課題。
+
+
+
+## 18. 0x00110500 の初期化は command value 16 の分岐 — mode sourceは0x0043E194
+
+調査追記日: 2026-12-13
+
+参照:
+- private-data: `ram-dumps/chunks-0x4000-0x00100000-0x00180000/0x110000-0x113FFF.txt`
+- blob SHA-1: `fbdc1669f2ce65818f2d3ce54d135fe24935e00f`
+
+### 18.1 routine入口のcommand dispatch
+
+`0x00110500` はentry R4の下位byteをR0へ取り込み、次の値を比較する。
+
+- `0x00110506`: command 10なら `0x001105D6` へ分岐。
+- `0x00110514`: command 11なら `0x001105E8` へ分岐。
+- `0x00110518`: command 16以外は `0x001105F8` へ進む。
+- command 16だけが `0x0011051C` 以降の初期化・mode判定処理へ進む。
+
+command 10/11の分岐は、`0x00421C55` のbyte値を増減し、境界条件に応じて `0x0043DDD4` が指すbyteへ値を出力する処理である。少なくとも、これらの分岐は+70..+82のzero-clear loopには入らない。
+
+従って、前節で確認した13-byte zero-clearとmode別enable byte設定は、`0x00110500` が呼ばれるたびに無条件で実行されるのではなく、R4のcommand valueが16の場合に限定される。
+
+### 18.2 mode source
+
+command 16の経路では、`0x0011053C` が `0x0043E194` を読み、そのbyte値を0,1,2,3と比較して分岐する。従って、前節のmode 0..3は `0x01074B10` 内の状態byteから読み出したものではなく、別RAM byte `0x0043E194` を直接参照している。
+
+RAM snapshotの既知カバー範囲 `0x00420000-0x0045FFFF` には `0x0043E194` が含まれる。ただし、ここで参照できるlistingだけから実機時の値や、どの上位処理がこのbyteを設定したかは確定しない。
+
+### 18.3 残る課題
+
+- `0x00110500` の呼出元、またはcommand dispatch tableの登録箇所。
+- command value 16を発行する上位機能。
+- `0x0043E194` の全writerと、そのmode値の意味。
+- command 10/11の呼出目的と `0x00421C55` の意味。
+
+この節はcommand分岐条件を明確化したもので、mode値の機能名やcallback経路との関係を確定するものではない。
