@@ -40,30 +40,32 @@ private-data listing:
 
 ## 4. VBR=0時のdefault target 0x00040B18とhandler table
 
-同じprivate-data chunkの `0x00040B18–0x00040BF0` を確認した。
+同じprivate-data chunkの `0x00040B18–0x00040BF0` とhandler table `0x00040664` を確認した。
 
 - entry `0x00040B18` はregister contextを保存し、wrapperから渡されたR0をR8へ保持する。
 - `0x000423E8` wrapper経由ではR8=`0xFFFFFEF1`。
-- `0x00040B80–0x00040B8A` では、R8をNEGし、word `0xFEFF` と加算して4倍し、handler table `0x00040664` を引く。今回のR8ではindex 14となる。
-- `long[0x00040664 + 14*4] = long[0x0004069C] = 0x000414F0`。従って、このmarker経路はhandler table entry 14の `0x000414F0` を `0x00040B8C JSR @R11` で呼び出す。
-- wrapperはR4を変更せず、handler entryへR4=20を引き継ぐ。
-- handler `0x000414F0` はcontext `R12` の+4 wordをR10へ、context baseをR8へ読み、`word[R8+8]` を検査する。下位nibbleがnonzeroならそのwordを1減算し、R0=0で復帰する。下位nibbleがzeroの場合はbit 0x10を検査し、必要なら `0x00041BD0` をcallしてからstatus wordを更新し、R0=0で復帰する。
-- `0x000414F0` の命令範囲 `0x000414F0–0x0004150C` ではR4を参照しない。従って、5 callsiteのR4=20はvector targetまで引き継がれるが、このdefault handlerの処理条件には使われない。
-- `0x00041BD0` はR2のfieldとR13基点の複数tableを使い、word／pointer fieldやbit mapを更新する。関数内でR4はbyte `[R2+11]` から作り直され、退避したR4を復元する。従ってcallerからのR4=20をcallback引数として使う処理ではない。
+- `0x00040B80–0x00040B8A` では、R8をNEGし、word `0xFEFF` と加算して4倍し、handler table `0x00040664` を引く。今回のR8ではbyte offset `14*4=0x38` となる。
+- longword `long[0x00040664+0x38] = long[0x0004069C]` は、listing `0x0004069C:0004`／`0x0004069E:18A0` より `0x000418A0`。
+- よってVBR=0時のdefault pathは `0x00040B18 → 0x000418A0`。R4=20はwrapperで変更されず、handler entryへ引き継がれる。
 
-**判定:** VBR=0のROM default targetは `0x00040B18` → handler table index 14 → `0x000414F0`。このhandlerはcontext stateを処理してR0=0で復帰し、R4=20を参照しない。確認した範囲にC4B0への直接callはない。別runtime targetや上位の接続は未確認。
+**table indexの訂正:** `0x00040698` に始まるentry 13は `0x000414F0`。今回のentry 14はその次の `0x0004069C` で、targetは `0x000418A0`。以前の読み違いを訂正し、`0x000414F0` をVBR default targetとして扱わない。
 
-## 4.1 隣接routine 0x00041538とconditional table pathの分離
+## 4.1 handler 0x000418A0の処理
 
-`0x0004150C RTS` の後にはliteral/data領域があり、その後の `0x00041538` は独立したprologue `STS.L PR,@-R15` を持つ別routineである。Round 72では、このroutineを `0x000414F0` の後続処理として扱わない。
+- `0x000418A0` はPRを保存し、`0x00041A44` をcallする。`0x00041A44` は `long[R13+88]` が `0xFFFFFFFF` かを検査し、一致なら `0xF9ED`、それ以外は0を返す。
+- R4は `0x000418AE CMP/GT R4,R0` で `-1` と比較される。R4=20はこのguardを通過する。
+- 続いてcontext `R12` と `long[R12]` が読み出され、`word[context+8]` の下位nibbleを検査する。下位nibbleがnonzeroならそのwordを1減算し、R0=0で復帰する。
+- 下位nibbleがzeroの場合、R4=0なら `0xF2AB` を返す別path。R4=20ではbit 0x10を検査し、setなら `0x00041BD0` をR1=context+4、R2=contextとしてcallする。
+- R4=20はR4=-1ではないため、status wordのbitを更新し、`0x000420B8` をR1=context+4、R2=context、R3=R4（20）でcallする。
+- `0x000420B8` はR3=20を処理量として保持し、R13+88由来のtableとR13+64由来の20-byte record tableを参照する。record+16の値とR7=20を比較し、条件に応じて減算・record field更新を行う。内部の主要callはdirect BSR `0x00042124`。
+- `0x000418A0` はhelper復帰後、context statusのbit 0x20を検査する。bitがsetなら `long[long[context+12]]` をR0へloadして返し、そうでなければR0=0で復帰する。ここではloadした値をindirect callしていない。
+- `0x000418A0`／`0x00041BD0`／`0x000420B8`／`0x00042124` の確認範囲に `0x0010C4B0` へのdirect call、またはfunction-pointer callはない。
 
-- `0x00041538` は `0x00041984` をcallし、delay slotでR1=R4を渡す。helperはR1と `word[R13+4]` を比較し、範囲外なら `0xF7CC` を返す。
-- helper戻り値がzeroの場合に限り、`word[R12+4]` とR4を比較し、不一致なら `0x0004139A` をcallする。`0x0004139A` は `BRA 0x000412FC` のstub。
-- `0x000412FC` はR4-1をindexとして `long[R13+64] + (R4-1)*20` のtable/recordを参照し、条件に応じて `0x00042010` または `0x00042098` を直接callする。`0x00042098` は `0x0004216C` を直接callする。
-- この隣接routine群はROM上で命令列を確認できるが、`0x000414F0` から `0x00041538` へのcall／branchは確認していない。従って `0x00041984` の上限値、R4=20のreject、`0x000412FC` のtable index計算をVBR default handlerの実行経路へ結び付けない。
-- `0x000412FC` の一般的なtable address計算式は確認できるが、`0x00041538` のcaller／R13 runtime valueが未確認のため、`0xFFFFF1B4` や `0xFFFFF330` をそのroutineの実target addressと断定しない。
+## 4.2 隣接routineとの分離
 
-この分離により、同じchunk内で隣接するroutineを誤って一つのcontrol-flow pathとして接続することを避ける。C4B0との接続は、実際のcaller edgeまたはruntime traceが得られるまで未確認とする。
+`0x000414F0` と `0x00041538` は同じROM chunk内の別routineである。handler table entry 13は `0x000414F0`、entry 14は `0x000418A0`。`0x00041538` は別のprologueを持つroutineであり、今回のVBR default pathからのcall／branch edgeは確認していない。従って `0x00041984`／`0x0004139A→0x000412FC` のrange/table pathを `0x000418A0` の処理へ結び付けない。
+
+**判定:** VBR=0のROM default pathは `0x00040B18 → 0x000418A0`。このhandlerはR4=20を状態更新helper `0x000420B8` へR3として渡し、table／recordを処理する。確認したcall chain内にC4B0へのdirect／function-pointer callはない。実機VBR runtime値、別target、別の上位接続は未確認。
 
 ## 5. 既知5 callsiteとC4B0の評価
 
@@ -76,7 +78,7 @@ Round 70で確認済みの5 callsite:
 
 各callsiteはR8=`0x000423E8`をtargetとし、delay slotでR4=20を設定する。Round 72で確認したVBR=0 default pathでは、R4=20はhandler `0x000414F0`へ引き継がれるが、handler内ではR4を参照しない。隣接routine `0x00041538` は別routineであり、これら5 callsiteからの到達は未確認。
 
-`0x000414F0` はoptional `0x00041BD0` call後、R0=0で復帰する。今回確認したdefault path内にC4B0への直接callはない。ただし、別runtime targetや別caller経由の接続までは否定しない。実機VBRが0以外なら別targetが選ばれる可能性も残る。
+`0x000418A0`／`0x00041BD0`／`0x000420B8`／`0x00042124` の確認範囲にC4B0へのdirect／function-pointer callはない。ただし、別runtime targetや別caller経由の接続までは否定しない。実機VBRが0以外なら別targetが選ばれる可能性も残る。
 
 ## 6. Round 72判定
 
@@ -85,8 +87,8 @@ Round 70で確認済みの5 callsite:
 | ROM vector table `long[0xFC]` | `0x00040B18` を確認 |
 | `0x000423E8` vector offset | `VBR+0xFC` を読むことを再確認 |
 | wrapperからtargetへのR0 | `0xFFFFFEF1` markerを渡す |
-| VBR=0 default target path | `0x00040B18` がmarkerからhandler table index 14を選び、`0x000414F0`をcall。handlerはR4を参照せずcontext stateを更新してR0=0で復帰 |
-| default pathのhandler table entry | index 14=`0x000414F0`。C4B0への直接callは確認範囲内にない |
+| VBR=0 default target path | `0x00040B18` がmarkerからhandler table index 14を選び、`0x000418A0`をcall。R4=20は `0x000420B8` へR3として渡されtable／record stateを処理 |
+| default pathのhandler table entry | index 14=`0x000418A0`。index 13=`0x000414F0`。C4B0への直接callは確認範囲内にない |
 | 5 callsiteのR4 | R4=20をwrapperが変更せずtargetへ引き継ぐ |
 | runtime VBR／vector target | 未確認 |
 | runtime targetがC4B0か | 未確認。VBR=0 default pathをC4B0 callerとは扱わない |
@@ -95,7 +97,7 @@ Round 70で確認済みの5 callsite:
 
 1. 実機のVBR register値と、同時点の `long[VBR+0xFC]` をcaptureする。VBR=0ならROM default pathとの照合を行う。
 2. VBRが0以外の場合は、そのvector targetの命令列を局所追跡し、R4=20の引き継ぎとC4B0への到達を確認する。
-3. `0x00041538` と `0x000414F0` のcaller関係を確認する。現在は別routineとして分離し、5つのVBR callsiteから `0x00041538` へのedgeは未確認。
+3. `0x000418A0` のcaller／runtime context stateを調べ、`0x000420B8` が参照するRAM table／recordのruntime値を確認する。`0x00041538` は別routineとして分離し、VBR default pathからのedgeは未確認。
 4. setter `0x0015251C` のcaller／R4生成元、RAM slot `0x01079CF0` のruntime値は別問題として保持する。今回のVBR調査からRAM slot登録値を推定しない。
 5. ROM全域VBR opcode監査・Round 70全域xref監査は再実行しない。
 
