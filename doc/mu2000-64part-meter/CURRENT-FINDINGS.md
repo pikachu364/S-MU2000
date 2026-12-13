@@ -814,7 +814,7 @@ setter chainのR4保持と2種類のindirection sourceの違いは静的命令�
 - ROM vector tableの `0x000000FC` はbig-endian longword `0x00040B18`。VBR=0の場合、`long[VBR+0xFC]` のROM default entryは `0x00040B18`。
 - `0x000423E8` はR0=`0xFFFFFEF1` markerを作り、`long[VBR+0xFC]` を読みindirect jumpする。wrapper内でR4を変更しない。
 - VBR=0のdefault handler `0x00040B18` はmarkerからhandler table index 14を計算し、`long[0x0004069C]=0x000414F0` をcallする。
-- 既知5 callsiteのR4=20は `0x000414F0` へ引き継がれ、`0x00041984` call時のR1およびcontext+4との比較に使われる。
+- 既知5 callsiteのR4=20は `0x000414F0` へ引き継がれ、`0x00041984` call時のR1およびcontext+4との比較に使われる。`0x000412FC` では `long[R13+64] + (R4-1)*20` のentry selectorとしても使われ、R4=20はentry 20（offset `0x17C`）を選ぶ。
 - `0x000414F0` は `0x00041BD0`／`0x00041984`／`0x0004139A→0x000412FC` を使い、条件により `0x00042010` または `0x00042098→0x0004216C` をcallする。確認したhelper chain内にC4B0へのdirect call／function-pointer callは未検出。
 
 ### 未確認
@@ -826,6 +826,6 @@ setter chainのR4保持と2種類のindirection sourceの違いは静的命令�
 
 ### 判定・確度
 
-ROM vector table、wrapper、handler table entry、R4=20の局所dataflowと `0x0004216C` までのhelper chainは静的に確認（確度: 高）。確認したdefault handler chainにC4B0への直接／indirect function callはない。ただし、別target・未追跡経路・runtime callbackを含む不存在は未証明。runtime VBR/vector値が未取得のため、実機の実targetは未確定。
+ROM vector table、wrapper、handler table entry、R4=20の局所dataflow（20-byte stride tableの1-based index）と `0x0004216C` までのhelper chainは静的に確認（確度: 高）。確認したdefault handler chainにC4B0への直接／indirect function callはない。ただし、別target・未追跡経路・runtime callbackを含む不存在は未証明。runtime VBR/vector値が未取得のため、実機の実targetは未確定。
 
 詳細根拠: [28-round72-vbr-default-vector-path.md](28-round72-vbr-default-vector-path.md)。
