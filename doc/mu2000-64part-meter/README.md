@@ -147,3 +147,5 @@ MU2000の16／32／64パートメーター表示について、実機仕様・RA
 - [41-round86-context-plus6-dispatch-selector.md](41-round86-context-plus6-dispatch-selector.md) — trace establishing context+6 as dispatch selector/index with -1 sentinel (Round 86).
 
 - [42-round87-selector-map-entry-layout.md](42-round87-selector-map-entry-layout.md) — 0xFFFFF19C selector-map initialization and two-halfword entry analysis (Round 87).
+
+- [43-round88-bitmap-and-selector-domain.md](43-round88-bitmap-and-selector-domain.md) — trace of 0xFFFFF17C bitmap producers and selector-index/count inconsistency (Round 88).
