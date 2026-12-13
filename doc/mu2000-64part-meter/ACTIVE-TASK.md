@@ -812,3 +812,11 @@ Round 70 CCR audit status: Renesas manualのCCR address `0xFFFF8740`について
 - Do not call 0xFFFFF27C a 12-byte structure of known total size: initializer clears fields through +10, but 0x041C64 accesses longword +16. Total extent unknown; +12/+14 semantics unknown.
 - 0x041CC4 clears a longword at source record+0, therefore clearing both selector halfwords +0/+2.
 - No direct R13-relative store to system-table+92 was found in the 0x040000–0x043FFF chunk; computed/indirect paths and other regions remain open.
+
+
+## Round 82 — record+12 saved stack pointer writer chain
+
+- record+12 is written with R15 at 0x040AE8, 0x040B66, and 0x0414C4. In each path, R0 is loaded from long[context+0], so the destination is the currently selected 20-byte record in 0xFFFFF1B4.
+- Each path then sets context+9=1 and transfers to the common return dispatcher 0x041D24. Dispatcher 0x041D5C reads record+12 into R15 before restoring registers/continuing.
+- These are confirmed writer sites in the 0x040000–0x043FFF chunk; they establish the runtime lifecycle of record+12 as saved stack pointer.
+- Detail: [37-round82-record-stack-pointer-writers.md](37-round82-record-stack-pointer-writers.md).
