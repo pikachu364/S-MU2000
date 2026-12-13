@@ -201,3 +201,6 @@ ChatGPTで調査を再開する場合は、[README.md](README.md) と [AI-START-
 
 
 - [34-round79-alternate-return-callback-slot.md](34-round79-alternate-return-callback-slot.md): shared callback/service entry at system-table+100 and context+10 object setup.
+
+
+- [35-round80-system-table-record-list-layout.md](35-round80-system-table-record-list-layout.md): system-table pointer/count descriptors, 0xFFFFF1B4 record table and 0xFFFFF27C list/state entries.
