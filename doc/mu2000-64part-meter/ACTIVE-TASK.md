@@ -837,3 +837,11 @@ Round 70 CCR audit status: Renesas manualのCCR address `0xFFFF8740`について
 - +10 (0xFFFFF17A): callback/continuation mode selector; set by 0x041E88 and cleared by 0x041EA4; readers include 0x040AAA/0x040B52/0x041D5E/0x041E30/0x0421C8.
 - Wider R12-relative hits are not attributed to this context without proof that R12=0xFFFFF170.
 - Detail: [39-round84-context-byte-access-inventory.md](39-round84-context-byte-access-inventory.md).
+
+
+## Round 85 — context+8 producers and context+6
+
+- Helper 0x041BD0 sets context+8=1 at 0x041C46 when node index R4 is not above context+6; if descriptor word is zero it also sets context+6=-1.
+- Helper 0x042010 sets context+8=1 at 0x04207E and stores current node index R4 into context+6 when R4 is below the current context+6 limit. Existing +8 suppresses repeat update except when context+6 is -1.
+- Thus +8 is tied to node-index processing and context+6, not an unqualified boolean. Exact context+6 semantics remain open.
+- Detail: [40-round85-pending-work-gate-producers.md](40-round85-pending-work-gate-producers.md).
