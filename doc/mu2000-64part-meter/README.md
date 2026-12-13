@@ -135,3 +135,5 @@ MU2000の16／32／64パートメーター表示について、実機仕様・RA
 - [35-round80-system-table-record-list-layout.md](35-round80-system-table-record-list-layout.md) — VBR system-table pointer map and record/list RAM layout (Round 80).
 
 - [36-round81-vbr-record-counter-and-state-object.md](36-round81-vbr-record-counter-and-state-object.md) — VBR record+16 counter, 0xFFFFF27C state structure (at least 20 bytes accessed; total size unknown), separate +92 optional 8-byte array pointer, and 0x041C64 transfer helper (Round 81).
+
+- [37-round82-record-stack-pointer-writers.md](37-round82-record-stack-pointer-writers.md) — VBR record+12 saved stack-pointer writers at 0x040AE8/0x040B66/0x0414C4 and dispatcher readback (Round 82).
