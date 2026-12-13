@@ -85,3 +85,10 @@ Unknown:
 2. Verify R13 provenance at scanner, initializer, and dispatcher entry points.
 3. Reconstruct the exact binary-search mapping for every set bit and compare with node byte+11 values at all helper callers.
 4. Trace the six initialized selector-map entries and determine if the count is dynamically expanded.
+
+
+## Round 88 follow-up — cross-chunk literal/store scan
+
+- Re-scanned all 16 private listing chunks covering 0x040000–0x07FFFF for literals 0x00040770, 0x00040776, 0x000407AC, and 0xFFFFF19C. Matches occur only in 0x040000–0x043FFF, at the already mapped context/system-table load sites; no additional literal-based references were found in the other 15 chunks.
+- Searched all 16 chunks for direct SH-2 stores matching MOV.W Rn,@(6,R13) or MOV.L Rn,@(60,R13). No matches were found.
+- This weakens the possibility of a simple direct R13-relative update elsewhere in the scanned address range, but does not rule out writes through another base register, computed address, indirect callback, RAM initialization outside the scanned range, or a different runtime R13 value.
