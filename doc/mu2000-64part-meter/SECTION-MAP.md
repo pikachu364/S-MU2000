@@ -184,3 +184,8 @@ ChatGPTで調査を再開する場合は、[README.md](README.md) と [AI-START-
 5. 現在の結論が変わった場合はCURRENT-FINDINGS.md、次の作業が変わった場合はACTIVE-TASK.md、address等が増えた場合はTECHNICAL-INDEX.mdを更新する。
 6. 節の移動・追加や資料構成の変更時は、このマップとREADME.mdのリンク・役割・依存関係を同期更新する。
 7. 原本は履歴・監査用に保持し、縮約・削除しない。
+
+
+## Round 75追加資料
+
+- [30-round75-vbr-context-plus8-gate.md](30-round75-vbr-context-plus8-gate.md): VBR default handlerのcontext+8 gateとrecord/list stateの連動。Round 72/74のVBR vector・return callback gate解析を前提とする。
