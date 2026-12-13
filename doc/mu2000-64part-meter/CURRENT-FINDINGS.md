@@ -835,3 +835,32 @@ setter chainのR4保持と2種類のindirection sourceの違いは静的命令�
 ROM vector table、wrapper、handler table entry 14、`0x000418A0` の局所dataflow、およびR4=20が `0x000420B8` へR3として渡されることを静的に確認（確度: 高）。確認したdefault handler chain内にC4B0をcall targetとする箇所やRAM callback pointer callはないが、別target・未追跡経路・runtime callbackを含む不存在は未証明。runtime VBR/vector値が未取得のため、実機の実targetは未確定。
 
 詳細根拠: [28-round72-vbr-default-vector-path.md](28-round72-vbr-default-vector-path.md)。
+
+
+## Round 73 — callback setterの静的追跡境界とcapture coverage（2026-12-13）
+
+### 確認済み
+
+- Round 69/70で確立済みのsetter chain、clear writer、invoker、`0x0015405A` append callerは既存結論を維持。今回新しいsetter caller／R4生成元は見つかっていない。
+- private-data README／manifestで、disassembly listingのchunk coverageは `[0x00000000, 0x00200000)`。slot `0x01079CF0` はこのlisting範囲外であり、listingからruntime slot値は取得できない。
+- 既存のPART+ binary snapshotsは262,144 bytes単位。slot `0x01079CF0` を含むcapture windowであると示す資料はない。Round 70で整理済みの `0x00420000–0x0045FFFF` windowもslot addressを含まない。
+- 今回の追加照合は既存Round 69/70のxref範囲と重複する確認であり、新しいcaller証拠として扱わない。同じliteral／halfword／direct-branch scanは繰り返さない。
+
+### 未確認
+
+- `0x0015251C` caller、entry R4生成元と実値。
+- `long[0x01079CF0]` のruntime登録値と、clear／setter／invokerの実行順序。
+- setterが外部/API境界またはcomputed dispatchから呼ばれるか。いずれも現時点では仮説に留まる。
+- slot targetが `0x0010C4B0` であるか。
+
+### 次に必要な証拠
+
+- `0x0015251C` entry breakpoint時のPC／PR／R4／stack／直前transfer。
+- setter前後およびinvoker直前の `long[0x01079CF0]` runtime capture。
+- またはsetter呼出しを定義する外部/API一次資料。
+
+### 判定・確度
+
+現在のlisting／snapshot coverageではsetter caller・登録R4・slot runtime valueを特定できない（確度: 高 — manifestのaddress coverageと既存snapshot windowを確認）。外部/API callerやcomputed dispatchは未証明。C4B0登録も未立証。
+
+詳細根拠: [29-round73-setter-caller-capture-boundary.md](29-round73-setter-caller-capture-boundary.md)。
