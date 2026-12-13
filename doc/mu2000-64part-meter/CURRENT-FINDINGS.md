@@ -816,7 +816,7 @@ setter chainのR4保持と2種類のindirection sourceの違いは静的命令�
 - `0x00040B18` はmarkerからhandler table index 14（byte offset `0x38`）を選ぶ。longword `long[0x0004069C]=0x000418A0` が正しいtarget。index 13の `long[0x00040698]=0x000414F0` と取り違えない。
 - VBR=0 default target `0x000418A0` は `0x00041A44` をcallし、context `[R12]` と `word[context+8]` を検査する。R4=20は `0x000420B8` call時にR3として渡され、table／record state処理に使われる。R13=`0x00040770`のROM descriptorはR12 context=`0xFFFFF170`、record table base=`0xFFFFF1B4`、list/state pointer=`0xFFFFF27C`を保持する。
 - `0x000418A0` はstatus bitに応じて `0x00041BD0` をoptional callし、さらに `0x000420B8` を直接callする。`0x000420B8` はtable／recordを更新し、内部の主要callはdirect BSR `0x00042124`。
-- `0x000418A0`／`0x00041BD0`／`0x000420B8`／`0x00042124` の確認範囲にC4B0へのdirect callまたはfunction-pointer callはない。
+- `0x000418A0`／`0x00041BD0`／`0x000420B8`／`0x00042124` の確認範囲でcall targetがC4B0になる箇所やRAM callback pointer callは未検出。R11経由のJSRはPC-relative ROM literalで解決できる固定helper call。
 - handler table entry 1=`0x00041538`、entry 13=`0x000414F0`、entry 14=`0x000418A0`。今回のmarkerはentry14のみを選ぶ。entry1／13のroutineをdefault pathへ混同しない。
 
 ### 未確認
@@ -829,6 +829,6 @@ setter chainのR4保持と2種類のindirection sourceの違いは静的命令�
 
 ### 判定・確度
 
-ROM vector table、wrapper、handler table entry 14、`0x000418A0` の局所dataflow、およびR4=20が `0x000420B8` へR3として渡されることを静的に確認（確度: 高）。確認したdefault handler chain内にC4B0へのdirect／function-pointer callはないが、別target・未追跡経路・runtime callbackを含む不存在は未証明。runtime VBR/vector値が未取得のため、実機の実targetは未確定。
+ROM vector table、wrapper、handler table entry 14、`0x000418A0` の局所dataflow、およびR4=20が `0x000420B8` へR3として渡されることを静的に確認（確度: 高）。確認したdefault handler chain内にC4B0をcall targetとする箇所やRAM callback pointer callはないが、別target・未追跡経路・runtime callbackを含む不存在は未証明。runtime VBR/vector値が未取得のため、実機の実targetは未確定。
 
 詳細根拠: [28-round72-vbr-default-vector-path.md](28-round72-vbr-default-vector-path.md)。
