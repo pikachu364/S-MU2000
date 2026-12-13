@@ -124,3 +124,6 @@ S-MU2000のレベルメーターを実機MU2000の16／32／64パート構成に
 ## 最新のVBR handler追補
 
 - [31-round76-node-status-and-shared-record-helpers.md](31-round76-node-status-and-shared-record-helpers.md) — node status wordの正確なbase、0x41BD0の6 callsite、0x42010の6 callsite、0xFFFFF178の複数writerを整理。Round 75のstatus word address説明を訂正。
+
+
+- [32-round77-node-status-bit10-writers.md](32-round77-node-status-bit10-writers.md) — node status bit 0x0010の設定箇所5件と0x42010への接続。
