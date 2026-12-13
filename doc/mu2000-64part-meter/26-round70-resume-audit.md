@@ -784,9 +784,9 @@ zero-clear後、`0x001097B2` で `0x0043E194` を参照し、0,1,2,3,4,5を比�
 - private-data: `0x130000-0x133FFF.txt`（blob SHA `436c6e5362f8f020417e1376afea522169ad33d3`）
 - private-data: `0x134000-0x137FFF.txt`（blob SHA `abd346a2bee6a57ab3b48b98b17df316d67df2cd`）
 - private-data: `0x138000-0x13BFFF.txt`（blob SHA `cc02e9cb799c2251a643e485b1b779f3974789ca`）
-- private-data: `0x148000-0x14BFFF.txt`（blob SHA `unknown in this fetch output`）
-- private-data: `0x158000-0x15BFFF.txt`（blob SHA `unknown in this fetch output`）
-- private-data: `0x15C000-0x15FFFF.txt`（blob SHA `unknown in this fetch output`）
+- private-data: `0x148000-0x14BFFF.txt`（blob SHA `033624fd082949b345d76682c6e707db75da4270`）
+- private-data: `0x158000-0x15BFFF.txt`（blob SHA `6a031e9cb34e4046e332846c6bb618d7541d1b36`）
+- private-data: `0x15C000-0x15FFFF.txt`（blob SHA `0c239d9b362682df87e42e4f9aca1731c956b06c`）
 
 ### 23.1 0x00108A48経路の正確な入口条件（§20.1/§22.1の補足訂正）
 
