@@ -817,7 +817,7 @@ setter chainのR4保持と2種類のindirection sourceの違いは静的命令�
 - VBR=0 default target `0x000418A0` は `0x00041A44` をcallし、context `[R12]` と `word[context+8]` を検査する。R4=20は `0x000420B8` call時にR3として渡され、table／record state処理に使われる。
 - `0x000418A0` はstatus bitに応じて `0x00041BD0` をoptional callし、さらに `0x000420B8` を直接callする。`0x000420B8` はtable／recordを更新し、内部の主要callはdirect BSR `0x00042124`。
 - `0x000418A0`／`0x00041BD0`／`0x000420B8`／`0x00042124` の確認範囲にC4B0へのdirect callまたはfunction-pointer callはない。
-- `0x000414F0` はtable index 13のentryであり、今回のVBR default targetではない。`0x00041538` も別routineで、`0x000418A0`からのedgeは未確認。
+- handler table entry 1=`0x00041538`、entry 13=`0x000414F0`、entry 14=`0x000418A0`。今回のmarkerはentry14のみを選ぶ。entry1／13のroutineをdefault pathへ混同しない。
 
 ### 未確認
 
