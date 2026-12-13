@@ -25,7 +25,7 @@ Round 70追補で、`0x001247E8` がR8へ `0x000423E8` をloadし、5 callsite `
 
 ## 次に行う調査
 
-1. **VBR handler chainの解釈:** `0x000414F0→0x000412FC→0x00042010/0x00042098→0x0004216C` まで局所helperを追跡済み。table／recordの製品上の意味は未確定。R4=20は `long[R13+64] + (R4-1)*20` の1-based indexとして使われる。C4B0へのdirect／function-pointer callはこのchain内で未検出。
+1. **VBR handler chainの解釈:** `0x000414F0→0x000412FC→0x00042010/0x00042098→0x0004216C` まで局所helperを追跡済み。table／recordの製品上の意味は未確定。R4=20は `long[R13+64] + (R4-1)*20` の1-based indexとして使われ、ROM dataからtable base=`0xFFFFF1B4`、entry 20=`0xFFFFF330`まで解決。RAM capture範囲外のためentry内容は未取得。C4B0へのdirect／function-pointer callはこのchain内で未検出。
 2. **runtime VBR:** 実機のVBR register値と同時点の `long[VBR+0xFC]` をcaptureする。ROM default vector値だけでruntime targetを断定しない。
 3. **setter caller／R4生成元:** `0x0015251C` callerとentry R4生成元は未確認。Round 70の全126 chunk監査を繰り返さず、`0x01079CF0` を含むRAM captureまたは外部/API境界の一次資料を待つ。
 4. **RAM slot値:** `[0x01079CF0]` の実行時登録値は既存snapshot範囲外。VBR vectorとRAM callback slotを混同しない。
