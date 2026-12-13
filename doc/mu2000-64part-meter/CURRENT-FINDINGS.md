@@ -955,8 +955,15 @@ byte[0xFFFFF17A] == 1はcallback有効側であり、1以外はcallbackをskip�
 
 ## Round 81 correction — VBR record/state structures (2026-12-13)
 
-- Correction to Round 80: system-table+88 -> 0xFFFFF27C is a single 12-byte state object (fields +0/+2/+4/+8/+10), not an 8-byte-entry array.
+- Correction to Round 80: system-table+88 -> 0xFFFFF27C is a single state structure (at least 20 bytes accessed; total size unknown) (fields +0/+2/+4/+8/+10), not an 8-byte-entry array.
 - System-table+92 at 0x407CC is a separate optional pointer, statically 0xFFFFFFFF. If valid, it addresses count(+18) 8-byte entries; its runtime target/writer is unknown.
 - 0xFFFFF1B4 remains a 20-byte record array. record+16 is decremented at 0x041652–0x041656. When zero, helper 0x041C64 transfers selector/counter fields between records and the 0xFFFFF27C state object.
 - In 0x041C64, zero selector values route to the +88 state object; nonzero values select 20-byte records. The helper adds source +16 to destination +16, copies selector words +0/+2, and clears source +0.
 - Product-level meanings of selector/counter fields are unknown. Detail: [36-round81-vbr-record-counter-and-state-object.md](36-round81-vbr-record-counter-and-state-object.md).
+
+
+## Round 81 refinement — structural extent
+
+- The +88 target 0xFFFFF27C has initialized fields +0/+2/+4/+8/+10, but helper 0x041C64 also accesses +16. Its total structure size is unknown; describe it as a state structure with a +16 field access, not a 12-byte structure.
+- 0x041CC4 clears the longword at record+0, covering both selector halfwords +0/+2.
+- A direct-store scan of 0x040000–0x043FFF found no direct store to system-table+92; indirect/computed writers and other ROM regions remain unverified.
