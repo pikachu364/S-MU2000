@@ -769,3 +769,65 @@ zero-clear後、`0x001097B2` で `0x0043E194` を参照し、0,1,2,3,4,5を比�
 3経路が同じ管理領域をzero-clearする事実は確認できた。一方、これらが同一の上位API、同一のdispatch table、同一のcallback registration lifecycleに属するかは未確認。各routineのcaller/dispatch登録元は引き続き別途追跡する。
 
 また、`0x0010891C` は別routineであり、command 16の処理で `0x0043E194` のbit 0をOR更新する経路。ここを+70..+82のzero-clear loopを持つroutineと混同しない。
+
+
+
+## 23. command-16 zero-clear経路の入口条件は異なる — caller追跡とdispatch調査の現状
+
+調査追記日: 2026-12-13
+
+参照:
+- private-data: `0x108000-0x10BFFF.txt`（blob SHA `27f5e1c4d6831164e37951dc8a3345b167ce2344`）
+- private-data: `0x124000-0x127FFF.txt`（blob SHA `2f73da78ffbce8b5f27c35e7b145422f8960be9c`）
+- private-data: `0x128000-0x12BFFF.txt`（blob SHA `209f785aa6fe64c91ae5ccff1924d43594358e2f`）
+- private-data: `0x12C000-0x12FFFF.txt`（blob SHA `12a0f92143a025d22c5ceae5f0bbbebe332a106e`）
+- private-data: `0x130000-0x133FFF.txt`（blob SHA `436c6e5362f8f020417e1376afea522169ad33d3`）
+- private-data: `0x134000-0x137FFF.txt`（blob SHA `abd346a2bee6a57ab3b48b98b17df316d67df2cd`）
+- private-data: `0x138000-0x13BFFF.txt`（blob SHA `cc02e9cb799c2251a643e485b1b779f3974789ca`）
+- private-data: `0x148000-0x14BFFF.txt`（blob SHA `unknown in this fetch output`）
+- private-data: `0x158000-0x15BFFF.txt`（blob SHA `unknown in this fetch output`）
+- private-data: `0x15C000-0x15FFFF.txt`（blob SHA `unknown in this fetch output`）
+
+### 23.1 0x00108A48経路の正確な入口条件（§20.1/§22.1の補足訂正）
+
+`0x00108A48` の冒頭では、entry R4をstack localへ保存し、`0x00421C52` のbyteを読み出してR6へ置く。
+
+- `0x00108A66`: `byte[0x00421C52]` をR6へロード
+- `0x00108A72`: R6 == 4 を比較
+- `0x00108A74`: `BT/S 0x00108A7C`
+- delay slot `0x00108A76`: `MOV #0,R13`（分岐成立・不成立どちらでも実行）
+- R6 == 4の場合は `0x00108A7C` 以降のcommand分岐へ進み、command 16は `0x00108AA6` から `0x00108D0C` のreturn経路へ移る。
+- R6 != 4の場合は `0x00108A78` のBRAで `0x00108B84` へ進み、そこでcommand 9/10/11/16をdispatchする。command 16は `0x00108BAC` からの13-byte clear loopへ入る。
+
+従って、このroutineの+70..+82 zero-clear経路の入口条件は、少なくとも観測した制御フロー上では **`byte[0x00421C52] != 4` かつ command == 16** である。前節までの記述で「値4の側がclear loopへ入る」と読める表現があれば訂正する。値4の側は別のcommand処理群を通り、command 16ではclear loopへ入らずreturnする。
+
+### 23.2 0x001096EA経路の入口条件
+
+`0x001096EA` では、`0x00109704` で `byte[0x0043E0E6]` を読み、TSTの結果がnonzeroなら `0x00109748` 側の終了処理へ分岐する。zeroの場合のみ続行する。
+
+続いてentry R4を保存したcommand値を判定し、command 16で `0x00111164` を呼ぶ。helper戻り値がzeroなら `0x00109794` のzero-clear loopへ入る。従って、今回確認できた入口条件は次の組み合わせである。
+
+- `byte[0x0043E0E6] == 0`
+- command == 16
+- helper `0x00111164` の戻り値 == 0
+
+この条件は `0x00108A48` の `0x00421C52` 判定とは異なる。両者が同じ上位APIや同じ初期化要求に属する証拠はまだない。
+
+### 23.3 0x0010891Cはclear routineではなく別のstate updater
+
+`0x0010891C` は別entryで、command 16の処理中に `0x0043E194` を読み、bit 0をORして書き戻す経路を持つ（`0x00108950-0x00108956`）。このroutineは+70..+82の13-byte zero-clear loopを実行しない。従って、`0x00108A48` のclear経路と混同しない。
+
+### 23.4 caller/dispatch xrefの検索結果と限界
+
+今回取得したROM listingの `0x124000-0x17FFFF` chunk群について、`8A48` および `96EA` のword表記を含む行を検索したが、`0x00108A48` または `0x001096EA` を明確な直接call/branch targetとして示す参照は見つからなかった。検索対象の範囲では、単純な直接参照からcallerを確定できていない。
+
+ただし、この検索は完全なdispatch table解析ではない。16-bit値の組み合わせ、相対table、register-indirect call、runtime生成target等の可能性は残る。また `0x001096EA` のentry R4がどこで設定されるか、`0x00108A48` のentry R4と呼び出し元の関係も未確定である。従って「callerなし」とは結論しない。
+
+### 23.5 更新判定
+
+- 3経路のzero-clear動作そのものは維持する。
+- `0x00108A48` のclear pathは `byte[0x00421C52] != 4` 側にある。値4側のcommand 16は別経路でreturnする。
+- `0x001096EA` は `byte[0x0043E0E6] == 0`、command 16、helper return 0を条件とする。
+- `0x0010891C` は `0x0043E194` bit 0のOR updaterであり、zero-clear routineではない。
+- 各入口のcaller、command dispatch登録元、`0x00421C52` と `0x0043E0E6` のwriter/semantic、3経路の上位機能上の関係は未解決。
+- callback slot `0x01079CF0`、object callback field `object+0x0C`、C4B0との接続は依然として未証明。
