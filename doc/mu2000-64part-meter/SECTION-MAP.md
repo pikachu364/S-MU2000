@@ -215,3 +215,5 @@ ChatGPTで調査を再開する場合は、[README.md](README.md) と [AI-START-
 - [38-round83-record-save-path-comparison.md](38-round83-record-save-path-comparison.md): record+12保存経路3件の入口条件比較。context+8/+9/+10の区別を維持。
 
 - [39-round84-context-byte-access-inventory.md](39-round84-context-byte-access-inventory.md): context+8/+9/+10の直接参照・書き込み箇所と、広域スキャン時の誤帰属防止を整理。
+
+- [40-round85-pending-work-gate-producers.md](40-round85-pending-work-gate-producers.md): context+8の生成条件、context+6との連動、ノードindexの関係を整理。
