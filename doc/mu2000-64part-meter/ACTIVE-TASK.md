@@ -780,3 +780,11 @@ Round 70 CCR audit status: Renesas manualのCCR address `0xFFFF8740`について
 - The set occurs after construction/linking of an associated stack/context structure. Exact semantic label (nested-interrupt guard vs broader continuation mode) remains unproven.
 - Detailed analysis: [33-round78-context-plus10-return-mode.md](33-round78-context-plus10-return-mode.md).
 - Caller chain follow-up: 0x040C9C directly calls 0x041E50 with R12 holding the 0xFFFFF170 context pointer. The surrounding setup then writes context+9=1 at 0x040CBC and jumps to 0x041D24. This ties the +10 set to a broader initialization/setup path; exact external trigger remains open.
+
+
+## Round 79 — alternate return callback slot
+
+- Return dispatcher alternate path loads callback from [R13+100] at 0x041DA4 and calls it; R1 carries operation selector 2 or 3. Same shared slot is used by service paths with R1=1 (0x040AF8, 0x040BEA), R1=4 (0x041E3C), and R1=2 (0x0421F8).
+- With R13=0x00040770, static slot address is 0x000407D4 and contains 0xFFFFFFFF. No direct `MOV.L Rn,@(100,R13)` writer found in the 0x040000–0x043FFF listing chunk. Runtime installation remains unknown.
+- 0x041E50 links/initializes an object using system-table offsets +104/+108, allocates a 36-byte structure, then sets context+10 at 0x041E88. Object semantic role unresolved.
+- Detail: [34-round79-alternate-return-callback-slot.md](34-round79-alternate-return-callback-slot.md).
