@@ -99,7 +99,7 @@ S-MU2000のレベルメーターを実機MU2000の16／32／64パート構成に
 | [25-round70-callback-registration-and-object-path.md](25-round70-callback-registration-and-object-path.md) | Round 70のcallback slot登録／実行経路と代替object callback解析 |
 | [26-round70-resume-audit.md](26-round70-resume-audit.md) | Round 70の追加照合・再開時監査記録 |
 | [27-round71-callback-setter-r4-vbr-separation.md](27-round71-callback-setter-r4-vbr-separation.md) | setter R4保持、RAM callback slotとVBR+0xFC dispatchの区別 |
-| [28-round72-vbr-default-vector-path.md](28-round72-vbr-default-vector-path.md) | VBR vector #63のROM default targetとhandler table dispatch、R4=20の引き継ぎ |
+| [28-round72-vbr-default-vector-path.md](28-round72-vbr-default-vector-path.md) | VBR=0時のhandler entry14=`0x000418A0`、R4=20のhelper引き継ぎとreturn callback gate |
 | [統合調査記録](../mu2000-64part-meter-investigation.md) | 原文・過去の調査経緯・訂正履歴 |
 
 ## 更新ルール
