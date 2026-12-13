@@ -121,3 +121,6 @@ MU2000の16／32／64パートメーター表示について、実機仕様・RA
 
 
 - [31-round76-node-status-and-shared-record-helpers.md](31-round76-node-status-and-shared-record-helpers.md) — VBR node status wordとshared record helperの解析（Round 76）。
+
+
+- [32-round77-node-status-bit10-writers.md](32-round77-node-status-bit10-writers.md) — node status bit 0x0010 writer候補（Round 77）。
