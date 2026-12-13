@@ -71,6 +71,8 @@ MU2000の16／32／64パートメーター表示について、実機仕様・RA
 | [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md) | Round 69の`0x0010C4B0` caller再照合、callback slot／input byteの既知経路 | setter caller・slot実値・runtime orderingの履歴を確認するとき |
 | [24-round69-120000-127fff-indirect-callback-audit.md](24-round69-120000-127fff-indirect-callback-audit.md) | `0x120000–0x127FFF`のindirect callback監査とVBR+0xFC vector dispatch候補 | vector経由のcaller候補と未解決VBR値を確認するとき |
 | [25-round70-callback-registration-and-object-path.md](25-round70-callback-registration-and-object-path.md) | callback slot`0x01079CF0`の登録／clear／reader lifecycle、R4 input byte経路、代替object callbackのfield解析 | Round 70の現行結果と未解決caller・登録値を確認するとき |
+| [26-round70-resume-audit.md](26-round70-resume-audit.md) | Round 70の追加照合・再開時の監査メモ | Round 70の補助履歴を確認するとき |
+| [27-round71-callback-setter-r4-vbr-separation.md](27-round71-callback-setter-r4-vbr-separation.md) | setter R4保持、RAM callback slotとVBR+0xFC dispatchの区別 | Round 71の確認結果と未解決caller・runtime targetを確認するとき |
 | [統合調査記録](../mu2000-64part-meter-investigation.md) | 調査の原文・調査履歴・訂正履歴をまとめた資料 | 根拠の原文や調査過程・訂正履歴を確認するとき |
 
 ## 原本と結論の優先順位
