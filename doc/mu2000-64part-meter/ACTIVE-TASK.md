@@ -820,3 +820,11 @@ Round 70 CCR audit status: Renesas manualのCCR address `0xFFFF8740`について
 - Each path then sets context+9=1 and transfers to the common return dispatcher 0x041D24. Dispatcher 0x041D5C reads record+12 into R15 before restoring registers/continuing.
 - These are confirmed writer sites in the 0x040000–0x043FFF chunk; they establish the runtime lifecycle of record+12 as saved stack pointer.
 - Detail: [37-round82-record-stack-pointer-writers.md](37-round82-record-stack-pointer-writers.md).
+
+
+## Round 83 — compare record+12 writer entry conditions
+
+- Paths A/B (0x040A70→0x040AE8 and 0x040B24→0x040B66) both first test context+10 callback mode, saved-status mask 0xF0, and context+9. Their alternate branches differ and must not be collapsed into one vector identity.
+- Path C (0x041430→0x0414C4) uses a different sequence: saved-status checks, context+9, context+8, then context+4; it sets context+9=1 before conditionally saving R15.
+- Preserve distinction: +8=0xFFFFF178, +9=0xFFFFF179, +10=0xFFFFF17A.
+- Detail: [38-round83-record-save-path-comparison.md](38-round83-record-save-path-comparison.md).
