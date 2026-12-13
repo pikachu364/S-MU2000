@@ -732,3 +732,12 @@ Round 70 CCR audit status: Renesas manualのCCR address `0xFFFF8740`について
 - VBR dispatch callsite 5箇所のR4=20は確認済みだが、vector targetは未取得。R4形の互換性だけでは `0x0010C4B0` callerと確定できない。
 - Round 70のROM全域xref結果は再利用し、Round 71では同一xref scanを再実行していない。
 - 詳細根拠: [27-round71-callback-setter-r4-vbr-separation.md](27-round71-callback-setter-r4-vbr-separation.md)。
+
+
+## Round 74追補 — return gate flag条件の再確認（2026-12-13）
+
+- byte[0xFFFFF17A]の判定極性をlistingで再確認。==1がcallback path、1以外がcallback skip／context restore側。0x00041D5Eと0x00041E30の2判定はphaseが異なるため分けて扱う。
+- default startupは0x00041EA4でflag=0を設定し、descriptor +104/+108のsentinelによりflag=1 setupへ進まない。default +100 callback targetも0xFFFFFFFF。
+- 次の最優先: 実機captureでVBR、long[VBR+0xFC]、byte[0xFFFFF178]、byte[0xFFFFF17A]、descriptor target（defaultならlong[0x000407D4]相当）、context status wordを同時取得し、どのgateを通ったか照合する。default以外のdescriptorを使う場合はdescriptor baseも記録する。
+- 静的listingの再走査は不要。既存Round 72/74の命令根拠を使い、runtime stateの欠落を埋める。
+- 詳細: [28-round72-vbr-default-vector-path.md](28-round72-vbr-default-vector-path.md) §9。
