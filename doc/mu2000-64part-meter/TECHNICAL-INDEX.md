@@ -859,5 +859,6 @@ undefined
 | Address / routine | Confirmed use | Caution | Detail |
 |---|---|---|---|
 | 0xFFFFF1B4 | VBR return record table, 20-byte stride; record+12 is saved stack/frame pointer | Other fields and runtime population unresolved | [35 Round 80](35-round80-system-table-record-list-layout.md) |
-| 0xFFFFF27C | 8-byte list/state entries initialized by 0x041E94; two longwords cleared per entry | Entry field semantics and runtime writers unresolved | [35 Round 80](35-round80-system-table-record-list-layout.md) |
 | 0x041E94 | Central RAM initializer driven by system-table pointer/count descriptors | Does not itself establish semantic names of all initialized structures | [35 Round 80](35-round80-system-table-record-list-layout.md) |
+
+| 0xFFFFF1B4 record+12 | R15 saved at 0x040AE8/0x040B66/0x0414C4; loaded into R15 by return dispatcher 0x041D5C | Runtime event selecting each writer path remains to be mapped | [37 Round 82](37-round82-record-stack-pointer-writers.md) |
