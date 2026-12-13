@@ -31,7 +31,7 @@ Round 70追補で、`0x001247E8` がR8へ `0x000423E8` をloadし、5 callsite `
 4. **RAM slot値:** `[0x01079CF0]` の実行時登録値は既存snapshot範囲外。VBR vectorとRAM callback slotを混同しない。
 5. targetがC4B0と確定した場合に限り、R4 input、C4B0 gate、`0x0043E1D0` Store、`0x00113244` reader、E195 selectorの順序を追う。未発見経路は監査範囲・transfer形式・未確認runtime値を明記し、不存在とは表現しない。
 
-**Round 72判定:** VBR=0時のROM default pathは `0x00040B18` → table index 14 → `0x000414F0`。R4=20はhandler entryへ引き継がれるが、`0x000414F0`内では参照されない。handlerはcontext stateを更新しR0=0で復帰。隣接 `0x00041538` は別routineで、caller edge未確認。実機VBR／vector値は未確認。Round 70の「default pathはC4B0を指さない」という旧要約は、今回のhandler table解析により「handler entryはC4B0ではないが、下位経路は未解決」へ精密化する。詳細: [28-round72-vbr-default-vector-path.md](28-round72-vbr-default-vector-path.md)。
+**Round 72判定:** VBR=0時のROM default pathは `0x00040B18` → table index 14 → `0x000418A0`。R4=20は `0x000420B8` へR3として渡され、table／record state処理に使われる。確認したhandler chain内にC4B0へのdirect／function-pointer callはない。実機VBR／vector値とC4B0接続は未確定。詳細: [28-round72-vbr-default-vector-path.md](28-round72-vbr-default-vector-path.md)。
 
 **Round 71判定（履歴）:** setter chainのR4保持とRAM slot／VBR dispatchの機構差は確認。setter caller、登録R4、slot runtime値、VBR runtime target、C4B0との接続は未確認。詳細は [27-round71-callback-setter-r4-vbr-separation.md](27-round71-callback-setter-r4-vbr-separation.md)。
 
@@ -527,7 +527,7 @@ R8=0x001361D6、R10=0x0013B08A、R13=0x0013AF14の固定target callsite群を確
 
 ### Round 69補足 — VBR+0xFC vector target follow-up
 
-`0x000423E8`は `long[VBR+0xFC]` を読む（MOV #-4後のEXTU.Bによりoffsetは0xFC）。低位vector tableの `0x000000FC` は `0x00040B18`。VBR=0ならそこへdispatchし、handlerはsecondary table index 14から `0x000414F0` を選ぶ。VBR=0は未確定で、0x000000–0x07FFFFのlistingではVBR writeなし。残りROMのVBR write探索が必要。詳細 [25-round69-vbr-fc-vector-followup.md](25-round69-vbr-fc-vector-followup.md)。
+`0x000423E8`は `long[VBR+0xFC]` を読む（MOV #-4後のEXTU.Bによりoffsetは0xFC）。低位vector tableの `0x000000FC` は `0x00040B18`。VBR=0ならそこへdispatchし、handlerはsecondary table index 14から `0x000418A0` を選ぶ（Round72で訂正。`0x000414F0`はindex13）。VBR=0は未確定で、0x000000–0x07FFFFのlistingではVBR writeなし。残りROMのVBR write探索が必要。詳細 [25-round69-vbr-fc-vector-followup.md](25-round69-vbr-fc-vector-followup.md)。
 
 
 ### Round 69補足 — VBR vector handlerの二次dispatch
