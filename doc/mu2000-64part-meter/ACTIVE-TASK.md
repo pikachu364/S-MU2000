@@ -845,3 +845,11 @@ Round 70 CCR audit status: Renesas manualのCCR address `0xFFFF8740`について
 - Helper 0x042010 sets context+8=1 at 0x04207E and stores current node index R4 into context+6 when R4 is below the current context+6 limit. Existing +8 suppresses repeat update except when context+6 is -1.
 - Thus +8 is tied to node-index processing and context+6, not an unqualified boolean. Exact context+6 semantics remain open.
 - Detail: [40-round85-pending-work-gate-producers.md](40-round85-pending-work-gate-producers.md).
+
+
+## Round 86 — context+6 dispatch selector
+
+- Dispatcher 0x041D32 reads context+6; -1 branches to no-selector handling, otherwise it indexes the system-table+60 table (one-based index), reads the mapped record index, then selects a 20-byte record from system-table+64 and installs it at context+0.
+- 0x041E2A writes a value computed from the pending-vector bitmap scan into context+6. 0x041C50 may set it to -1; initialization 0x041E9E and reset 0x042216 also set -1; 0x041DC2 resets it to -1 after dispatch.
+- 0x042082 can write a node index into context+6. Thus best current label is dispatch selector/index with -1 sentinel; precise domain/range still needs confirmation.
+- Detail: [41-round86-context-plus6-dispatch-selector.md](41-round86-context-plus6-dispatch-selector.md).
