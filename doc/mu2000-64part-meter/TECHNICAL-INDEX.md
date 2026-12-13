@@ -841,3 +841,8 @@ undefined
 | Address / routine | Confirmed use | Caution | Detail |
 |---|---|---|---|
 | node status word bit 0x0010 | 5 set sites in 0x040000–0x043FFF chunk; each calls 0x42010 | Not yet a ROM-wide exhaustive writer list; object lifecycle unresolved | [32 Round 77](32-round77-node-status-bit10-writers.md) |
+
+
+| Address / routine | Confirmed use | Caution | Detail |
+|---|---|---|---|
+| 0xFFFFF17A (context+10) | Return dispatcher selector: 0 chooses register restore + RTE; 1 diverts to callback/continuation path | Exact higher-level meaning and runtime set event not yet established | [33 Round 78](33-round78-context-plus10-return-mode.md) |
