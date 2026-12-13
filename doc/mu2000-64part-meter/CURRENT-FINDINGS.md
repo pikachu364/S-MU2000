@@ -815,17 +815,17 @@ setter chainのR4保持と2種類のindirection sourceの違いは静的命令�
 - `0x000423E8` はR0=`0xFFFFFEF1` markerを作り、`long[VBR+0xFC]` を読みindirect jumpする。wrapper内でR4を変更しない。
 - VBR=0のdefault handler `0x00040B18` はmarkerからhandler table index 14を計算し、`long[0x0004069C]=0x000414F0` をcallする。
 - 既知5 callsiteのR4=20は `0x000414F0` へ引き継がれ、`0x00041984` call時のR1およびcontext+4との比較に使われる。
-- `0x000414F0` の今回確認範囲では `0x0010C4B0` への直接callは未検出。
+- `0x000414F0` は `0x00041BD0`／`0x00041984`／`0x0004139A→0x000412FC` を使い、条件により `0x00042010` または `0x00042098→0x0004216C` をcallする。確認したhelper chain内にC4B0へのdirect call／function-pointer callは未検出。
 
 ### 未確認
 
 - 実機runtimeのVBR値と `long[VBR+0xFC]` の値。
-- `0x000414F0` が呼ぶ `0x00041BD0`／`0x00041984`／`0x0004139A` の下位処理とC4B0へのindirect接続。
+- `0x000414F0` handler chainより上位のdispatch／別vector target／runtime callbackの有無。今回の局所chain内は `0x0004216C` まで追跡したが、これを全runtime経路の不存在証明とはしない。
 - `0x0015251C` setter caller、entry R4生成元、RAM slot `0x01079CF0` のruntime値。
 - C4B0→E1D0→13244→E195のruntime ordering。
 
 ### 判定・確度
 
-ROM vector table、wrapper、handler table entry、R4=20の局所dataflowは静的に確認（確度: 高）。VBR=0でのdefault handler entryがC4B0そのものではないことは確認できるが、そのhandler下位経路全体がC4B0へ到達しないとは未証明。runtime VBR/vector値が未取得のため、実機の実targetは未確定。
+ROM vector table、wrapper、handler table entry、R4=20の局所dataflowと `0x0004216C` までのhelper chainは静的に確認（確度: 高）。確認したdefault handler chainにC4B0への直接／indirect function callはない。ただし、別target・未追跡経路・runtime callbackを含む不存在は未証明。runtime VBR/vector値が未取得のため、実機の実targetは未確定。
 
 詳細根拠: [28-round72-vbr-default-vector-path.md](28-round72-vbr-default-vector-path.md)。
