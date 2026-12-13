@@ -119,3 +119,8 @@ S-MU2000のレベルメーターを実機MU2000の16／32／64パート構成に
 ## 直近の追加調査資料
 
 - [30-round75-vbr-context-plus8-gate.md](30-round75-vbr-context-plus8-gate.md) — VBR default handlerのcontext+8 gate（0xFFFFF178）、context+9/+11、record table 0xFFFFF1B4、list/state 0xFFFFF27Cの命令レベル解析。Round 74のcallback gate条件の前段を追跡。
+
+
+## 最新のVBR handler追補
+
+- [31-round76-node-status-and-shared-record-helpers.md](31-round76-node-status-and-shared-record-helpers.md) — node status wordの正確なbase、0x41BD0の6 callsite、0x42010の6 callsite、0xFFFFF178の複数writerを整理。Round 75のstatus word address説明を訂正。
