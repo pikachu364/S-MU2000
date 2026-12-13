@@ -124,3 +124,6 @@ MU2000の16／32／64パートメーター表示について、実機仕様・RA
 
 
 - [32-round77-node-status-bit10-writers.md](32-round77-node-status-bit10-writers.md) — node status bit 0x0010 writer候補（Round 77）。
+
+
+- [33-round78-context-plus10-return-mode.md](33-round78-context-plus10-return-mode.md) — VBR context+10 (0xFFFFF17A) return-mode flag and direct-RTE/alternate-continuation branch.
