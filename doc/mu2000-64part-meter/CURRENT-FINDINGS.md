@@ -934,3 +934,11 @@ byte[0xFFFFF17A] == 1はcallback有効側であり、1以外はcallbackをskip�
 - The exact abstract semantics are not yet proven; static control flow establishes only the direct-RTE versus alternate-continuation selector behavior.
 - Detail: [33-round78-context-plus10-return-mode.md](33-round78-context-plus10-return-mode.md).
 - Caller chain: 0x040C9C calls 0x041E50; R12 is loaded from the system table as the 0xFFFFF170 context pointer. After the routine returns, caller writes context+9=1 at 0x040CBC and jumps to 0x041D24. This supports an initialization/setup role for the +10 set path, without identifying the external trigger.
+
+
+## Round 79 — alternate return callback slot (2026-12-13)
+
+- 0x041D24 alternate return path loads callback from [R13+100] at 0x041DA4; R1 carries selector 2/3. Related service paths use same slot with R1=1 (0x040AF8, 0x040BEA), R1=4 (0x041E3C), R1=2 (0x0421F8).
+- With R13=0x40770, callback slot = 0x407D4, static value 0xFFFFFFFF. No direct writer to [R13+100] was found in current 0x040000–0x043FFF listing chunk; runtime installation unknown.
+- 0x041E50 uses system-table +104/+108 to link and initialize an object, allocates 36 bytes via 0x041FC8, then sets context+10. Exact object role and callback provider are unconfirmed.
+- Detail: [34-round79-alternate-return-callback-slot.md](34-round79-alternate-return-callback-slot.md).
