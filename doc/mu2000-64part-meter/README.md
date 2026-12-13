@@ -139,3 +139,5 @@ MU2000の16／32／64パートメーター表示について、実機仕様・RA
 - [37-round82-record-stack-pointer-writers.md](37-round82-record-stack-pointer-writers.md) — VBR record+12 saved stack-pointer writers at 0x040AE8/0x040B66/0x0414C4 and dispatcher readback (Round 82).
 
 - [38-round83-record-save-path-comparison.md](38-round83-record-save-path-comparison.md) — comparison of the three record+12 save paths and their entry conditions (Round 83).
+
+- [39-round84-context-byte-access-inventory.md](39-round84-context-byte-access-inventory.md) — VBR context byte +8/+9/+10 reader/writer inventory (Round 84).
