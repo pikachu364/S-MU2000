@@ -810,3 +810,5 @@ undefined
 | `0x00042204` | flag0 branchのcontext reset／`byte[context+8]` wait loop | 固定ROM routine。RAM callback slotではない | [28 Round 72](28-round72-vbr-default-vector-path.md) |
 | `0x00041538` | handler table entry 1。VBR default entry 14ではない | `0x00041984`／`0x000412FC` pathはentry1側 | [28 Round 72](28-round72-vbr-default-vector-path.md) |
 | `0x000414F0` | handler table entry 13。VBR default entry 14ではない | 別routineとして扱い、default pathと混同しない | [25-round69-vbr-fc-vector-followup.md](25-round69-vbr-fc-vector-followup.md) |
+
+| `0x0015251C` / `0x01079CF0` | setter entry R4をRAM callback slotへ保存。clear `0x00152848`、setter store `0x001540BE`、invoker `0x001540EE–0x00154122` | setter caller／R4 source／runtime slot値は未確認。既存listing・snapshot coverage外 | [29 Round 73](29-round73-setter-caller-capture-boundary.md) |
