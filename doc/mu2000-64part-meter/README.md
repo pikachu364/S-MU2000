@@ -118,3 +118,6 @@ MU2000の16／32／64パートメーター表示について、実機仕様・RA
 ## 直近の追加資料
 
 - [30-round75-vbr-context-plus8-gate.md](30-round75-vbr-context-plus8-gate.md) — VBR default handlerのcontext+8 gate、record table／list-state連動、実行条件の整理。
+
+
+- [31-round76-node-status-and-shared-record-helpers.md](31-round76-node-status-and-shared-record-helpers.md) — VBR node status wordとshared record helperの解析（Round 76）。
