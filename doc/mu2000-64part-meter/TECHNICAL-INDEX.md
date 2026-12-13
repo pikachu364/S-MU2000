@@ -812,3 +812,17 @@ undefined
 | `0x000414F0` | handler table entry 13。VBR default entry 14ではない | 別routineとして扱い、default pathと混同しない | [25-round69-vbr-fc-vector-followup.md](25-round69-vbr-fc-vector-followup.md) |
 | `0x0015251C` / `0x01079CF0` | setter entry R4をRAM callback slotへ保存。clear `0x00152848`、setter store `0x001540BE`、invoker `0x001540EE–0x00154122` | setter caller／R4 source／runtime slot値は未確認。既存listing・snapshot coverage外 | [29 Round 73](29-round73-setter-caller-capture-boundary.md) |
 
+
+
+## VBR default handler context state
+
+| Address / routine | Current confirmed use | Status / caution | Detail |
+|---|---|---|---|
+| `0xFFFFF178` / context+8 | byte gate initialized 0; helper `0x41BD0` conditionally stores 1; return dispatcher `0x41D24` tests and clears it before record/context restore | Product-level name and runtime transitions unconfirmed; do not confuse with low nibble of word[context+8] | [30 Round 75](30-round75-vbr-context-plus8-gate.md) |
+| `0xFFFFF179` / context+9 | initialized to 1; included as low byte of word[context+8], whose low nibble is tested at `0x418CC` | Individual bit meanings unconfirmed | [30 Round 75](30-round75-vbr-context-plus8-gate.md) |
+| `0xFFFFF17A` / context+10 | callback enable; exact value 1 selects callback paths at `0x41D5E` and `0x41E30` | Runtime value and non-default descriptor setup unconfirmed | [28 Round 72 / Round 74](28-round72-vbr-default-vector-path.md) |
+| `0xFFFFF17B` / context+11 | byte index read by `0x41BD0`; initialized to 0 | Meaning and writer beyond observed initialization unconfirmed | [30 Round 75](30-round75-vbr-context-plus8-gate.md) |
+| `0xFFFFF1B4` | default descriptor `R13+64` record base; record helpers use 20-byte stride | Entry field meanings require runtime/data correlation | [30 Round 75](30-round75-vbr-context-plus8-gate.md) |
+| `0xFFFFF27C` | default descriptor `R13+88` list/state pointer; read by helper `0x41A44` | Node/link structure and writers unconfirmed | [30 Round 75](30-round75-vbr-context-plus8-gate.md) |
+| `0x00041BD0` | conditional record/list update; may set context+8 gate | Caller register provenance and product semantics unresolved | [30 Round 75](30-round75-vbr-context-plus8-gate.md) |
+| `0x00041D24` | return dispatcher; tests context+8 before context restore and context+10 callback gate | Full runtime branch frequency unknown | [28 Round 72](28-round72-vbr-default-vector-path.md), [30 Round 75](30-round75-vbr-context-plus8-gate.md) |
