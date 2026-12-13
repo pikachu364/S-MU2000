@@ -31,7 +31,7 @@ Round 70追補で、`0x001247E8` がR8へ `0x000423E8` をloadし、5 callsite `
 4. **RAM slot値:** `[0x01079CF0]` の実行時登録値は既存snapshot範囲外。VBR vectorとRAM callback slotを混同しない。
 5. targetがC4B0と確定した場合に限り、R4 input、C4B0 gate、`0x0043E1D0` Store、`0x00113244` reader、E195 selectorの順序を追う。未発見経路は監査範囲・transfer形式・未確認runtime値を明記し、不存在とは表現しない。
 
-**Round 72判定:** VBR=0時のROM default pathは `0x00040B18` → table index 14 → `0x000418A0`。R4=20は `0x000420B8` へR3として渡され、table／record state処理に使われる。確認したhandler chain内にC4B0をcall targetとする箇所やRAM callback pointer callはない。R11経由のJSRは固定ROM helper target。実機VBR／vector値とC4B0接続は未確定。詳細: [28-round72-vbr-default-vector-path.md](28-round72-vbr-default-vector-path.md)。
+**Round 72判定:** VBR=0時のROM default pathは `0x00040B18` → table index 14 → `0x000418A0`。R4=20は下位nibbleがzeroの分岐で `0x000420B8` へR3として渡され、table／record state処理に使われる。確認したhandler chain内にC4B0をcall targetとする箇所やRAM callback pointer callはない。R11経由のJSRは固定ROM helper target。実機VBR／vector値とC4B0接続は未確定。詳細: [28-round72-vbr-default-vector-path.md](28-round72-vbr-default-vector-path.md)。
 
 **Round 71判定（履歴）:** setter chainのR4保持とRAM slot／VBR dispatchの機構差は確認。setter caller、登録R4、slot runtime値、VBR runtime target、C4B0との接続は未確認。詳細は [27-round71-callback-setter-r4-vbr-separation.md](27-round71-callback-setter-r4-vbr-separation.md)。
 
