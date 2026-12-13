@@ -113,3 +113,8 @@ MU2000の16／32／64パートメーター表示について、実機仕様・RA
 - [x] 18の旧archive監査、11の旧mapping未取得記述など、後続調査で更新された情報を現行要約から分離
 - [x] `+0xF6` writer候補の継続調査資料を追加し、ACTIVE-TASK／CURRENT-FINDINGS／TECHNICAL-INDEX／節マップを同期更新
 - [ ] 今後の調査で新しい節・結論が増えた場合、各入口・結論・索引を同期更新
+
+
+## 直近の追加資料
+
+- [30-round75-vbr-context-plus8-gate.md](30-round75-vbr-context-plus8-gate.md) — VBR default handlerのcontext+8 gate、record table／list-state連動、実行条件の整理。
