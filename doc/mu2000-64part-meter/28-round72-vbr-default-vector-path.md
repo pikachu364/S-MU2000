@@ -77,7 +77,7 @@ Round 70で確認済みの5 callsite:
 - `0x001249E4`
 - `0x00124A30`
 
-各callsiteはR8=`0x000423E8`をtargetとし、delay slotでR4=20を設定する。Round 72で確認したVBR=0 default pathでは、R4=20はhandler `0x000414F0`へ引き継がれるが、handler内ではR4を参照しない。隣接routine `0x00041538` は別routineであり、これら5 callsiteからの到達は未確認。
+各callsiteはR8=`0x000423E8`をtargetとし、delay slotでR4=20を設定する。Round 72で確認したVBR=0 default pathでは、R4=20はhandler `0x000418A0`へ引き継がれ、`0x000420B8`へR3として渡されてtable／record state処理に使われる。
 
 `0x000418A0`／`0x00041BD0`／`0x000420B8`／`0x00042124` の確認範囲で、call targetがC4B0になる箇所やRAM callback pointer callは確認していない。R11経由のJSRはPC-relative ROM literalで解決できる固定helper call。ただし、別runtime targetや別caller経由の接続までは否定しない。実機VBRが0以外なら別targetが選ばれる可能性も残る。
 
