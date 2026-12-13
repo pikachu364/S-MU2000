@@ -145,3 +145,5 @@ MU2000の16／32／64パートメーター表示について、実機仕様・RA
 - [40-round85-pending-work-gate-producers.md](40-round85-pending-work-gate-producers.md) — trace of context+8 pending-work gate producers and context+6 index/sentinel updates (Round 85).
 
 - [41-round86-context-plus6-dispatch-selector.md](41-round86-context-plus6-dispatch-selector.md) — trace establishing context+6 as dispatch selector/index with -1 sentinel (Round 86).
+
+- [42-round87-selector-map-entry-layout.md](42-round87-selector-map-entry-layout.md) — 0xFFFFF19C selector-map initialization and two-halfword entry analysis (Round 87).
