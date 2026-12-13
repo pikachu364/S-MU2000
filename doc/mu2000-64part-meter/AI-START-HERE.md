@@ -137,4 +137,4 @@ S-MU2000のレベルメーターを実機MU2000の16／32／64パート構成に
 
 - [35-round80-system-table-record-list-layout.md](35-round80-system-table-record-list-layout.md) — system-table pointer map; 0xFFFFF1B4 20-byte records and 0xFFFFF27C 8-byte list/state entries.
 
-- [36-round81-vbr-record-counter-and-state-object.md](36-round81-vbr-record-counter-and-state-object.md) — Round 80 interpretation correction (+88 target is a 12-byte state object; +92 is a separate optional 8-byte-entry array) and record+16 decrement/transfer helper analysis.
+- [36-round81-vbr-record-counter-and-state-object.md](36-round81-vbr-record-counter-and-state-object.md) — Round 80 interpretation correction (+88 target is a state structure (at least 20 bytes accessed; total size unknown); +92 is a separate optional 8-byte-entry array) and record+16 decrement/transfer helper analysis.
