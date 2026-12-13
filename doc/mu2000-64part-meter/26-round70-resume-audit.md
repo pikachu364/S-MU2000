@@ -450,3 +450,66 @@ ROM listingのbyte列を4-byte entryとして読むと、tableの先頭11 entry�
 - このrecord familyは文字列／拡張子とflagを使う選別処理であり、`0x001486EC` のcallback objectやC4B0登録経路との接続は依然として未確認。
 
 未解決の次の焦点は、`0x01074B10+70` のentry別byteを初期化する箇所、および `0x01074B10+83/+84` の結果fieldを後段がどう使うかである。
+
+
+## 15. 0x01074B10 管理構造のfield利用を追跡 — entry別enable byteと結果field
+
+調査追記日: 2026-12-13
+
+参照ROM listing:
+- `ram-dumps/chunks-0x4000-0x00100000-0x00180000/0x150000-0x153FFF.txt`
+
+### 15.1 管理構造baseと主要field
+
+`0x001500CC` を中心に `0x01074B10` の参照を確認した。今回の範囲で意味を命令列から追えたfield:
+
+| offset | 実際の参照 | 現時点の解釈 |
+|---:|---|---|
+| +0x40 (64) | longword read/write、カウンタ／状態値として増減・比較 | 呼出し経路の進捗値。詳細用途は別途追跡 |
+| +0x44 (68) | word read/write | 文字列長または位置を管理するword。複数routineが+0x69 bufferと組み合わせて使用 |
+| +0x46 (70) | `0x001500CC` が `base+70+index` のbyteを読む | 11候補それぞれのenable/valid byteとして機能 |
+| +0x52 (82) | byte read | mode/state値。値1、2で分岐 |
+| +0x53 (83) | byte write | suffix一致時にindex、別modeでは12を書き込む結果field |
+| +0x54 (84) | byte write | suffix一致時に1、別modeでは0を書き込む結果field |
+| +0x69 (105) | byte string buffer read/write | path/name文字列を保持するbuffer |
+
+上記offsetはSH命令のimmediate値（10進）に基づく。特に+70/+83/+84はbyteアクセスであり、+68はword、+64はlongwordアクセス。
+
+### 15.2 +70 + index はentry別enable byte
+
+`0x001500CC` のsuffix照合ループ（`0x00150164-0x0015019E`）は11件のtable entryを順に比較する。一致した場合:
+- `0x0015017E-0x00150186`: indexを使って `0x01074B10 + 70 + index` のbyteを読む。
+- `0x00150188-0x0015018A`: そのbyteが0なら一致候補を採用せず、戻り値0へ進む。
+- byteが0以外なら `0x0015018C-0x00150192` で `base+83` にindex、`base+84` にR12を書き込む。
+- R12は `0x001500F0-0x001500F2` のbranch delay slotで1に設定されているため、このsuffix一致経路で `+84=1`。
+
+従って `+70..+80` の11 bytesは、11種類のsuffix候補それぞれの有効状態を保持する配列として機能している。これは命令列上の用途であり、初期値や各byteを設定する上位機能の意味はまだ未確認。
+
+### 15.3 +83/+84の別mode経路
+
+suffix照合へ進まない経路（`0x001500EE-0x00150128`）では、入力flag bit 5や `base+82` の値により分岐する。
+- bit 5がclearの場合、まず `base+83=12` を書き込む。
+- `base+82` が1なら成功終了側へ進む。
+- `base+82` が2なら `0x0015E8B4` の文字列と入力文字列を `0x00145610` で比較し、`base+84=0` を設定する。
+- 上記以外のstate値では `base+84=0` を設定して終了する。
+
+よって+83/+84は単純な「拡張子index」だけではなく、modeによって異なる意味を持つ結果byte pairである。+83に12が入る経路と、suffix index 0..10が入る経路を混同しない。
+
+### 15.4 +0x69 string bufferを使う周辺routine
+
+同じlisting内の以下routineも `0x01074B10+105` を文字列bufferとして使用する:
+- `0x001503AC`: 入力byteとbuffer内容を使い、separator '\\' の位置を調べながら文字列を加工する。
+- `0x00150494`: buffer中の'\\'位置を走査し、別領域への文字列コピー／区切り処理を行う。
+- `0x001501FC` 付近: 入力文字列を+105 bufferへコピーし、+68 wordと+64 longwordを更新する。
+- `0x00150AC0` 付近: +105 bufferを別の作業領域と比較し、関連するstate/record情報を更新する。
+
+これらは+105がファイル名またはpath形式の文字列bufferであることを支持する。ただし、このbufferを使うroutine群全体の上位API名や用途名はまだ特定していない。
+
+### 15.5 未確認事項と次の焦点
+
+- `+70..+80` の11 enable byteを初期化／更新する箇所は、今回確認した `0x150000-0x153FFF` listing内では特定できていない。
+- RAM snapshotの既知取得範囲は `0x00420000-0x0045FFFF` であり、`0x01074B10` の実行時値はそこから推定しない。
+- +64/+68の厳密な意味、+82のstate値を設定する全経路、+83/+84を読む後段routineは未解決。
+- 24-byte record family `0x01074CC8` とこの管理構造 `0x01074B10` の連携は同一listing中に隣接処理が見えるが、record familyのcallback object化やC4B0登録との関係は未証明。
+
+**更新判定:** `0x01074B10` は文字列bufferと候補状態を保持する管理構造であり、+70..+80は11候補の個別enable byte、+83/+84はmode依存の照合結果fieldと判断できる。初期化元の特定は継続課題。
