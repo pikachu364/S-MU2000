@@ -4,7 +4,7 @@
 基準ブランチ: `feature/mu2000-64part-meter`  
 ソース解析基準コミット: `4032712f56184d795e8d739036dd6b4915d524ab`  
 この文書の更新日: 2026-12-13  
-現在の調査状態: [ACTIVE-TASK.md](ACTIVE-TASK.md) を正とする（Round 71 — setter R4追跡とVBR dispatch分離。setter caller・runtime target・C4B0接続は未確定）
+現在の調査状態: [ACTIVE-TASK.md](ACTIVE-TASK.md) を正とする（Round 72 — VBR vector #63 default handler pathを追跡。handler table index 14とR4=20のtable index用途を確認。runtime VBR／C4B0接続は未確定）
 
 ## 目的と位置づけ
 
