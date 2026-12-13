@@ -70,11 +70,7 @@ The `0x000414F0` body does not use R4 as a C4B0-style byte index. It is not the 
 
 ## 5. VBR initialization scope
 
-A listing scan found no `LDC Rn,VBR` / `LDC.L ... VBR` instruction in:
-- `0x000000–0x03FFFF`
-- `0x040000–0x07FFFF`
-
-The scan did not cover the remainder of ROM because the broader scan was not completed. Thus VBR=0 remains a conditional hypothesis. A VBR write in a higher chunk, bootloader, or external startup context is not ruled out.
+The original Round 69 scan covered only `0x000000–0x07FFFF`. This was superseded by the Round 70 full-ROM audit: the correct SH-2 VBR write opcodes `4n2E/4n27` were checked across all 126 chunks. No candidate was confirmed as an executable VBR write; data/table-like candidates remain unclassified. Runtime VBR is still not captured, so VBR=0 remains conditional.
 
 ## 6. Current conclusion
 
@@ -87,10 +83,10 @@ The scan did not cover the remainder of ROM because the broader scan was not com
 
 ## 7. Next
 
-1. Continue VBR-write search in remaining ROM chunks.
-2. If no VBR write exists, validate whether the reset/startup environment leaves VBR=0.
-3. If VBR=0 is established, classify the `0x000423E8` route as `0x40B18 -> 0x418A0`, not `0x414F0`.
-4. Otherwise resolve the runtime `long[VBR+0xFC]` value before excluding or accepting the candidate.
+1. Full-ROM VBR-write opcode audit is recorded in Round 70 and should not be repeated without new evidence.
+2. Capture runtime VBR and `long[VBR+0xFC]` to establish the active vector target.
+3. If VBR=0, use the corrected Round 72 path `0x40B18 -> table[14] -> 0x418A0`.
+4. If VBR differs from zero, inspect that runtime target before evaluating C4B0 connectivity.
 
 
 ## 8. Separate entry-13 routine 0x000414F0 → 0x00041BD0 follow-up (not VBR default path)
