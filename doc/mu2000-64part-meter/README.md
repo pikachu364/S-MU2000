@@ -141,3 +141,5 @@ MU2000の16／32／64パートメーター表示について、実機仕様・RA
 - [38-round83-record-save-path-comparison.md](38-round83-record-save-path-comparison.md) — comparison of the three record+12 save paths and their entry conditions (Round 83).
 
 - [39-round84-context-byte-access-inventory.md](39-round84-context-byte-access-inventory.md) — VBR context byte +8/+9/+10 reader/writer inventory (Round 84).
+
+- [40-round85-pending-work-gate-producers.md](40-round85-pending-work-gate-producers.md) — trace of context+8 pending-work gate producers and context+6 index/sentinel updates (Round 85).
