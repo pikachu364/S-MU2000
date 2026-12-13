@@ -51,16 +51,17 @@ private-data listing:
 - 続いて `0x0004153A–0x0004153E` で `0x00041984` をcallし、delay slotでR1=R4（この経路では20）を渡す。戻り値がnonzeroの場合、`0x0004154C–0x00041554` で `word[R12+4]` とR4を比較し、不一致なら `0x0004139A` をcallする。一致なら `0xF7CA` を返す経路へ進む。
 - handler `0x000414F0` 内のこの確認範囲では、`0x0010C4B0` への直接callはない。呼び出される `0x00041BD0`／`0x00041984`／`0x0004139A` の処理と、別のindirect pathの有無は別途追跡が必要。
 
-**判定:** VBR=0のROM default targetは単純なerror returnではなく、wrapper markerからhandler table index 14を選び、`0x000414F0`を実行する。R4=20はvector offsetではなく、このhandler側へ引き継がれる引数で、範囲判定・context field比較に使用される。ここからC4B0への接続はまだ立証されない。
+**判定:** VBR=0のROM default targetは単純なerror returnではなく、wrapper markerからhandler table index 14を選び、`0x000414F0`を実行する。R4=20はvector offsetではなく、このhandler側へ引き継がれる引数である。さらに `0x000412FC` では1-based table indexとして20-byte strideのentry 20を選ぶ。従って、R4=20という値だけをC4B0のbyte inputと解釈することはできない。ここからC4B0への接続はまだ立証されない。
 
 ## 4.1 handler 0x000414F0の下位helper追跡
 
 同じ `0x040000–0x043FFF` listingで、`0x000414F0` から今回確認できるhelper chainを追加追跡した。
 
 - `0x00041BD0` はR2のfieldとR13基点の複数tableを使い、word／pointer fieldやbit mapを更新する。確認範囲内にfunction-pointer callはない。
-- `0x00041984` はR1をR13+4のword範囲と比較し、範囲内ならR0=0、範囲外ならR0=`0xF7CC`を返すrange helper。
+- `0x00041984` はR1をR13+4のword範囲と比較し、範囲内ならR0=0、範囲外ならR0=`0xF7CC`を返すrange helper。`0x000414F0`からはR1=R4=20を渡す。in-rangeの場合に限りcontext `word[R12+4]` とR4を比較し、不一致なら `0x000412FC` へ進む。
 - `0x0004139A` は `BRA 0x000412FC` のstub。
 - `0x000412FC` はR4-1をindexとしてR13+64由来のrecord/tableを参照し、context／record fieldを更新する。条件に応じて `0x00042010` または `0x00042098` を直接callする。
+- `0x000412FC` のtable address計算は `long[R13+64] + (R4-1)*20`。default handlerではR13=`0x00040770` なのでtable base pointerは `long[0x000407B0]`。R4=20なら1-based entry 20（zero-based index 19、byte offset `0x17C`）を選ぶ。
 - `0x00042010` はR2 object、R13+60由来table、R13+64由来recordを更新する。
 - `0x00042098` はR2+12のpointerから+84のwordを検査・更新し、`0x0004216C` を直接callする。`0x0004216C` もR2/R3およびR13+64由来recordのword／longwordを更新する。
 - この限定されたcall chain `0x414F0 → (0x41BD0 / 0x41984 / 0x4139A→0x412FC) → (0x42010 / 0x42098→0x4216C)` では、C4B0へのdirect callおよびfunction-pointer callは確認していない。
