@@ -823,7 +823,9 @@ undefined
 | `0xFFFFF17A` / context+10 | callback enable; exact value 1 selects callback paths at `0x41D5E` and `0x41E30` | Runtime value and non-default descriptor setup unconfirmed | [28 Round 72 / Round 74](28-round72-vbr-default-vector-path.md) |
 | `0xFFFFF17B` / context+11 | byte initialized to 0; not the index read by `0x41BD0` | `0x41BD0` reads byte+11 from the node object pointed to by long[context+0] | [30 Round 75](30-round75-vbr-context-plus8-gate.md) |
 | `0xFFFFF1B4` | default descriptor `R13+64` record base; record helpers use 20-byte stride | Entry field meanings require runtime/data correlation | [30 Round 75](30-round75-vbr-context-plus8-gate.md) |
-| `0xFFFFF27C` | default descriptor `R13+88` list/state pointer; read by helper `0x41A44` | Node/link structure and writers unconfirmed | [30 Round 75](30-round75-vbr-context-plus8-gate.md) |
+| `0xFFFFF27C` | system-table+88 target; 12-byte state object with fields +0/+2/+4/+8/+10, used by helper 0x41C64 | Not an 8-byte-entry array; field semantics partly unknown | [36 Round 81](36-round81-vbr-record-counter-and-state-object.md) |
+| system-table+92 / `0x000407CC` | Separate optional pointer to count(+18) 8-byte-entry array; static value is `0xFFFFFFFF` | Runtime target and writer unknown | [36 Round 81](36-round81-vbr-record-counter-and-state-object.md) |
+| `0xFFFFF1B4` record+16 | Runtime decrement at 0x041652; counter aggregation by 0x041C64 | Counter unit and producer unknown | [36 Round 81](36-round81-vbr-record-counter-and-state-object.md) |
 | `0x00041BD0` | conditional record/list update; may set context+8 gate | Caller register provenance and product semantics unresolved | [30 Round 75](30-round75-vbr-context-plus8-gate.md) |
 | `0x00041D24` | return dispatcher; tests context+8 before context restore and context+10 callback gate | Full runtime branch frequency unknown | [28 Round 72](28-round72-vbr-default-vector-path.md), [30 Round 75](30-round75-vbr-context-plus8-gate.md) |
 
