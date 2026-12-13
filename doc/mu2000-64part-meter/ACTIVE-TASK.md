@@ -751,3 +751,13 @@ Round 70 CCR audit status: Renesas manualのCCR address `0xFFFF8740`について
 - helper R2+11をcontext+11と混同しない。word[context+8]のlow nibble（byte+9側）とbyte[context+8]（+8 gate）は別々に扱う。word readとbyte readを混同しない。
 - 次の最優先: 0x41BD0 callerのR2/R4由来、status bit 0x10のwriter、descriptor +28/+40/+56/+60/+64/+84/+88/+92の配列構造とwriterを追跡。
 - 詳細: [30-round75-vbr-context-plus8-gate.md](30-round75-vbr-context-plus8-gate.md)。
+
+
+## Round 76 — node status wordとshared record helper（2026-12-13）
+
+- **重要訂正:** handler 0x418CCが読むstatus wordはword[long[0xFFFFF170]+8]。word[0xFFFFF178]ではない。0xFFFFF178はreturn dispatcherがbyteで読む別のcontext gate。
+- 0x41BD0はROM内6 callsite（0x40E06、0x40F24、0x41518、0x417DE、0x4186A、0x418EC）を持つshared helper。VBR handler専用ではない。
+- 0x42010も6 callsite（0x40F30、0x410C2、0x41222、0x412B0、0x41358、0x4167A）を持ち、条件付きでcontext byte 0xFFFFF178を1にする。従って+8 gate writerは少なくとも二つ。
+- VBR handlerの0x41BD0 call条件: word[long[context+0]+8] low nibble==0、R4!=0、同status word bit 0x10 set。
+- 次の最優先: node status word bit 0x10をsetするwriterと上位callerの特定。続いて0x42010 callerのR2/R4 provenance、+8 gate clear path、descriptor +56/+60/+64 layoutを追う。
+- 詳細: [31-round76-node-status-and-shared-record-helpers.md](31-round76-node-status-and-shared-record-helpers.md)。
