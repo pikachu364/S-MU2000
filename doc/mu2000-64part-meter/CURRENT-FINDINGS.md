@@ -818,7 +818,7 @@ setter chainのR4保持と2種類のindirection sourceの違いは静的命令�
 - VBR=0 default target `0x000418A0` は `0x00041A44` をcallし、context `[R12]` と `word[context+8]` を検査する。下位nibbleがzeroの分岐ではR4=20が `0x000420B8` call時にR3として渡され、table／record state処理に使われる。R13=`0x00040770`のROM descriptorはR12 context=`0xFFFFF170`、record table base=`0xFFFFF1B4`、list/state pointer=`0xFFFFF27C`を保持する。
 - `0x000418A0` はstatus bitに応じて `0x00041BD0` をoptional callし、さらに `0x000420B8` を直接callする。`0x000420B8` はtable／recordを更新し、内部の主要callはdirect BSR `0x00042124`。
 - `0x000418A0`／`0x00041BD0`／`0x000420B8`／`0x00042124` の確認範囲でcall targetがC4B0になる箇所やRAM callback pointer callは未検出。R11経由のJSRはPC-relative ROM literalで解決できる固定helper call。
-- handler復帰後の `0x00041D24` には `long[R13+100]` へのindirect callback gateがある。default R13=`0x00040770`ではtarget slot `long[0x000407D4]=0xFFFFFFFF`。startupの `0x00041E94` は `byte[R12+10]`を0初期化し、`0x00041E50` はdescriptor fields `0x000407D8/0x000407DC` がともにFFFFFFFFのためenable flagを1にしない。
+- handler復帰後の `0x00041D24` には `long[R13+100]` へのindirect callback gateがある。これはRAM callback slot `[0x01079CF0]`とは別機構で、今回のVBR handler chainから同slotへのaccessは未検出。default R13=`0x00040770`ではtarget slot `long[0x000407D4]=0xFFFFFFFF`。startupの `0x00041E94` は `byte[R12+10]`を0初期化し、`0x00041E50` はdescriptor fields `0x000407D8/0x000407DC` がともにFFFFFFFFのためenable flagを1にしない。
 - handler table entry 1=`0x00041538`、entry 13=`0x000414F0`、entry 14=`0x000418A0`。今回のmarkerはentry14のみを選ぶ。entry1／13のroutineをdefault pathへ混同しない。
 
 ### 未確認
