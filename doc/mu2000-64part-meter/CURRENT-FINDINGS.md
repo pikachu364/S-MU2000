@@ -1017,3 +1017,11 @@ byte[0xFFFFF17A] == 1はcallback有効側であり、1以外はcallbackをskip�
 - Dispatcher uses selected entry word+0 at 0x041D42 as record index into 0xFFFFF1B4. Helpers 0x041BD0 and 0x042010 inspect/update both entry halfwords, establishing two distinct per-entry fields.
 - Do not conflate context+6 (selector index) with system-table+6 (entry count).
 - Detail: [42-round87-selector-map-entry-layout.md](42-round87-selector-map-entry-layout.md).
+
+
+## Round 88 — bitmap producers and selector-domain mismatch (2026-12-13)
+
+- +56 pointer -> 0xFFFFF17C is an 8-longword bitmap cleared at 0x041EB2–0x041EC0. Helpers 0x042010/0x041BD0 set/clear bits using node byte+11, byte offset index>>3 and bit index index&7.
+- 0x041DCE–0x041E2A scans bitmap longwords and writes computed R10 to context+6. The loop uses upper bound 0xE0 and 32-bit increments; seven longwords (0..24) are reachable, although eight are initialized.
+- Critical unresolved mismatch: static system-table+6=6; initializer uses it to clear six 4-byte entries at +60 target 0xFFFFF19C. The bitmap scan's computed index range appears far larger than six, but dispatcher uses context+6 as index into that same table. Need determine runtime table/count mutation, hidden offset/domain conversion, or disassembly/control-flow issue.
+- Detail: [43-round88-bitmap-and-selector-domain.md](43-round88-bitmap-and-selector-domain.md).
