@@ -58,7 +58,7 @@ private-data listing:
 - R4は `0x000418AE CMP/GT R4,R0` で `-1` と比較される。R4=20はこのguardを通過する。
 - 続いてcontext `R12` と `long[R12]` が読み出され、`word[context+8]` の下位nibbleを検査する。下位nibbleがnonzeroならそのwordを1減算し、R0=0で復帰する。
 - 下位nibbleがzeroの場合、R4=0なら `0xF2AB` を返す別path。R4=20ではbit 0x10を検査し、setなら `0x00041BD0` をR1=context+4、R2=contextとしてcallする。
-- R4=20はR4=-1ではないため、status wordのbitを更新し、`0x000420B8` をR1=context+4、R2=context、R3=R4（20）でcallする。
+- R4=20はR4=-1ではないため、status wordのbitを更新し、`0x000420B8` をR1=context+4、R2=context、R3=R4（20）でcallする（このcallは下位nibbleがzeroの分岐に限る）。
 - `0x000420B8` はR3=20を処理量として保持し、`word[0xFFFFF27C]` とrecord table base `0xFFFFF1B4` 由来の20-byte recordを参照する。record+16の値とR7=20を比較し、条件に応じて減算・record field更新を行う。内部の主要callはdirect BSR `0x00042124`。実データはsnapshot範囲外。
 - `0x000418A0` はhelper復帰後、context statusのbit 0x20を検査する。bitがsetなら `long[long[context+12]]` をR0へloadして返し、そうでなければR0=0で復帰する。ここではloadした値をindirect callしていない。
 - `0x000418A0` の `JSR @R11` targetはPC-relative ROM literalから解決できる固定helper `0x00041A44`／`0x00041BD0`／`0x000420B8`。`0x000420B8` の主要callはdirect BSR `0x00042124`。このchainでcall targetが `0x0010C4B0` になる箇所や、RAM上callback pointerをcallする箇所は確認していない。
