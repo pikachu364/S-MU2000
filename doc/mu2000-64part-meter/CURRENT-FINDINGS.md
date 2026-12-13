@@ -814,18 +814,18 @@ setter chainのR4保持と2種類のindirection sourceの違いは静的命令�
 - ROM vector tableの `0x000000FC` はbig-endian longword `0x00040B18`。VBR=0の場合、`long[VBR+0xFC]` のROM default entryは `0x00040B18`。
 - `0x000423E8` はR0=`0xFFFFFEF1` markerを作り、`long[VBR+0xFC]` を読みindirect jumpする。wrapper内でR4を変更しない。
 - VBR=0のdefault handler `0x00040B18` はmarkerからhandler table index 14を計算し、`long[0x0004069C]=0x000414F0` をcallする。
-- 既知5 callsiteのR4=20は `0x000414F0` へ引き継がれ、`0x00041984` call時のR1およびcontext+4との比較に使われる。`0x00041984` はR1を `[R13+4]` と比較し、default handlerではR13=`0x00040770`、上限word=`0x0007`。R4=20は上限超過で `0xF7CC` を返し、`0x000414F0` はそこで復帰する。`0x000412FC` の20-byte stride table pathはR4=20では実行されない。一般式にR4=20を仮適用した `0xFFFFF330` は未参照の算術addressにすぎない。
-- `0x000414F0` は `0x00041BD0`／`0x00041984`／`0x0004139A→0x000412FC` を使い、条件により `0x00042010` または `0x00042098→0x0004216C` をcallする。確認したhelper chain内にC4B0へのdirect call／function-pointer callは未検出。
+- 既知5 callsiteのR4=20は `0x000414F0` へ引き継がれ、`0x00041984` call時のR1へ渡される。context+4比較には使われない。`0x00041984` はR1を `[R13+4]` と比較し、default handlerではR13=`0x00040770`、上限word=`0x0007`。R4=20は上限超過で `0xF7CC` を返し、`0x000414F0` はそこで復帰する。`0x000412FC` の20-byte stride table pathはR4=20では実行されない。一般式にR4=20を仮適用した `0xFFFFF330` は未参照の算術addressにすぎない。
+- `0x000414F0` はbit条件により `0x00041BD0` をoptional callし、その後 `0x00041984` でR4=20を拒否する。`0x0004139A→0x000412FC→0x00042010/0x00042098→0x0004216C` はrange guardを通過する別R4値でのconditional path。確認したcode chain内にC4B0へのdirect call／function-pointer callは未検出。
 
 ### 未確認
 
 - 実機runtimeのVBR値と `long[VBR+0xFC]` の値。
-- `0x000414F0` handler chainより上位のdispatch／別vector target／runtime callbackの有無。今回の局所chain内は `0x0004216C` まで追跡したが、これを全runtime経路の不存在証明とはしない。
+- `0x000414F0` handler chainより上位のdispatch／別vector target／runtime callbackの有無。R4=20のdefault pathはrange guardで終了する。conditional table pathを含め今回の局所code範囲を追跡したが、全runtime経路の不存在証明とはしない。
 - `0x0015251C` setter caller、entry R4生成元、RAM slot `0x01079CF0` のruntime値。
 - C4B0→E1D0→13244→E195のruntime ordering。
 
 ### 判定・確度
 
-ROM vector table、wrapper、handler table entry、R4=20の局所dataflow（range max=7によるreject）とconditional helper/table pathは静的に確認（確度: 高）。確認したdefault handler chainにC4B0への直接／indirect function callはない。ただし、別target・未追跡経路・runtime callbackを含む不存在は未証明。runtime VBR/vector値が未取得のため、実機の実targetは未確定。
+ROM vector table、wrapper、handler table entry、R4=20の局所dataflow（range max=7によるreject）とconditional helper/table pathは静的に確認（確度: 高）。確認したdefault handler chainにC4B0への直接／indirect function callはない。R4=20のdefault pathは `0xF7CC` returnで終了する。ただし、別target・未追跡経路・runtime callbackを含む不存在は未証明。runtime VBR/vector値が未取得のため、実機の実targetは未確定。
 
 詳細根拠: [28-round72-vbr-default-vector-path.md](28-round72-vbr-default-vector-path.md)。
