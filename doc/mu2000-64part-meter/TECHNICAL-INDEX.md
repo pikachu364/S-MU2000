@@ -805,4 +805,4 @@ undefined
 | `0x000423E8` | R0=`0xFFFFFEF1` markerを渡し、`long[VBR+0xFC]`へindirect jump | VBR runtime値／slot targetは未確認 | [28 Round 72](28-round72-vbr-default-vector-path.md) |
 | `0x00040B18` | markerからhandler table index 14を選び、`0x000414F0`をcall | VBR=0のdefault pathに限定。下位helper経路は未解決 | [28 Round 72](28-round72-vbr-default-vector-path.md) |
 | `0x0004069C` | handler table entry 14 = `0x000414F0` | C4B0への直接callは今回確認範囲で未検出 | [28 Round 72](28-round72-vbr-default-vector-path.md) |
-| `0x000414F0` | context fieldsを検査し、R4=20を `0x00041984` へR1として渡す。`0x4139A→0x412FC→0x42010/0x42098→0x4216C` の局所chainも確認。R4=20はmax=7のrange guardで拒否され、`0x412FC` pathへ進まない。一般式の仮address=`0xFFFFF330`は未参照 | chain内にC4B0へのdirect／function-pointer callなし。table／recordの製品上の意味と別runtime経路は未確認 | [28 Round 72](28-round72-vbr-default-vector-path.md) |
+| `0x000414F0` | context fieldsを検査し、R4=20を `0x00041984` へR1として渡す。R4=20はmax=7のrange guardで拒否され、`0x412FC` pathへ進まない。`0x4139A→0x412FC→0x42010/0x42098→0x4216C` は別R4値でのconditional path。一般式の仮address=`0xFFFFF330`は未参照 | chain内にC4B0へのdirect／function-pointer callなし。table／recordの製品上の意味と別runtime経路は未確認 | [28 Round 72](28-round72-vbr-default-vector-path.md) |
