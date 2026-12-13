@@ -38,31 +38,20 @@ private-data listing:
 
 このwrapperは `long[VBR+0xFC]` をtargetとしてjumpし、R4など他の引数registerをこの短いwrapper内で書き換えない。従って既知5 callsiteのR4=20は、少なくともwrapper entryからvector targetへ引き継がれる。
 
-## 4. VBR=0時のdefault target 0x00040B18
+## 4. VBR=0時のdefault target 0x00040B18とhandler table
 
 同じprivate-data chunkの `0x00040B18–0x00040BF0` を確認した。
 
-- entry `0x00040B18` はR0をstackへ保存し、context `0x00040770` からSR等を取得した後、汎用register contextを保存する。
-- `0x00040B48` でwrapperから渡されたR0をR8へ移す。今回の `0x000423E8` wrapper経由ならR8は `0xFFFFFEF1`。
-- R8が負値であるため `0x00040B70 CMP/PL R8` のpositive側には入らない。
-- 続く `0x00040B74–0x00040B7E` のunsigned range checkでは、`0xFEFF`／`0xFED9` と比較し、`0xFFFFFEF1` は上限外として `0x00040BBC` へ進む。
-- `0x00040BBC` はword `0xF9EC` をR0へloadし、`0x00040B90` に合流する。`0x00040B90–0x00040B94` はcontext内のresult fieldへR0をstoreし、SRを復元して `0x00041D24` へjumpする。
-- このwrapper marker `0xFFFFFEF1` の経路では、`0x00040B80` の `0x00040664` handler table lookup／`JSR @R11` pathには入らない。
+- entry `0x00040B18` はregister contextを保存し、wrapperから渡されたR0をR8へ保持する。
+- `0x000423E8` wrapper経由ではR8=`0xFFFFFEF1`。
+- `0x00040B80–0x00040B8A` では、R8をNEGし、word `0xFEFF` と加算して4倍し、handler table `0x00040664` を引く。今回のR8ではindex 14となる。
+- `long[0x00040664 + 14*4] = long[0x0004069C] = 0x000414F0`。従って、このmarker経路はhandler table entry 14の `0x000414F0` を `0x00040B8C JSR @R11` で呼び出す。
+- この時点までR4は上書きされず、call target `0x000414F0` にR4=20が引き継がれる。
+- handler `0x000414F0` はcontext `R12` の+4 wordをR10へ、context baseをR8へ読み、`word[R8+8]` のbit 0x10を検査する。bitがsetなら `0x00041BD0` をcallする。
+- 続いて `0x0004153A–0x0004153E` で `0x00041984` をcallし、delay slotでR1=R4（この経路では20）を渡す。戻り値がnonzeroの場合、`0x0004154C–0x00041554` で `word[R12+4]` とR4を比較し、不一致なら `0x0004139A` をcallする。一致なら `0xF7CA` を返す経路へ進む。
+- handler `0x000414F0` 内のこの確認範囲では、`0x0010C4B0` への直接callはない。呼び出される `0x00041BD0`／`0x00041984`／`0x0004139A` の処理と、別のindirect pathの有無は別途追跡が必要。
 
-したがって、**VBR=0のROM default vector targetにこのwrapper markerで入る静的経路は、handler table callbackを選択せず、`0xF9EC` resultをcontextへ書いて共通復帰処理へ進む**。これはdefault vector pathについての静的結論であり、runtime VBR変更後のtargetには適用できない。
-
-## 5. 既知5 callsiteとC4B0の評価
-
-Round 70で確認済みの5 callsite:
-- `0x001248AC`
-- `0x0012490E`
-- `0x00124998`
-- `0x001249E4`
-- `0x00124A30`
-
-各callsiteはR8=`0x000423E8` をtargetとし、delay slotでR4=20を設定する。Round 72で確認したwrapperはVBR+0xFCを読むが、VBR=0のdefault targetは `0x00040B18` であり、そのwrapper marker経路はhandler table callbackを呼ばずerror/result pathへ進む。
-
-よって、**VBRが0のままであれば、この5 callsiteを `0x0010C4B0` のcallerとする根拠はない**。ただし、実機VBR runtime値、`[VBR+0xFC]` の実値、別targetへのruntime patch／VBR変更は未取得である。従って5 callsiteが別runtime targetを経由してC4B0へ到達する可能性までは否定しない。
+**判定:** VBR=0のROM default targetは単純なerror returnではなく、wrapper markerからhandler table index 14を選び、`0x000414F0`を実行する。R4=20はvector offsetではなく、このhandler側へ引き継がれる引数で、範囲判定・context field比較に使用される。ここからC4B0への接続はまだ立証されない。
 
 ## 6. Round 72判定
 
@@ -71,8 +60,8 @@ Round 70で確認済みの5 callsite:
 | ROM vector table `long[0xFC]` | `0x00040B18` を確認 |
 | `0x000423E8` vector offset | `VBR+0xFC` を読むことを再確認 |
 | wrapperからtargetへのR0 | `0xFFFFFEF1` markerを渡す |
-| VBR=0 default target path | `0x00040B18` のrange checkから `0xF9EC` result pathへ進む |
-| default pathのhandler table callback | このmarker経路では実行されない |
+| VBR=0 default target path | `0x00040B18` がmarkerからhandler table index 14を選び、`0x000414F0`をcall |
+| default pathのhandler table entry | index 14=`0x000414F0`。C4B0への直接callは確認範囲内にない |
 | 5 callsiteのR4 | R4=20をwrapperが変更せずtargetへ引き継ぐ |
 | runtime VBR／vector target | 未確認 |
 | runtime targetがC4B0か | 未確認。VBR=0 default pathをC4B0 callerとは扱わない |
@@ -81,8 +70,8 @@ Round 70で確認済みの5 callsite:
 
 1. 実機のVBR register値と、同時点の `long[VBR+0xFC]` をcaptureする。VBR=0ならROM default pathとの照合を行う。
 2. VBRが0以外の場合は、そのvector targetの命令列を局所追跡し、R4=20の引き継ぎとC4B0への到達を確認する。
-3. setter `0x0015251C` のcaller／R4生成元、RAM slot `0x01079CF0` のruntime値は別問題として保持する。今回のVBR調査からRAM slot登録値を推定しない。
-4. ROM全域VBR opcode監査・Round 70全域xref監査は再実行しない。
+3. `0x000414F0` が呼ぶ `0x00041BD0`／`0x00041984`／`0x0004139A` を必要範囲で追跡し、C4B0との直接／indirect接続があるかを確認する。4. setter `0x0015251C` のcaller／R4生成元、RAM slot `0x01079CF0` のruntime値は別問題として保持する。今回のVBR調査からRAM slot登録値を推定しない。
+5. ROM全域VBR opcode監査・Round 70全域xref監査は再実行しない。
 
 ## 8. 変更範囲と根拠
 
