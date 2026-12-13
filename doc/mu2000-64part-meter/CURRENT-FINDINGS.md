@@ -924,3 +924,12 @@ byte[0xFFFFF17A] == 1はcallback有効側であり、1以外はcallbackをskip�
 - 0x410BC/0x4121C/0x412AA/0x41674はmask 0x8040を事前検査。0x41354はmask 0x8000を検査。
 - 0x41BD0は別の6 callerからbit 0x10を検査されて呼ばれる。set pathとconsume pathの同一object lifecycleは未確定。
 - 詳細: [32-round77-node-status-bit10-writers.md](32-round77-node-status-bit10-writers.md)。
+
+
+## Round 78 — 0xFFFFF17A (context+10) return-mode flag (2026-12-13)
+
+- Confirmed address mapping: with R12=0xFFFFF170, @(10,R12) is 0xFFFFF17A. It is not 0xFFFFF178 (context+8) or 0xFFFFF179 (context+9).
+- At return dispatcher 0x041D24, context+8 is checked/consumed first. Then context+10 is tested at 0x041D5E: zero selects register restore + RTE (0x041D8A); one selects alternate callback/continuation handling at 0x041D8E, bypassing direct RTE.
+- Readers: 0x040AAA, 0x040B52, 0x041D5E, 0x041E30, 0x0421C8. Writer 0x041E88 sets 1; initialization at 0x041EA4 clears 0.
+- The exact abstract semantics are not yet proven; static control flow establishes only the direct-RTE versus alternate-continuation selector behavior.
+- Detail: [33-round78-context-plus10-return-mode.md](33-round78-context-plus10-return-mode.md).
