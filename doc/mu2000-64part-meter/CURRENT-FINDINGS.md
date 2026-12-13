@@ -933,3 +933,4 @@ byte[0xFFFFF17A] == 1はcallback有効側であり、1以外はcallbackをskip�
 - Readers: 0x040AAA, 0x040B52, 0x041D5E, 0x041E30, 0x0421C8. Writer 0x041E88 sets 1; initialization at 0x041EA4 clears 0.
 - The exact abstract semantics are not yet proven; static control flow establishes only the direct-RTE versus alternate-continuation selector behavior.
 - Detail: [33-round78-context-plus10-return-mode.md](33-round78-context-plus10-return-mode.md).
+- Caller chain: 0x040C9C calls 0x041E50; R12 is loaded from the system table as the 0xFFFFF170 context pointer. After the routine returns, caller writes context+9=1 at 0x040CBC and jumps to 0x041D24. This supports an initialization/setup role for the +10 set path, without identifying the external trigger.
