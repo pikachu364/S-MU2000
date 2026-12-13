@@ -862,3 +862,5 @@ undefined
 | 0x041E94 | Central RAM initializer driven by system-table pointer/count descriptors | Does not itself establish semantic names of all initialized structures | [35 Round 80](35-round80-system-table-record-list-layout.md) |
 
 | 0xFFFFF1B4 record+12 | R15 saved at 0x040AE8/0x040B66/0x0414C4; loaded into R15 by return dispatcher 0x041D5C | Runtime event selecting each writer path remains to be mapped | [37 Round 82](37-round82-record-stack-pointer-writers.md) |
+
+| Context +8/+9/+10 | 0xFFFFF178 pending-work gate; 0xFFFFF179 entry/reentry byte; 0xFFFFF17A return-mode selector | Do not conflate; Round 83 compares entry tests and writer gates | [38 Round 83](38-round83-record-save-path-comparison.md) |
