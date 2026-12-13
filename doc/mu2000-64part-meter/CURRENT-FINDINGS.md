@@ -993,3 +993,11 @@ byte[0xFFFFF17A] == 1はcallback有効側であり、1以外はcallbackをskip�
 - +10 (0xFFFFF17A) selects callback/continuation behavior; set by 0x041E88 after object setup and cleared by reset at 0x041EA4.
 - The three offsets are distinct bytes and must not be merged. Wider R12-relative matches are excluded unless R12 provenance establishes 0xFFFFF170.
 - Detail: [39-round84-context-byte-access-inventory.md](39-round84-context-byte-access-inventory.md).
+
+
+## Round 85 — context+8 producer conditions (2026-12-13)
+
+- 0x041BD0 sets context+8 at 0x041C46 if node index R4 is not above context+6; when descriptor entry word+0 is zero, it also writes 0xFFFF to context+6.
+- 0x042010 sets context+8 at 0x04207E and stores node index R4 to context+6 when R4 is below the current context+6 limit. If +8 is already 1, it suppresses the update except when context+6 is -1.
+- Both read node index from byte[R2+11] and descriptor entry from system-table+60. This ties the pending-work gate to node/index processing.
+- Exact semantics of context+6 and the gate's product-level name remain unresolved. Detail: [40-round85-pending-work-gate-producers.md](40-round85-pending-work-gate-producers.md).
