@@ -15,7 +15,7 @@ System table base is R13=0x00040770.
 | Offset | Slot | Static pointer | Structure established here |
 |---:|---:|---:|---|
 | +64 | 0x407B0 | 0xFFFFF1B4 | 20-byte record array |
-| +88 | 0x407C8 | 0xFFFFF27C | single 12-byte state object |
+| +88 | 0x407C8 | 0xFFFFF27C | single state structure (at least 20 bytes accessed; total size unknown) |
 | +92 | 0x407CC | 0xFFFFFFFF | separate optional pointer to 8-byte-entry array; runtime target unknown |
 
 Initialization at 0x041F8A–0x041FA0 loads +88 and clears fields in the one object:
@@ -59,7 +59,7 @@ The helper is called with R1 as record index and R2 as selected record pointer:
 - 0x041C96–0x041CB0 independently selects another destination from source record+0, again using the record table for nonzero selector and state object for zero selector.
 - 0x041CB2–0x041CB8 adds source record+16 to the selected destination's longword+16.
 - 0x041CBA–0x041CC0 copies source selector words +0/+2 into selected destination word fields.
-- 0x041CC2–0x041CC4 clears source record+0.
+- 0x041CC2–0x041CC4 clears the longword at source record+0 (both selector words +0/+2).
 
 This is direct evidence that the record array and +88 state object participate in one transfer/update mechanism. It does not establish product-level meaning of selector values.
 
@@ -85,7 +85,7 @@ This is direct evidence that the record array and +88 state object participate i
 | +4 | initialized; incremented at 0x0415C0–0x0415C4 | counter-like longword |
 | +8 | initialized; read/updated at 0x0415CA–0x0415D2 | word field; meaning unknown |
 | +10 | initialized | meaning unknown |
-| size | 12 bytes | confirmed |
+| initialized fields through +10; +16 is also accessed | total size unknown |
 
 ### System-table +92 target
 
@@ -96,7 +96,7 @@ This is direct evidence that the record array and +88 state object participate i
 ## 5. Conclusions and next work
 
 Confirmed:
-- Round 80's statement that 0xFFFFF27C is an 8-byte-entry array was incorrect. It is a 12-byte state object.
+- Round 80's statement that 0xFFFFF27C is an 8-byte-entry array was incorrect. It is a state structure (at least 20 bytes accessed; total size unknown).
 - The separate +92 slot is the pointer for the optional 8-byte-entry array.
 - Record+16 is decremented in the VBR processing path and accumulated into selected record/state destinations by 0x041C64.
 - 0x041C64 links 0xFFFFF1B4 records and 0xFFFFF27C state object through selector fields at record+0/+2.
@@ -112,3 +112,11 @@ Next:
 2. Trace producers of record+0/+2 and record+16.
 3. Trace source of system-table+18 and determine how +92 entries are populated.
 4. Re-evaluate VBR handler execution with these record/state transitions in view.
+
+## Round 81 refinement — exact structure extent and clear width
+
+The +88 target at 0xFFFFF27C must not be described as a 12-byte structure of known total size. Initializer 0x041F96–0x041FA0 clears fields +0/+2/+4/+8/+10, but helper 0x041C64 accesses destination longword +16. The initialized span is 12 bytes; total structure size is unknown (at least +16 is accessed). Fields +12/+14 are not typed.
+
+At 0x041CC4, opcode MOV.L stores a longword zero at source record+0, clearing both selector halfwords +0 and +2. It is not a halfword-only clear.
+
+No direct store to system-table+92 was found in the current 0x040000–0x043FFF chunk using direct R13-relative or indexed R13 store forms; computed/indirect writers and other ROM regions remain unexamined.
