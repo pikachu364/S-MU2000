@@ -130,3 +130,44 @@ Round 70で確認済みの5 callsite:
 - [25-round70-callback-registration-and-object-path.md](25-round70-callback-registration-and-object-path.md) §8–9
 - [27-round71-callback-setter-r4-vbr-separation.md](27-round71-callback-setter-r4-vbr-separation.md)
 - [23-round69-10c4b0-caller-recheck.md](23-round69-10c4b0-caller-recheck.md)
+
+
+## Round 74追補 — return gate flag byte[0xFFFFF17A]の分岐条件（2026-12-13）
+
+Round 72 §4.3のcallback gateをlistingで再照合した。重要な分岐極性は **flag==1がcallback側、flag!=1がcallback skip／register-context restore側** である。
+
+### address対応
+- R12 = 0xFFFFF170。
+- MOV.B @(10,R12),R0 が読むのは byte[0xFFFFF17A]。
+- private-data listing: ram-dumps/0x00041D00-0x200.txt、blob SHA-1 fedbc72e9c1c7a4f5cdfce159b7de32bccb6a144。
+
+### return dispatcher 0x00041D24
+- 0x00041D28–0x00041D2C: byte[R12+8] がzeroなら0x00041DAE側へ分岐し、+10 flagの判定に到達しない。
+- 0x00041D5E: byte[R12+10]を読む。
+- 0x00041D60: CMP/EQ #1,R0。
+- 0x00041D62: BT 0x00041D8E。したがってflag==1がcallback側。
+- flag!=1は0x00041D64からsaved register contextをrestoreする。
+- flag==1は0x00041D8E以降でcallback用の引数を準備し、0x00041DA4–0x00041DA8でlong[R13+100]をtargetとしてJSRする。callback後は0x00041D64へ戻る。
+
+### 二つ目のgate 0x00041E30
+0x00041E30でもbyte[R12+10]を読み、CMP/EQ #1で判定する。flag==1ならlong[R13+100]をcallback targetとしてcallし、delay slotでR1=4を渡した後、0x00042204へ進む。flag!=1ならcallbackをskipして0x00042204へjumpする。このgateは0x00041D5Eと同じflagを使うが、実行phaseとcallback引数が異なる。
+
+### startup時のflag設定とdescriptor条件
+- 0x00041E94 initializerは0x00041EA4でbyte[R12+10]=0をstoreする。
+- 0x00041E50はdescriptor R13+108とR13+104を検査し、どちらかが0xFFFFFFFFならcallback setupを中断する。
+- 両slotが有効な場合のみcallback構築処理を実行し、0x00041E88でbyte[R12+10]=1をstoreする。
+- default descriptor R13=0x00040770ではlong[0x000407D8]とlong[0x000407DC]がともに0xFFFFFFFF。そのためdefault startupではflagは0のままで、long[R13+100] = long[0x000407D4]も0xFFFFFFFF sentinel。
+
+### 判定と訂正
+| 条件 | 0x00041D5E側 | 0x00041E30側 |
+|---|---|---|
+| byte[0xFFFFF17A] == 1 | callback long[R13+100]を実行 | callbackをR1=4で実行後reset path |
+| byte[0xFFFFF17A] != 1 | register-context restore | callbackをskipしてreset path |
+
+「flagが0以外ならcallbackを呼ばない」という一般化は誤り。判定は==1であり、1がcallback有効側である。default descriptorでcallbackが有効にならない理由は、startupがflagを0初期化し、descriptor callback setupがsentinel条件で中断されるため。runtime flag値とdefault descriptor以外の設定は依然未確認。
+
+参照listing:
+- ram-dumps/0x00041D00-0x200.txt — SHA-1 fedbc72e9c1c7a4f5cdfce159b7de32bccb6a144
+- ram-dumps/0x00042200-0x200.txt — SHA-1 6565334ef64f84bb56a7c8bf7a97d504d6c1b17a
+
+公開docsにはdump本体を複製せず、private-dataのpathとblob SHAのみを記録する。
