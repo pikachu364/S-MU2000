@@ -18,9 +18,9 @@ Round 74で `byte[0xFFFFF17A]` の極性は `==1` がcallback pathと確定し�
 | +4 | FFFFF174 | word field。return dispatcherのrecord selectionに使用 | confirmed access |
 | +6 | FFFFF176 | word index。record/list selection、`0xFFFF` sentinel | confirmed access |
 | +8 | FFFFF178 | byte gate。0/1を検査し、handler return前にclearする | confirmed access |
-| +9 | FFFFF179 | byte。startupで1、handlerで0にされる。word+8の下位byteとしてもstatus bit/nibble検査に含まれる | confirmed access |
+| +9 | FFFFF179 | byte。startupで1。word+8の下位byteとしてstatus bit/nibble検査に含まれる | confirmed access |
 | +10 | FFFFF17A | byte return callback enable。1でcallback path | Round 74 confirmed |
-| +11 | FFFFF17B | byte index/count。helper `0x41BD0` が読み、startupで0 | confirmed access |
+| +11 | FFFFF17B | byte。startupで0に初期化されるが、今回追跡した `0x41BD0` はこのcontext byteを読まない | confirmed initialization; role unknown |
 
 注意: `0x000418CC` は `word[context+8]` を読み `TST #15` する。これはword下位byte（+9）のlow nibble検査であり、`byte[context+8]` のgate判定ではない。`0x00041D28` と `0x00041E22` はbyte+8を個別に読む。
 
@@ -39,12 +39,12 @@ Round 74で `byte[0xFFFFF17A]` の極性は `==1` がcallback pathと確定し�
 VBR handler `0x000418A0` は、word[context+8]のlow nibbleが0で、R4が0でなく、かつbit `0x0010` がsetの場合に `0x00041BD0` をcallする。default vector pathの既知R4は20である。
 
 `0x41BD0` は以下を行う:
-1. R2+11、すなわち byte[context+11] をR4へ読む。
+1. handler `0x418C4–0x418C6` が `long[context+0]` をR8へloadし、call時にR2=R8を渡す。従って `0x41BD0` のR2はcontext baseではなく、context+0が指すnode/state object pointerである。\n2. R2+11、すなわち byte[`long[context+0]`+11] をR4へ読む。これは `byte[context+11]` ではない。
 2. descriptor `R13+60` のtableをindex `R4-1` で参照する。
-3. context+6のwordと、descriptor `R13+64` のrecord array（20-byte stride）を使い、record fieldsを転送／更新する。
-4. 必要に応じてdescriptor `R13+56` のbitmapに、index modulo 8に対応するbit maskを適用する。
-5. unsigned compare `R4 > word[context+6]` がfalse、すなわち `R4 <= word[context+6]` の場合に `byte[context+8]=1` をstoreする（0x41C44–0x41C46）。
-6. その条件成立後、対象list entryのwordが0なら `word[context+6]=0xFFFF` にする（0x41C48–0x41C50）。
+4. context+6のword（call時R1=word[context+4]）と、descriptor `R13+64` のrecord array（20-byte stride）を使い、record fieldsを転送／更新する。
+5. 必要に応じてdescriptor `R13+56` のbitmapに、index modulo 8に対応するbit maskを適用する。
+6. unsigned compare `R4 > word[context+6]` がfalse、すなわち `R4 <= word[context+6]` の場合に `byte[context+8]=1` をstoreする（0x41C44–0x41C46）。
+7. その条件成立後、対象list entryのwordが0なら `word[context+6]=0xFFFF` にする（0x41C48–0x41C50）。
 
 したがって、`0xFFFFF178` は単純なstartup flagではなく、handler内のrecord/list処理結果によって1に設定されるstate gateである。helper callに入る前提条件（status bit 0x10等）と、helper内部のindex比較の両方が成立する必要がある。
 
@@ -96,7 +96,7 @@ VBR=0 default pathでR4=20が渡る場合、次の条件を分けて扱う。
 ## 7. 確認済み／推定／未解決
 
 ### 確認済み
-- byte[0xFFFFF178]はstartupで0に初期化され、helper `0x41BD0` の条件付きpathで1にstoreされる。
+- byte[0xFFFFF178]はstartupで0に初期化され、helper `0x41BD0` の条件付きpathで1にstoreされる。helperのR2はcontext+0が指すnode/state objectであり、R2+11をcontext+11と取り違えない。
 - return dispatcher `0x41D24` は+8を先に判定し、nonzero時にclearしてrecord/context handlingを進める。
 - `0x41E22` は+8==1でdispatcher内のrecord/context handlingへbranchする。
 - byte[0xFFFFF17A]は別flagで、==1がcallback側（Round 74）。
