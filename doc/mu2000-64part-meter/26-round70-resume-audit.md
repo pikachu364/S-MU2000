@@ -678,9 +678,9 @@ ROM listingの `0x100000-0x123FFF` の各chunkについて、文字列 `00110500
 参照:
 - private-data: `0x108000-0x10BFFF.txt`（blob SHA `27f5e1c4d6831164e37951dc8a3345b167ce2344`）
 
-### 20.1 routine 0x0010891C内の別command-16処理経路
+### 20.1 routine 0x00108A48内の別command-16処理経路
 
-function entryは `0x0010891C`。その内部の `0x00108B8A-0x00108BAC` ではstack localのcommand値（`R0=[R15]`）を9,10,11,16と比較し、16の場合に `0x00108BAC` から次の処理へ入る。
+function entryは `0x00108A48`。その内部の `0x00108B8A-0x00108BAC` ではstack localのcommand値（`R0=[R15]`）を9,10,11,16と比較し、16の場合に `0x00108BAC` から次の処理へ入る。
 
 - `0x00108BB0`: R6 = `0x01074B10`
 - `0x00108BB2`: R8 = 13
@@ -688,7 +688,7 @@ function entryは `0x0010891C`。その内部の `0x00108B8A-0x00108BAC` ではs
 - `0x00108BCA`: R7 = `0x0043E194`
 - `0x00108BD2-0x00108BE6`: command/state byteを0,1,2,3と比較して分岐
 
-この経路も+70..+82の13 byteへ書き込む別writerである。store sourceはR13であり、routine内の確認範囲ではR13を0に初期化する命令は見つからない。従って、ここではR13をcaller由来の入力値として扱い、zero-clearと断定しない。R13を設定するcallerは未特定。また、`0x00108BCA`以降のmode別処理は `0x00110500` と似た分岐値を持つが、同一routineの複製・共通実装・同一の上位機能とまでは確認できていない。
+この経路も+70..+82の13 byteへ書き込む別writerである。R13はroutine先頭で一旦 `-128` に設定されるが、`0x00108A74` の `BT/S` のdelay slot `0x00108A76` で `MOV #0,R13` が実行される。その後のcommand-16分岐は `0x00108B84` を経てloopへ到達するため、この経路でもR13=0が確定し、+70..+82をzero-clearする。また、`0x00108BCA`以降のmode別処理は `0x00110500` と似た分岐値を持つが、同一routineの複製・共通実装・同一の上位機能とまでは確認できていない。
 
 ### 20.2 0x00109794付近の別処理経路
 
@@ -740,6 +740,32 @@ zero-clear後、`0x001097B2` で `0x0043E194` を参照し、0,1,2,3,4,5を比�
 ### 21.3 §20の解釈更新
 
 - `0x00109794` 経路はR13=0がroutine内で確定するため、+70..+82を0で初期化する処理。
-- `0x0010891C` routine内の別経路は、今回確認した範囲ではR13のcaller由来値が未解決。そちらをzero-clearと断定しない。
-- よって、複数writerのうち少なくとも `0x00110500` と `0x001096EA` routineの経路はzero-clearする。別経路では値の由来を別途追う。
+- `0x00108A48` routine内の別経路も、delay slotでR13=0となるためzero-clearする。
+- よって、今回確認した `0x00110500`、`0x00108A48`、`0x001096EA` の各command-16経路はいずれも+70..+82をzero-clearする。
 - `0x00109794` が `0x00110500` と同じ上位command dispatchやcallback登録処理に属する証拠はない。
+
+
+## 22. 3つのcommand-16経路すべてで+70..+82のzero-clearを確認
+
+調査追記日: 2026-12-13
+
+参照:
+- private-data: `0x108000-0x10BFFF.txt`（blob SHA `27f5e1c4d6831164e37951dc8a3345b167ce2344`）
+
+### 22.1 0x00108A48経路のR13確定
+
+§20.1のcommand-16 loopは `0x0010891C` ではなく、routine entry `0x00108A48` に属する。prologue直前の `0x00108A46` でR13=-128となるが、`0x00108A74` の `BT/S` delay slotである `0x00108A76` は分岐の成否にかかわらず実行され、R13=0を設定する。その後command 16は `0x00108AA2-0x00108AA6` で `0x00108D0C` へ分岐し、別の分岐を経て `0x00108B84` からcommand dispatchへ戻り、`0x00108BAC` の13-byte loopへ到達する。従ってこのwriterもzero-clearである。
+
+### 22.2 0x001096EA経路のR13確定
+
+§21のroutine `0x001096EA` は `0x001096EE` でR13=0に初期化される。command 16の分岐は `0x0010972E-0x00109744` を経て `0x00109794` の13-byte loopへ到達し、R13の下位byteを+70..+82へ書く。loopまでにR13を変更する命令は確認できないため、ここもzero-clearである。
+
+### 22.3 現時点の確定範囲
+
+- `0x00110500`：command 16で+70..+82をclear。
+- `0x00108A48`：command 16で+70..+82をclear。
+- `0x001096EA`：command 16で+70..+82をclear。
+
+3経路が同じ管理領域をzero-clearする事実は確認できた。一方、これらが同一の上位API、同一のdispatch table、同一のcallback registration lifecycleに属するかは未確認。各routineのcaller/dispatch登録元は引き続き別途追跡する。
+
+また、`0x0010891C` は別routineであり、command 16の処理で `0x0043E194` のbit 0をOR更新する経路。ここを+70..+82のzero-clear loopを持つroutineと混同しない。
