@@ -828,3 +828,12 @@ Round 70 CCR audit status: Renesas manualのCCR address `0xFFFF8740`について
 - Path C (0x041430→0x0414C4) uses a different sequence: saved-status checks, context+9, context+8, then context+4; it sets context+9=1 before conditionally saving R15.
 - Preserve distinction: +8=0xFFFFF178, +9=0xFFFFF179, +10=0xFFFFF17A.
 - Detail: [38-round83-record-save-path-comparison.md](38-round83-record-save-path-comparison.md).
+
+
+## Round 84 — context byte inventory
+
+- +8 (0xFFFFF178): pending-work/dispatch gate; read by 0x041D28/0x041E22/0x042070/0x04221E; set by 0x041C46/0x04207E; cleared by 0x041D30/0x041DBA/0x041EA2/0x04220E.
+- +9 (0xFFFFF179): entry/dispatch state byte; read by entry paths 0x040ADC/0x040B5E/0x041452; set by 0x040AEC/0x040B6A/0x040CBC/0x040E9A/0x0414BA/0x041EA8; cleared by 0x040D24/0x041D5A/0x042210.
+- +10 (0xFFFFF17A): callback/continuation mode selector; set by 0x041E88 and cleared by 0x041EA4; readers include 0x040AAA/0x040B52/0x041D5E/0x041E30/0x0421C8.
+- Wider R12-relative hits are not attributed to this context without proof that R12=0xFFFFF170.
+- Detail: [39-round84-context-byte-access-inventory.md](39-round84-context-byte-access-inventory.md).
