@@ -4,7 +4,7 @@
 基準ブランチ: `feature/mu2000-64part-meter`  
 ソース解析基準コミット: `4032712f56184d795e8d739036dd6b4915d524ab`  
 この文書の更新日: 2026-12-13  
-現在の調査状態: [ACTIVE-TASK.md](ACTIVE-TASK.md) を正とする（Round 72 — VBR vector #63 default handler pathを追跡。handler table index 14=`0x000418A0`とR4=20のhelper引数用途を確認。runtime VBR／C4B0接続は未確定）
+現在の調査状態: [ACTIVE-TASK.md](ACTIVE-TASK.md) を正とする（Round 73 — callback setter caller／R4生成元の静的追跡境界とslot capture coverageを確認。runtime breakpoint／slot captureが必要）
 
 ## 目的と位置づけ
 
@@ -90,6 +90,7 @@ ChatGPTで調査を再開する場合は、[README.md](README.md) と [AI-START-
 | [26-round70-resume-audit.md](26-round70-resume-audit.md) | Round 70の追加照合・再開時の監査メモ | 当時の確認範囲と未解決事項は履歴として参照 | Round 70の補助記録 |
 | [27-round71-callback-setter-r4-vbr-separation.md](27-round71-callback-setter-r4-vbr-separation.md) | setter R4の保持、RAM callback slotとVBR+0xFC dispatchの機構差 | setter caller・R4生成元・runtime target・C4B0接続 | Round 71の現行調査結果 |
 | [28-round72-vbr-default-vector-path.md](28-round72-vbr-default-vector-path.md) | VBR=0時のentry14=`0x000418A0`、R4=20→`0x000420B8`、return callback gate | runtime VBR／RAM context・callback flag／C4B0接続 | Round 72の現行調査結果 |
+| [29-round73-setter-caller-capture-boundary.md](29-round73-setter-caller-capture-boundary.md) | setter caller／R4生成元の静的追跡境界、RAM dump coverageとruntime capture要件 | setter entry trace、slot runtime値、外部/API一次資料 | Round 73の現行調査結果 |
 
 ## 原本の節割り当て詳細
 
