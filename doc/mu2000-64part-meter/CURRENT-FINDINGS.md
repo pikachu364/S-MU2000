@@ -814,7 +814,7 @@ setter chainのR4保持と2種類のindirection sourceの違いは静的命令�
 - ROM vector tableの `0x000000FC` はbig-endian longword `0x00040B18`。VBR=0の場合、`long[VBR+0xFC]` のROM default entryは `0x00040B18`。
 - `0x000423E8` はR0=`0xFFFFFEF1` markerを作り、`long[VBR+0xFC]` を読みindirect jumpする。wrapper内でR4を変更しない。
 - VBR=0のdefault handler `0x00040B18` はmarkerからhandler table index 14を計算し、`long[0x0004069C]=0x000414F0` をcallする。
-- 既知5 callsiteのR4=20は `0x000414F0` へ引き継がれ、`0x00041984` call時のR1およびcontext+4との比較に使われる。`0x000412FC` では `long[R13+64] + (R4-1)*20` のentry selectorとしても使われ、R4=20はentry 20（offset `0x17C`）を選ぶ。
+- 既知5 callsiteのR4=20は `0x000414F0` へ引き継がれ、`0x00041984` call時のR1およびcontext+4との比較に使われる。`0x000412FC` では `long[R13+64] + (R4-1)*20` のentry selectorとしても使われ、R4=20はentry 20を選ぶ。ROM dataからtable base pointer=`0xFFFFF1B4`を復元でき、entry 20のaddressは `0xFFFFF330`。
 - `0x000414F0` は `0x00041BD0`／`0x00041984`／`0x0004139A→0x000412FC` を使い、条件により `0x00042010` または `0x00042098→0x0004216C` をcallする。確認したhelper chain内にC4B0へのdirect call／function-pointer callは未検出。
 
 ### 未確認
