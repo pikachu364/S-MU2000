@@ -864,3 +864,23 @@ ROM vector table、wrapper、handler table entry 14、`0x000418A0` の局所data
 現在のlisting／snapshot coverageではsetter caller・登録R4・slot runtime valueを特定できない（確度: 高 — manifestのaddress coverageと既存snapshot windowを確認）。外部/API callerやcomputed dispatchは未証明。C4B0登録も未立証。
 
 詳細根拠: [29-round73-setter-caller-capture-boundary.md](29-round73-setter-caller-capture-boundary.md)。
+
+
+## Round 74 — VBR return gate flag polarity（2026-12-13）
+
+### 確認済み
+- R12=0xFFFFF170のときMOV.B @(10,R12),R0はbyte[0xFFFFF17A]を読む。
+- 0x00041D5E–0x00041D62はflagを1と比較し、1ならcallback path 0x00041D8E、1以外ならregister-context restore 0x00041D64へ進む。
+- 0x00041E30–0x00041E42にも同じ==1判定があり、1ならlong[R13+100]をcallback targetとしてR1=4でcallした後reset pathへ進む。1以外はcallbackをskipしてreset pathへ進む。
+- 0x00041E94 initializerはflagを0にする。default descriptorのcallback setupはR13+104／R13+108の0xFFFFFFFF sentinelにより中断され、0x00041E88のflag=1 storeに到達しない。
+- default descriptorのlong[R13+100]も0xFFFFFFFF sentinel。
+
+### 未確認
+- 実機runtimeのbyte[0xFFFFF17A]と、handler実行時のbyte[0xFFFFF178]（+8 gate）／context status fields。
+- default以外のdescriptorが設定される条件、callback target、flagを1にするruntime path。
+- 実機VBR値およびlong[VBR+0xFC]。
+
+### 判定・訂正
+byte[0xFFFFF17A] == 1はcallback有効側であり、1以外はcallbackをskipする側。前回の「nonzeroならcallback無効」という説明は誤りとして訂正する。default startupでcallbackが無効なのは、flag初期値0とdescriptor sentinelによるsetup中断が根拠であり、単なるnonzero/zero一般則ではない。
+
+詳細根拠: [28-round72-vbr-default-vector-path.md](28-round72-vbr-default-vector-path.md) §9。private-data listing ram-dumps/0x00041D00-0x200.txt（fedbc72e9c1c7a4f5cdfce159b7de32bccb6a144）、ram-dumps/0x00042200-0x200.txt（6565334ef64f84bb56a7c8bf7a97d504d6c1b17a）。
