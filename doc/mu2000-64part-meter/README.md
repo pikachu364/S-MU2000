@@ -130,3 +130,6 @@ MU2000の16／32／64パートメーター表示について、実機仕様・RA
 
 
 - [34-round79-alternate-return-callback-slot.md](34-round79-alternate-return-callback-slot.md) — alternate return callback slot and context+10 setup path (Round 79).
+
+
+- [35-round80-system-table-record-list-layout.md](35-round80-system-table-record-list-layout.md) — VBR system-table pointer map and record/list RAM layout (Round 80).
