@@ -804,7 +804,7 @@ undefined
 | `0x000000FC` | ROM vector table longwordは `0x00040B18` | VBR=0の場合のdefault entry。runtime VBR値は未確認 | [28-round72-vbr-default-vector-path.md](28-round72-vbr-default-vector-path.md) |
 | `0x000423E8` | R0=`0xFFFFFEF1` markerを渡し、`long[VBR+0xFC]`へindirect jump | VBR runtime値／slot targetは未確認 | [28 Round 72](28-round72-vbr-default-vector-path.md) |
 | `0x00040B18` | markerからhandler table index 14を選び、`0x000418A0`をcall | VBR=0のdefault pathに限定。runtime VBRは未確認 | [28 Round 72](28-round72-vbr-default-vector-path.md) |
-| `0x0004069C` | handler table entry 14 = `0x000418A0`。entry 13 (`0x00040698`) = `0x000414F0` | C4B0へのdirect/function-pointer callは確認範囲内にない | [28 Round 72](28-round72-vbr-default-vector-path.md) |
+| `0x0004069C` | handler table entry 14 = `0x000418A0`。entry 13 (`0x00040698`) = `0x000414F0` | entry14からのhelper callは固定ROM literal。C4B0はcall targetにならない | [28 Round 72](28-round72-vbr-default-vector-path.md) |
 | `0x000418A0` | VBR=0 default target。R4=20を `0x000420B8` へR3として渡し、table／record stateを処理 | C4B0をcall targetとする箇所やRAM callback pointer callは確認範囲内にない。R11経由JSRは固定ROM helper。runtime VBR／context stateは未確認 | [28 Round 72](28-round72-vbr-default-vector-path.md) |
 | `0x00041538` | handler table entry 1。VBR default entry 14ではない | `0x00041984`／`0x000412FC` pathはentry1側 | [28 Round 72](28-round72-vbr-default-vector-path.md) |
 | `0x000414F0` | handler table entry 13。VBR default entry 14ではない | 別routineとして扱い、default pathと混同しない | [25-round69-vbr-fc-vector-followup.md](25-round69-vbr-fc-vector-followup.md) |
