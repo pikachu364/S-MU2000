@@ -916,3 +916,11 @@ byte[0xFFFFF17A] == 1はcallback有効側であり、1以外はcallbackをskip�
 - 0x41BD0も条件付きでbyte[0xFFFFF178]=1を更新する。
 - VBR handler 0x418A0はword[long[context+0]+8]のlow nibble==0、R4!=0、bit 0x10 setで0x41BD0をcallする。helper後bit 0x10をclearし、0x0220をORして0x420B8へ進む。
 - bit 0x10のwriter、shared helperのobject family、実機stateは未解決。詳細: [31-round76-node-status-and-shared-record-helpers.md](31-round76-node-status-and-shared-record-helpers.md)。
+
+
+## Round 77 — node status bit 0x0010 writer候補（2026-12-13）
+
+- 0x040000–0x043FFF listing chunk内で、word[object+8]へ0x0010をORする5箇所を確認: 0x410BC、0x4121C、0x412AA、0x41354、0x41674。各々0x42010をcallする。
+- 0x410BC/0x4121C/0x412AA/0x41674はmask 0x8040を事前検査。0x41354はmask 0x8000を検査。
+- 0x41BD0は別の6 callerからbit 0x10を検査されて呼ばれる。set pathとconsume pathの同一object lifecycleは未確定。
+- 詳細: [32-round77-node-status-bit10-writers.md](32-round77-node-status-bit10-writers.md)。
