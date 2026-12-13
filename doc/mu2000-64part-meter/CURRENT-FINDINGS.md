@@ -951,3 +951,12 @@ byte[0xFFFFF17A] == 1はcallback有効側であり、1以外はcallbackをskip�
 - The same initializer handles several RAM regions from system-table pointer/count descriptors, confirming a common RAM-layout descriptor mechanism.
 - Entry field semantics, runtime population, and relationship to node status objects remain unresolved.
 - Detail: [35-round80-system-table-record-list-layout.md](35-round80-system-table-record-list-layout.md).
+
+
+## Round 81 correction — VBR record/state structures (2026-12-13)
+
+- Correction to Round 80: system-table+88 -> 0xFFFFF27C is a single 12-byte state object (fields +0/+2/+4/+8/+10), not an 8-byte-entry array.
+- System-table+92 at 0x407CC is a separate optional pointer, statically 0xFFFFFFFF. If valid, it addresses count(+18) 8-byte entries; its runtime target/writer is unknown.
+- 0xFFFFF1B4 remains a 20-byte record array. record+16 is decremented at 0x041652–0x041656. When zero, helper 0x041C64 transfers selector/counter fields between records and the 0xFFFFF27C state object.
+- In 0x041C64, zero selector values route to the +88 state object; nonzero values select 20-byte records. The helper adds source +16 to destination +16, copies selector words +0/+2, and clears source +0.
+- Product-level meanings of selector/counter fields are unknown. Detail: [36-round81-vbr-record-counter-and-state-object.md](36-round81-vbr-record-counter-and-state-object.md).
