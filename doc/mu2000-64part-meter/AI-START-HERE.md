@@ -114,3 +114,8 @@ S-MU2000のレベルメーターを実機MU2000の16／32／64パート構成に
 - ファイル番号だけから資料の新旧・権威性を推測しない。過去の調査記録と現在有効な結論を区別する。
 - 同じ解析本文を複数の入口文書へ繰り返しコピーしない。
 - 原本・テーマ別詳細資料の既存証拠や訂正履歴を、整理目的だけで削除・短縮しない。番号付き資料ではhistory fileへ原文を保持し、要約側には現在有効な整理を置く。
+
+
+## 直近の追加調査資料
+
+- [30-round75-vbr-context-plus8-gate.md](30-round75-vbr-context-plus8-gate.md) — VBR default handlerのcontext+8 gate（0xFFFFF178）、context+9/+11、record table 0xFFFFF1B4、list/state 0xFFFFF27Cの命令レベル解析。Round 74のcallback gate条件の前段を追跡。
