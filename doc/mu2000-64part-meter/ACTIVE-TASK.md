@@ -770,3 +770,12 @@ Round 70 CCR audit status: Renesas manualのCCR address `0xFFFF8740`について
 - これは当該chunkの結果でありROM全域の完全一覧ではない。
 - 次は残りROM listingで同じstatus writer patternを探し、0x42010 callerのR2/R1/R4 provenanceとobject identityを追う。
 - 詳細: [32-round77-node-status-bit10-writers.md](32-round77-node-status-bit10-writers.md)。
+
+
+## Round 78 — original target 0xFFFFF17A
+
+- 0xFFFFF17A is context+10, distinct from context+8 (0xFFFFF178) and context+9 (0xFFFFF179).
+- Return dispatcher 0x041D24 first checks context+8 at 0x041D28; after consuming it, checks context+10 at 0x041D5E. If +10==0 it restores registers and executes RTE; if +10==1 it diverts to callback/continuation processing instead of direct RTE.
+- Confirmed +10 readers: 0x040AAA, 0x040B52, 0x041D5E, 0x041E30, 0x0421C8. Confirmed set: 0x041E88 writes 1. Reset: 0x041EA4 writes 0.
+- The set occurs after construction/linking of an associated stack/context structure. Exact semantic label (nested-interrupt guard vs broader continuation mode) remains unproven.
+- Detailed analysis: [33-round78-context-plus10-return-mode.md](33-round78-context-plus10-return-mode.md).
