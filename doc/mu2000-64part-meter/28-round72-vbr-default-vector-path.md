@@ -63,7 +63,7 @@ private-data listing:
 
 ## 4.2 隣接routineとの分離
 
-`0x000414F0` と `0x00041538` は同じROM chunk内の別routineである。handler table entry 13は `0x000414F0`、entry 14は `0x000418A0`。`0x00041538` は別のprologueを持つroutineであり、今回のVBR default pathからのcall／branch edgeは確認していない。従って `0x00041984`／`0x0004139A→0x000412FC` のrange/table pathを `0x000418A0` の処理へ結び付けない。
+`0x00041538` はhandler table entry 1（longword at `0x00040668`）のroutine。entry 13は `0x000414F0`（longword at `0x00040698`）、entry 14は `0x000418A0`（longword at `0x0004069C`）。今回のmarkerが選ぶのはentry 14のみ。従ってentry 1 routine `0x00041538` の `0x00041984`／`0x0004139A→0x000412FC` range/table pathを `0x000418A0` の処理へ結び付けない。
 
 **判定:** VBR=0のROM default pathは `0x00040B18 → 0x000418A0`。このhandlerはR4=20を状態更新helper `0x000420B8` へR3として渡し、table／recordを処理する。確認したcall chain内にC4B0へのdirect／function-pointer callはない。実機VBR runtime値、別target、別の上位接続は未確認。
 
