@@ -53,6 +53,20 @@ private-data listing:
 
 **判定:** VBR=0のROM default targetは単純なerror returnではなく、wrapper markerからhandler table index 14を選び、`0x000414F0`を実行する。R4=20はvector offsetではなく、このhandler側へ引き継がれる引数で、範囲判定・context field比較に使用される。ここからC4B0への接続はまだ立証されない。
 
+## 4.1 handler 0x000414F0の下位helper追跡
+
+同じ `0x040000–0x043FFF` listingで、`0x000414F0` から今回確認できるhelper chainを追加追跡した。
+
+- `0x00041BD0` はR2のfieldとR13基点の複数tableを使い、word／pointer fieldやbit mapを更新する。確認範囲内にfunction-pointer callはない。
+- `0x00041984` はR1をR13+4のword範囲と比較し、範囲内ならR0=0、範囲外ならR0=`0xF7CC`を返すrange helper。
+- `0x0004139A` は `BRA 0x000412FC` のstub。
+- `0x000412FC` はR4-1をindexとしてR13+64由来のrecord/tableを参照し、context／record fieldを更新する。条件に応じて `0x00042010` または `0x00042098` を直接callする。
+- `0x00042010` はR2 object、R13+60由来table、R13+64由来recordを更新する。
+- `0x00042098` はR2+12のpointerから+84のwordを検査・更新し、`0x0004216C` を直接callする。`0x0004216C` もR2/R3およびR13+64由来recordのword／longwordを更新する。
+- この限定されたcall chain `0x414F0 → (0x41BD0 / 0x41984 / 0x4139A→0x412FC) → (0x42010 / 0x42098→0x4216C)` では、C4B0へのdirect callおよびfunction-pointer callは確認していない。
+
+これは今回読んだhandlerとhelperの局所範囲についての結果であり、別の上位caller、RAM callback、別vector target、未追跡の隣接routineを含む不存在証明ではない。
+
 ## 5. 既知5 callsiteとC4B0の評価
 
 Round 70で確認済みの5 callsite:
@@ -83,7 +97,7 @@ Round 70で確認済みの5 callsite:
 
 1. 実機のVBR register値と、同時点の `long[VBR+0xFC]` をcaptureする。VBR=0ならROM default pathとの照合を行う。
 2. VBRが0以外の場合は、そのvector targetの命令列を局所追跡し、R4=20の引き継ぎとC4B0への到達を確認する。
-3. `0x000414F0` が呼ぶ `0x00041BD0`／`0x00041984`／`0x0004139A` を必要範囲で追跡し、C4B0との直接／indirect接続があるかを確認する。
+3. VBR=0 default pathの局所helper chainは `0x0004216C` まで確認。必要ならそのtable data構造の意味を調べるが、C4B0接続は未立証のまま保持する。
 4. setter `0x0015251C` のcaller／R4生成元、RAM slot `0x01079CF0` のruntime値は別問題として保持する。今回のVBR調査からRAM slot登録値を推定しない。
 5. ROM全域VBR opcode監査・Round 70全域xref監査は再実行しない。
 
