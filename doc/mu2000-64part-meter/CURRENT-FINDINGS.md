@@ -1001,3 +1001,11 @@ byte[0xFFFFF17A] == 1はcallback有効側であり、1以外はcallbackをskip�
 - 0x042010 sets context+8 at 0x04207E and stores node index R4 to context+6 when R4 is below the current context+6 limit. If +8 is already 1, it suppresses the update except when context+6 is -1.
 - Both read node index from byte[R2+11] and descriptor entry from system-table+60. This ties the pending-work gate to node/index processing.
 - Exact semantics of context+6 and the gate's product-level name remain unresolved. Detail: [40-round85-pending-work-gate-producers.md](40-round85-pending-work-gate-producers.md).
+
+
+## Round 86 — context+6 is the dispatch selector/index (2026-12-13)
+
+- Common dispatcher 0x041D32 reads context+6. If it is -1, it takes no-selector handling. Otherwise it indexes the system-table+60 table, reads a mapped record index, then uses system-table+64 to select a 20-byte record and installs it in context+0.
+- 0x041E2A stores a value computed by scanning pending-vector bits into context+6. 0x041C50, initializer 0x041E9E, reset 0x042216, and post-dispatch 0x041DC2 can set it to -1. 0x042082 can store a node index there.
+- Best evidence-based label: dispatch selector/index with -1 sentinel. Whether all writers use exactly the same index domain remains unconfirmed.
+- Detail: [41-round86-context-plus6-dispatch-selector.md](41-round86-context-plus6-dispatch-selector.md).
