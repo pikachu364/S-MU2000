@@ -527,7 +527,7 @@ R8=0x001361D6、R10=0x0013B08A、R13=0x0013AF14の固定target callsite群を確
 
 ### Round 69補足 — VBR+0xFC vector target follow-up
 
-`0x000423E8`は `long[VBR+0xFC]` を読む（MOV #-4後のEXTU.Bによりoffsetは0xFC）。低位vector tableの `0x000000FC` は `0x00040B18`。VBR=0ならそこへdispatchし、handlerはsecondary table index 14から `0x000418A0` を選ぶ（Round72で訂正。`0x000414F0`はindex13）。VBR=0は未確定で、0x000000–0x07FFFFのlistingではVBR writeなし。残りROMのVBR write探索が必要。詳細 [25-round69-vbr-fc-vector-followup.md](25-round69-vbr-fc-vector-followup.md)。
+`0x000423E8`は `long[VBR+0xFC]` を読む（MOV #-4後のEXTU.Bによりoffsetは0xFC）。低位vector tableの `0x000000FC` は `0x00040B18`。VBR=0ならそこへdispatchし、handlerはsecondary table index 14から `0x000418A0` を選ぶ（Round72で訂正。`0x000414F0`はindex13）。VBR=0はruntime未確認。Round70で正しいopcode `4n2E/4n27` による全126 chunk VBR write auditを完了し、実行可能と確定したVBR writeは未検出（候補wordの実行性は未確定）。詳細 [25-round69-vbr-fc-vector-followup.md](25-round69-vbr-fc-vector-followup.md)。
 
 
 ### Round 69補足 — VBR vector handlerの二次dispatch
