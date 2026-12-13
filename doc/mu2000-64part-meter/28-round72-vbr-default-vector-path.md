@@ -53,11 +53,12 @@ private-data listing:
 ## 4.1 handler 0x000418A0の処理
 
 - `0x000418A0` はPRを保存し、`0x00041A44` をcallする。`0x00041A44` は `long[R13+88]` が `0xFFFFFFFF` かを検査し、一致なら `0xF9ED`、それ以外は0を返す。
+- dispatcherはR13=`0x00040770`を設定する。ROM descriptorから `long[0x000407A4]=0xFFFFF170`（R12 context）、`long[0x000407B0]=0xFFFFF1B4`（record table base）、`long[0x000407C8]=0xFFFFF27C`（list/state pointer）を読む。これらの指すRAM内容は既存snapshot範囲外。
 - R4は `0x000418AE CMP/GT R4,R0` で `-1` と比較される。R4=20はこのguardを通過する。
 - 続いてcontext `R12` と `long[R12]` が読み出され、`word[context+8]` の下位nibbleを検査する。下位nibbleがnonzeroならそのwordを1減算し、R0=0で復帰する。
 - 下位nibbleがzeroの場合、R4=0なら `0xF2AB` を返す別path。R4=20ではbit 0x10を検査し、setなら `0x00041BD0` をR1=context+4、R2=contextとしてcallする。
 - R4=20はR4=-1ではないため、status wordのbitを更新し、`0x000420B8` をR1=context+4、R2=context、R3=R4（20）でcallする。
-- `0x000420B8` はR3=20を処理量として保持し、R13+88由来のtableとR13+64由来の20-byte record tableを参照する。record+16の値とR7=20を比較し、条件に応じて減算・record field更新を行う。内部の主要callはdirect BSR `0x00042124`。
+- `0x000420B8` はR3=20を処理量として保持し、`word[0xFFFFF27C]` とrecord table base `0xFFFFF1B4` 由来の20-byte recordを参照する。record+16の値とR7=20を比較し、条件に応じて減算・record field更新を行う。内部の主要callはdirect BSR `0x00042124`。実データはsnapshot範囲外。
 - `0x000418A0` はhelper復帰後、context statusのbit 0x20を検査する。bitがsetなら `long[long[context+12]]` をR0へloadして返し、そうでなければR0=0で復帰する。ここではloadした値をindirect callしていない。
 - `0x000418A0`／`0x00041BD0`／`0x000420B8`／`0x00042124` の確認範囲に `0x0010C4B0` へのdirect call、またはfunction-pointer callはない。
 
