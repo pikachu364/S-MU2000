@@ -89,6 +89,7 @@ ChatGPTで調査を再開する場合は、[README.md](README.md) と [AI-START-
 | [25-round70-callback-registration-and-object-path.md](25-round70-callback-registration-and-object-path.md) | callback slot setter／clear／reader lifecycle、input byte producer、`0x001486EC` object+4/+8/+0x0C field path | setter caller・登録値、R6 object creator・+0x0C writer、runtime順序 | Round 70の現行調査結果 |
 | [26-round70-resume-audit.md](26-round70-resume-audit.md) | Round 70の追加照合・再開時の監査メモ | 当時の確認範囲と未解決事項は履歴として参照 | Round 70の補助記録 |
 | [27-round71-callback-setter-r4-vbr-separation.md](27-round71-callback-setter-r4-vbr-separation.md) | setter R4の保持、RAM callback slotとVBR+0xFC dispatchの機構差 | setter caller・R4生成元・runtime target・C4B0接続 | Round 71の現行調査結果 |
+| [28-round72-vbr-default-vector-path.md](28-round72-vbr-default-vector-path.md) | VBR vector #63のROM default target、wrapper marker、handler table index 14とR4=20の引き継ぎ | runtime VBR／vector値、handler下位処理とC4B0接続 | Round 72の現行調査結果 |
 
 ## 原本の節割り当て詳細
 
