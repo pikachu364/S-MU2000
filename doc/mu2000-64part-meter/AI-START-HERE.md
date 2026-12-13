@@ -100,6 +100,7 @@ S-MU2000のレベルメーターを実機MU2000の16／32／64パート構成に
 | [26-round70-resume-audit.md](26-round70-resume-audit.md) | Round 70の追加照合・再開時監査記録 |
 | [27-round71-callback-setter-r4-vbr-separation.md](27-round71-callback-setter-r4-vbr-separation.md) | setter R4保持、RAM callback slotとVBR+0xFC dispatchの区別 |
 | [28-round72-vbr-default-vector-path.md](28-round72-vbr-default-vector-path.md) | VBR=0時のhandler entry14=`0x000418A0`、R4=20のhelper引き継ぎとreturn callback gate |
+| [29-round73-setter-caller-capture-boundary.md](29-round73-setter-caller-capture-boundary.md) | setter callerの静的追跡境界、slot runtime値取得に必要なcapture |
 | [統合調査記録](../mu2000-64part-meter-investigation.md) | 原文・過去の調査経緯・訂正履歴 |
 
 ## 更新ルール
