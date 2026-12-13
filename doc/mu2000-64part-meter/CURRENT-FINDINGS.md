@@ -906,3 +906,13 @@ byte[0xFFFFF17A] == 1はcallback有効側であり、1以外はcallbackをskip�
 - record table/list stateの各field・node/linkの製品上の意味。
 
 詳細: [30-round75-vbr-context-plus8-gate.md](30-round75-vbr-context-plus8-gate.md)。listing blob SHA-1: 7c5a4f43c8a279cf7466f9462821438d64b96034。
+
+
+## Round 76 — VBR node status word / shared helpers（2026-12-13）
+
+- Round 75訂正: 0x418CCのstatus wordはword[long[0xFFFFF170]+8]。word[0xFFFFF178]ではない。0xFFFFF178はcontext+8 byte gate。
+- 0x41BD0は6 callsite（40E06/40F24/41518/417DE/4186A/418EC）。複数node/record処理から呼ばれるshared helper。
+- 0x42010も6 callsite（40F30/410C2/41222/412B0/41358/4167A）を持ち、条件付きでbyte[0xFFFFF178]=1とword[context+6]=R4を更新。
+- 0x41BD0も条件付きでbyte[0xFFFFF178]=1を更新する。
+- VBR handler 0x418A0はword[long[context+0]+8]のlow nibble==0、R4!=0、bit 0x10 setで0x41BD0をcallする。helper後bit 0x10をclearし、0x0220をORして0x420B8へ進む。
+- bit 0x10のwriter、shared helperのobject family、実機stateは未解決。詳細: [31-round76-node-status-and-shared-record-helpers.md](31-round76-node-status-and-shared-record-helpers.md)。
