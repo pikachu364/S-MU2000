@@ -942,3 +942,12 @@ byte[0xFFFFF17A] == 1はcallback有効側であり、1以外はcallbackをskip�
 - With R13=0x40770, callback slot = 0x407D4, static value 0xFFFFFFFF. No direct writer to [R13+100] was found in current 0x040000–0x043FFF listing chunk; runtime installation unknown.
 - 0x041E50 uses system-table +104/+108 to link and initialize an object, allocates 36 bytes via 0x041FC8, then sets context+10. Exact object role and callback provider are unconfirmed.
 - Detail: [34-round79-alternate-return-callback-slot.md](34-round79-alternate-return-callback-slot.md).
+
+
+## Round 80 — system-table pointer map and RAM layout (2026-12-13)
+
+- R13=0x40770 system table +64 -> 0xFFFFF1B4. Return dispatcher 0x041D4A loads this record table, calculates records at 20-byte stride, and reads record+12 as saved stack/frame pointer at 0x041D5C.
+- System table +88 -> 0xFFFFF27C. Initializer 0x041E94 uses count from +18 and initializes 8-byte entries, clearing longwords at +0 and +4 for each entry.
+- The same initializer handles several RAM regions from system-table pointer/count descriptors, confirming a common RAM-layout descriptor mechanism.
+- Entry field semantics, runtime population, and relationship to node status objects remain unresolved.
+- Detail: [35-round80-system-table-record-list-layout.md](35-round80-system-table-record-list-layout.md).
