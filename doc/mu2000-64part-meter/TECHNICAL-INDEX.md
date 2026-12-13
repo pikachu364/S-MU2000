@@ -852,3 +852,10 @@ undefined
 |---|---|---|---|
 | system-table +100 (0x407D4 when base=0x40770) | Shared callback/service pointer for alternate return and service paths; R1 supplies operation selector | Static value is 0xFFFFFFFF; runtime installation not found in current 16 KiB chunk | [34 Round 79](34-round79-alternate-return-callback-slot.md) |
 | 0x041E50 | Links/initializes object via system-table +104/+108, allocates 36-byte structure, sets context+10 | Object semantic role and runtime caller conditions unresolved | [34 Round 79](34-round79-alternate-return-callback-slot.md) |
+
+
+| Address / routine | Confirmed use | Caution | Detail |
+|---|---|---|---|
+| 0xFFFFF1B4 | VBR return record table, 20-byte stride; record+12 is saved stack/frame pointer | Other fields and runtime population unresolved | [35 Round 80](35-round80-system-table-record-list-layout.md) |
+| 0xFFFFF27C | 8-byte list/state entries initialized by 0x041E94; two longwords cleared per entry | Entry field semantics and runtime writers unresolved | [35 Round 80](35-round80-system-table-record-list-layout.md) |
+| 0x041E94 | Central RAM initializer driven by system-table pointer/count descriptors | Does not itself establish semantic names of all initialized structures | [35 Round 80](35-round80-system-table-record-list-layout.md) |
