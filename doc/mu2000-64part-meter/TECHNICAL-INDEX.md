@@ -785,3 +785,13 @@ undefined
 
 | Round 70 — `0x0015405A` record-field byte producer | `0x001541CC→0x00154204→0x00154260` selects byte 0/2; `0x001542CA→0x00154304→0x00154380` selects byte 1/3. Both use `word[record+0x2C]` and record pointers in table `0x010787FE` (46-byte stride, up to 50 entries) | `+0x2C==3` の意味、record tableの初期化・全writer、`0x00154F00` upper caller | [25 §13](25-round70-callback-registration-and-object-path.md) |
 | Round 70 — `0x0015412E` indirect caller | `0x00154F00` loads literal `0x0015412E` at `0x00154FC4` and calls it via `JSR @R3`; args R4=R11, R5=R12, R6=R10, R7=R13 plus one stack word | `0x00154F00` upper caller／argument origins; no connection to setter `0x0015251C` established | [25 §13](25-round70-callback-registration-and-object-path.md) |
+
+
+## Round 71 addendum — callback registration / dispatch
+
+| アドレス | 現在確認できる用途 | 状態・注意 | 詳細 |
+|---|---|---|---|
+| `0x0015251C` | setter trampoline entry。R4を変更せず `0x00153AEA → 0x001540BA` へ進む | callerとentry R4の生成元／実値は未確認 | [27-round71-callback-setter-r4-vbr-separation.md](27-round71-callback-setter-r4-vbr-separation.md) |
+| `0x01079CF0` | RAM callback target slot。setter entry R4を保存し、invokerがtargetとして読む | runtime slot値はsnapshot範囲外で未取得 | [25 Round 70](25-round70-callback-registration-and-object-path.md)、[27 Round 71](27-round71-callback-setter-r4-vbr-separation.md) |
+| `0x000423E8` | `long[VBR+0xFC]` を読みindirect jumpするVBR dispatcher | VBR runtime値／vector target未確認。RAM slotとは別機構 | [25 Round 70 §8–9](25-round70-callback-registration-and-object-path.md)、[27 Round 71](27-round71-callback-setter-r4-vbr-separation.md) |
+| `0x0010C4B0` | R4 byteを7-bit化し、条件成立時に `0x0043E1D0` へStore | RAM slot／VBR targetとの接続は未立証 | [23 Round 69](23-round69-10c4b0-caller-recheck.md)、[27 Round 71](27-round71-callback-setter-r4-vbr-separation.md) |
