@@ -710,3 +710,36 @@ function entryは `0x0010891C`。その内部の `0x00108B8A-0x00108BAC` ではs
 - 前節の「少なくとも一つwriterを確認」という結論を、「複数の独立したwriter候補を確認」に更新する。
 - +70..+80の全writer集合、各経路でのR13の実値、mode 0..5の上位機能上の意味は未解決。
 - これらのwriterはcallback slot `0x01079CF0` またはobject callback field `object+0x0C` の登録証拠ではない。
+
+
+## 21. 0x00109794経路のR13はroutine内で0に初期化される — 13-byte zero-clearを確認
+
+調査追記日: 2026-12-13
+
+参照:
+- private-data: `0x108000-0x10BFFF.txt`（blob SHA `27f5e1c4d6831164e37951dc8a3345b167ce2344`）
+
+### 21.1 routine entryとR13初期化
+
+`0x001096EA` から始まるroutine prologueを確認した。
+
+- `0x001096EC`: R13をstackへ保存
+- `0x001096EE`: `MOV #0,R13`
+- `0x00109702`: entry R4をstack localへ保存
+- `0x0010972E`: command値16を判定
+- `0x00109736-0x00109744`: helper `0x00111164` 呼び出し後、戻り値がzeroなら `0x00109794` へ分岐
+
+`0x00109794-0x001097B0` の13-byte loopでは、R13をR4へ移し、その下位byteを `0x01074B10+70+index` に書く。R13はこのroutine内で明示的に0初期化されており、loopまでに非zero値へ変更される命令は確認できない。従って、この経路は `+70..+82` の13 byteをzero-clearするwriterと判断できる。
+
+### 21.2 mode分岐
+
+zero-clear後、`0x001097B2` で `0x0043E194` を参照し、0,1,2,3,4,5を比較する。これは `0x00110500` の0..3分岐より広い値域である。
+
+したがって、このroutineは「同じ13-byte arrayをzero-clearするが、その後のmode分岐は別の値域を持つ」別処理経路である。command 16という値が共通するだけで、上位機能やmodeの意味が同一とは断定しない。
+
+### 21.3 §20の解釈更新
+
+- `0x00109794` 経路はR13=0がroutine内で確定するため、+70..+82を0で初期化する処理。
+- `0x0010891C` routine内の別経路は、今回確認した範囲ではR13のcaller由来値が未解決。そちらをzero-clearと断定しない。
+- よって、複数writerのうち少なくとも `0x00110500` と `0x001096EA` routineの経路はzero-clearする。別経路では値の由来を別途追う。
+- `0x00109794` が `0x00110500` と同じ上位command dispatchやcallback登録処理に属する証拠はない。
