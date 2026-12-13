@@ -60,10 +60,9 @@ private-data listing:
 - `0x00041BD0` はR2のfieldとR13基点の複数tableを使い、word／pointer fieldやbit mapを更新する。確認範囲内にfunction-pointer callはない。
 - `0x00041984` はR1をR13+4のword範囲と比較し、範囲内ならR0=0、範囲外ならR0=`0xF7CC`を返すrange helper。default handlerではR13=`0x00040770`、ROM word `[R13+4]=word[0x00040774]=7`。従ってR1=R4=20は上限7を超え、`0xF7CC`を返す。
 - `0x000414F0` は `0x00041984` の戻り値がnonzeroなら `0x00041558` から復帰する。したがって既知5 callsiteのR4=20ではcontext `word[R12+4]`比較、`0x0004139A→0x000412FC`、および20-byte table entry参照には進まない。
-- `0x000412FC` のtable address計算は、range guardを通過する別の有効R4値に対して `long[R13+64] + (R4-1)*20`。ROM data `long[0x000407B0]=0xFFFFF1B4` なので、R4=20を仮に適用した算術上のaddressは `0xFFFFF330` だが、今回のR4=20 default pathではrange guardにより到達不能であり、実際に読み書きされるentryとは扱わない。
 - `0x0004139A` は `BRA 0x000412FC` のstub。
 - `0x000412FC` はrange guardを通過する別の有効R4値について、R4-1をindexとしてR13+64由来のrecord/tableを参照し、context／record fieldを更新する。条件に応じて `0x00042010` または `0x00042098` を直接callする。
-- `0x000412FC` のtable address計算は `long[R13+64] + (R4-1)*20`。default handlerではR13=`0x00040770`、table base pointer=`long[0x000407B0]=0xFFFFF1B4`。R4=20を仮定した算術addressは `0xFFFFF330` だが、R4=20はrange guardで拒否されるため、このentryは今回の経路では参照されない。
+- `0x000412FC` のtable address計算は `long[R13+64] + (R4-1)*20`。default handlerではR13=`0x00040770`、table base pointer=`long[0x000407B0]=0xFFFFF1B4`。R4=20を仮に適用した算術addressは `0xFFFFF330` だが、今回のR4=20 pathではrange guardで拒否されるため未参照。
 - ROM data `0x000407A4` はlongword `0xFFFFF170` で、default handlerのR12 context baseに対応する。table RAM領域は既存snapshot範囲 `0x00420000–0x0045FFFF` 外。
 - `0x00042010` はR2 object、R13+60由来table、R13+64由来recordを更新する。
 - `0x00042098` はR2+12のpointerから+84のwordを検査・更新し、`0x0004216C` を直接callする。`0x0004216C` もR2/R3およびR13+64由来recordのword／longwordを更新する。
