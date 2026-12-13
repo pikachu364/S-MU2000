@@ -872,3 +872,5 @@ undefined
 | Context+6 / 0xFFFFF176 | Dispatch selector/index: dispatcher indexes system-table+60, maps to a record index, then selects 20-byte record from +64; -1 sentinel | Exact index domain and cross-caller consistency unresolved | [41 Round 86](41-round86-context-plus6-dispatch-selector.md) |
 
 | 0xFFFFF19C / system-table+60 | 4-byte selector-map entries; count from system-table+6; word+0 maps to record index used by dispatcher; word+2 is helper-managed secondary field | Exact semantic roles of both halfwords and map population sequence remain open | [42 Round 87](42-round87-selector-map-entry-layout.md) |
+
+| 0xFFFFF17C bitmap / selector domain | Helpers set/clear bits using node byte+11; scanner 0x041DCE–0x041E2A produces context+6 | Static map count=6 conflicts with apparent scan index range; runtime/domain conversion unresolved | [43 Round 88](43-round88-bitmap-and-selector-domain.md) |
