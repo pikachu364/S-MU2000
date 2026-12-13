@@ -80,7 +80,7 @@ private-data listing:
 - 同chunk内で確認した `byte[R12+10]` への直接storeは、`0x00041E88`（条件付き1）と `0x00041EA4`（初期化0）。default descriptorのsentinel条件ではflagは初期化値0のまま。
 - 従って、確認できるdefault startup descriptorでは `0x00041D24` のindirect callback gateは有効化されず、callback target slot自体も `0xFFFFFFFF`。runtimeでR13/context flagが別設定される可能性までは、ROM listingだけで完全には否定しない。
 
-このreturn gateは、`0x000418A0` 内の固定ROM helper callとは別のindirectionである。現在のdefault descriptor値からC4B0への接続は確認できない。
+このreturn gateは、`0x000418A0` 内の固定ROM helper callとは別のindirectionである。現在のdefault descriptor値からC4B0への接続は確認できない。 また、このVBR return gateはRAM callback slot `[0x01079CF0]` とは別機構であり、今回追跡した `0x000418A0` handler chainから同slotへのaccessは確認していない。
 
 ## 5. 既知5 callsiteとC4B0の評価
 
