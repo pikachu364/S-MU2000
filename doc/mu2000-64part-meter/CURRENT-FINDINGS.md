@@ -890,10 +890,10 @@ byte[0xFFFFF17A] == 1はcallback有効側であり、1以外はcallbackをskip�
 
 ### 確認済み
 - byte[0xFFFFF178]はstartup 0x41EA2で0初期化される。
-- helper 0x41BD0はcontext+11 byteをindexとしてrecord/listを更新し、R4<=word[context+6]の場合に0x41C44–0x41C46でbyte[0xFFFFF178]=1をstoreする。条件成立後、list entry wordが0ならword[context+6]=0xFFFFにする。
+- helper 0x41BD0はlong[context+0]が指すnode objectのbyte+11をindexとしてrecord/listを更新し、R4<=word[context+6]の場合に0x41C44–0x41C46でbyte[0xFFFFF178]=1をstoreする。条件成立後、list entry wordが0ならword[context+6]=0xFFFFにする。
 - return dispatcher 0x41D24はbyte[context+8]を最初に検査し、zeroなら+8 nonzero pathをskip。nonzeroなら0x41D30でclearしrecord/context selectionを進めた後、byte[context+10] callback gateを判定する。
 - 0x41E22もbyte[context+8]==1で0x41DB8へbranchする。
-- startupはbyte+9=1、byte+11=0を設定。word[context+8]のlow nibble検査（0x418CC）はbyte+9側のlow nibbleであり、byte+8 gateと区別する。
+- startupはcontext byte+9=1、context byte+11=0を設定。helper 0x41BD0のR2+11はlong[context+0]が指すnode object側のoffsetでありcontext+11とは別。word[context+8]のlow nibble検査（0x418CC）はbyte+9側のlow nibbleであり、byte+8 gateと区別する。
 - default descriptor R13=0x40770の+64はrecord base 0xFFFFF1B4、+88はlist/state pointer 0xFFFFF27C。record accessは20-byte strideを使用する。
 
 ### 推定
