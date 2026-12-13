@@ -626,3 +626,46 @@ RAM snapshotの既知カバー範囲 `0x00420000-0x0045FFFF` には `0x0043E194`
 - command 10/11の呼出目的と `0x00421C55` の意味。
 
 この節はcommand分岐条件を明確化したもので、mode値の機能名やcallback経路との関係を確定するものではない。
+
+
+## 19. 0x0043E194 は複数routineからbit 0をOR更新される — 単純なmode enumと断定しない
+
+調査追記日: 2026-12-13
+
+参照:
+- private-data: `0x108000-0x10BFFF.txt`（blob SHA `27f5e1c4d6831164e37951dc8a3345b167ce2344`）
+- private-data: `0x10C000-0x10FFFF.txt`（blob SHA `a9a4f38ea3cfc6823430b4f12e44e95a23727d5d`）
+- 既存のcommand-16 reader: `0x0011053C-0x00110550`
+
+### 19.1 別routine群によるbit 0のread-modify-write
+
+`0x0043E194` をPC-relative literalから取得し、byteを読み、`OR #1` 後に同じaddressへ書き戻す命令列を複数確認した。
+
+代表例:
+- `0x00108950-0x00108956`: `0x0043E194` を読み、bit 0をORして同じaddressへ書く。直前に `0x001072BE` を呼び出している。
+- `0x0010919C-0x001091AC`: 同addressを読み、R13とのbit testを通過した場合にbit 0をORして書き戻す。直前に `0x00110B98` を呼び出している。
+- `0x0010A46C-0x0010A474` および `0x0010A4BC-0x0010A4C6`: 同addressのbit 0をORして書き戻す。
+- `0x0010AF1C-0x0010AF2C`: R13とのbit testを通過した場合にbit 0をORして書き戻す。
+- `0x0010BD5E-0x0010BD64`: 同addressのbit 0をORして書き戻す。
+- `0x0010E596-0x0010E5AA` および `0x0010E984-0x0010E994`: 条件成立時に同addressのbit 0をORして書き戻す。
+
+これらは別routine内のread-modify-writeであり、少なくとも `0x0043E194` のbit 0が複数処理からsetされることを示す。各routineの上位機能名や、bit 0をsetする操作の意味はまだ特定していない。
+
+### 19.2 command 16 readerとの整合性・未解決点
+
+一方、`0x0011053C-0x00110550` は同じbyte全体を読み、値を0,1,2,3と比較してmode分岐する。これは単純な矛盾とは限らない。例えばbit 0以外のbitが別経路で管理される可能性や、値0..3が複数bitの組合せを表す可能性がある。ただし、現時点ではそのいずれも確定していない。
+
+今回の範囲で確認できたのはbit 0をsetするread-modify-writeであり、`0x0043E194` の全writer、bit clear処理、初期化処理、値0..3の生成条件ではない。従って、このbyteを「mode enum専用」と断定せず、現段階では複数routineが共有するstate/flag byteとして扱う。command 16側がその全byte値をmode selectorとして読むことは別の観測事実として保持する。
+
+### 19.3 caller追跡の進捗と限界
+
+ROM listingの `0x100000-0x123FFF` の各chunkについて、文字列 `00110500` のliteral出現を検索したが、該当する参照は見つからなかった。これは直接callerが存在しないことの証明ではない。register-indirect call、relative/encoded dispatch table、別chunk内の参照、runtimeで組み立てられるtarget等は、この単純なliteral検索では捕捉できない。
+
+`0x00110500` の末尾は `0x000FA1C4` へのtail jumpで共通処理へ移る構造を示すが、今回の観測だけではそのdispatchの逆方向（誰が `0x00110500` を選択するか）は特定できていない。
+
+### 19.4 更新判定
+
+- `0x0043E194` は少なくとも複数routineからbit 0をOR更新される。
+- `0x00110500` は同byte全体を0..3と比較する。したがって「mode enum専用」とする解釈は保留し、共有state/flag byteとして扱う。
+- `0x00110500` の直接literal callerは今回の `0x100000-0x123FFF` 検索では見つからなかったが、indirect dispatch経由の可能性は残る。
+- callback slot `0x01079CF0`、object callback field `object+0x0C`、C4B0との接続は依然として未証明。今回の `0x0043E194` のbit更新をcallback登録の証拠として扱わない。
