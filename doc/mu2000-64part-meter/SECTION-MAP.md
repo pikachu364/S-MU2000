@@ -211,3 +211,5 @@ ChatGPTで調査を再開する場合は、[README.md](README.md) と [AI-START-
 - [36-round81-vbr-record-counter-and-state-object.md](36-round81-vbr-record-counter-and-state-object.md): Round 80の+88/+92解釈を訂正し、0xFFFFF27Cのstate structure (at least 20 bytes accessed; total size unknown)、+92 optional 8-byte-entry array、record+16 decrement、0x041C64のrecord/state transferを整理。
 
 - [37-round82-record-stack-pointer-writers.md](37-round82-record-stack-pointer-writers.md): record+12のR15保存箇所3件と0x041D24 dispatcherでの読み戻しを整理。
+
+- [38-round83-record-save-path-comparison.md](38-round83-record-save-path-comparison.md): record+12保存経路3件の入口条件比較。context+8/+9/+10の区別を維持。
