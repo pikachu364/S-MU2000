@@ -150,3 +150,5 @@ S-MU2000のレベルメーターを実機MU2000の16／32／64パート構成に
 - [41-round86-context-plus6-dispatch-selector.md](41-round86-context-plus6-dispatch-selector.md) — context+6 reader/writer trace and dispatch-table mapping.
 
 - [42-round87-selector-map-entry-layout.md](42-round87-selector-map-entry-layout.md) — selector map at 0xFFFFF19C, entry count, and two-halfword layout.
+
+- [43-round88-bitmap-and-selector-domain.md](43-round88-bitmap-and-selector-domain.md) — bitmap set/clear producers, scanner, and unresolved mismatch with selector-map count.
