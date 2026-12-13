@@ -779,3 +779,4 @@ Round 70 CCR audit status: Renesas manualのCCR address `0xFFFF8740`について
 - Confirmed +10 readers: 0x040AAA, 0x040B52, 0x041D5E, 0x041E30, 0x0421C8. Confirmed set: 0x041E88 writes 1. Reset: 0x041EA4 writes 0.
 - The set occurs after construction/linking of an associated stack/context structure. Exact semantic label (nested-interrupt guard vs broader continuation mode) remains unproven.
 - Detailed analysis: [33-round78-context-plus10-return-mode.md](33-round78-context-plus10-return-mode.md).
+- Caller chain follow-up: 0x040C9C directly calls 0x041E50 with R12 holding the 0xFFFFF170 context pointer. The surrounding setup then writes context+9=1 at 0x040CBC and jumps to 0x041D24. This ties the +10 set to a broader initialization/setup path; exact external trigger remains open.
