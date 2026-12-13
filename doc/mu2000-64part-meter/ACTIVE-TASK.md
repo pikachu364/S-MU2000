@@ -853,3 +853,11 @@ Round 70 CCR audit status: Renesas manualのCCR address `0xFFFF8740`について
 - 0x041E2A writes a value computed from the pending-vector bitmap scan into context+6. 0x041C50 may set it to -1; initialization 0x041E9E and reset 0x042216 also set -1; 0x041DC2 resets it to -1 after dispatch.
 - 0x042082 can write a node index into context+6. Thus best current label is dispatch selector/index with -1 sentinel; precise domain/range still needs confirmation.
 - Detail: [41-round86-context-plus6-dispatch-selector.md](41-round86-context-plus6-dispatch-selector.md).
+
+
+## Round 87 — system-table+60 selector map layout
+
+- System-table+60 points to 0xFFFFF19C. Initializer 0x041EC8–0x041EDA uses system-table+6 as entry count and clears two halfwords per entry, advancing 4 bytes.
+- Each map entry is 4 bytes: word+0 and word+2. Dispatcher 0x041D42 reads word+0 as the mapped record index; helpers 0x041BD0/0x042010 read and update both fields.
+- Keep distinct: context+6 is the selector index into this map; system-table+6 is the map's entry count.
+- Detail: [42-round87-selector-map-entry-layout.md](42-round87-selector-map-entry-layout.md).
