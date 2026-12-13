@@ -805,6 +805,8 @@ undefined
 | `0x000423E8` | R0=`0xFFFFFEF1` markerを渡し、`long[VBR+0xFC]`へindirect jump | VBR runtime値／slot targetは未確認 | [28 Round 72](28-round72-vbr-default-vector-path.md) |
 | `0x00040B18` | markerからhandler table index 14を選び、`0x000418A0`をcall | VBR=0のdefault pathに限定。runtime VBRは未確認 | [28 Round 72](28-round72-vbr-default-vector-path.md) |
 | `0x0004069C` | handler table entry 14 = `0x000418A0`。entry 13 (`0x00040698`) = `0x000414F0` | entry14からのhelper callは固定ROM literal。C4B0はcall targetにならない | [28 Round 72](28-round72-vbr-default-vector-path.md) |
-| `0x000418A0` | VBR=0 default target。R4=20を `0x000420B8` へR3として渡し、table／record stateを処理 | C4B0をcall targetとする箇所やRAM callback pointer callは確認範囲内にない。R11経由JSRは固定ROM helper。runtime VBR／context stateは未確認 | [28 Round 72](28-round72-vbr-default-vector-path.md) |
+| `0x000418A0` | VBR=0 default target。R4=20をconditionalに `0x000420B8` へR3として渡す。descriptor pointers: context=`0xFFFFF170`、record table=`0xFFFFF1B4`、list/state=`0xFFFFF27C` | helper chain内にC4B0 call targetなし。return gateは別途 `0x41D24` を参照 | [28 Round 72](28-round72-vbr-default-vector-path.md) |
+| `0x00041D24` | handler return dispatcher。`byte[R12+10]==1`なら `long[R13+100]` をindirect call | default descriptor target `long[0x000407D4]=FFFFFFFF`。startup flag init=0、runtime flag未取得 | [28 Round 72](28-round72-vbr-default-vector-path.md) |
+| `0x00042204` | flag0 branchのcontext reset／`byte[context+8]` wait loop | 固定ROM routine。RAM callback slotではない | [28 Round 72](28-round72-vbr-default-vector-path.md) |
 | `0x00041538` | handler table entry 1。VBR default entry 14ではない | `0x00041984`／`0x000412FC` pathはentry1側 | [28 Round 72](28-round72-vbr-default-vector-path.md) |
 | `0x000414F0` | handler table entry 13。VBR default entry 14ではない | 別routineとして扱い、default pathと混同しない | [25-round69-vbr-fc-vector-followup.md](25-round69-vbr-fc-vector-followup.md) |
