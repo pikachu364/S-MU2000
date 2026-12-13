@@ -146,3 +146,5 @@ S-MU2000のレベルメーターを実機MU2000の16／32／64パート構成に
 - [39-round84-context-byte-access-inventory.md](39-round84-context-byte-access-inventory.md) — direct readers/writers for context+8/+9/+10 and scan caveats.
 
 - [40-round85-pending-work-gate-producers.md](40-round85-pending-work-gate-producers.md) — producer conditions for context+8 and coupled context+6 updates.
+
+- [41-round86-context-plus6-dispatch-selector.md](41-round86-context-plus6-dispatch-selector.md) — context+6 reader/writer trace and dispatch-table mapping.
