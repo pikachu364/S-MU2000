@@ -746,8 +746,8 @@ Round 70 CCR audit status: Renesas manualのCCR address `0xFFFF8740`について
 ## Round 75 — VBR context+8 gate（2026-12-13）
 
 - Round 74で確定したbyte[0xFFFFF17A]==1 callback gateの前段にあるbyte[0xFFFFF178]を追跡する。
-- 確認済み: startup 0x41EA2が+8=0、0x41EA8が+9=1、0x41EACが+11=0を設定。helper 0x41BD0はstatus bit 0x10条件下でrecord/listを更新し、R4<=word[context+6]の条件で+8=1をstoreする。
+- 確認済み: startup 0x41EA2が+8=0、0x41EA8が+9=1、0x41EACが+11=0を設定。helper 0x41BD0はR2=long[context+0]（node/state object pointer）を受け、R2+11 byteをindexとしてstatus bit 0x10条件下でrecord/listを更新し、R4<=word[context+6]の条件で+8=1をstoreする。
 - return dispatcher 0x41D24は+8を最初に検査し、nonzeroならclearしてrecord/context selectionを進め、その後+10 callback gateを判定。0x41E22も+8==1を検査する。
-- word[context+8]のlow nibble（byte+9側）とbyte[context+8]（+8 gate）は別々に扱う。word readとbyte readを混同しない。
+- helper R2+11をcontext+11と混同しない。word[context+8]のlow nibble（byte+9側）とbyte[context+8]（+8 gate）は別々に扱う。word readとbyte readを混同しない。
 - 次の最優先: 0x41BD0 callerのR2/R4由来、status bit 0x10のwriter、descriptor +28/+40/+56/+60/+64/+84/+88/+92の配列構造とwriterを追跡。
 - 詳細: [30-round75-vbr-context-plus8-gate.md](30-round75-vbr-context-plus8-gate.md)。
