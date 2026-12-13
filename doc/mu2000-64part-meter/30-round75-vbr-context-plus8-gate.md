@@ -126,3 +126,14 @@ VBR=0 default pathでR4=20が渡る場合、次の条件を分けて扱う。
 - docs branchのみ更新。
 - firmware/source code、feature branch、PR、mergeは変更なし。
 - dump本体は公開文書へ複製せず、private-data pathとblob SHAで参照。
+
+
+## 10. Round 76訂正 — node status wordとcontext gateの分離
+
+Round 75本文中の「word[context+8]」および「word+8のlow byteがcontext+9」という記述は誤り。VBR handler 0x418A0はR8=long[context+0]を作り、0x418CCでword[R8+8]を読む。正しくはword[long[context+0]+8]である。
+
+これはcontext byte[context+8]（0xFFFFF178）とは別のnode/state object内status wordである。またstartupが初期化するcontext byte[context+9]（0xFFFFF179）は、このnode status wordのlow byteではない。
+
+Round 75 §2、§3.2、§6、§7にある「word[context+8]」は、node status wordを指す箇所ではすべて「word[long[context+0]+8]」に読み替える。context+8のbyte gateを指す箇所は従来どおり0xFFFFF178である。
+
+追加訂正: 0xFFFFF178は0x41BD0だけでなく0x42010からも条件付きで1に設定される。詳細は[31-round76-node-status-and-shared-record-helpers.md](31-round76-node-status-and-shared-record-helpers.md)。
