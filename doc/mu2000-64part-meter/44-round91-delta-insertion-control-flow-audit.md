@@ -65,3 +65,12 @@ This is a chunk-local inventory only; it does not establish that no additional w
 4. Find the initialization path for descriptor `0xFFFFF27C` head/tail. `0x041E94` and the context reset at `0x042204` do not initialize this separate descriptor in the examined code.
 5. Establish the role of descriptor +4/+8 and the origin/unit of incoming R9 at `0x0415CA`.
 
+
+
+## Round 91 addendum — bit 0x0200 at the only direct caller
+
+- The only direct callsite to `0x0420B8` found in this chunk is `0x041904`. Immediately before the call, `0x0418FE–0x041902` ORs constant `0x0220` into node word+8 and stores it. Thus bit `0x0200` is set on the new node at this callsite.
+- In `0x0420B8`, when head+16 < input R7, the routine reaches `0x04210E–0x042114` and tests new node word+8 against `0x0200`. With the status value prepared by the known caller, the branch to `0x0420D8` is expected to be taken, returning without the insertion helper. This means the known callsite's path does not demonstrate traversal past the head; it appears to accept only the empty-queue or input-interval-not-greater-than-head-interval cases.
+- The following test of current-head word+8 bit `0x0200` at `0x042116–0x04211C` is reached only if the new-node test did not branch. Its meaning and possible alternate callers remain open.
+- The only literal `0x0200` references in this chunk are the two tests at `0x042110`/`0x042118` and the constant at `0x042122`; no independent setter/clearer for that bit was found by this literal scan. The known caller's `0x0220` OR is the direct evidence that it is set on the new node before `0x0420B8`.
+- This strengthens the caution: do not label `0x0420B8` a general-purpose multi-node delta insertion routine. It may be a conditional/head-only insertion path for this caller, with other cases handled elsewhere or by another mechanism.
