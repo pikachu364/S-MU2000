@@ -7,7 +7,7 @@
 
 ## 現在の焦点
 
-**Round 73 — callback setterの静的追跡境界とcapture coverage。** Round 69/70のxref・slot lifecycle・append caller監査を重複しない。`0x0015251C` setter caller／entry R4生成元は引き続き未確認。既存listingの範囲とsnapshot coverageを照合し、`0x01079CF0` slot値を読めるcaptureが存在しないことを確認した。次は追加xrefではなく、setter entry breakpointでPC/PR/R4/stackを取得するか、slot addressを含むruntime capture／外部API一次資料を得る。詳細: [29-round73-setter-caller-capture-boundary.md](29-round73-setter-caller-capture-boundary.md)。
+**Round 90 — secondary queue descriptorとnode+16 quantity。** system-table+88は静的に`0xFFFFF27C`を指すが、common initializer `0x041E94`はこのheaderを初期化しない。`0x0420B8`の数量配分処理からnode+16はreference countではなくqueue内remaining quantityと判断。次はheader初期化元、quantityの上流単位、全writer／queue遷移を追う。詳細: [44-round90-secondary-queue-and-node16-quantity.md](44-round90-secondary-queue-and-node16-quantity.md)。
 
 Round 70参照再走査: private-data listing `0x100000–0x17FFFF` 全64 chunkでsetter chain／clear path／`0x0014F414`のliteral・direct branch参照を再照合。`0x001514B4`への唯一の外部参照は `0x0014F416`→`JSR @R3`。`0x0014F414`上位caller、setter `0x0015251C` callerは同範囲で未検出。`0x15234A`の `[0x15251C]` loadはopcode bytes `0xD32C432B`の読出しであり、function pointerではない（[25 §15](25-round70-callback-registration-and-object-path.md)）。
 
@@ -25,11 +25,11 @@ Round 70追補で、`0x001247E8` がR8へ `0x000423E8` をloadし、5 callsite `
 
 ## 次に行う調査
 
-1. **VBR default handler:** 正しいtarget `0x000418A0` のcontext／table runtime stateを調べる。RAM context=`0xFFFFF170`、record table=`0xFFFFF1B4`、list/state=`0xFFFFF27C`は既存snapshot範囲外。return gate flag `byte[0xFFFFF17A]`のruntime値を確認する。flag0側は `0x00042204` のcontext reset／wait loopへ進む。handler table entry 1=`0x00041538`、entry 13=`0x000414F0`は別routineとして扱い、entry14=`0x000418A0`と混同しない。
-2. **runtime VBR:** 実機のVBR register値と同時点の `long[VBR+0xFC]` をcaptureする。ROM default vector値だけでruntime targetを断定しない。
-3. **setter caller／R4生成元:** `0x0015251C` entryでbreakpointを取得し、PC／PR／R4／stackと直前transferを記録する。静的xref scanは繰り返さない。
-4. **RAM slot値:** `[0x01079CF0]` を含むruntime captureを取得できる場合、setter前後とinvoker直前の値を比較する。既存snapshot window外である。
-5. targetがC4B0と確定した場合に限り、R4 input、C4B0 gate、`0x0043E1D0` Store、`0x00113244` reader、E195 selectorの順序を追う。未発見経路は監査範囲・transfer形式・未確認runtime値を明記し、不存在とは表現しない。
+1. **+88 descriptor header初期化元:** `0xFFFFF27C` のhead/tail（word+0/+2）がどこでzero初期化されるかを、startup RAM clear／別initializer／外部初期化契約に分けて確認する。`0x041E94`はこのdescriptorを初期化しない。
+2. **node+16 quantityの上流:** `0x041904`へ渡るR4 amountの生成元と、`0x0417F4`／`0x041880`等のwriterを追い、quantityの単位・意味を特定する。全ROM範囲の+16 read/writeをnode pointerの由来と合わせて分類する。
+3. **queue lifecycle:** `0x042124` insertion、`0x041C64` removal、`0x0420B8` quantity distribution、`0x041652` decrementを接続し、+88 queueのhead/tail更新とselector-list移行を全callsiteで検証する。
+4. **conditional transfer branch:** `0x041C64`のnonzero +16 transfer branchについて、別entry／computed call／別chunk callerの有無を調べる。現時点で確認した唯一のdirect callsiteは+16==0後に呼ぶため、実行可能性は未確認。
+5. **descriptor +4/+8:** `0x0415C0–0x0415D2`のcounter-like／accumulator-like fieldに入力するR9の生成元と読み手を特定する。意味を推測で命名しない。
 
 **Round 73判定:** 既存listing／snapshotのcoverageからsetter callerとslot runtime値を新たに確定できない。通常の静的callerはRound 69/70監査で未検出のまま。外部/APIまたはcomputed dispatchは可能性に留まり未証明。詳細: [29-round73-setter-caller-capture-boundary.md](29-round73-setter-caller-capture-boundary.md)。
 
