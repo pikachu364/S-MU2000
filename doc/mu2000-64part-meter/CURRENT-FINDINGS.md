@@ -1072,3 +1072,12 @@ Source: `pikachu364/S-MU2000-private-data`, branch `data/split-rom-dump-0x4000`,
 - **Current conclusion:** zero initialization does not demonstrate zero is a valid live selector; the status gate may prevent zero-initialized objects from reaching clear helper. However, neither helper validates byte+11 itself, so safe operation depends on caller-side invariant: helper-reachable byte+11 must be nonzero and within the selector map's valid range.
 - **Still open:** source-table word+2 population/domain; complete status-bit 0x0010 lifecycle; teardown cleanup coverage; whether out-of-domain bitmap bits can be generated.
 - Detail: [44-round89-bitmap-scanner-domain-and-r13.md](44-round89-bitmap-scanner-domain-and-r13.md).
+
+
+## Round 89 addendum 3 — static constructor source table (2026-12-14)
+
+- R13 base 0x00040770 has +8 halfword=7 at 0x00040778 and +28 longword=0x0004061C at 0x0004078C.
+- Constructor 0x041AB0–0x041AE4 iterates seven 8-byte entries at 0x0004061C. It copies each entry word+2 into node byte+10 and byte+11.
+- Source word+2 values are **4, 2, 3, 5, 4, 4, 6** (source word+0 values 1..7). All seven constructor-created node indices are within 1..6. This resolves the static constructor source-table domain.
+- Remaining caveat: separate writers 0x040D20 and 0x040F2E/0x040F3E remain to be proven safe. The 0x040F validator permits 0..6, but zero is replaced by object byte+10; that fallback is safe only if the target object was initialized from the known table and byte+10 remains valid.
+- Detail: [44-round89-bitmap-scanner-domain-and-r13.md](44-round89-bitmap-scanner-domain-and-r13.md).
