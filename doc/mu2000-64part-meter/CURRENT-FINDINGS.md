@@ -1151,3 +1151,5 @@ Source: `pikachu364/S-MU2000-private-data`, branch `data/split-rom-dump-0x4000`,
 - Detail: [44-round91-delta-insertion-control-flow-audit.md](44-round91-delta-insertion-control-flow-audit.md).
 
 - Addendum: the only direct `0x0420B8` caller in this chunk (`0x041904`) sets node word+8 mask `0x0220` immediately before the call. Therefore new-node bit `0x0200` is set; on the `head+16 < R7` branch, the `0x042110–0x042114` test returns without insertion. This reinforces that the known caller does not prove multi-node traversal and may only insert into an empty queue or before/equal to the current head interval. Other callers/alternate states remain unverified.
+
+- Lower-ROM scan: all 16 listing chunks covering `0x000000–0x03FFFF` were fetched and searched for literal forms `FFFFF27C`, `000407C8`, `000420B8`, and `00041C64`; no matches. This excludes only direct literal-text xrefs in that range, not computed/relative/indirect addressing or broad RAM clearing. Descriptor header initialization remains unresolved. Detail: [44-round91-delta-insertion-control-flow-audit.md](44-round91-delta-insertion-control-flow-audit.md).
