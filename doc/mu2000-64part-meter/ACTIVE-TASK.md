@@ -965,3 +965,5 @@ Clarification: context+11 writes at 0x040D20/0x040E96 are not node-object+11 wri
 - Find +88 descriptor head/tail initialization outside `0x041E94`.
 
 - Additional Round 91 finding: the known `0x041904` caller sets node+8 mask `0x0220` before `0x0420B8`; thus the new-node `0x0200` gate at `0x042110–0x042114` returns on the head+16 < input interval branch. Investigate other callers and the meaning of bit `0x0200` before inferring a general insertion algorithm.
+
+- Lower-ROM provenance scan found no direct literal-text matches for `FFFFF27C`, `000407C8`, `000420B8`, or `00041C64` in the 16 chunks `0x000000–0x03FFFF`. Continue by testing broad RAM clear ranges and computed/relative references; do not infer nonexistence from this scan.
