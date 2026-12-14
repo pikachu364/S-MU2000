@@ -939,3 +939,10 @@ Clarification: context+11 writes at 0x040D20/0x040E96 are not node-object+11 wri
 - Current model: per-selector doubly linked lists. Selector map word+0=head, word+2=tail; node word+0=next, word+2=previous. Bitmap bit means list non-empty. 0x042010 inserts/appends and sets bitmap on first insertion; 0x041BD0 unlinks and clears bitmap on last removal.
 - Audit every path that sets or clears node word+8 bit 0x0010. Confirm set-helper insertion and clear-helper unlink stay synchronized, especially around 0x0414F0–0x041520, 0x0417CE–0x041800, 0x04185A–0x04188C, 0x0418C0–0x041928, and 0x04165E–0x041684.
 - Confirm node teardown/reinitialization cannot discard a linked node without 0x041BD0, and that selector-map head/tail and bitmap remain consistent after single, head, tail, and interior removals.
+
+
+## Follow-up — secondary list at system-table+88
+
+- Continue from 0x041C64 (only observed call at 0x04165E). It manipulates node link pair +0/+2 and 20-byte record array at system-table+64, but uses a separate header pointer at system-table+88 (0xFFFFF27C), not selector map +60 (0xFFFFF19C).
+- Determine what the +88 list represents and whether 0x04165E transfers nodes from that list into a selector list via 0x042010. Check all +88 pointer writers/initializers and all callers of 0x041C64.
+- Preserve flag sequencing nuance: 0x041358 calls 0x042010 before storing node status bit 0x0010, but both operations are inside the SR-protected section. Other observed insertions store the bit first. Replacement path 0x040F30 keeps the bit set while moving selectors.
