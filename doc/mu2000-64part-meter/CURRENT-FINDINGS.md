@@ -1149,3 +1149,5 @@ Source: `pikachu364/S-MU2000-private-data`, branch `data/split-rom-dump-0x4000`,
 - Chunk-local executable +16 writes: `0x040E1C`, `0x0417F4`, `0x041880` (word stores); `0x041656`, `0x0420D6`, `0x042100`, `0x041CB8` (longword updates); initialization/clear at `0x0410AA`, `0x0411FE`, `0x04129C`, `0x041AFA`, `0x041EFA`, `0x041CCA`. PC-relative literal-pool matches are excluded.
 - Descriptor +4 increments at `0x0415C0–0x0415C4`; descriptor word+8 accumulates incoming R9 modulo 0x8000 at `0x0415CA–0x0415D2`. Semantic units remain unknown.
 - Detail: [44-round91-delta-insertion-control-flow-audit.md](44-round91-delta-insertion-control-flow-audit.md).
+
+- Addendum: the only direct `0x0420B8` caller in this chunk (`0x041904`) sets node word+8 mask `0x0220` immediately before the call. Therefore new-node bit `0x0200` is set; on the `head+16 < R7` branch, the `0x042110–0x042114` test returns without insertion. This reinforces that the known caller does not prove multi-node traversal and may only insert into an empty queue or before/equal to the current head interval. Other callers/alternate states remain unverified.
