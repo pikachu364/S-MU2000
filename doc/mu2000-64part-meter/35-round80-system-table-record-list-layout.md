@@ -119,3 +119,19 @@ The phrase “12-byte state object” is too strong. The initializer at 0x041F96
 Also, 0x041CC4 uses MOV.L R0,@(0,R2), clearing the full longword at source record+0, which covers both selector halfwords +0 and +2. It is not merely a word store to +0.
 
 A scan of the current 0x040000–0x043FFF chunk found no direct MOV.L store to @(92,R13) or @(R0,R13) targeting the +92 slot. This is not proof that no computed/indirect writer exists elsewhere.
+
+## Round 93 addendum — explicit +88 state initialization and pointer-map correction
+
+The common initializer `0x041E94` continues past its record and table loops. At `0x041F8A–0x041FA0`, it loads the pointer at system-table+88 (`0x000407C8`), compares it against `0xFFFFFFFF`, and, when non-sentinel, initializes the pointed-to state object:
+
+- word +0 = 0 (`0x041F96`)
+- word +2 = 0 (`0x041F98`)
+- longword +4 = 0 (`0x041F9E`)
+- word +8 = 0 (`0x041F9C`)
+- word +10 = 0 (`0x041FA0`)
+
+The static system-table pointer is `0xFFFFF27C`, not the `-1` sentinel, so this initialization path applies. The object is therefore known to occupy at least 12 bytes; its total size and the semantic meaning of +10 remain unknown. This dedicated initialization is additional to the broad RAM clear performed by `0x040192`.
+
+Startup chain evidence: `0x000C1C` calls `0x00040100`; `0x04010C` calls `0x040192`. The latter clears longwords from `0xF000` through `0xF3FC` inclusive (256 longword stores, 1024 bytes), covering `0xFFFFF27C`.
+
+Pointer-map reminder: +64 -> `0xFFFFF1B4` (20-byte record pool); +72 -> `0xFFFFF240` (separate target). Earlier references that conflate the two are superseded.
