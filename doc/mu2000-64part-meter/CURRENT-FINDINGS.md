@@ -1060,3 +1060,15 @@ Source: `pikachu364/S-MU2000-private-data`, branch `data/split-rom-dump-0x4000`,
 - Constructor/clone loop 0x041AB8–0x041AE4 copies source entry word+2 into both object byte+10 and byte+11. This is another concrete producer of the node index field and must be traced back to its source entry population.
 - The six observed 0x042010 callsites are 0x040F30, 0x0410C2, 0x041222, 0x0412B0, 0x041358, and 0x04167A. They all pass the node object in R2; the helper itself uses byte[R2+11] as the index.
 - Therefore the domain mismatch is narrowed: scanner arithmetic and helper arithmetic are consistent, but static bounds validation allows zero and the copied word+2 source is not yet proven to be 1..6. The remaining question is whether only nonzero 1..6 values can reach set/clear helpers, and whether stale bits can survive object lifecycle transitions.
+
+
+## Round 89 addendum 2 — node byte+11 lifecycle (2026-12-14)
+
+- Constructor 0x041A5C–0x041AE4 iterates the source table at system-table+28 for system-table+8 entries and copies source word+2 into node byte+10 and byte+11. The source table's writer/domain remain unknown.
+- Initializer 0x041E94 sets context/node byte+11 to zero at 0x041EAC and clears per-node byte+10/+11 at 0x041EF6/0x041EF8. Other writers include 0x040D20 (R4), 0x040E96 (zero), and 0x040F2E/0x040F3E (R5).
+- 0x040F's replacement sequence clears using the old byte+11 through 0x041BD0 before writing the new value and invoking 0x042010; the no-helper branch writes the new value without bitmap/map work when status bit 0x0010 is clear.
+- All six observed 0x041BD0 callsites in this chunk (0x040E06, 0x040F24, 0x041518, 0x0417DE, 0x04186A, 0x0418EC) test object word+8 bit 0x0010 before calling. The helper itself has no zero/range guard and uses 4*(byte+11-1) for selector-map addressing.
+- The six 0x042010 callsites remain 0x040F30, 0x0410C2, 0x041222, 0x0412B0, 0x041358, 0x04167A. In five of the latter update paths, bit 0x0010 is ORed into object word+8 immediately before the helper call. This flag appears to gate shared map/bitmap lifecycle membership, but the 1..6 index invariant is not yet proven.
+- **Current conclusion:** zero initialization does not demonstrate zero is a valid live selector; the status gate may prevent zero-initialized objects from reaching clear helper. However, neither helper validates byte+11 itself, so safe operation depends on caller-side invariant: helper-reachable byte+11 must be nonzero and within the selector map's valid range.
+- **Still open:** source-table word+2 population/domain; complete status-bit 0x0010 lifecycle; teardown cleanup coverage; whether out-of-domain bitmap bits can be generated.
+- Detail: [44-round89-bitmap-scanner-domain-and-r13.md](44-round89-bitmap-scanner-domain-and-r13.md).
