@@ -921,3 +921,6 @@ Round 89 addendum 2 records the confirmed constructor, zero-initialization, writ
 - Confirmed constructor source: system-table+28 at 0x0004078C points to 0x0004061C; system-table+8 at 0x00040778 is 7. Seven 8-byte entries are read by 0x041AB0–0x041AE4.
 - Their word+2 values are 4,2,3,5,4,4,6, all within selector map range 1..6. This closes the static constructor's index range, but not all runtime writers.
 - Next: verify object provenance for 0x040F's zero-to-byte+10 fallback; audit 0x040D20's R4 source; prove no later writer corrupts byte+10/+11; then inspect teardown/bitmap clear completeness.
+
+
+Clarification: context+11 writes at 0x040D20/0x040E96 are not node-object+11 writes. Keep them separate from node index inventory. Node byte+11 writers confirmed here: 0x041AE4 constructor, 0x041EF8 per-node initialization, 0x040F2E/0x040F3E update.
