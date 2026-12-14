@@ -29,3 +29,11 @@
 - The semantic role of the separate system-table+72 target `0xFFFFF240` is not established by this audit.
 - The exact descriptor +4 counter unit and +8 accumulator unit remain unknown.
 - The `0x040100` caller is confirmed in the observed startup path, but other possible entry paths to `0x040100` have not been exhaustively ruled out.
+
+## Round 93 follow-up — system-table +72 target is skipped by the dedicated init loop
+
+- At `0x041F10`, R2 receives the halfword count from system-table+10. R3 receives the +68 pointer (`0xFFFFF288`) and R4 receives the +72 pointer (`0xFFFFF240`).
+- The loop at `0x041F1C–0x041F2E` would clear a word at each +68 entry and a longword at each +72 entry, with strides 2 and 4. But the static +10 count at `0x0004077A` is zero, so the loop is skipped immediately.
+- Consequently, `0xFFFFF240` is not initialized by that dedicated +68/+72 loop in this ROM image. It is nevertheless inside the broad `0xF000–0xF3FC` clear performed by `0x040192`.
+- The next loop, `0x041F30–0x041F4A`, uses count system-table+12 (static value 1) and pointer +76 (`0xFFFFF258`). Do not attribute this +12 count to +72.
+- The +80 pointer slot (`0x000407C0`) and +92 slot (`0x000407CC`) are statically `0xFFFFFFFF` sentinels in the table image.
