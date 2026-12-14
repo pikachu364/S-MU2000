@@ -1153,3 +1153,11 @@ Source: `pikachu364/S-MU2000-private-data`, branch `data/split-rom-dump-0x4000`,
 - Addendum: the only direct `0x0420B8` caller in this chunk (`0x041904`) sets node word+8 mask `0x0220` immediately before the call. Therefore new-node bit `0x0200` is set; on the `head+16 < R7` branch, the `0x042110–0x042114` test returns without insertion. This reinforces that the known caller does not prove multi-node traversal and may only insert into an empty queue or before/equal to the current head interval. Other callers/alternate states remain unverified.
 
 - Lower-ROM scan: all 16 listing chunks covering `0x000000–0x03FFFF` were fetched and searched for literal forms `FFFFF27C`, `000407C8`, `000420B8`, and `00041C64`; no matches. This excludes only direct literal-text xrefs in that range, not computed/relative/indirect addressing or broad RAM clearing. Descriptor header initialization remains unresolved. Detail: [44-round91-delta-insertion-control-flow-audit.md](44-round91-delta-insertion-control-flow-audit.md).
+
+## Round 92 — secondary queue field audit
+
+- The three node+16 word stores at `0x040E1C`, `0x0417F4`, and `0x041880` share a pointer pattern: R10 is loaded from context+0, and R9 from context+4. Values are incoming R5, R5, and R4. Their enclosing routines also use those parameters in indexed lookups through system-table+84, +68/+72, and +76; do not assume all three values are timer intervals.
+- These writes are word-sized, unlike the longword operations used by the +88 countdown queue. Whether the upper half is guaranteed zero on all relevant paths remains unresolved.
+- The `0x0418A0` path passes incoming R4 unchanged as R3 to `0x0420B8`, except that R4==0 and R4==-1 take distinct branches. The argument's upstream source and unit are not yet established.
+- The known caller sets node+8 `0x0220` before `0x0420B8`; thus new-node bit `0x0200` is set for that path. The bit's meaning and other state transitions remain unknown.
+- Detail: [44-round90-secondary-queue-and-node16-quantity.md](44-round90-secondary-queue-and-node16-quantity.md) and [44-round91-delta-insertion-control-flow-audit.md](44-round91-delta-insertion-control-flow-audit.md).
