@@ -924,3 +924,11 @@ Round 89 addendum 2 records the confirmed constructor, zero-initialization, writ
 
 
 Clarification: context+11 writes at 0x040D20/0x040E96 are not node-object+11 writes. Keep them separate from node index inventory. Node byte+11 writers confirmed here: 0x041AE4 constructor, 0x041EF8 per-node initialization, 0x040F2E/0x040F3E update.
+
+
+## Next investigation — selector-map unlink and last-reference lifecycle (2026-12-14)
+
+1. Treat the node selector index range as supported for the seven-node pool: constructor word+2 values are 4,2,3,5,4,4,6; node +10 is not changed by normal updates; 0x040F accepts 1..6 directly or substitutes valid +10 when input is zero.
+2. Focus on the semantics of shared helpers: 0x042010 sets bitmap only when selector-map entry word+2 is zero; 0x041BD0 clears bitmap only when selector-map entry word+0 is zero after record-link updates. Determine the precise reference/link state represented by the two map words.
+3. Audit every node unlink/destruction path and confirm the old selector reaches 0x041BD0 before references are removed. In particular, trace paths through 0x0418A0, 0x0417CE, 0x04185A, and the update/release paths around 0x04165E–0x041684.
+4. Confirm the bitmap bit remains set while any node/record still references a selector, and is cleared only after the final reference is removed. This is the remaining lifecycle correctness question; do not describe 0x041BD0 as an unconditional clear.
