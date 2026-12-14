@@ -1126,3 +1126,16 @@ Source: `pikachu364/S-MU2000-private-data`, branch `data/split-rom-dump-0x4000`,
 - 0x04165E calls 0x041C64 after decrementing node+16 to zero. It then clears status mask FDDF and, if 0x8040 remains, sets 0x0010 and inserts into the selector list via 0x042010. Strong evidence of a queue-to-selector-list transition.
 - The node link pair is reused across these list contexts, so simultaneous membership is unlikely. +88 header initialization/creator is not found in this chunk.
 - Detail: [44-round89-bitmap-scanner-domain-and-r13.md](44-round89-bitmap-scanner-domain-and-r13.md).
+
+
+## 追加調査結果 — Round 90: +88 queue descriptorとnode+16 quantity
+
+詳細: [44-round90-secondary-queue-and-node16-quantity.md](44-round90-secondary-queue-and-node16-quantity.md)。
+
+- system-table+88（`0x000407C8`）はROM静的データとして `0xFFFFF27C` を指す。common initializer `0x041E94` はcontext `0xFFFFF170`、bitmap、selector map、record arrayを初期化するが、別領域の `0xFFFFF27C` headerは書かない。header初期化ownerは未確定。
+- +88 descriptor word+0/+2はhead/tail record index。longword+4はincrement、word+8はR9加算後に `0x7FFF` maskされるaccumulator-like field。高位意味は未確定。
+- node+16は `0x0420B8` が入力amountを既存queue node+16から順に差し引き、残量を新規node+16へ格納する処理から、queue内のquantity/remaining amountと判断。reference countという解釈は支持されない。
+- `0x041652` はnode+16を1減算し、zero時に `0x041C64` でqueueからunlinkする。その後、status `0x8040` 条件でselector listへ移す。
+- `0x041C64` 内にはnonzero +16をnext nodeへ加算する枝があるが、現在確認した唯一のdirect callsiteは+16==0を確認した後に呼ぶ。枝の別用途は未解決。
+
+**現時点の次の焦点:** `0xFFFFF27C` headerの初期化元、+16 quantityの上流単位・全writer、+88 queueとselector listの全遷移監査。
