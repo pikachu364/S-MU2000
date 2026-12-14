@@ -981,3 +981,9 @@ Clarification: context+11 writes at 0x040D20/0x040E96 are not node-object+11 wri
 2. Preserve the startup clear evidence: `0x00000C1C` calls `0x040100`, which calls `0x040192` to clear `0xF000–0xF3FC`; this is additional to the dedicated descriptor initialization.
 3. Use the corrected pointer map: system-table+64 -> `0xFFFFF1B4` (20-byte record array); +72 -> `0xFFFFF240` (distinct table/target). Re-audit any old +64 references to `0xFFFFF240`.
 4. Determine the role of system-table+72 target `0xFFFFF240` and descriptor word+10. Keep +4/+8 units unresolved.
+
+## Round 93 follow-up — system-table +72 target
+
+1. Treat `0xFFFFF240` as a distinct +72 pointer target, not the record pool. Its paired +68/+72 initializer loop uses count system-table+10, which is statically zero; the dedicated loop is skipped. It is still cleared by the broad `0x040192` RAM clear.
+2. Correct the initializer count mapping: +68 and +72 use count +10; +76 uses count +12. Do not assign +12 to +72.
+3. The +80 and +92 pointer slots are static `0xFFFFFFFF` sentinels in this table image.
