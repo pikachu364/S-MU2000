@@ -1081,3 +1081,9 @@ Source: `pikachu364/S-MU2000-private-data`, branch `data/split-rom-dump-0x4000`,
 - Source word+2 values are **4, 2, 3, 5, 4, 4, 6** (source word+0 values 1..7). All seven constructor-created node indices are within 1..6. This resolves the static constructor source-table domain.
 - Remaining caveat: separate writers 0x040D20 and 0x040F2E/0x040F3E remain to be proven safe. The 0x040F validator permits 0..6, but zero is replaced by object byte+10; that fallback is safe only if the target object was initialized from the known table and byte+10 remains valid.
 - Detail: [44-round89-bitmap-scanner-domain-and-r13.md](44-round89-bitmap-scanner-domain-and-r13.md).
+
+
+### Round 89 clarification — context+11 is not node+11
+
+- Correction: 0x040D20 and 0x040E96 write R12+11 on the context/setup path, not node-object+11. Context+11 is also zeroed by 0x041EAC.
+- Node-object byte+11 writers in this chunk are constructor copy 0x041AE4, per-node initialization 0x041EF8, and update stores 0x040F2E/0x040F3E. Keep the context byte and node field separate.
