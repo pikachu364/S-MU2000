@@ -1108,3 +1108,12 @@ Source: `pikachu364/S-MU2000-private-data`, branch `data/split-rom-dump-0x4000`,
 - All six observed clear-helper callsites gate on node word+8 bit 0x0010; insertion paths set that bit before calling 0x042010. This flag is consistent with list-membership state.
 - Remaining lifecycle audit: prove every teardown/reinit path unlinks before object removal and clears membership flag in lockstep; identify any path that bypasses helper.
 - Detail: [44-round89-bitmap-scanner-domain-and-r13.md](44-round89-bitmap-scanner-domain-and-r13.md).
+
+
+## Round 89 addendum 7 — flag sequencing and secondary list
+
+- Set-helper callsites: 0x040F30, 0x0410C2, 0x041222, 0x0412B0, 0x041358, 0x04167A. In all except 0x041358, node status bit 0x0010 is stored before insertion. At 0x041358 it is staged in R9, helper runs, then node+8 is stored at 0x041362; this is inside the SR-protected region (0x04130E–0x041366).
+- 0x040F30 is a selector replacement: node already has membership bit; it unlinks from old selector, updates +11, and reinserts without clearing membership.
+- Removal paths test membership bit before 0x041BD0 and clear it afterward (e.g. 0x041520, 0x0417E8, 0x041874, 0x0418FA/04191C). This supports bit 0x0010 as selector-list membership.
+- 0x041C64 (called at 0x04165E) also manipulates node link pair +0/+2 and the same record array, but uses header pointer system-table+88 = 0xFFFFF27C, distinct from selector map +60 = 0xFFFFF19C. Its caller can then insert into selector list via 0x042010 at 0x04167A. Likely a transition between list contexts; exact +88 list role remains open.
+- Detail: [44-round89-bitmap-scanner-domain-and-r13.md](44-round89-bitmap-scanner-domain-and-r13.md).
