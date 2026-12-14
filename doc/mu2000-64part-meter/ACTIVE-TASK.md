@@ -932,3 +932,10 @@ Clarification: context+11 writes at 0x040D20/0x040E96 are not node-object+11 wri
 2. Focus on the semantics of shared helpers: 0x042010 sets bitmap only when selector-map entry word+2 is zero; 0x041BD0 clears bitmap only when selector-map entry word+0 is zero after record-link updates. Determine the precise reference/link state represented by the two map words.
 3. Audit every node unlink/destruction path and confirm the old selector reaches 0x041BD0 before references are removed. In particular, trace paths through 0x0418A0, 0x0417CE, 0x04185A, and the update/release paths around 0x04165E–0x041684.
 4. Confirm the bitmap bit remains set while any node/record still references a selector, and is cleared only after the final reference is removed. This is the remaining lifecycle correctness question; do not describe 0x041BD0 as an unconditional clear.
+
+
+## Next investigation — prove selector-list membership lifecycle
+
+- Current model: per-selector doubly linked lists. Selector map word+0=head, word+2=tail; node word+0=next, word+2=previous. Bitmap bit means list non-empty. 0x042010 inserts/appends and sets bitmap on first insertion; 0x041BD0 unlinks and clears bitmap on last removal.
+- Audit every path that sets or clears node word+8 bit 0x0010. Confirm set-helper insertion and clear-helper unlink stay synchronized, especially around 0x0414F0–0x041520, 0x0417CE–0x041800, 0x04185A–0x04188C, 0x0418C0–0x041928, and 0x04165E–0x041684.
+- Confirm node teardown/reinitialization cannot discard a linked node without 0x041BD0, and that selector-map head/tail and bitmap remain consistent after single, head, tail, and interior removals.
