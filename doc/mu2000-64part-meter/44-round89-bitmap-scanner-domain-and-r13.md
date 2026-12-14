@@ -60,3 +60,10 @@ Source: `pikachu364/S-MU2000-private-data`, branch `data/split-rom-dump-0x4000`,
 - The seven source entries have word+0 values 1,2,3,4,5,6,7 and word+2 values **4,2,3,5,4,4,6**. Every copied byte+11 value is therefore in the selector-map's 1..6 range. This closes the constructor-source uncertainty for this static table.
 - This does not close the complete runtime invariant: 0x040D20 and 0x040F2E/0x040F3E are separate writers. The 0x040F path validates R5 against system-table+6 (allowing 0..6), then substitutes object byte+10 when R5==0; for nodes produced by the constructor above, that fallback is one of 2,3,4,5,6. Need verify that all objects reaching this path originate from the same constructor/source table and that byte+10 is not independently changed to zero/out-of-range.
 - The table is static data in the current ROM listing; no writer to 0x0004061C has been identified in this chunk. Treat its listed values as ROM-initialized data, not as runtime-observed state.
+
+
+### Round 89 addendum 4 — distinguish context+11 from node+11
+
+- **Correction to addendum 2 wording:** stores at 0x040D20 and 0x040E96 are R12+11 writes on the context/setup path, not evidence of writes to the 20-byte node object's byte+11. They must not be included in the node-index writer inventory. The context structure is separately initialized at 0x041EAC (context+11=0).
+- Confirmed node-object byte+11 writers in this chunk are: constructor copy at 0x041AE4; per-node initialization at 0x041EF8; and update stores at 0x040F2E/0x040F3E. The 0x040F paths target the selected node object in R8. Constructor values are from the static source table at 0x4061C and are all 1..6.
+- The context+11 field and node-object+11 field are distinct even though the same displacement is used. Do not use context+11 initialization or writes to infer node-index values.
