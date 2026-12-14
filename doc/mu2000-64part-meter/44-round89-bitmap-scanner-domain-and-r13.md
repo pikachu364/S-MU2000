@@ -79,3 +79,22 @@ Source: `pikachu364/S-MU2000-private-data`, branch `data/split-rom-dump-0x4000`,
 - Clear helper 0x041BD0 is not a simple unconditional bit clear. It first updates associated record/map words and clears node word+0; it clears the bitmap bit only when selector-map entry word+0 is zero (test at 0x041C20–0x041C24). Thus bitmap membership is retained while the selector-map entry still has a nonzero primary record. Set helper 0x042010 similarly sets the bitmap bit only in its map-entry word+2==0 branch; otherwise it links/updates the associated record slots.
 - All six observed 0x041BD0 callsites remain gated by node word+8 bit 0x0010: 0x040E06, 0x040F24, 0x041518, 0x0417DE, 0x04186A, 0x0418EC. In the 0x040F replacement path, the clear is explicitly performed using the old byte+11 before the new byte+11 is stored and passed to 0x042010.
 - **Revised conclusion:** the 1..6 index invariant is supported for the static seven-node pool and the identified 0x040F update path. It is no longer an open question for those paths. Remaining lifecycle question is not whether the clear helper is called unconditionally, but whether every selector-record unlink/teardown path invokes the helper when needed and whether a nonzero map primary record correctly keeps the shared bitmap bit alive until the last reference is removed.
+
+
+### Round 89 addendum 6 — selector map is a doubly linked list; bitmap marks non-empty selectors
+
+- The word pair at selector-map entry `4*(selector-1)` is the list head/tail pair. This follows directly from the paired set/unlink algorithms, not merely from naming assumptions.
+- Set helper 0x042010:
+  - Reads selector-map entry word+2 as the current tail.
+  - If tail is zero, sets the selector's bitmap bit, clears node link pair (+0/+2), and writes the new record index R1 to both map entry word+0 and word+2 (single-element list).
+  - If tail is nonzero, stores the old tail in node word+2 (previous link), writes the new record index to map entry word+2 (new tail), writes the new index into old-tail record word+0 (next link), and clears node word+0.
+  - Thus node word+0 is the next link and node word+2 is the previous link; selector-map word+0 is head and word+2 is tail.
+- Clear helper 0x041BD0:
+  - Uses node word+2 to locate the previous record, or the map entry itself when previous is zero (head removal).
+  - Uses node word+0 to locate the next record when nonzero (tail/interior removal).
+  - Writes node word+0 into previous.next/map.head and node word+2 into next.prev/map.tail, then clears the node's link pair.
+  - Tests map entry word+0 after unlink; only if head is now zero does it clear the corresponding bitmap bit. Therefore bitmap bit means **the selector's linked list is non-empty**, not simply that a node once used the selector.
+- This explains the conditional bitmap operations: 0x042010 sets the bit only when map tail word+2 is zero (first insertion); 0x041BD0 clears it only when map head word+0 is zero (last removal). Intermediate insertions/removals preserve the bit.
+- The selector-map array is initialized to zero in 0x041ECA–0x041ED8 (system-table+6 entries, four bytes each). Node link pairs are initialized to zero in 0x041EEC–0x041EF8. These initial states match empty lists and unlinked nodes.
+- All six observed calls to 0x041BD0 are guarded by node word+8 bit 0x0010, while the known 0x042010 paths set that bit before insertion. This is consistent with bit 0x0010 marking that the node is currently linked into the selector list.
+- **Revised lifecycle conclusion:** the helpers implement insertion/removal on per-selector doubly linked lists and maintain a bitmap of non-empty lists. Stale bitmap bits should not persist after the last node is unlinked, provided all list removals use 0x041BD0. Remaining audit is to verify each node lifecycle path sets/clears the 0x0010 membership flag in lockstep and does not bypass unlink on destruction/reinitialization.
