@@ -1161,3 +1161,10 @@ Source: `pikachu364/S-MU2000-private-data`, branch `data/split-rom-dump-0x4000`,
 - The `0x0418A0` path passes incoming R4 unchanged as R3 to `0x0420B8`, except that R4==0 and R4==-1 take distinct branches. A preceding call to `0x041A44` occurs, but its argument mapping is unclear. The argument's upstream source and unit are not yet established.
 - The known caller sets node+8 `0x0220` before `0x0420B8`; thus new-node bit `0x0200` is set for that path. The bit's meaning and other state transitions remain unknown.
 - Detail: [44-round90-secondary-queue-and-node16-quantity.md](44-round90-secondary-queue-and-node16-quantity.md) and [44-round91-delta-insertion-control-flow-audit.md](44-round91-delta-insertion-control-flow-audit.md).
+
+## Round 93 — startup and descriptor initialization correction
+
+- `0x00000C1C` calls `0x00040100`; `0x040100` calls `0x040192` at `0x04010C`. `0x040192` clears longwords from `0xF000` through `0xF3FC`, which includes `0xFFFFF27C`.
+- More importantly, common initializer `0x041E94` explicitly initializes system-table+88 descriptor `0xFFFFF27C` at `0x041F8A–0x041FA0`: word+0, word+2, longword+4, word+8, and word+10 are cleared. The previous conclusion that the common initializer omitted this descriptor was wrong.
+- Pointer map correction: system-table+64 -> `0xFFFFF1B4` (20-byte record array); system-table+72 -> `0xFFFFF240` (separate target). Constructor `0x041AB0` and initializer `0x041E94` use +64 for 20-byte records. Round90's +64 -> `0xFFFFF240` wording is superseded.
+- Detail: [44-round93-descriptor-init-and-system-table-pointer-correction.md](44-round93-descriptor-init-and-system-table-pointer-correction.md).
