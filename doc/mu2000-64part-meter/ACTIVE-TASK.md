@@ -954,3 +954,12 @@ Clarification: context+11 writes at 0x040D20/0x040E96 are not node-object+11 wri
 - Find who initializes/owns system-table+88 and the descriptor at 0xFFFFF27C. Trace all readers/writers of header fields +0/+2/+4/+8 and determine whether queue insertion/removal is balanced.
 - Determine the meaning of node+16: it is decremented at 0x041652–0x04165A and, in one 0x041C64 branch, transferred to the next record's +16 before unlinking. Avoid naming it a reference count until all writers/uses support that interpretation.
 - Confirm all paths moving a node between +88 queue and selector lists use the shared link pair consistently and preserve the selector bitmap's non-empty invariant.
+
+
+## Round 91 — queue insertion control-flow follow-up
+
+- Do not describe `0x0420B8` as proven to walk successive nodes: head+16 < R7 path subtracts the head interval, checks bit `0x0200`, and retries from descriptor head without a visible next-link load.
+- Determine bit `0x0200` semantics and whether retry relies on concurrent queue-head advancement or another state transition.
+- Audit word stores to node+16 at `0x040E1C`, `0x0417F4`, `0x041880`; confirm pointer identity and value range. The +16 queue helpers also use longword accesses.
+- Identify the source/unit of R4 passed to `0x0420B8` and R9 accumulated into descriptor+8.
+- Find +88 descriptor head/tail initialization outside `0x041E94`.
