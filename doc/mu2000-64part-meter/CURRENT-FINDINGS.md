@@ -1087,3 +1087,14 @@ Source: `pikachu364/S-MU2000-private-data`, branch `data/split-rom-dump-0x4000`,
 
 - Correction: 0x040D20 and 0x040E96 write R12+11 on the context/setup path, not node-object+11. Context+11 is also zeroed by 0x041EAC.
 - Node-object byte+11 writers in this chunk are constructor copy 0x041AE4, per-node initialization 0x041EF8, and update stores 0x040F2E/0x040F3E. Keep the context byte and node field separate.
+
+
+## Round 89 addendum 5 — node selector range and bitmap unlink semantics (2026-12-14)
+
+- System-table +52/+56/+60 resolve to context 0xFFFFF170, bitmap 0xFFFFF17C, and selector map 0xFFFFF19C. Thus 0x040D20/0x040E96 write context+11, not node+11.
+- Node byte+10 writers in this listing: constructor 0x041AE2 and initialization 0x041EF6. No normal runtime writer was found. Node byte+11 writers: constructor 0x041AE4, initialization 0x041EF8, and 0x040F2E/0x040F3E.
+- 0x040F validates R5 in 0..6; nonzero values are 1..6. Zero is replaced by node byte+10, whose seven constructor values are 4,2,3,5,4,4,6. Therefore the identified update path preserves a valid 1..6 selector for the seven-node pool.
+- 0x041BD0 does not always clear the bitmap bit: after updating map/record links it clears the bit only if selector-map entry word+0 is zero. This is shared-reference behavior, not unconditional cleanup. 0x042010 sets the bit only when map entry word+2 is zero; otherwise it updates the record linkage.
+- All six observed 0x041BD0 callers test node word+8 bit 0x0010 first. The 0x040F replacement path clears using the old selector before writing/setting the new selector.
+- **Status:** index range is supported for constructor-created nodes and the known update writer. Remaining work: prove all unlink/teardown paths call 0x041BD0 when necessary, and validate last-reference behavior for selector-map entries.
+- Detail: [44-round89-bitmap-scanner-domain-and-r13.md](44-round89-bitmap-scanner-domain-and-r13.md).
