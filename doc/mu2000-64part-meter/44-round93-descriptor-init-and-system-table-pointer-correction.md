@@ -37,3 +37,20 @@
 - Consequently, `0xFFFFF240` is not initialized by that dedicated +68/+72 loop in this ROM image. It is nevertheless inside the broad `0xF000–0xF3FC` clear performed by `0x040192`.
 - The next loop, `0x041F30–0x041F4A`, uses count system-table+12 (static value 1) and pointer +76 (`0xFFFFF258`). Do not attribute this +12 count to +72.
 - The +80 pointer slot (`0x000407C0`) and +92 slot (`0x000407CC`) are statically `0xFFFFFFFF` sentinels in the table image.
+## Round 94 — +72 target is a guarded per-index mask table, not an active selector table in the current descriptor
+
+Code references to system-table+72 (`0xFFFFF240`) occur at `0x040F82`, `0x041198`, and `0x04178C` in this chunk. Each computes `(index-1)*4` and accesses a longword:
+
+- `0x040F82`: `AND R5` with the selected longword and writes it back (mask-clear/update operation).
+- `0x041198`: `OR R5` into the selected longword and writes it back (mask-set/update operation).
+- `0x04178C`: reads the selected longword and tests it against R6 (mask test).
+
+The same functions also index system-table+68 (`0xFFFFF288`) using `(index-1)*2` and access a word, suggesting a paired per-index word table and longword mask table. Exact semantics of the +68 word remain unknown.
+
+Crucially, these accesses are behind validator `0x0419E4`. That helper accepts only `1 <= R1 <= word[R13+10]`; it returns error value `0xF7CC` for zero/negative input or an input greater than the +10 count. The current system-table image at `0x0004077A` has +10 = 0. Thus, when R13 is the established system-table base `0x00040770`, no positive index can pass this validator, and these +68/+72 access blocks are unreachable through the observed callers in the current configuration.
+
+The paired initialization loop at `0x041F10–0x041F2E` uses the same +10 count and is likewise skipped when +10=0. The broad RAM clear `0x040192` still covers `0xFFFFF240` and `0xFFFFF288`.
+
+Across the available `0x040000–0x07FFFF` listing chunks, the only direct `MOV.W R0,@(10,R13)` match outside this block is `0x072A7A`; there R13 is set to a stack-local pointer (`R15+20`) at `0x072A3E`, not the known system-table base. No direct write to system-table+10 was identified in this scan. Computed/aliased writes remain possible.
+
+Interpretation: +72 is a code-referenced per-index longword mask table whose access is disabled by the current +10 count, unless some unlocated runtime path changes the descriptor count or supplies a different R13 base. Do not describe it as an active selector bitmap or assign its bit meanings yet.
