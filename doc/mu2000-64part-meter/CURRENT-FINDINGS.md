@@ -1098,3 +1098,13 @@ Source: `pikachu364/S-MU2000-private-data`, branch `data/split-rom-dump-0x4000`,
 - All six observed 0x041BD0 callers test node word+8 bit 0x0010 first. The 0x040F replacement path clears using the old selector before writing/setting the new selector.
 - **Status:** index range is supported for constructor-created nodes and the known update writer. Remaining work: prove all unlink/teardown paths call 0x041BD0 when necessary, and validate last-reference behavior for selector-map entries.
 - Detail: [44-round89-bitmap-scanner-domain-and-r13.md](44-round89-bitmap-scanner-domain-and-r13.md).
+
+
+## Round 89 addendum 6 — selector lists and bitmap meaning (2026-12-14)
+
+- Selector-map entry consists of head (word+0) and tail (word+2). Set helper 0x042010 appends a node to a doubly linked list: node word+0=next, word+2=previous. Empty list inserts set both head/tail and set bitmap; nonempty list appends via old tail and preserves bitmap.
+- Clear helper 0x041BD0 unlinks node from the list, updates previous.next/head and next.previous/tail, then zeros node link pair. It clears bitmap only when map head becomes zero. Thus bitmap bit represents a **non-empty selector list**; it is set on first insertion and cleared on last removal.
+- Selector-map entries are zero-initialized at 0x041ECA–0x041ED8; node link pairs are zero-initialized at 0x041EEC–0x041EF8. This is consistent with empty-list initialization.
+- All six observed clear-helper callsites gate on node word+8 bit 0x0010; insertion paths set that bit before calling 0x042010. This flag is consistent with list-membership state.
+- Remaining lifecycle audit: prove every teardown/reinit path unlinks before object removal and clears membership flag in lockstep; identify any path that bypasses helper.
+- Detail: [44-round89-bitmap-scanner-domain-and-r13.md](44-round89-bitmap-scanner-domain-and-r13.md).
