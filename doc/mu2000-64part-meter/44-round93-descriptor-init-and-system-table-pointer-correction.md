@@ -1,0 +1,31 @@
+# Round 93 — +88 descriptor initialization and system-table pointer correction
+
+## Confirmed startup path
+
+- Lower-ROM routine `0x00000C1C` loads `0x00040100` and calls it indirectly through R3. This establishes a concrete caller for the initialization routine in this startup path.
+- `0x040100` calls `0x040192` at `0x04010C` before continuing with other initialization.
+- `0x040192` sets R5=0, R4=`0xF000`, R6=`0xF3FF`, then stores a longword zero at `@R4`, increments R4 by 4, and repeats while R4 < R6. The covered longword start addresses are `0xF000` through `0xF3FC` inclusive (1 KiB region). `0xFFFFF27C` is inside this region, so the descriptor's surrounding RAM is cleared during this startup path.
+- `0x040100` also calls `0x040150`, which clears the separate `0x01000000`–`0x0107FFFC` range. That large clear is not the reason `0xFFFFF27C` is zeroed; the relevant range is `0xF000`–`0xF3FC` from `0x040192`.
+
+## Dedicated common-initializer path — correction to Round 90
+
+- `0x040C84` calls common initializer `0x041E94` with R12 pointing to context `0xFFFFF170`.
+- The initializer continues beyond `0x041F30`. At `0x041F8A–0x041FA0`, it loads system-table+88 from R13. The static pointer is `0xFFFFF27C`; the `-1` sentinel check at `0x041F8E–0x041F92` therefore does not skip initialization.
+- It explicitly clears descriptor fields: word+0 at `0x041F96`, word+2 at `0x041F98`, word+8 at `0x041F9C`, longword+4 at `0x041F9E`, and word+10 at `0x041FA0`.
+- Thus the earlier Round 90 statement that `0x041E94` does not initialize the +88 descriptor is incorrect. The common initializer does initialize at least the first 12 bytes of the descriptor. Startup-wide RAM clear is an additional earlier zeroing path, not the only initialization evidence.
+- The observed +88 descriptor layout should now include +10 as an initialized word field whose runtime meaning remains unknown. The existing +0=head, +2=tail, +4=longword counter-like field, and +8=word accumulator-like field remain supported by their readers/writers.
+
+## System-table pointer correction
+
+- The static system table at `0x00040770` has +64 pointer `0xFFFFF1B4`, +68 pointer `0xFFFFF288`, +72 pointer `0xFFFFF240`, +76 pointer `0xFFFFF258`, +84 pointer `0xFFFFF26C`, and +88 pointer `0xFFFFF27C`.
+- Constructor `0x041AB0` reads system-table+64 at `0x041AC2–0x041AC6`, calculates 20-byte records, and initializes node/record fields at `0x041AD4–0x041AFA`.
+- Common initializer `0x041E94` likewise loads system-table+64 at `0x041EE0–0x041EE4` and clears each 20-byte record at `0x041EEA–0x041EFC`.
+- Therefore the 20-byte record/node array base is `0xFFFFF1B4` (system-table+64), not `0xFFFFF240`. `0xFFFFF240` is the distinct system-table+72 target. Earlier Round 90 wording that called `0xFFFFF240` the +64 record array was a pointer-offset error and is superseded.
+- This pointer correction agrees with the existing Round 80/89 notes and CURRENT-FINDINGS entries that identify `0xFFFFF1B4` as the record array.
+
+## Remaining unknowns
+
+- The meaning of descriptor word+10 remains unknown.
+- The semantic role of the separate system-table+72 target `0xFFFFF240` is not established by this audit.
+- The exact descriptor +4 counter unit and +8 accumulator unit remain unknown.
+- The `0x040100` caller is confirmed in the observed startup path, but other possible entry paths to `0x040100` have not been exhaustively ruled out.
