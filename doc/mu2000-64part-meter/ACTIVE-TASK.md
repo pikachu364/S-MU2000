@@ -2,12 +2,12 @@
 
 <badge>現在の作業</badge>
 
-最終更新: 2026-12-13  
+最終更新: 2026-12-14  
 ソース解析基準: `4032712f56184d795e8d739036dd6b4915d524ab`
 
 ## 現在の焦点
 
-**Round 90 — secondary queue descriptorとnode+16 quantity。** system-table+88は静的に`0xFFFFF27C`を指すが、common initializer `0x041E94`はこのheaderを初期化しない。`0x0420B8`の数量配分処理からnode+16はreference countではなくqueue内remaining quantityと判断。次はheader初期化元、quantityの上流単位、全writer／queue遷移を追う。詳細: [44-round90-secondary-queue-and-node16-quantity.md](44-round90-secondary-queue-and-node16-quantity.md)。
+**Round 90 — secondary queue descriptorとnode+16 quantity。** system-table+88は静的に`0xFFFFF27C`を指すが、common initializer `0x041E94`はこのheaderを初期化しない。`0x0420B8`の数量配分処理からnode+16はreference countではなくdelta-encoded queue内のcountdown intervalと判断。次はheader初期化元、countdown intervalの上流単位、全writer／queue遷移を追う。詳細: [44-round90-secondary-queue-and-node16-quantity.md](44-round90-secondary-queue-and-node16-quantity.md)。
 
 Round 70参照再走査: private-data listing `0x100000–0x17FFFF` 全64 chunkでsetter chain／clear path／`0x0014F414`のliteral・direct branch参照を再照合。`0x001514B4`への唯一の外部参照は `0x0014F416`→`JSR @R3`。`0x0014F414`上位caller、setter `0x0015251C` callerは同範囲で未検出。`0x15234A`の `[0x15251C]` loadはopcode bytes `0xD32C432B`の読出しであり、function pointerではない（[25 §15](25-round70-callback-registration-and-object-path.md)）。
 
@@ -26,7 +26,7 @@ Round 70追補で、`0x001247E8` がR8へ `0x000423E8` をloadし、5 callsite `
 ## 次に行う調査
 
 1. **+88 descriptor header初期化元:** `0xFFFFF27C` のhead/tail（word+0/+2）がどこでzero初期化されるかを、startup RAM clear／別initializer／外部初期化契約に分けて確認する。`0x041E94`はこのdescriptorを初期化しない。
-2. **node+16 quantityの上流:** `0x041904`へ渡るR4 amountの生成元と、`0x0417F4`／`0x041880`等のwriterを追い、quantityの単位・意味を特定する。全ROM範囲の+16 read/writeをnode pointerの由来と合わせて分類する。
+2. **node+16 countdown intervalの上流:** `0x041904`へ渡るR4 amountの生成元と、`0x0417F4`／`0x041880`等のwriterを追い、countdown intervalの単位・意味を特定する。全ROM範囲の+16 read/writeをnode pointerの由来と合わせて分類する。
 3. **queue lifecycle:** `0x042124` insertion、`0x041C64` removal、`0x0420B8` quantity distribution、`0x041652` decrementを接続し、+88 queueのhead/tail更新とselector-list移行を全callsiteで検証する。
 4. **conditional transfer branch:** `0x041C64`のnonzero +16 transfer branchについて、別entry／computed call／別chunk callerの有無を調べる。現時点で確認した唯一のdirect callsiteは+16==0後に呼ぶため、実行可能性は未確認。
 5. **descriptor +4/+8:** `0x0415C0–0x0415D2`のcounter-like／accumulator-like fieldに入力するR9の生成元と読み手を特定する。意味を推測で命名しない。
