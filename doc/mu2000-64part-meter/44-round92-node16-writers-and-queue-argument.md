@@ -21,3 +21,8 @@ This confirms that all three writes target the context's current node pointer, n
 - Keep node+16 described as a **countdown/interval candidate** for the +88 queue because of the longword decrement-to-zero path and interval arithmetic.
 - Do not yet claim that every node+16 writer supplies the same kind of interval. The three word stores are parameter-derived and participate in surrounding table-indexed paths; their precise field semantics and upper-half invariants need further proof.
 - Do not claim the `0x0420B8` input R4 has a known unit. The confirmed fact is only its argument flow and the zero / -1 special cases.
+
+
+## Round 93 correction — descriptor initialization
+
+Common initializer `0x041E94` continues beyond `0x041F30`. At `0x041F8A–0x041FA0`, it loads system-table+88 and clears descriptor fields +0, +2, +4, +8, and +10. The static pointer is `0xFFFFF27C`, so the `-1` sentinel branch is not taken. The prior claim that this descriptor was not initialized by the common initializer is superseded. Full audit: [44-round93-descriptor-init-and-system-table-pointer-correction.md](44-round93-descriptor-init-and-system-table-pointer-correction.md).
