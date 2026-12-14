@@ -987,3 +987,8 @@ Clarification: context+11 writes at 0x040D20/0x040E96 are not node-object+11 wri
 1. Treat `0xFFFFF240` as a distinct +72 pointer target, not the record pool. Its paired +68/+72 initializer loop uses count system-table+10, which is statically zero; the dedicated loop is skipped. It is still cleared by the broad `0x040192` RAM clear.
 2. Correct the initializer count mapping: +68 and +72 use count +10; +76 uses count +12. Do not assign +12 to +72.
 3. The +80 and +92 pointer slots are static `0xFFFFFFFF` sentinels in this table image.
+## Round 94 — guarded +72 mask-table investigation
+
+1. Resolve whether system-table+10 can be changed through computed/aliased writes or by an initialization source outside the scanned code. Current value is zero, so `0x0419E4` rejects all positive indices.
+2. If +10 can become nonzero, trace the +68 word table and +72 longword mask table together. Current observed operations are word lookup plus mask clear/set/test; bit meanings are unknown.
+3. Do not treat `0xFFFFF240` as the active selector bitmap. Its observed access paths are gated and unreachable under the current +10=0 descriptor state.
