@@ -970,7 +970,7 @@ Clarification: context+11 writes at 0x040D20/0x040E96 are not node-object+11 wri
 
 ## Round 92 — secondary queue parameter/data-width follow-up
 
-1. Trace the upstream caller of the `0x0418A0` path and identify the source and unit of R4 passed to `0x0420B8`; preserve the observed R4==0 and R4==-1 special cases.
+1. Trace the upstream caller of the `0x0418A0` path and identify the source and unit of R4 passed to `0x0420B8`; preserve the observed R4==0 and R4==-1 special cases. Separately resolve the argument mapping of the preceding `0x041A44` call.
 2. Resolve the table-indexed roles of R5 in the `0x040E1C` and `0x0417F4` paths and R4 in the `0x041880` path. Do not assume these word values are timer intervals merely because the same node+16 field is used by the +88 queue countdown code.
 3. Prove the upper-16-bit invariant for node+16: the three setup paths write only a word, while queue operations read/write a longword.
 4. Continue auditing node word+8 status transitions to determine whether bit `0x0200` is set or cleared outside the known `0x041902` path, and what state it represents.
