@@ -1174,3 +1174,9 @@ Source: `pikachu364/S-MU2000-private-data`, branch `data/split-rom-dump-0x4000`,
 - System-table+72 points to `0xFFFFF240`, but its paired initialization loop at `0x041F10–0x041F2E` shares the count at system-table+10 with +68. The static +10 count is zero, so this dedicated loop is skipped and does not write `0xFFFFF240`.
 - `0xFFFFF240` is nevertheless within the broad RAM clear performed by `0x040192` over `0xF000–0xF3FC`.
 - Correction to older table summaries: +68/+72 use count +10; +76 uses count +12. The +80 and +92 pointer slots are static `0xFFFFFFFF` sentinels.
+## Round 94 — +72 target access guard
+
+- `0xFFFFF240` (system-table+72) is referenced at `0x040F82`, `0x041198`, and `0x04178C`. Each access uses `(index-1)*4` to address a longword; operations are AND/update, OR/update, and mask-test respectively. The adjacent +68 target `0xFFFFF288` is indexed with `(index-1)*2` as a word table.
+- All observed accesses are guarded by `0x0419E4`, which accepts only `1 <= input <= word[R13+10]`. In the current table image, system-table+10 (`0x0004077A`) is zero. Under the established R13=`0x00040770` setup, no positive index can pass; treat these operations as present in code but unreachable in the current descriptor configuration unless a runtime writer changes the count or another R13 base is used.
+- The paired initializer loop at `0x041F10–0x041F2E` also uses +10 and is skipped at zero. The broad RAM clear `0x040192` still covers both `0xFFFFF240` and `0xFFFFF288`.
+- No direct store to the known system-table+10 field was identified in the available `0x040000–0x07FFFF` listing scan. The sole other `MOV.W R0,@(10,R13)` hit at `0x072A7A` uses a stack-local R13 (`R15+20`), not the system table. Aliased/computed writes are not excluded.
