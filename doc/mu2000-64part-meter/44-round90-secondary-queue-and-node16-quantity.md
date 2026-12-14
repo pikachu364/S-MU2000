@@ -9,14 +9,14 @@ Source: `pikachu364/S-MU2000-private-data`, branch `data/split-rom-dump-0x4000`,
 ### System-table +88 descriptor address and initialization boundary
 
 - System-table base is `0x00040770`; the longword at `0x000407C8` (+88) is represented by ROM words `FFFF F27C`, yielding pointer `0xFFFFF27C`. This is a statically supplied system-table pointer, not a runtime pointer assignment observed in this chunk.
-- The common initializer `0x041E94` is called from `0x040C84`. Its R12 argument is loaded from system-table+52 = `0xFFFFF170`; it initializes that context, clears bitmap `0xFFFFF17C`, selector map `0xFFFFF19C`, and the record array `0xFFFFF240`.
+- The common initializer `0x041E94` is called from `0x040C84`. Its R12 argument is loaded from system-table+52 = `0xFFFFF170`; it initializes that context, clears bitmap `0xFFFFF17C`, selector map `0xFFFFF19C`, and the record array `0xFFFFF1B4`.
 - The `0x041E94` instruction range `0x041E94–0x041F30` does not clear or otherwise write the separate descriptor at `0xFFFFF27C`. In particular, the observed initializer clears node link fields and node+16, but not the +88 descriptor's head/tail.
 - Therefore, the descriptor pointer's owner is identified as the static system table, but the initialization/zeroing owner of the descriptor's runtime header remains unresolved. Do not infer that its header is initialized by `0x041E94`.
 
 ### +88 descriptor layout and observed fields
 
 - `0x041C64`, `0x0420B8`, and the associated insertion code load the descriptor through system-table+88.
-- Descriptor word+0 is the head record index; word+2 is the tail record index. The insertion helper `0x042124` uses these header fields when its predecessor/successor is zero and otherwise resolves the neighboring record through system-table+64 (record base `0xFFFFF240`).
+- Descriptor word+0 is the head record index; word+2 is the tail record index. The insertion helper `0x042124` uses these header fields when its predecessor/successor is zero and otherwise resolves the neighboring record through system-table+64 (record base `0xFFFFF1B4`).
 - Descriptor longword+4 is incremented at `0x0415C0–0x0415C4`.
 - Descriptor word+8 is read, added to R9, masked with `0x7FFF`, and stored at `0x0415CA–0x0415D2`. The exact high-level meaning of these two aggregate fields is not yet established; record them as counter-like +4 and 15-bit accumulator-like +8, not as named application counters.
 - The list uses the same record link pair node+0/node+2 as the selector lists. This is consistent with exclusive list membership / migration, not simultaneous membership.
@@ -83,3 +83,9 @@ This confirms that all three writes target the context's current node pointer, n
 - Keep node+16 described as a **countdown/interval candidate** for the +88 queue because of the longword decrement-to-zero path and interval arithmetic.
 - Do not yet claim that every node+16 writer supplies the same kind of interval. The three word stores are parameter-derived and participate in surrounding table-indexed paths; their precise field semantics and upper-half invariants need further proof.
 - Do not claim the `0x0420B8` input R4 has a known unit. The confirmed fact is only its argument flow and the zero / -1 special cases.
+
+## Round 93 correction — descriptor initialization and record-array pointer
+
+The earlier statement that `0x041E94` does not initialize the +88 descriptor was incorrect: the initializer continues through `0x041FBE`. At `0x041F8A–0x041FA0` it loads system-table+88 and clears descriptor word+0, word+2, word+8, longword+4, and word+10. Static pointer `0xFFFFF27C` is not the `-1` sentinel, so this path runs. The descriptor is therefore explicitly initialized by the common initializer, in addition to being covered by the startup RAM clear at `0x040192`.
+
+The system-table pointer map also confirms +64 -> `0xFFFFF1B4` and +72 -> `0xFFFFF240`. Constructor `0x041AB0` and initializer `0x041E94` both use +64 with 20-byte stride for the record array. Earlier Round 90 wording that assigned `0xFFFFF240` to +64 was a pointer-offset error; `0xFFFFF240` is the distinct +72 target. See [44-round93-descriptor-init-and-system-table-pointer-correction.md](44-round93-descriptor-init-and-system-table-pointer-correction.md).
