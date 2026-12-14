@@ -82,3 +82,11 @@ This is a chunk-local inventory only; it does not establish that no additional w
 - No matches were found in those 16 chunks. This means no direct literal xref to the descriptor address, system-table+88 field address, or the two queue helpers was found in the scanned lower-ROM range.
 - This is only a literal-text scan. It does not exclude register-relative addressing, computed pointers, encoded constants, data tables, indirect calls, RAM-resident code, or a broad RAM-zeroing routine whose range happens to include `0xFFFFF27C`.
 - The descriptor header's initialization owner therefore remains unresolved. Do not interpret this negative scan as proof that no initialization occurs outside the examined code.
+
+## Round 92 — word-store pointer identity and caller argument
+
+- The three executable word stores to node+16 (`0x040E1C`, `0x0417F4`, `0x041880`) all use R10 as the current node pointer loaded from context+0; R9 is loaded from context+4 in the same setup blocks. Their values come from incoming R5, R5, and R4 respectively.
+- The enclosing routines also use those parameters in indexed lookups through system-table+84, +68/+72, and +76. This makes it unsafe to label all three values as timer intervals without resolving the tables and upstream callers.
+- These are word stores, while the +88 queue countdown/insertion accesses node+16 as a longword. The high-half invariant remains unresolved.
+- At `0x0418A0`, incoming R4 is checked by helper `0x041A44`; zero and -1 take distinct branches. Otherwise it is copied unchanged to R3 for `0x0420B8`. Its origin/unit is not yet known.
+- Known `0x0420B8` caller sets node+8 mask `0x0220` first, so bit `0x0200` is set on this path. No semantic interpretation of that bit is established.
