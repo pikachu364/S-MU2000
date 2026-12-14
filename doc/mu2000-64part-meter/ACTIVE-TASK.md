@@ -974,3 +974,10 @@ Clarification: context+11 writes at 0x040D20/0x040E96 are not node-object+11 wri
 2. Resolve the table-indexed roles of R5 in the `0x040E1C` and `0x0417F4` paths and R4 in the `0x041880` path. Do not assume these word values are timer intervals merely because the same node+16 field is used by the +88 queue countdown code.
 3. Prove the upper-16-bit invariant for node+16: the three setup paths write only a word, while queue operations read/write a longword.
 4. Continue auditing node word+8 status transitions to determine whether bit `0x0200` is set or cleared outside the known `0x041902` path, and what state it represents.
+
+## Round 93 — secondary descriptor initialization / pointer-map correction
+
+1. Treat the +88 descriptor `0xFFFFF27C` as explicitly initialized by `0x041E94` at `0x041F8A–0x041FA0`; investigate the meaning of its initialized word+10 field and later updates, rather than searching for a missing initializer.
+2. Preserve the startup clear evidence: `0x00000C1C` calls `0x040100`, which calls `0x040192` to clear `0xF000–0xF3FC`; this is additional to the dedicated descriptor initialization.
+3. Use the corrected pointer map: system-table+64 -> `0xFFFFF1B4` (20-byte record array); +72 -> `0xFFFFF240` (distinct table/target). Re-audit any old +64 references to `0xFFFFF240`.
+4. Determine the role of system-table+72 target `0xFFFFF240` and descriptor word+10. Keep +4/+8 units unresolved.
