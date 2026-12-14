@@ -1117,3 +1117,12 @@ Source: `pikachu364/S-MU2000-private-data`, branch `data/split-rom-dump-0x4000`,
 - Removal paths test membership bit before 0x041BD0 and clear it afterward (e.g. 0x041520, 0x0417E8, 0x041874, 0x0418FA/04191C). This supports bit 0x0010 as selector-list membership.
 - 0x041C64 (called at 0x04165E) also manipulates node link pair +0/+2 and the same record array, but uses header pointer system-table+88 = 0xFFFFF27C, distinct from selector map +60 = 0xFFFFF19C. Its caller can then insert into selector list via 0x042010 at 0x04167A. Likely a transition between list contexts; exact +88 list role remains open.
 - Detail: [44-round89-bitmap-scanner-domain-and-r13.md](44-round89-bitmap-scanner-domain-and-r13.md).
+
+
+## Round 89 addendum 8 — secondary queue descriptor
+
+- System-table+88 at 0x000407C8 points to 0xFFFFF27C, a descriptor distinct from selector map +60 (0xFFFFF19C). Header +0=head, +2=tail, +4=longword counter, +8=status/accumulator field based on accesses in 0x0415B8–0x0415D2 and 0x041C64.
+- 0x041C64 unlinks a record from this +88 queue using the shared node link pair +0/+2. In one branch it transfers node+16 into the next record's +16 before unlinking; another path repairs links without that transfer. Exact +16 meaning remains open.
+- 0x04165E calls 0x041C64 after decrementing node+16 to zero. It then clears status mask FDDF and, if 0x8040 remains, sets 0x0010 and inserts into the selector list via 0x042010. Strong evidence of a queue-to-selector-list transition.
+- The node link pair is reused across these list contexts, so simultaneous membership is unlikely. +88 header initialization/creator is not found in this chunk.
+- Detail: [44-round89-bitmap-scanner-domain-and-r13.md](44-round89-bitmap-scanner-domain-and-r13.md).
