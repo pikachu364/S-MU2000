@@ -914,3 +914,10 @@ Source: `pikachu364/S-MU2000-private-data`, branch `data/split-rom-dump-0x4000`,
 4. Trace node removal/destruction and verify whether 0x041BD0 clears each bitmap bit before the node or its map entry is discarded. Check for stale bits before dispatcher scan at 0x041D24.
 
 Round 89 addendum 2 records the confirmed constructor, zero-initialization, writer, and helper-gating facts. Do not mark the 1..6 invariant as confirmed until the source-table and status lifecycle are closed.
+
+
+## Follow-up refinement — static selector source table
+
+- Confirmed constructor source: system-table+28 at 0x0004078C points to 0x0004061C; system-table+8 at 0x00040778 is 7. Seven 8-byte entries are read by 0x041AB0–0x041AE4.
+- Their word+2 values are 4,2,3,5,4,4,6, all within selector map range 1..6. This closes the static constructor's index range, but not all runtime writers.
+- Next: verify object provenance for 0x040F's zero-to-byte+10 fallback; audit 0x040D20's R4 source; prove no later writer corrupts byte+10/+11; then inspect teardown/bitmap clear completeness.
