@@ -904,3 +904,13 @@ Source: `pikachu364/S-MU2000-private-data`, branch `data/split-rom-dump-0x4000`,
 - Constructor/clone loop 0x041AB8–0x041AE4 copies source entry word+2 into both object byte+10 and byte+11. This is another concrete producer of the node index field and must be traced back to its source entry population.
 - The six observed 0x042010 callsites are 0x040F30, 0x0410C2, 0x041222, 0x0412B0, 0x041358, and 0x04167A. They all pass the node object in R2; the helper itself uses byte[R2+11] as the index.
 - Therefore the domain mismatch is narrowed: scanner arithmetic and helper arithmetic are consistent, but static bounds validation allows zero and the copied word+2 source is not yet proven to be 1..6. The remaining question is whether only nonzero 1..6 values can reach set/clear helpers, and whether stale bits can survive object lifecycle transitions.
+
+
+## Next investigation — node index source and lifecycle (2026-12-14)
+
+1. Trace the source table referenced by system-table+28 and counted by system-table+8. Constructor 0x041A5C–0x041AE4 copies source entry word+2 into node byte+10/+11; identify every writer and establish its value range.
+2. Audit object word+8 bit 0x0010 set/clear lifecycle. All six 0x041BD0 callsites in the 0x040000–0x043FFF chunk gate the call on this bit, while 0x042010 has six callsites and five observed paths OR the bit immediately before calling.
+3. Prove or disprove the invariant that helper-reachable node byte+11 is always nonzero and within the selector map's valid range. Neither 0x041BD0 nor 0x042010 performs an initial range check; both derive map address as 4*(index-1).
+4. Trace node removal/destruction and verify whether 0x041BD0 clears each bitmap bit before the node or its map entry is discarded. Check for stale bits before dispatcher scan at 0x041D24.
+
+Round 89 addendum 2 records the confirmed constructor, zero-initialization, writer, and helper-gating facts. Do not mark the 1..6 invariant as confirmed until the source-table and status lifecycle are closed.
