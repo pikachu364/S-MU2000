@@ -59,9 +59,9 @@ Thus the initialization code treats `0xFFFFF27C` as an array of 8-byte entries, 
 The same `0x041E94` routine initializes several RAM regions via system-table pointers:
 - +56 -> `0xFFFFF17C`: clears eight longwords (0x20 bytes).
 - +64 -> `0xFFFFF1B4`: initializes an array of 20-byte records; the count comes from system-table+6.
-- +68 -> `0xFFFFF288`: initializes word entries; count from +10.
-- +72 -> `0xFFFFF240`: initializes longword entries; count from +12.
-- +76 -> `0xFFFFF258`: initializes paired word entries; count from +14.
+- +68 -> `0xFFFFF288`: word-entry initialization loop paired with +72; count from +10.
+- +72 -> `0xFFFFF240`: longword-entry initialization loop paired with +68; count from +10. In the static table, +10 is zero, so this loop performs no writes to either target.
+- +76 -> `0xFFFFF258`: initializes paired word entries; count from +12.
 - +80: sentinel `0xFFFFFFFF`, skipped when invalid.
 - +84 -> `0xFFFFF26C`: initialized as a structure when pointer is valid.
 - +88 -> `0xFFFFF27C`: initializes 8-byte entries; count from +18.
@@ -135,3 +135,10 @@ The static system-table pointer is `0xFFFFF27C`, not the `-1` sentinel, so this 
 Startup chain evidence: `0x000C1C` calls `0x00040100`; `0x04010C` calls `0x040192`. The latter clears longwords from `0xF000` through `0xF3FC` inclusive (256 longword stores, 1024 bytes), covering `0xFFFFF27C`.
 
 Pointer-map reminder: +64 -> `0xFFFFF1B4` (20-byte record pool); +72 -> `0xFFFFF240` (separate target). Earlier references that conflate the two are superseded.
+## Round 93 refinement — +68/+72 initializer count is zero
+
+At `0x041F10–0x041F2E`, the initializer loads the halfword count from system-table+10, the +68 pointer into R3, and the +72 pointer into R4. The loop would clear a word at each +68 entry and a longword at each +72 entry, advancing by 2 and 4 bytes respectively. However, the static system-table halfword at +10 (`0x0004077A`) is `0`, so the `CMP/HS` at `0x041F1C` branches directly to `0x041F30`; neither target is written by this loop in the current image.
+
+Therefore +72 -> `0xFFFFF240` is a valid pointer slot but is not an active initialized array in this static configuration. It is still covered by the separate broad RAM clear `0x040192` (`0xF000–0xF3FC`). The +76 loop at `0x041F30` instead uses the count at system-table+12 and pointer +76; that count is 1 in the static table.
+
+Correction: the earlier bullet that assigned the +72 target a count at +12 was wrong. +68 and +72 share the +10 count; +76 uses +12.
