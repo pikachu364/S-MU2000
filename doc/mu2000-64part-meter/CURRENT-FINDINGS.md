@@ -1,6 +1,6 @@
 # 現在有効な調査結果
 
-最終照合日: 2026-12-13  
+最終照合日: 2026-12-14  
 ソース解析基準: `4032712f56184d795e8d739036dd6b4915d524ab`
 
 この文書は、現時点で有効な結論と、現在も結論が出ていない事項をまとめる。調査ラウンドごとの経緯、命令列、blob SHA、詳細な証拠は各リンク先を参照する。過去の調査時点の記録と現状が異なる場合があるため、現状判定にはこの文書末尾の一覧を使用する。
@@ -1134,8 +1134,8 @@ Source: `pikachu364/S-MU2000-private-data`, branch `data/split-rom-dump-0x4000`,
 
 - system-table+88（`0x000407C8`）はROM静的データとして `0xFFFFF27C` を指す。common initializer `0x041E94` はcontext `0xFFFFF170`、bitmap、selector map、record arrayを初期化するが、別領域の `0xFFFFF27C` headerは書かない。header初期化ownerは未確定。
 - +88 descriptor word+0/+2はhead/tail record index。longword+4はincrement、word+8はR9加算後に `0x7FFF` maskされるaccumulator-like field。高位意味は未確定。
-- node+16は `0x0420B8` が入力amountを既存queue node+16から順に差し引き、残量を新規node+16へ格納する処理から、queue内のquantity/remaining amountと判断。reference countという解釈は支持されない。
+- node+16は `0x0420B8` がheadから各node+16のintervalを累積走査し、挿入位置で既存intervalを分割する処理と、`0x041652`のhead countdown減算から、delta-encoded queueのcountdown/interval quantityと判断するのが妥当。timer tick等の単位は未確定であり、reference countという解釈は支持されない。
 - `0x041652` はnode+16を1減算し、zero時に `0x041C64` でqueueからunlinkする。その後、status `0x8040` 条件でselector listへ移す。
 - `0x041C64` 内にはnonzero +16をnext nodeへ加算する枝があるが、現在確認した唯一のdirect callsiteは+16==0を確認した後に呼ぶ。枝の別用途は未解決。
 
-**現時点の次の焦点:** `0xFFFFF27C` headerの初期化元、+16 quantityの上流単位・全writer、+88 queueとselector listの全遷移監査。
+**現時点の次の焦点:** `0xFFFFF27C` headerの初期化元、+16 countdown intervalの上流単位・全writer、+88 queueとselector listの全遷移監査。
