@@ -51,3 +51,12 @@ Source: `pikachu364/S-MU2000-private-data`, branch `data/split-rom-dump-0x4000`,
 - Confirmed: byte+11 is initialized to zero in several object/setup paths; the shared clear helper is gated by status bit 0x0010 at all six observed callsites; the 0x040F replacement path clears using the old index before writing and setting the new one.
 - Not yet proven: whether the status-bit invariant guarantees byte+11 is nonzero and within 1..6 whenever either shared helper is called; whether source table word+2 is constrained; whether every object teardown clears the bitmap bit before the object becomes unreachable; and whether bitmap bits outside the six map entries can be produced.
 - Next trace: identify writers/population of the source table at system-table+28, audit the exact flag-0x0010 set/clear lifecycle for each node state, and follow object removal/destruction paths through all 0x041BD0 callers.
+
+
+### Round 89 addendum 3 — constructor source table resolved
+
+- The system-table base is 0x00040770 in the analyzed paths. Its +8 halfword at 0x00040778 is 7; its +28 longword at 0x0004078C is 0x0004061C.
+- Constructor 0x041AB0–0x041AE4 reads that count and source pointer, iterating seven 8-byte source entries at 0x0004061C + 8*n. For each entry, word+0 selects the target object/record, while word+2 is copied into the new object's byte+10 and byte+11.
+- The seven source entries have word+0 values 1,2,3,4,5,6,7 and word+2 values **4,2,3,5,4,4,6**. Every copied byte+11 value is therefore in the selector-map's 1..6 range. This closes the constructor-source uncertainty for this static table.
+- This does not close the complete runtime invariant: 0x040D20 and 0x040F2E/0x040F3E are separate writers. The 0x040F path validates R5 against system-table+6 (allowing 0..6), then substitutes object byte+10 when R5==0; for nodes produced by the constructor above, that fallback is one of 2,3,4,5,6. Need verify that all objects reaching this path originate from the same constructor/source table and that byte+10 is not independently changed to zero/out-of-range.
+- The table is static data in the current ROM listing; no writer to 0x0004061C has been identified in this chunk. Treat its listed values as ROM-initialized data, not as runtime-observed state.
