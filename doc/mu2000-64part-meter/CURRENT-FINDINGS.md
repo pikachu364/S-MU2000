@@ -1168,3 +1168,9 @@ Source: `pikachu364/S-MU2000-private-data`, branch `data/split-rom-dump-0x4000`,
 - More importantly, common initializer `0x041E94` explicitly initializes system-table+88 descriptor `0xFFFFF27C` at `0x041F8A–0x041FA0`: word+0, word+2, longword+4, word+8, and word+10 are cleared. The previous conclusion that the common initializer omitted this descriptor was wrong.
 - Pointer map correction: system-table+64 -> `0xFFFFF1B4` (20-byte record array); system-table+72 -> `0xFFFFF240` (separate target). Constructor `0x041AB0` and initializer `0x041E94` use +64 for 20-byte records. Round90's +64 -> `0xFFFFF240` wording is superseded.
 - Detail: [44-round93-descriptor-init-and-system-table-pointer-correction.md](44-round93-descriptor-init-and-system-table-pointer-correction.md).
+
+## Round 93 follow-up — +72 target initialization nuance
+
+- System-table+72 points to `0xFFFFF240`, but its paired initialization loop at `0x041F10–0x041F2E` shares the count at system-table+10 with +68. The static +10 count is zero, so this dedicated loop is skipped and does not write `0xFFFFF240`.
+- `0xFFFFF240` is nevertheless within the broad RAM clear performed by `0x040192` over `0xF000–0xF3FC`.
+- Correction to older table summaries: +68/+72 use count +10; +76 uses count +12. The +80 and +92 pointer slots are static `0xFFFFFFFF` sentinels.
