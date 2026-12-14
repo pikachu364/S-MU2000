@@ -74,7 +74,7 @@ This confirms that all three writes target the context's current node pointer, n
 
 ### `0x041904` argument refinement
 
-- The `0x0418A0` routine first calls `0x041A44` with incoming R4 as R1. It then distinguishes R4==0 (`0x0418E0–0x0418E4`) and R4==-1 (`0x0418F4–0x0418F8`). For the remaining case it passes R4 directly as R3 to `0x0420B8` (`0x04190A–0x04190C`).
+- The `0x0418A0` routine calls `0x041A44` before the R4 branches; the helper's argument mapping is not established from this callsite. The routine then distinguishes R4==0 (`0x0418E0–0x0418E4`) and R4==-1 (`0x0418F4–0x0418F8`). For the remaining case it passes R4 directly as R3 to `0x0420B8` (`0x04190A–0x04190C`).
 - Thus R4 is a caller-supplied quantity/selector-like argument with at least two special values, zero and -1. Its source and unit are still unresolved. Calling it a time interval is plausible from the callee's arithmetic, but not yet proven by this caller's upstream dataflow.
 - The known call path sets node+8 mask `0x0220` immediately before the call. The `0x0200` test at `0x042110–0x042114` therefore sees that bit set for this caller. The only executable setter of this bit found by the current chunk-local literal/status audit remains this `0x0220` OR at `0x0418FE–0x041902`; the bit's semantic name and any dynamic clearing path remain unresolved.
 
