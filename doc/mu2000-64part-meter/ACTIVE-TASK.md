@@ -946,3 +946,11 @@ Clarification: context+11 writes at 0x040D20/0x040E96 are not node-object+11 wri
 - Continue from 0x041C64 (only observed call at 0x04165E). It manipulates node link pair +0/+2 and 20-byte record array at system-table+64, but uses a separate header pointer at system-table+88 (0xFFFFF27C), not selector map +60 (0xFFFFF19C).
 - Determine what the +88 list represents and whether 0x04165E transfers nodes from that list into a selector list via 0x042010. Check all +88 pointer writers/initializers and all callers of 0x041C64.
 - Preserve flag sequencing nuance: 0x041358 calls 0x042010 before storing node status bit 0x0010, but both operations are inside the SR-protected section. Other observed insertions store the bit first. Replacement path 0x040F30 keeps the bit set while moving selectors.
+
+
+## Next investigation — queue descriptor provenance and +16 semantics
+
+- System-table+88 points to 0xFFFFF27C. Header usage suggests +0=head, +2=tail, +4=count, +8=status/accumulator. 0x041C64 unlinks records from this queue; 0x04165E invokes it after node+16 decrements to zero, then may insert the node into selector list via 0x042010 when 0x8040 is set.
+- Find who initializes/owns system-table+88 and the descriptor at 0xFFFFF27C. Trace all readers/writers of header fields +0/+2/+4/+8 and determine whether queue insertion/removal is balanced.
+- Determine the meaning of node+16: it is decremented at 0x041652–0x04165A and, in one 0x041C64 branch, transferred to the next record's +16 before unlinking. Avoid naming it a reference count until all writers/uses support that interpretation.
+- Confirm all paths moving a node between +88 queue and selector lists use the shared link pair consistently and preserve the selector bitmap's non-empty invariant.
