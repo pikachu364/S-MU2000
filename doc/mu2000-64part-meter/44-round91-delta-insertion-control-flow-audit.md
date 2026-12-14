@@ -74,3 +74,11 @@ This is a chunk-local inventory only; it does not establish that no additional w
 - The following test of current-head word+8 bit `0x0200` at `0x042116–0x04211C` is reached only if the new-node test did not branch. Its meaning and possible alternate callers remain open.
 - The only literal `0x0200` references in this chunk are the two tests at `0x042110`/`0x042118` and the constant at `0x042122`; no independent setter/clearer for that bit was found by this literal scan. The known caller's `0x0220` OR is the direct evidence that it is set on the new node before `0x0420B8`.
 - This strengthens the caution: do not label `0x0420B8` a general-purpose multi-node delta insertion routine. It may be a conditional/head-only insertion path for this caller, with other cases handled elsewhere or by another mechanism.
+
+
+## Lower-ROM literal-reference scan for +88 descriptor provenance
+
+- Fetched all 16 listing chunks covering `0x000000–0x03FFFF` from private-data branch `data/split-rom-dump-0x4000` and searched for literal text forms `FFFFF27C`, `000407C8`, `000420B8`, and `00041C64`.
+- No matches were found in those 16 chunks. This means no direct literal xref to the descriptor address, system-table+88 field address, or the two queue helpers was found in the scanned lower-ROM range.
+- This is only a literal-text scan. It does not exclude register-relative addressing, computed pointers, encoded constants, data tables, indirect calls, RAM-resident code, or a broad RAM-zeroing routine whose range happens to include `0xFFFFF27C`.
+- The descriptor header's initialization owner therefore remains unresolved. Do not interpret this negative scan as proof that no initialization occurs outside the examined code.
