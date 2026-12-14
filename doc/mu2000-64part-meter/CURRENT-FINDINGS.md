@@ -1139,3 +1139,13 @@ Source: `pikachu364/S-MU2000-private-data`, branch `data/split-rom-dump-0x4000`,
 - `0x041C64` 内にはnonzero +16をnext nodeへ加算する枝があるが、現在確認した唯一のdirect callsiteは+16==0を確認した後に呼ぶ。枝の別用途は未解決。
 
 **現時点の次の焦点:** `0xFFFFF27C` headerの初期化元、+16 countdown intervalの上流単位・全writer、+88 queueとselector listの全遷移監査。
+
+
+## Round 91 — delta queue insertion control-flow correction
+
+- node+16 remains a countdown/interval field candidate: it is decremented by one on the +88 queue-head path, tested for zero, and passed through interval comparison/subtraction logic.
+- Correction: `0x0420B8` does **not** visibly walk successive record next-links in its examined retry loop. When head+16 < input R7 it subtracts the head value, records head index/pointer in R3/R4, checks node status bit `0x0200`, then retries from the descriptor head. The earlier description of a proven multi-node traversal/split was too strong.
+- Safer current label: **countdown/interval queue with delta-queue-like arithmetic**. A canonical multi-node delta queue remains a hypothesis pending bit-0x0200 and retry-path analysis.
+- Chunk-local executable +16 writes: `0x040E1C`, `0x0417F4`, `0x041880` (word stores); `0x041656`, `0x0420D6`, `0x042100`, `0x041CB8` (longword updates); initialization/clear at `0x0410AA`, `0x0411FE`, `0x04129C`, `0x041AFA`, `0x041EFA`, `0x041CCA`. PC-relative literal-pool matches are excluded.
+- Descriptor +4 increments at `0x0415C0–0x0415C4`; descriptor word+8 accumulates incoming R9 modulo 0x8000 at `0x0415CA–0x0415D2`. Semantic units remain unknown.
+- Detail: [44-round91-delta-insertion-control-flow-audit.md](44-round91-delta-insertion-control-flow-audit.md).
