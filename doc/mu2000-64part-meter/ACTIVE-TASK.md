@@ -963,3 +963,5 @@ Clarification: context+11 writes at 0x040D20/0x040E96 are not node-object+11 wri
 - Audit word stores to node+16 at `0x040E1C`, `0x0417F4`, `0x041880`; confirm pointer identity and value range. The +16 queue helpers also use longword accesses.
 - Identify the source/unit of R4 passed to `0x0420B8` and R9 accumulated into descriptor+8.
 - Find +88 descriptor head/tail initialization outside `0x041E94`.
+
+- Additional Round 91 finding: the known `0x041904` caller sets node+8 mask `0x0220` before `0x0420B8`; thus the new-node `0x0200` gate at `0x042110–0x042114` returns on the head+16 < input interval branch. Investigate other callers and the meaning of bit `0x0200` before inferring a general insertion algorithm.
