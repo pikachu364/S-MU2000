@@ -69,3 +69,42 @@ Round 98で特定したE240 writerとE282 smoothingについて、index loopの�
 - [Round 97 — runtime capture plan](44-round97-64part-meter-runtime-capture-plan.md)
 - [Current findings](CURRENT-FINDINGS.md)
 - [Technical index](TECHNICAL-INDEX.md)
+
+
+## 9. Round 99 follow-up — direct callers in 0x0C0000–0x0FFFFF
+
+同じlisting subrangeの16 chunks（`0x0C0000–0x0FFFFF`）を`0D136A`／`0D1348`のtarget表記で再走査した。
+
+### 9.1 E240 loop callers
+
+`0x0D136A`へのdirect BSRはこのsubrange内で3箇所確認:
+
+| call site | delay slot / supplied R4 | 観測できるbound |
+|---|---|---:|
+| `0x0D10D6` | `0x0D10D8: MOV #16,R4` | 16 |
+| `0x0D10F6` | `0x0D10F8: MOV #32,R4` | 32 |
+| `0x0D1284` | `0x0D1286: MOV #16,R4` | 16 |
+
+`0x0D10B6`付近は`0x0042158D`を読み、値0 branchで`0x0D10D6`、値1 branchで`0x0D16A0`、値2 branchで`0x0D1F04`、値3 branchで`0x0D10F6`へ進む。値3の製品上の意味はここでは命名しない。少なくともこのdispatch経路では、0D136AのR4 boundは16または32。別途0D1284 callerも16を渡す。
+
+これは`0x0C0000–0x0FFFFF` subrangeで見つかったdirect BSR siteの結果であり、ROM全体のindirect caller不存在を証明しない。64-modeの走査entryは既存解析どおり`0x0D1F04`であり、0D136Aを64-mode routineと解釈しない。
+
+### 9.2 E282 clear callers
+
+同じsubrangeで`0x0D1348`へのdirect BSR siteは7箇所:
+
+- `0x0D118E`
+- `0x0D11E0`
+- `0x0D11EE`
+- `0x0D11FC`
+- `0x0D120E`
+- `0x0D132E`
+- `0x0D1336`
+
+したがって、Round 99 §2の「少なくとも2 caller」は「同じROM subrange内で7 direct BSR sitesを確認」に更新する。各siteの上位条件は異なるため、clearは単一のmeter-update loopにだけ紐づくとは限らない。callerごとの完全なcondition/data-flowは今後の追跡対象。
+
+### 9.3 更新後の結論
+
+- 0D136Aは少なくともR4=16／32の呼出例を持つ。64 modeは0D1F04の別entry。
+- E282 clear helperには同一subrangeで7 direct BSR sitesがある。呼出条件は個別に解析が必要。
+- これらの静的call sitesは、実機上での実行頻度・Note On/Offとの因果・RAM値の動的変化を示すものではない。
