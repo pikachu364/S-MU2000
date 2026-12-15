@@ -66,6 +66,17 @@ Firmware／RAMの新規実行時capture: **未取得**
 - `src/xg/ram.h` の定義は `PARTS=0x28d64`（RAM base 0x00400000からのoffset）、`PART_STRIDE=0x134`。logical part `p` に対し、`port=p/16`、`k=p%16`、`slot=(k==9 ? 0 : k<9 ? k+1 : k)`、RAM absolute addressは `0x00400000 + 0x28d64 + (port*16+slot)*0x134`。
 - したがってcaptureでは、ROM側64-record配列のrecord ordinal、C++側logical XG part index、RAM上のphysical record ordinal、mapping table `0x001F528C` のmap indexを別columnにする。同じ0～63という数値だけで同一視しない。
 
+### 2.6 Firmware mapping tableとC++ part_baseの一致
+
+Round97で確認したC++の `part_base(p)` と、既存のROM mapping table調査を照合した。
+
+- ROM table `0x001F528C` の先頭64 bytesは0～63のpermutationで、16-byte bankごとに `01,02,03,04,05,06,07,08,09,00,0A,0B,0C,0D,0E,0F` の順。
+- C++ `part_base(p)` も各16-part bank内でlogical channel 1～9をphysical slot 1～9、channel 10をslot 0、channel 11～16をslot 10～15へ対応させる。
+- したがってROM tableの `map[p]` は、C++ `part_base(p)` が計算するphysical record ordinal `bank*16+slot` と同じ並びになる。例: logical part 0→record ordinal 1、logical part 9→ordinal 0、logical part 16→ordinal 17、logical part 25→ordinal 16。
+- この照合はlogical part indexとRAM record ordinalの対応を強く裏付ける。GUI表示名・製品上のport/channel labelの意味や、他のrecord familyにも同じ順序が適用されることまでは主張しない。
+
+根拠: private-data ROM chunk `ram-dumps/chunks-0x4000-0x00180000-0x00200000/0x1F4000-0x1F5FFF.txt`（blob SHA-1 `88800c884aeded6da1f009313fcc4911a667ab8e`、table base `0x1F528C`）; `19-mapping-table-1f528c-data-and-readers.md`; fixed source commit `src/xg/ram.h`。
+
 ### 2.6 既存Native meter値の意味とFirmware sourceの区別
 
 - `native_driver::fill_meter(dst,n)` はNative slotを走査し、partが0以上かつn未満、velocityが正、Note On中またはrelease tail中のslotだけを対象にする。同一partでは `meter_of(part,vel)` の最大値をdstへ入れる。
