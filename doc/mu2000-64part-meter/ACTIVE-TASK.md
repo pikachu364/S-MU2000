@@ -11,6 +11,8 @@
 
 次の作業は、実機またはemulatorでRAM captureを取得する手段を特定し、64-modeの個別Note On/Off時系列を取ること。capture対象・比較条件・未解決事項は [44-round97-64part-meter-runtime-capture-plan.md](44-round97-64part-meter-runtime-capture-plan.md) に記録した。
 
+Round 97でprivate-data branch `data/split-rom-dump-0x4000` の既存6件PART+ snapshotを再抽出した。`0x00402DD8`は16 bytesが全snapshotで同一かつ12 bytes nonzero、`0x0043E240`／`0x0043E282`の各66 bytesは全zero、64件record blockも6件すべて同一。これらは演奏中captureではないため、次の検証はNote On/Off時系列の取得とする。
+
 **重要:** 前回回答の解析進捗率（75%／35%／25%／60%）は定義済みの分母に基づかないため撤回。割合を再掲する場合は、対象範囲と完了条件を定義してから算出する。Round番号を完成率として扱わない。
 
 
