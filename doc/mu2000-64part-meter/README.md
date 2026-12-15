@@ -154,3 +154,4 @@ MU2000の16／32／64パートメーター表示について、実機仕様・RA
 - [45-round98-00402dd8-full-rom-literal-xref-audit.md](45-round98-00402dd8-full-rom-literal-xref-audit.md) — full-ROM direct literal xref audit and E240/E282 pipeline instruction paths (Round 98).
 - [46-round99-e240-index-bound-and-e282-clear.md](46-round99-e240-index-bound-and-e282-clear.md) — E240 caller-dependent index bound, E282 66-byte clear helper, and multiple E240 store paths (Round 99).
 - [47-round100-64mode-e240-e282-64index-loop.md](47-round100-64mode-e240-e282-64index-loop.md) — 64-mode E240/E282 loop over index 0–63, meter store branches, and smoothing (Round 100).
+- [48-round101-e00c-clear-and-mapped-buffer-path.md](48-round101-e00c-clear-and-mapped-buffer-path.md) — E00C 66-byte clear path and a separate mapped 64+2-byte output branch; nonzero E00C writer remains unconfirmed (Round 101).
