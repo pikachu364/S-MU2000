@@ -7,11 +7,11 @@
 
 ## 現在の焦点（Round 98 — 2026-12-15）
 
-**64パートmeterの動的検証を継続する。** Round 98では、private-data branch `data/split-rom-dump-0x4000` のROM disassembly listing全126 chunk（`0x000000–0x1F5FFF`）を対象に、`0x00402DD8`、`0x0043E240`、`0x0043E282`の完全な直接literal表記を追加監査したが一致は検出されなかった。
+**64パートmeterの動的検証を継続する。** Round 98では、ROM listing全126 chunk（`0x000000–0x1F5FFF`）で `0x00402DD8`／`0x00002DD8` の完全な直接literal xrefは検出されなかった。一方、従来の全範囲不検出としたE240/E282検索は対象chunkが欠けていたため訂正し、`0x0D0000–0x0D3FFF` でE240 writerとE282 smoothingの命令列を確認した。
 
-この結果は直接literal xrefの不検出に限定され、reader／writer不存在の証明ではない。次はSH系命令列のRAM base pointer生成・保持とbase+offset／computed accessを追跡する。並行して実機またはemulatorのRAM capture手段を特定し、Note On/Off時系列を取得する。詳細は [45-round98-00402dd8-full-rom-literal-xref-audit.md](45-round98-00402dd8-full-rom-literal-xref-audit.md) と [44-round97-64part-meter-runtime-capture-plan.md](44-round97-64part-meter-runtime-capture-plan.md)。
+確認済み: `0x0D140C` がE240 baseをR13へloadし、`0x0C0C18` の戻り値R0をindex付きdestinationへstoreする。別routineではE240[index]とE282[index]を平均してE282[index]へstoreする。詳細は [45-round98-00402dd8-full-rom-literal-xref-audit.md](45-round98-00402dd8-full-rom-literal-xref-audit.md)。
 
-Round 97のsnapshot再抽出では、6件のPART+系列に限り`0x00402DD8`の16 bytesは同一かつ12 bytes nonzero、`0x0043E240`／`0x0043E282`の各66 bytesは全zero、64件record blockも全件同一だった。一方、4件のlegacy boot/play snapshotでは`0x00402DD8`が変化している。採取条件不明のため、Note On／meter更新との因果関係は未確認。いずれも演奏中captureではない。
+次は、`0x00402DD8` のbase+offset／indirect accessを追い、E240/E282 writer callerの上位経路・index domainを確認する。並行して実機またはemulatorのNote On/Off時系列capture手段を特定する。
 
 **重要:** 前回回答の解析進捗率（75%／35%／25%／60%）は定義済みの分母に基づかないため撤回。割合を再掲する場合は、対象範囲と完了条件を定義してから算出する。Round番号を完成率として扱わない。
 
