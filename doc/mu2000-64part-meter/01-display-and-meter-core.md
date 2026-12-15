@@ -248,3 +248,27 @@ flowchart TD
 
 ---
 
+
+
+## 21.24.80 Round 99 — E240 index boundとE282 clear helper
+
+Round 99で`0x0D0000–0x0D3FFF` listingを再確認し、E240/E282処理のcaller引数・loop制御を整理した。
+
+### E282 clear
+
+`0x0D1348`はE282 base `0x0043E282`をR4へloadし、66 bytesをzero storeする。加えて`0x0043E2C7` flag byteをzeroにする（最後のstoreはRTS delay slot）。このhelperは`0x0D132E`と`0x0D1336`からcallされる。callerの条件は未追跡なので、meter更新のたびに必ずclearされるとは言わない。66はclear長であり、64 MIDI parts＋2 partsという意味ではない。
+
+### E240 loop bound
+
+`0x0D136E`はcaller R4の下位byteをR2へ取り出す。`0x0D1372`のR1=64はselector `0x0042158F`とのrange checkに使われる。`0x0D1376`でR14=0となり、loop tail `0x0D167A–0x0D1682`でR14を1増加し、stack+8に保存されたR2（初期R4下位byte）と比較する。よってloop boundはcaller引数依存であり、R1=64をloop boundと解釈しない。callerのR4設定元・mode別値は未確認。
+
+### E240 store paths
+
+- `0x0D1498`／`0x0D14AE`から`0x000C0C18`をcallし、戻り値R0をE240+indexへstore。
+- `0x0D151C–0x0D1528`はlocal buffer byteをE240+indexへcopy。
+- `0x0D152C–0x0D156E`はE00Cのindex別gateを参照し、条件成立時E240[index]をstep update、127 clamp。
+- `0x0D1574–0x0D1588`はE240[index]とE282[index]を平均しE282へstore。
+
+複数のstore pathがあるため、E240を単一sourceからの単純copy destinationとは扱わない。全64 indexの常時更新、callerのmode別bound、E00Cの意味、E240/E282の値の単位、`0x00402DD8`との接続は未確定。
+
+詳細: [46-round99-e240-index-bound-and-e282-clear.md](46-round99-e240-index-bound-and-e282-clear.md)。
