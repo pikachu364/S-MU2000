@@ -4,7 +4,7 @@
 基準ブランチ: `feature/mu2000-64part-meter`  
 ソース解析基準コミット: `4032712f56184d795e8d739036dd6b4915d524ab`  
 この文書の更新日: 2026-12-15  
-現在の調査状態: [ACTIVE-TASK.md](ACTIVE-TASK.md) を正とする（Round 97 — 64パートmeterの動的RAM capture計画を定義。演奏中のRAM snapshot／traceは未取得）
+現在の調査状態: [ACTIVE-TASK.md](ACTIVE-TASK.md) を正とする（Round 99 — E240 index boundとE282 clear helperを確認。caller別boundと実行時RAM captureは未取得）
 
 ## 目的と位置づけ
 
@@ -227,3 +227,10 @@ ChatGPTで調査を再開する場合は、[README.md](README.md) と [AI-START-
 ## Round 97追加資料
 
 - [44-round97-64part-meter-runtime-capture-plan.md](44-round97-64part-meter-runtime-capture-plan.md): 64パートmeterの動的RAM capture計画。静的に確認済みのE240/E282・64件record・LCD bufferと、未取得の演奏中traceを区別し、capture条件と比較手順を定義。
+
+
+## Round 98–99追加資料
+
+- [45-round98-00402dd8-full-rom-literal-xref-audit.md](45-round98-00402dd8-full-rom-literal-xref-audit.md): ROM listing全126 chunkにおける`0x00402DD8`直接literal xref監査、およびE240 writer／E282 smoothingの命令列。
+- [46-round99-e240-index-bound-and-e282-clear.md](46-round99-e240-index-bound-and-e282-clear.md): E282の66-byte clear helper、E240 writer loopのcaller引数由来bound、E240の複数store path。
+- 現行作業は[ACTIVE-TASK.md](ACTIVE-TASK.md)、現行結論は[CURRENT-FINDINGS.md](CURRENT-FINDINGS.md)を正とする。
