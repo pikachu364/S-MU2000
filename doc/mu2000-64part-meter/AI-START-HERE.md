@@ -152,3 +152,4 @@ S-MU2000のレベルメーターを実機MU2000の16／32／64パート構成に
 - [42-round87-selector-map-entry-layout.md](42-round87-selector-map-entry-layout.md) — selector map at 0xFFFFF19C, entry count, and two-halfword layout.
 
 - [43-round88-bitmap-and-selector-domain.md](43-round88-bitmap-and-selector-domain.md) — bitmap set/clear producers, scanner, and unresolved mismatch with selector-map count.
+- [44-round97-64part-meter-runtime-capture-plan.md](44-round97-64part-meter-runtime-capture-plan.md) — Round 97の現行作業。64パートmeterの実行時RAM capture対象・テスト条件・比較手順と未取得事項。ACTIVE-TASK.mdのRound 97記載を優先する。
