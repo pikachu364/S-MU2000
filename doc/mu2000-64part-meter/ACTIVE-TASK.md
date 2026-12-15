@@ -7,7 +7,7 @@
 
 ## 現在の焦点（Round 99 — 2026-12-15）
 
-**E240/E282のcaller条件とindex domainを確定する。** Round 99で`0x0D1348`がE282の66 bytesとE2C7 flagをzero clearするhelperであること、E240 writer loopのindex R14が0から始まり1ずつ進み、終了条件がcaller引数R4の下位byteに依存することを確認した。R1=64はselector range checkであり、loop boundではない。
+**E240/E282のcaller条件とindex domainを確定する。** Round 99で`0x0D1348`がE282の66 bytesとE2C7 flagをzero clearするhelperであること、E240 writer loopのindex R14が0から始まり1ずつ進み、終了条件がcaller引数R4の下位byteに依存することを確認した。呼出元3箇所のうち2つはR4=16、1つはR4=32を渡す（0D10D6／0D10F6／0D1284）。R1=64はselector range checkであり、loop boundではない。
 
 E240には`0x000C0C18`の戻り値、local buffer byte、E00C gateに基づくstep updateという複数のstore pathがある。全64 indexが毎回更新されるとは未確認。次は`0x0D136A` routineのcallerとR4引数、E282 clear helperのcaller条件、mode別index rangeを追跡する。詳細: [46-round99-e240-index-bound-and-e282-clear.md](46-round99-e240-index-bound-and-e282-clear.md)。
 
