@@ -1249,3 +1249,15 @@ Source: `pikachu364/S-MU2000-private-data`, branch `data/split-rom-dump-0x4000`,
 - 同subrangeで`0x0D1348`へのdirect BSRは7箇所（0D118E、11E0、11EE、11FC、120E、132E、1336）。caller条件は個別に未解析。
 - よって0D136Aの確認済みcallerには16／32 boundがあるが、ROM全体のindirect callerや実行時の全更新範囲は未確定。64-mode entryは既存確認どおり0D1F04。
 - 詳細: [46-round99-e240-index-bound-and-e282-clear.md](46-round99-e240-index-bound-and-e282-clear.md)。
+
+
+### 1.10 Round 100 — 64-mode E240/E282 64-index loop
+
+- `0x0D10B6`の`0x0042158D` mode dispatchでvalue 2は`0x0D1F04`へ進む。
+- `0x0D1F88`はE240 base、`0x0D1F90`はE282 baseをloadし、R12=0をindexとして初期化する。
+- `0x0D1FF2`／`0x0D2006`は`0x000C0C18`の戻り値をE240[index]へstore。別branchはlocal buffer byteをE240[index]へcopy。
+- `0x0D2030–0x0D206C`はE00C[index] gateに応じてE240[index]を+16し、127 clampする。
+- `0x0D2076–0x0D2088`はE240[index]とE282[index]の平均値をE282[index]へstoreする。
+- loop tailの複数path（`0x0D239A`、`0x0D258E`、`0x0D2766`）はR12をincrementし、`0x0D276A`で64と比較。R12<64なら`0x0D1F94`へ戻る。したがって64-modeでindex 0～63を処理する静的loopは確認済み。
+- これは64 indexを処理するloopの存在を示す。各indexでどのstore branchが実行されるか、E00C gateの意味、実機時系列値、`0x00402DD8`との接続は未確定。
+- 詳細: [47-round100-64mode-e240-e282-64index-loop.md](47-round100-64mode-e240-e282-64index-loop.md)。
