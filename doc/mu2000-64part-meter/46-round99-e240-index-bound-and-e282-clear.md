@@ -57,8 +57,8 @@ Round 98で特定したE240 writerとE282 smoothingについて、index loopの�
 
 ## 7. 次の作業
 
-1. `0x0D136A` routineの全callerを調べ、R4引数が16／32／64 modeでどう設定されるか確認する。
-2. `0x0D1348`の2 callerの条件を追い、E282 clearが起きるタイミングを特定する。
+1. `0x0D136A`への残るindirect callerの有無を調べる。direct BSR 3箇所ではR4=16／32を確認済み。64 modeは別entry `0x0D1F04`。
+2. `0x0D1348`の7 direct BSR callerそれぞれの上位条件を追い、E282 clearが起きるタイミングを特定する。
 3. `0x0D1768`、`0x0D1F88`、`0x0D27BC`等のE240/E282 callerごとにindex rangeとmodeを整理する。
 4. ROM listing全体でRAM base pointer setupと `+0x2DD8` offset accessを追跡する。
 5. Note On／Note Off時系列のRAM captureでE240/E282の実更新範囲を検証する。
