@@ -56,6 +56,28 @@ Firmware／RAMの新規実行時capture: **未取得**
 
 根拠: 固定source commitの `src/mu2000.cpp`（meter更新・MTR出力・Note On処理）、`src/mu2000.h`（`m_meter_dbg`、meter配列宣言）。今回の調査ではファイル内容を読み取っただけで、ソース変更はしていない。
 
+### 2.5 C++側のpart indexとRAM record配置
+
+同じ固定source commitの `src/xg/native_driver.h` と `src/xg/ram.h` を確認した。
+
+- `rcv_part(port, ch)` は `want = port*16 + ch` を作り、logical part `p=0..63` を走査する。各partのassignment byte `ram[part_base(p)+0x04]` がwantと一致するものを探す。
+- 一致が1件ならlogical part index `p`、一致なしなら-1、複数なら-2を返す。
+- `part_base(p)` は単純な `base + p*0x134` ではない。各16-part bank内でchannel 10のrecordを先頭に置き、その後channel 1～9、11～16の順に並べる。
+- `src/xg/ram.h` の定義は `PARTS=0x28d64`（RAM base 0x00400000からのoffset）、`PART_STRIDE=0x134`。logical part `p` に対し、`port=p/16`、`k=p%16`、`slot=(k==9 ? 0 : k<9 ? k+1 : k)`、RAM absolute addressは `0x00400000 + 0x28d64 + (port*16+slot)*0x134`。
+- したがってcaptureでは、ROM側64-record配列のrecord ordinal、C++側logical XG part index、RAM上のphysical record ordinal、mapping table `0x001F528C` のmap indexを別columnにする。同じ0～63という数値だけで同一視しない。
+
+### 2.6 既存Native meter値の意味とFirmware sourceの区別
+
+- `native_driver::fill_meter(dst,n)` はNative slotを走査し、partが0以上かつn未満、velocityが正、Note On中またはrelease tail中のslotだけを対象にする。同一partでは `meter_of(part,vel)` の最大値をdstへ入れる。
+- `meter_of` はRAM `PART_GAIN`（part record +0x12F）から1を引いた値をgainとし、`(velocity*gain)>>7` を計算して127でclampする。従ってNative側の値はこの式で作るvelocity／part-gain由来のlevelであり、波形サンプルのpeak測定値ではない。
+- `part_meter(part,vel)` も同じ `meter_of` を使い、Firmwareへ委譲したNote Onの一時meter値に使う。
+- `src/xg/ram.h` の `METER_SRC=0x2DD8` はRAM base 0x00400000からのoffset、すなわちabsolute address `0x00402DD8`。source commentでは16パート分の「現在いちばん大きい音の目盛り」が並び、Firmwareが25msごとに `0x0043E240` へコピーし、`0x0043E282` へ平滑化すると説明される。
+- 同じcommentはこのsourceを外部から書かないよう注意している。Native modeではFirmwareの演奏画面処理がこのsourceを消費しないため、Native側ではこの値を直接使わず、Note Onからlevelを生成する方針と記載されている。
+
+**重要な分離:** `0x00402DD8` はsource comment上16件、`0x0043E240/E282` はFirmware側のwork／display pipeline、`0x00428D64` の64件record +0x131は16-mode pathのsource field、C++ `m_meter_lv[16]` はNative側配列である。これらは関連経路に現れるが、同じ配列・同じindex順・同じ値と確定していない。
+
+根拠: 固定source commitの `src/xg/ram.h`、`src/xg/native_driver.h`、`src/mu2000.cpp`。本調査ではソースを読み取っただけで変更していない。
+
 ## 3. 以前の進捗率表記の訂正
 
 前回回答に記載した「Firmware静的解析75%」「動的検証35%」「C++対応25%」「全体60%」は、定義済みの完了項目・分母・検証基準に基づく数値ではなかった。したがって**正式な進捗値として撤回する**。今後は割合を記載する場合、対象範囲、完了条件、確認済み項目／未完了項目を明示して算出する。Round番号も完成率とはみなさない。
@@ -68,10 +90,13 @@ Firmware／RAMの新規実行時capture: **未取得**
 |---|---|---|
 | PLAY mode | `0x0042158D` | 16／32／64 modeの区別 |
 | PART selector | `0x0042158F` | modeとは別のselector状態を追跡 |
-| meter output候補 | `0x0043E240`からindex 0～63 | 64件の出力byte変化を確認 |
+| Firmware source候補 | `0x00402DD8`（16-byteとsource commentに記載） | 16件source値の変化を確認。外部writeは禁止。 |
+| meter work/display候補 | `0x0043E240`および`0x0043E282` | ROM側writer／readerに従い範囲を確定してからcapture。64-modeの0～63を含むか実行時に確認 |
+| 64-record source候補 | `0x00428D64`基点、64件、stride `0x0134` | ROM側record ordinalで取得。C++ logical part indexとの対応は別途mapping |
+| Native meter | `m_meter_lv[16]`／`m_meter_smooth[16]` | `SMU2000_METER_DBG=1`で0～15のみ観測 |
 | smoothing/history候補 | `0x0043E282`からindex 0～63 | E240値との時間変化・平均化を比較 |
 | update gate | `0x0043E00C`周辺の実際に参照される範囲 | index別更新条件を追跡。範囲はlistingで確定後に取得 |
-| 64件record | `0x00428D64 + i*0x134`、i=0..63 | 各recordの `+0xD7`、`+0xF0`、`+0x12E`、`+0x131` と必要なmapping fieldを照合 |
+| 64件record | `0x00428D64 + i*0x134`、i=0..63（ROM側record ordinal） | 各recordの `+0xD7`、`+0xF0`、`+0x12E`、`+0x131` と必要なmapping fieldを照合。C++ logical partのRAM配置は `part_base(p)` のchannel 10先頭並びを別表にする |
 | slot候補 | `0x0042104E`基点の3件、stride `0x10` | `+0x0C` word値とpart assignment／active状態の相関 |
 | LCD source buffer | `0x0043DC99`以降の40-byte領域と関連backup／alternate領域 | meter source値が実際の表示bufferへ反映される位置を確認 |
 
@@ -92,7 +117,7 @@ Firmware／RAMの新規実行時capture: **未取得**
 
 ### 4.3 既存ログで先にできる低index確認
 
-実行環境で利用可能なら、起動前に `SMU2000_METER_DBG=1` を設定してstderrを保存する。16-mode／32-mode／64-modeでpart index 0～15を個別に発音し、MTR時刻・生値・平滑化値・DDR​AM bytesの変化を比較する。これはC++ Native側の既存16件経路を確認する試験であり、FirmwareのE240/E282 RAM値やindex 16～63を検証したことにはならない。
+実行環境で利用可能なら、起動前に `SMU2000_METER_DBG=1` を設定してstderrを保存する。16-mode／32-mode／64-modeでpart index 0～15を個別に発音し、MTR時刻・生値・平滑化値・DDRAM bytesの変化を比較する。これはC++ Native側の既存16件経路を確認する試験であり、FirmwareのE240/E282 RAM値やindex 16～63を検証したことにはならない。
 
 ## 5. 比較・判定方法
 
