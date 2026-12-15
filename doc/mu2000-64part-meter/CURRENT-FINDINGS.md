@@ -1180,3 +1180,10 @@ Source: `pikachu364/S-MU2000-private-data`, branch `data/split-rom-dump-0x4000`,
 - All observed accesses are guarded by `0x0419E4`, which accepts only `1 <= input <= word[R13+10]`. In the current table image, system-table+10 (`0x0004077A`) is zero. Under the established R13=`0x00040770` setup, no positive index can pass; treat these operations as present in code but unreachable in the current descriptor configuration unless a runtime writer changes the count or another R13 base is used.
 - The paired initializer loop at `0x041F10–0x041F2E` also uses +10 and is skipped at zero. The broad RAM clear `0x040192` still covers both `0xFFFFF240` and `0xFFFFF288`.
 - No direct store to the known system-table+10 field was identified in the available `0x040000–0x07FFFF` listing scan. The sole other `MOV.W R0,@(10,R13)` hit at `0x072A7A` uses a stack-local R13 (`R15+20`), not the system table. Aliased/computed writes are not excluded.
+
+## Round 95 — R13 provenance at guarded +72 access sites
+
+- The guarded access sites `0x040F82`, `0x041198`, and `0x04178C`, plus validator `0x0419E4`, consume the incoming R13 value; the local sequences do not reload `0x00040770` before using the system-table offsets.
+- Multiple other routines in the same chunk explicitly load `0x00040770` into R13 (including `0x040AA6`, `0x040B4E`, `0x040BB4`, `0x040C5C`, `0x040CAE`, `0x0414B4`, `0x0415B2`, `0x04161C`, `0x042204`, and `0x042224`). This confirms explicit base setup exists, but does not prove R13 at every guarded caller.
+- Thus Round94's `+10=0` reachability conclusion is conditional on R13=`0x00040770` at the validator. No runtime +10 writer was identified in this pass; computed/aliased writes remain possible. The visible stores at `0x040E36` and `0x04123E` target +48, not +10.
+- Detail: [44-round95-r13-provenance-at-guarded-accesses.md](44-round95-r13-provenance-at-guarded-accesses.md).
