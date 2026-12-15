@@ -77,7 +77,7 @@ Round97で確認したC++の `part_base(p)` と、既存のROM mapping table調�
 
 根拠: private-data ROM chunk `ram-dumps/chunks-0x4000-0x00180000-0x00200000/0x1F4000-0x1F5FFF.txt`（blob SHA-1 `88800c884aeded6da1f009313fcc4911a667ab8e`、table base `0x1F528C`）; `19-mapping-table-1f528c-data-and-readers.md`; fixed source commit `src/xg/ram.h`。
 
-### 2.6 既存Native meter値の意味とFirmware sourceの区別
+### 2.7 既存Native meter値の意味とFirmware sourceの区別
 
 - `native_driver::fill_meter(dst,n)` はNative slotを走査し、partが0以上かつn未満、velocityが正、Note On中またはrelease tail中のslotだけを対象にする。同一partでは `meter_of(part,vel)` の最大値をdstへ入れる。
 - `meter_of` はRAM `PART_GAIN`（part record +0x12F）から1を引いた値をgainとし、`(velocity*gain)>>7` を計算して127でclampする。従ってNative側の値はこの式で作るvelocity／part-gain由来のlevelであり、波形サンプルのpeak測定値ではない。
