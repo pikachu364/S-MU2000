@@ -47,11 +47,11 @@ RAM `0x0042158D` はPLAY表示モード値として確認されている。
 
 現在確認できている主要経路は次のとおり。
 
-1. `0x000C0C18` が3候補を走査し、対象indexに一致する候補の最大word値を選ぶ。
-2. `0x001294E8` が64-entry mappingとrecord `0x00428D64 + index × 0x134` の情報を使い、基準値との差分・clamp・係数乗算を行う。
-3. 計算結果を `0x0043E240 + index` へ保存する。
-4. `0x0043E282 + index` はE240側の値と前回値を平均化する。
-5. `0x0043E00C` はper-index lookup／更新判定用の領域であり、meter出力値そのものではない。
+1. `0x000C0C18` が3候補slotを走査し、対象indexに対応する最大word値を選ぶ。
+2. `0x001294E8` が64-entry mappingとrecord `0x00428D64 + index × 0x134` の情報を使い、基準値との差分・clamp・係数乗算を行い、計算結果をR0で返す。
+3. 0x0D側caller（例: `0x0D140C`でE240 baseをR13へload、`0x0D1498`で`0x000C0C18`をcall、`0x0D14A0`で戻り値R0を`E240 + index`へbyte store）が計算結果を保存する。
+4. smoothing routine（例: `0x0D1768`でE240 base、`0x0D1770`でE282 baseをload、`0x0D1870–0x0D1884`）はE240[index]とE282[index]を平均し、E282[index]へstoreする。
+5. `0x0043E00C` はper-index lookup／更新判定用領域であり、meter出力値そのものではない。
 
 64件record、mapping、writer／clearの命令列は確認済み。ただし、E240のbyteが製品上どの単位・表示量を表すか、実音声ピークと同じかは確定していない。保存済みsnapshotではE240／E282の対象範囲がzeroだったため、演奏中の連続captureによる動的確認が残る。
 
