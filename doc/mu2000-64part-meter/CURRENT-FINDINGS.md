@@ -1,6 +1,6 @@
 # 現在有効な調査結果
 
-最終照合日: 2026-12-14  
+最終照合日: 2026-12-15  
 ソース解析基準: `4032712f56184d795e8d739036dd6b4915d524ab`
 
 この文書は、現時点で有効な結論と、現在も結論が出ていない事項をまとめる。調査ラウンドごとの経緯、命令列、blob SHA、詳細な証拠は各リンク先を参照する。過去の調査時点の記録と現状が異なる場合があるため、現状判定にはこの文書末尾の一覧を使用する。
@@ -44,6 +44,7 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 - 25ms更新の呼び出しは`fill_meter(m_meter_lv, 16)`。`fill_meter()`は`s.part >= n`を除外するため、内部index 16～63のNative slotは集計されない。
 - S-MU2000 C++側でNative処理からFirmware fallbackへ委譲されたNote Onも、`m_fw_meter[16]`／`m_fw_meter_at[16]`への記録条件が`part < 16`であり、内部index 16～63を記録しない。これはNative slot集計とは別経路であり、元MU2000 ROM Firmwareの64件表示処理とは区別する。
 - `m_meter_lv[16]`、`m_meter_smooth[16]`、平滑化ループ、`draw_meter()`は16値を前提とする。`draw_meter()`は8列×左右2値でsmooth index 0～15のみを参照し、16～63を直接描画しない。
+- `native_driver::fill_meter()`はNative slotごとの`meter_of(part,vel)`をpart単位で最大化する。`meter_of`は`(velocity * (PART_GAIN-1)) >> 7`を127でclampする。これはNative側のvelocity×part-gain由来levelであり、波形sample peakそのものではない。
 - `m_meter_cell[16]`は論理音量値ではなくLCDセル描画状態・所有権の配列。音量配列と同じ意味で64要素へ拡張してはならない。
 
 **判定:** B入力が内部index 16～31へ割り当てられる条件では、S-MU2000 C++ Native集計の16要素上限がB側メーター不動の直接原因。内部index 16～63も同じ条件で集計対象外。ただし元MU2000 ROM Firmwareには64件走査・表示写像が存在する。詳細: [01-display-and-meter-core.md](01-display-and-meter-core.md) §21.24.66～§21.24.67、[10-native-b-side-meter-path.md](10-native-b-side-meter-path.md)。
@@ -57,7 +58,7 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 - 64パート処理`0x000D1F04`はindex 0～63を走査し、index 0～31をbuffer 17～33、index 32～63をbuffer 0～16へ格納する。
 - `0x001D02BC`の40byte位置テーブルとの照合により、buffer 0～16はLCD 1行目1～17列、buffer 17～33は2行目1～17列と確認した。32モードは選択した32件を2行目へ、64モードは32件ずつ上下2行へ配置する。
 - 16モードの`0x000D136A`は`0x0042158F`からbank offset 0／16／32／48を選ぶ。64件recordのmapping tableを介してsource byteをlocal bufferへ展開し、選択bankの16件を表示処理へ渡す。
-- mapping table `0x001F528C`の先頭64byteは0～63のpermutationで、各16値bank内の並び替えを行う。続く64byteは`40 41`および`7F`×62で、64以上をrejectするreaderのsentinel領域と整合する。
+- mapping table `0x001F528C`の先頭64byteは0～63のpermutationで、各16値bank内の並び替えを行う。固定C++ sourceの`ram::part_base(p)`が使うchannel10-firstのphysical record配置（logical p→bank*16+slot）と同じ順序であることをRound 97で照合した。続く64byteは`40 41`および`7F`×62で、64以上をrejectするreaderのsentinel領域と整合する。
 - 16モードのLCD lookup table `0x001D2860`／`0x001D2981`は各289byte（17×17）。`selector*17+slot`で参照し、upper-row／lower-row用byteとしてLCD source bufferを更新する。
 - index 64／65の補助処理は64件のMIDIパート走査とは別ルーチンであり、66パートを意味しない。
 
@@ -73,7 +74,7 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 - `0x0012924A`はrecord `+0xD7`をgateとして読み、zeroなら`+0x131`をzeroにし、nonzeroなら関連fieldとobjectを使って`+0x131`を計算する。`0x001292D4`は64 record全件の`+0x131`をzero clearする。
 - `+0xD7`はnode registration／lifetimeに対応するcounter、`+0xD6`はそれより先に解除され得るphase counterと考えられる。partial cleanupとfull cleanupで解除経路が異なることを確認した。
 - record `+0xDB`は複数のpopulation pathでsource object先頭byteから設定され、mapping tableのlookup indexとして使われる。
-- PART+ snapshot 6点では64件すべての`+0xD7`と`+0x131`がzero。保存snapshotでnonzero gate branchは観測されていない。
+- PART+ snapshot 6点では64件すべての`+0xD7`と`+0x131`がzero。旧boot/play snapshot 4点でも同fieldは全件zero。保存snapshotでnonzero gate branchは観測されていない。
 
 詳細: [01-display-and-meter-core.md](01-display-and-meter-core.md) §20.57～§20.58、§21.24.72、[11-record-meter-writer-and-snapshot.md](11-record-meter-writer-and-snapshot.md)、[12-record-d7-counter-lifecycle.md](12-record-d7-counter-lifecycle.md)、[16-d6-d7-distinct-lifetimes.md](16-d6-d7-distinct-lifetimes.md)、[17-d7-d6-cleanup-selection.md](17-d7-d6-cleanup-selection.md)、[19-mapping-table-1f528c-data-and-readers.md](19-mapping-table-1f528c-data-and-readers.md)。
 
@@ -156,6 +157,20 @@ S-MU2000 GUI文書上の入力対応は次のとおり。
 
 - **確度:** 高（4系統の+0xF6 byte writer命令列と各1件の直接caller、および追加payload updater 0x001390BCの静的caller関係）／dispatch入力recordとの同一性・各writerの全caller・PART操作との動的接続は未確定。
 - **根拠資料:** private-data `ram-dumps/chunks-0x4000-0x00100000-0x00180000/0x138000-0x13BFFF.txt`、同directoryの0x100000..0x17FFFF全32 listing、[21-record-f6-writer-and-base-followup.md](21-record-f6-writer-and-base-followup.md) §2.15。
+
+### 1.12 Round 97 — Native part mapping／meter formulaと既存snapshotの追加照合
+
+固定source commit `4032712f56184d795e8d739036dd6b4915d524ab` の `src/xg/ram.h`、`src/xg/native_driver.h`、`src/mu2000.cpp`／`.h` と、private-data branch `data/split-rom-dump-0x4000` の既存RAM snapshotを再照合した。
+
+- `native_driver::rcv_part(port,ch)` は `port*16+ch` を作り、logical part 0～63の `part_base(p)+0x04` assignment byteを走査する。一致1件ならlogical p、なしなら-1、複数なら-2。
+- `part_base(p)` はRAM recordを単純なlogical p順に並べない。各16-part bank内でchannel10をphysical slot0、channel1～9をslot1～9、channel11～16をslot10～15へ置く。
+- ROM mapping table `0x001F528C` の先頭64 bytesは各bankで `1,2,...,9,0,A,...,F`。C++ `part_base(p)` のphysical slot式と一致する。これはlogical part indexと `0x00428D64` record physical ordinalの対応を裏付けるが、GUI表示ラベルの意味まで確定しない。
+- `src/xg/ram.h` は `METER_SRC=0x2DD8`（absolute RAM address `0x00402DD8`）を16パート分のmeter sourceとコメントしている。旧boot/play snapshot 4点では16 bytesに差分があるが、採取条件は不明。PART+ snapshot 6点では16 bytesが同一。従ってこの領域は追加追跡候補だが、Note On／meter動作との因果は未確認。
+- 10件の既存snapshotすべてで、`0x0043E240`の66 bytes、`0x0043E282`の66 bytesは全zero。64件recordの`+0xD7`／`+0x131`も全件zero。これらは静止snapshotであり、演奏中の動的値生成を否定するものではない。
+- 6件PART+ snapshotでは64件record block全体（64×0x134 bytes）がbyte単位で同一で、主な変化は`0x0042158F`のselector値。4件boot/play snapshot内でもrecord blockは同一。異なるsnapshot系列間ではrecord blockが異なるため、同一初期条件の比較と混同しない。
+- 既存C++診断ログ `SMU2000_METER_DBG=1` は25ms周期で`m_meter_lv[0..15]`／`m_meter_smooth[0..15]`をstderrへ出す。16件のbaselineには利用できるが、index16～63、Firmware RAM E240/E282、`rcv_part`結果は記録しない。
+
+詳細とsnapshot hash・抽出値: [44-round97-64part-meter-runtime-capture-plan.md](44-round97-64part-meter-runtime-capture-plan.md)。この追加照合では製品ソース・Firmware・snapshotを変更していない。
 
 ## 2. 誤解防止の注意
 
