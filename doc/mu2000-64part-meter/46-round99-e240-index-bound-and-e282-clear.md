@@ -108,3 +108,8 @@ Round 98で特定したE240 writerとE282 smoothingについて、index loopの�
 - 0D136Aは少なくともR4=16／32の呼出例を持つ。64 modeは0D1F04の別entry。
 - E282 clear helperには同一subrangeで7 direct BSR sitesがある。呼出条件は個別に解析が必要。
 - これらの静的call sitesは、実機上での実行頻度・Note On/Offとの因果・RAM値の動的変化を示すものではない。
+
+
+## Round 100 cross-reference
+
+Round 100では、別entry `0x0D1F04`が64-modeでE240/E282 index 0～63を処理するloopを持つことを確認した。`0x0D136A`のR4=16／32 boundと混同しない。詳細: [47-round100-64mode-e240-e282-64index-loop.md](47-round100-64mode-e240-e282-64index-loop.md)。
