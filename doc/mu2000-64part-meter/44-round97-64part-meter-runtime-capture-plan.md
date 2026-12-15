@@ -43,6 +43,19 @@ Firmware／RAMの新規実行時capture: **未取得**
 
 根拠: `CURRENT-FINDINGS.md` §1.3、`10-native-b-side-meter-path.md`。
 
+### 2.4 既存C++診断ログの利用可能範囲
+
+固定ソースcommitの `src/mu2000.cpp`／`src/mu2000.h` を直接確認した。
+
+- `m_meter_dbg` は生成時に環境変数 `SMU2000_METER_DBG` の有無を一度だけ読む。
+- `SMU2000_METER_DBG=1` のとき、meter更新周期（`44100/40` samples、44.1 kHz時25 ms）で `MTR` 行をstderrへ出す。
+- 出力には時刻、LCD DDRAMの各行先頭側9 byte、`m_meter_lv[0..15]` と `m_meter_smooth[0..15]` が含まれる。
+- これは既存機能であり、製品ソース変更なしでNative側の最初の16 indexを観測できる。ただしindex 16～63はログloop対象外で、`rcv_part()` の戻り値、`m_fw_meter`、Firmware RAM E240/E282も直接出力しない。
+- Note On経路では `part = m_ndrv.rcv_part(port, channel)` を取得し、`m_fw_notes[part]` は64件配列だが、`m_fw_meter[part]` と `m_fw_meter_at[part]` の更新は `part < 16` の条件内にある。
+- したがって既存ログは低index側のbaselineと25ms平滑化挙動を確認する用途に限定する。64件全体の動的検証にはemulator RAM captureまたは別の承認済み診断手段が必要。
+
+根拠: 固定source commitの `src/mu2000.cpp`（meter更新・MTR出力・Note On処理）、`src/mu2000.h`（`m_meter_dbg`、meter配列宣言）。今回の調査ではファイル内容を読み取っただけで、ソース変更はしていない。
+
 ## 3. 以前の進捗率表記の訂正
 
 前回回答に記載した「Firmware静的解析75%」「動的検証35%」「C++対応25%」「全体60%」は、定義済みの完了項目・分母・検証基準に基づく数値ではなかった。したがって**正式な進捗値として撤回する**。今後は割合を記載する場合、対象範囲、完了条件、確認済み項目／未完了項目を明示して算出する。Round番号も完成率とはみなさない。
@@ -76,6 +89,10 @@ Firmware／RAMの新規実行時capture: **未取得**
 6. A/B/C/D入力ごとのreceive-channel assignmentと、実際に割り当てられた内部part index。
 
 各条件で「発音前」「発音中」「Note Off直後」「減衰後」の複数時点を取得する。可能なら少なくとも25 ms更新周期より細かい間隔で時系列を保存し、取得周期とtimestampを必ず記録する。単一snapshotだけで時間変化を推定しない。
+
+### 4.3 既存ログで先にできる低index確認
+
+実行環境で利用可能なら、起動前に `SMU2000_METER_DBG=1` を設定してstderrを保存する。16-mode／32-mode／64-modeでpart index 0～15を個別に発音し、MTR時刻・生値・平滑化値・DDR​AM bytesの変化を比較する。これはC++ Native側の既存16件経路を確認する試験であり、FirmwareのE240/E282 RAM値やindex 16～63を検証したことにはならない。
 
 ## 5. 比較・判定方法
 
