@@ -76,7 +76,7 @@ flowchart TD
 | `0x000D136A` | 16-mode callerはR4=16。selector `0x0042158F`からbank offset 0/16/32/48を作り、`0x001291BE`の64-byte map bufferから16件を選択。2組の17×17 tableでupper/lower LCD buffer byteを選択・比較し、必要時に両source bufferを更新 | bank 0～3とA/B/C/Dの対応、CGRAM glyphの見た目・意味 | [19-mapping-table-1f528c-data-and-readers.md](19-mapping-table-1f528c-data-and-readers.md) §7、[20-16mode-lcd-lookup-tables.md](20-16mode-lcd-lookup-tables.md)、[01 §21.24.73–§21.24.74](01-display-and-meter-core.md) |
 | `0x000CEE76` | RAM `0x0043E098 + (u8)R4` のbyteを返すhelper。16-mode pathではR4=R14+R12 | `0x0043E098` lookup gateの意味 | [01 §21.24.69～§21.24.70](01-display-and-meter-core.md) |
 | `0x0014523C` | DIV0S／DIV1列によるsoftware division helper。16-mode pathのselector計算に使用 | 呼び出し元での除数・商の製品上の意味 | [01 §21.24.69](01-display-and-meter-core.md) |
-| `0x000D1F04` | 64件走査。index0～31→buffer17～33（LCD 2行目）、32～63→buffer0～16（LCD 1行目） | GUI A/B/C/Dラベルと内部indexの対応 | [01 §21.16～§21.18、§21.24.67](01-display-and-meter-core.md) |
+| `0x000D1F04` | 64-mode routine。display index0～63に加え、E240/E282 index0～63をloop処理 | GUI A/B/C/D labelの意味、各meter store branch条件 | [01 §21.16～§21.18、§21.24.67](01-display-and-meter-core.md)、[47 Round 100](47-round100-64mode-e240-e282-64index-loop.md) |
 | `0x000C0B96` | 3 slotのactive／part assignment一致時、`2*R5`をslot+`0x0C`へstore。唯一の直接tail-call siteは`0x00132B48` | R6=note velocityは強い推定だが未確定。record base／上位callerも未確定 | [01 §21.24.54、§21.24.60](01-display-and-meter-core.md) |
 | `0x000C0C18` | 3 slotのactive／part assignment一致時の`word[slot+0x0C]`最大値を選択し、`0x001294E8`へ渡す | meter候補値の単位・イベント種別 | [01 §20.47.9、§21.24.54、§21.24.60](01-display-and-meter-core.md) |
 | `0x001294E8` | index変換、64境界検査、レコード参照、clampと係数演算 | 戻り値の製品上の意味 | [01 §20.47.11](01-display-and-meter-core.md) |
@@ -887,3 +887,11 @@ undefined
 | `0x000D136A` | E240 writer loop。R14=0から1ずつ増加。subrange内direct callers 3箇所はR4=16／32 | 残るindirect callers、caller条件、実行時更新範囲 | [46 Round 99](46-round99-e240-index-bound-and-e282-clear.md) |
 | `0x000D167A–0x000D1682` | E240 writer loopのincrement／bound compare | 呼出側boundの設定元 | [46 Round 99](46-round99-e240-index-bound-and-e282-clear.md) |
 | `0x000D152C–0x000D156E` | E00C gateに応じたE240[index] step update、127 clamp | E00C gateの製品上の意味・runtime条件 | [46 Round 99](46-round99-e240-index-bound-and-e282-clear.md) |
+
+
+## 2.6 Round 100 — 64-mode E240/E282 loop
+
+| ROM address | 現在確認できる用途 | 未確定事項 | 詳細 |
+|---|---|---|---|
+| `0x000D1F04` | mode value 2から呼ばれる64-mode routine。R12=0から64まで進み、E240[index] writer pathsとE282 smoothingを実行 | 各indexの分岐条件、E00C gateの意味、実行時の値 | [47 Round 100](47-round100-64mode-e240-e282-64index-loop.md) |
+| `0x000D2766–0x000D2770` | 64-mode meter loopのincrement／64終端比較／back edge | branch別storeの実行条件 | [47 Round 100](47-round100-64mode-e240-e282-64index-loop.md) |
