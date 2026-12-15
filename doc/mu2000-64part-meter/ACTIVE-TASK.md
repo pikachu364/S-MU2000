@@ -1001,3 +1001,13 @@ Clarification: context+11 writes at 0x040D20/0x040E96 are not node-object+11 wri
 4. If a nonzero count is found on any valid path, analyze the +68 word table and +72 longword mask table together.
 
 - Detail: [44-round95-r13-provenance-at-guarded-accesses.md](44-round95-r13-provenance-at-guarded-accesses.md).
+
+
+## Round 96 — guarded-table caller/R13 provenance
+
+1. Find direct and indirect callers of `0x040F6C`, `0x041174`, and `0x04173C`. Trace the incoming R13 at each call boundary.
+2. Determine whether callers establish `R13=0x00040770` or pass a different descriptor base. Do not assume the current static +10 value applies until this is proven for the relevant invocation.
+3. Continue searching for computed/aliased writes to system-table+10 (`0x0004077A`).
+4. Keep the +68/+72 structures classified as a guarded word/longword table pair with unknown semantics; do not equate +72 with the selector bitmap.
+
+- Detail: [44-round96-guarded-table-routine-entry-and-r13.md](44-round96-guarded-table-routine-entry-and-r13.md).
