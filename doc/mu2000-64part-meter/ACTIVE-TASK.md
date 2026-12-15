@@ -16,7 +16,7 @@
 **重要:** 前回回答の解析進捗率（75%／35%／25%／60%）は定義済みの分母に基づかないため撤回。割合を再掲する場合は、対象範囲と完了条件を定義してから算出する。Round番号を完成率として扱わない。
 
 
-## 旧焦点（Round 90時点の履歴。現在の焦点はRound 100）
+## 旧焦点（Round 90時点の履歴。現在の焦点はRound 101）
 
 **Round 90 — secondary queue descriptorとnode+16 quantity。** system-table+88は静的に`0xFFFFF27C`を指すが、common initializer `0x041E94`はこのheaderを初期化しない。`0x0420B8`の数量配分処理からnode+16はreference countではなくdelta-encoded queue内のcountdown intervalと判断。次はheader初期化元、countdown intervalの上流単位、全writer／queue遷移を追う。詳細: [44-round90-secondary-queue-and-node16-quantity.md](44-round90-secondary-queue-and-node16-quantity.md)。
 
