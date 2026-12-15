@@ -148,4 +148,6 @@ MU2000の16／32／64パートメーター表示について、実機仕様・RA
 
 - [42-round87-selector-map-entry-layout.md](42-round87-selector-map-entry-layout.md) — 0xFFFFF19C selector-map initialization and two-halfword entry analysis (Round 87).
 
-- [43-round88-bitmap-and-selector-domain.md](43-round88-bitmap-and-selector-domain.md) — trace of 0xFFFFF17C bitmap producers and selector-index/count inconsistency (Round 88).
+- [43-round88-bitmap-and-selector-domain.md](43-round88-bitmap-and-selector-domain.md) — trace of 0xFFFFF17C bitmap producers and selector-index/count inconsistency (Round 88)
+
+- [44-round97-64part-meter-runtime-capture-plan.md](44-round97-64part-meter-runtime-capture-plan.md) — 64-part meter runtime capture plan, Native `part_base`／meter formula cross-check, and re-extraction of 10 existing RAM snapshots (Round 97)..
