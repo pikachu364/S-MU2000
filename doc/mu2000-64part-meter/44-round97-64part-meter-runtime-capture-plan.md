@@ -207,3 +207,14 @@ private-data ROM listingの `[0x0C0000, 0x100000)` に相当する16個の0x4000
 ## 9. 変更範囲
 
 本Roundでは調査文書のみを追加する。製品ソース、Firmware bytes、feature branch、PR、mergeには変更を加えていない。
+
+
+## Round 98 correction — E240 store location (2026-12-15)
+
+Round 98のROM listing再確認により、§2.2の「`0x001294E8` がE240へ保存する」という記述を補正する。
+
+- `0x001294E8` はmapping table／64-record fieldを使ってmeter値を計算し、結果をR0で返すroutine。
+- E240への実際のbyte storeは呼出側の0x0D routinesで行う。例: `0x0D140C` がE240 baseをR13へloadし、`0x0D1498` が`0x000C0C18`をcall、`0x0D14A0` が戻り値R0をindex付きdestinationへstoreする。
+- E282 smoothingも呼出側routineにあり、例 `0x0D1768` がE240 base、`0x0D1770` がE282 baseをloadし、`0x0D1870–0x0D1884` が両値の平均をE282へstoreする。
+
+詳細と訂正経緯: [45-round98-00402dd8-full-rom-literal-xref-audit.md](45-round98-00402dd8-full-rom-literal-xref-audit.md)。
