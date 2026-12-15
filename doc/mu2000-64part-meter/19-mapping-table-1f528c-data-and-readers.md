@@ -12,6 +12,19 @@
 - 16-byteごとの並びは各bank内で `1,2,...,9,0,A,...,F`。
 - この128-byte観測block `[0x001F528C, 0x001F530C)` の後半64 byteには `0x40`、`0x41`、`0x7F` の反復が含まれる。reader側の `<64` 判定で拒否されるが、各sentinel値の意味は未確定。
 
+## 1.1 C++ `part_base(p)` とのrecord ordinal照合（Round 97）
+
+固定source commit `4032712f56184d795e8d739036dd6b4915d524ab` の `src/xg/ram.h` にある `part_base(p)` と、上記ROM tableの先頭64 bytesを照合すると、同じrecord配置順になる。
+
+- logical part `p` に対し `port=p/16`、`k=p%16`、`slot=(k==9 ? 0 : k<9 ? k+1 : k)`。
+- physical record ordinalは `port*16+slot`。
+- mapping tableの16-byte bankごとの値も `01,02,...,09,00,0A,...,0F` で、このordinal計算と一致する。
+- 例: logical part 0→record ordinal 1、logical part 9→ordinal 0、logical part 16→ordinal 17、logical part 25→ordinal 16。
+
+**判定:** この64-entry mapping tableは、少なくとも `0x00428D64` record arrayを読む経路において、logical part indexをRAM上のphysical record ordinalへ変換するものとしてC++側の配置式と一致する。GUI表示ラベルや別record familyへの一般化は別途根拠が必要。
+
+根拠: private-data ROM chunk `ram-dumps/chunks-0x4000-0x00180000-0x00200000/0x1F4000-0x1F5FFF.txt`（blob SHA-1 `88800c884aeded6da1f009313fcc4911a667ab8e`）、`src/xg/ram.h`、[Round 97](44-round97-64part-meter-runtime-capture-plan.md)。
+
 ## 2. Reader
 
 - `0x001291BE` は64 entryを走査し、mapping byteをrecord indexとして `0x00428D64 + index*0x134` のrecord `+0x131` を読み、並べ替えた64-entry bufferへ展開する。
