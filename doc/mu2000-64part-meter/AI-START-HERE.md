@@ -155,4 +155,5 @@ S-MU2000のレベルメーターを実機MU2000の16／32／64パート構成に
 - [44-round97-64part-meter-runtime-capture-plan.md](44-round97-64part-meter-runtime-capture-plan.md) — Round 97のcapture計画・既存snapshot再抽出・Native meterとの比較。
 - [45-round98-00402dd8-full-rom-literal-xref-audit.md](45-round98-00402dd8-full-rom-literal-xref-audit.md) — ROM listing全体の`0x00402DD8`直接literal xref監査とE240/E282 pipelineの命令列。
 - [46-round99-e240-index-bound-and-e282-clear.md](46-round99-e240-index-bound-and-e282-clear.md) — E240 writer loopのcaller依存bound、E282 66-byte clear、複数store path。
-- [47-round100-64mode-e240-e282-64index-loop.md](47-round100-64mode-e240-e282-64index-loop.md) — 64-mode entryのE240/E282 index 0～63 loop、store branch、平滑化とloop終端。現行作業はACTIVE-TASK.mdを優先する。
+- [47-round100-64mode-e240-e282-64index-loop.md](47-round100-64mode-e240-e282-64index-loop.md) — 64-mode entryのE240/E282 index 0～63 loop、store branch、平滑化とloop終端。
+- [48-round101-e00c-clear-and-mapped-buffer-path.md](48-round101-e00c-clear-and-mapped-buffer-path.md) — E00Cの66-byte clear pathと、同generic dispatcherのmapped 64+2-byte output branch。E00C nonzero writerは未確定。現行作業はACTIVE-TASK.mdを優先する。
