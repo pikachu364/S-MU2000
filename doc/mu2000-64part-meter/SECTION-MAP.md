@@ -4,7 +4,7 @@
 基準ブランチ: `feature/mu2000-64part-meter`  
 ソース解析基準コミット: `4032712f56184d795e8d739036dd6b4915d524ab`  
 この文書の更新日: 2026-12-15  
-現在の調査状態: [ACTIVE-TASK.md](ACTIVE-TASK.md) を正とする（Round 99 — E240 writerのdirect caller 3箇所（R4=16／32）とE282 clear helperのdirect caller 7箇所を確認。残るindirect caller・caller条件・実行時RAM captureは未確認）
+現在の調査状態: [ACTIVE-TASK.md](ACTIVE-TASK.md) を正とする（Round 100 — 64-mode entry 0x0D1F04のE240/E282 index 0～63 loopを確認。各indexのbranch条件・E00C gate意味・実行時RAM captureは未確認）
 
 ## 目的と位置づけ
 
@@ -233,4 +233,11 @@ ChatGPTで調査を再開する場合は、[README.md](README.md) と [AI-START-
 
 - [45-round98-00402dd8-full-rom-literal-xref-audit.md](45-round98-00402dd8-full-rom-literal-xref-audit.md): ROM listing全126 chunkにおける`0x00402DD8`直接literal xref監査、およびE240 writer／E282 smoothingの命令列。
 - [46-round99-e240-index-bound-and-e282-clear.md](46-round99-e240-index-bound-and-e282-clear.md): E282の66-byte clear helper、E240 writer loopのcaller引数由来bound、E240の複数store path。
+- 現行作業は[ACTIVE-TASK.md](ACTIVE-TASK.md)、現行結論は[CURRENT-FINDINGS.md](CURRENT-FINDINGS.md)を正とする。
+
+
+## Round 100追加資料
+
+- [47-round100-64mode-e240-e282-64index-loop.md](47-round100-64mode-e240-e282-64index-loop.md): 64-mode entry `0x0D1F04`のE240/E282 index 0～63 loop、複数のE240 store path、E282平滑化、64終端比較を記録。
+- Round 99のcaller依存boundとE282 clearは[46-round99-e240-index-bound-and-e282-clear.md](46-round99-e240-index-bound-and-e282-clear.md)を参照。
 - 現行作業は[ACTIVE-TASK.md](ACTIVE-TASK.md)、現行結論は[CURRENT-FINDINGS.md](CURRENT-FINDINGS.md)を正とする。
