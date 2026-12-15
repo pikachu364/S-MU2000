@@ -5,18 +5,18 @@
 最終更新: 2026-12-15  
 ソース解析基準: `4032712f56184d795e8d739036dd6b4915d524ab`
 
-## 現在の焦点（Round 99 — 2026-12-15）
+## 現在の焦点（Round 100 — 2026-12-15）
 
-**E240/E282のcaller条件とindex domainを確定する。** Round 99で`0x0D1348`がE282の66 bytesとE2C7 flagをzero clearするhelperであること、E240 writer loopのindex R14が0から始まり1ずつ進み、終了条件がcaller引数R4の下位byteに依存することを確認した。呼出元3箇所のうち2つはR4=16、1つはR4=32を渡す（0D10D6／0D10F6／0D1284）。R1=64はselector range checkであり、loop boundではない。
+**64-mode E240/E282の64-index loopを確認済み。** Round 100で`0x0D1F04`がmode value 2から呼ばれ、R12=0から64まで進むloopを持つことを確認した。loop内ではE240[index]への計算値store／local buffer copy／E00C gateによるstep update（+16、127 clamp）と、E240[index]・E282[index]の平均値をE282[index]へstoreする処理がある。これは64-modeで64 indexを処理する静的経路の確認であり、全indexが毎回同じbranchを通る・nonzeroになることを意味しない。
 
-E240には`0x000C0C18`の戻り値、local buffer byte、E00C gateに基づくstep updateという複数のstore pathがある。全64 indexが毎回更新されるとは未確認。次は、0D136Aへの残るindirect callerの有無、R4=16／32以外の呼出条件、E282 clear helperの7 direct callerそれぞれの上位条件、0D1768等の別E240/E282 routineのmode別index rangeを追跡する。詳細: [46-round99-e240-index-bound-and-e282-clear.md](46-round99-e240-index-bound-and-e282-clear.md)。
+Round 99では別routine `0x0D136A`のdirect callers 3箇所でR4=16／32を確認し、`0x0D1348` clear helperのdirect BSR 7箇所を記録した。次は64-mode loop内の各store branch条件、E00C gateの生成元、E282 clear callerとの呼出順を追跡する。詳細: [47-round100-64mode-e240-e282-64index-loop.md](47-round100-64mode-e240-e282-64index-loop.md)、[46-round99-e240-index-bound-and-e282-clear.md](46-round99-e240-index-bound-and-e282-clear.md)。
 
-並行して`0x00402DD8`のbase+offset／indirect accessを追う。直接literal xrefは全ROM listingで未検出のまま。実機またはemulatorのNote On/Off時系列capture手段も引き続き特定する。
+並行して`0x00402DD8`のbase+offset／indirect accessを追う。直接literal xrefは全ROM listingで未検出。実機またはemulatorのNote On/Off時系列captureも引き続き必要。
 
 **重要:** 前回回答の解析進捗率（75%／35%／25%／60%）は定義済みの分母に基づかないため撤回。割合を再掲する場合は、対象範囲と完了条件を定義してから算出する。Round番号を完成率として扱わない。
 
 
-## 旧焦点（Round 90時点の履歴。現在の焦点はRound 99）
+## 旧焦点（Round 90時点の履歴。現在の焦点はRound 100）
 
 **Round 90 — secondary queue descriptorとnode+16 quantity。** system-table+88は静的に`0xFFFFF27C`を指すが、common initializer `0x041E94`はこのheaderを初期化しない。`0x0420B8`の数量配分処理からnode+16はreference countではなくdelta-encoded queue内のcountdown intervalと判断。次はheader初期化元、countdown intervalの上流単位、全writer／queue遷移を追う。詳細: [44-round90-secondary-queue-and-node16-quantity.md](44-round90-secondary-queue-and-node16-quantity.md)。
 
