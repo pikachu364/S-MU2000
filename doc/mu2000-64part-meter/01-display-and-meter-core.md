@@ -294,3 +294,14 @@ loop tailは制御pathに応じて`0x0D239A`、`0x0D258E`、`0x0D2766`のいず�
 この結論はloop domainの確認であり、全indexが毎回nonzeroになることや同じstore branchを通ることを意味しない。E00C gateの生成元・意味、meter byteの単位、`0x00402DD8`との接続、Note On/Off時系列は未確定。
 
 詳細: [47-round100-64mode-e240-e282-64index-loop.md](47-round100-64mode-e240-e282-64index-loop.md)。
+
+
+## 21.24.82 Round 101 — E00C clear and mapped-buffer helper
+
+`0x0CDD14`は`0x0043E00C`をR4へloadし、R5=`0x0008000B`でgeneric dispatcher `0x0012558C`をcallする。`0x0012558C`は上位／下位fieldをdecodeし、この値では`0x125D96`へ進む。`0x125D96–0x125DB0`はR4 destinationの先頭64 bytesをzero fillし、`0x125DB4–0x125DD0`はdestination+64から2 bytesをzero fillする。従って既知のE00C callerは66-byte clearを行う。
+
+同dispatcherの別branch `0x1258D0`はmapping table `0x001F528C`を64 entry走査し、record base `0x00428D64`＋ordinal×`0x0134`＋`0x0B`からbyteを読みR4 destinationへ書く。さらに`0x00421F7C`のstride`0x54` tableから2 bytesをdestination+64／+65へ書く。これは64+2 bytesのmapped output branchである。
+
+ただし、既知のE00C caller `0x0CDD14` はR5=`0x0008000B`によりclear branchを選び、mapped output branchを選ばない。従って`0x1258D0`をE00C nonzero writerと同定する根拠はない。E00Cのnonzero writer／fill caller／clearとfillの実行順は未確定。
+
+詳細: [48-round101-e00c-clear-and-mapped-buffer-path.md](48-round101-e00c-clear-and-mapped-buffer-path.md)。
