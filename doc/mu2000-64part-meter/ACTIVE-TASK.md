@@ -9,7 +9,7 @@
 
 **64パートmeterの実行時値を取得し、静的解析と突き合わせる。** Round 96までの文書上の解析は確認したが、このRoundでは新しいRAM snapshot／実行traceはまだ取得していない。既存6件のPART+ snapshotは64 recordの+0xD7／+0x131が全件zeroであり、演奏中の値を証明しない。
 
-次の作業は、実機またはemulatorでRAM captureを取得する手段を特定し、64-modeの個別Note On/Off時系列を取ること。capture対象・比較条件・未解決事項は [44-round97-64part-meter-runtime-capture-plan.md](44-round97-64part-meter-runtime-capture-plan.md) に記録した。
+次の作業は、まず `0x00402DD8` のROM reader／writer／clear経路と `0x0043E240/E282` への接続を追跡し、その後に実機またはemulatorのRAM capture手段を特定すること。literal xref scanは `0x0C0000–0x0FFFFF` の範囲に限定され、pointer／computed accessは未監査。capture条件・比較手順は [44-round97-64part-meter-runtime-capture-plan.md](44-round97-64part-meter-runtime-capture-plan.md) に記録した。
 
 Round 97でprivate-data branch `data/split-rom-dump-0x4000` の既存6件PART+ snapshotを再抽出した。`0x00402DD8`は16 bytesが全snapshotで同一かつ12 bytes nonzero、`0x0043E240`／`0x0043E282`の各66 bytesは全zero、64件record blockも6件すべて同一。これらは演奏中captureではないため、次の検証はNote On/Off時系列の取得とする。
 
