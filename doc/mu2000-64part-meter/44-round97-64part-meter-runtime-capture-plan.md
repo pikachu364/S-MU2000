@@ -1,0 +1,106 @@
+# Round 97 — 64パートメーターの動的値取得計画と現状監査
+
+調査日: 2026-12-15  
+対象文書branch: `docs/ai-readable-meter-docs`  
+ソース解析基準: `4032712f56184d795e8d739036dd6b4915d524ab`  
+製品ソース変更: **なし**  
+Firmware／RAMの新規実行時capture: **未取得**
+
+## 1. Round 97の目的
+
+静的解析で確認済みのFirmware meter経路について、演奏中の値変化をRAM snapshotまたはtraceで検証する。特に、64パートの論理indexとmeter source値の対応を確定する。
+
+本Roundはcapture方法と比較条件の定義から開始する。実機または実行中emulatorのRAMをこの調査セッションから直接読み出せていないため、未取得の値を推測で補完しない。
+
+## 2. 現行資料から再確認した事実
+
+### 2.1 表示モードと64パート走査
+
+- RAM `0x0042158D` はPLAY表示modeで、0=16、1=32、2=64。
+- RAM `0x0042158F` は別のPART selector state。両者を同じ番号として扱わない。
+- 64-mode routine `0x000D1F04` はindex 0～63を走査する。
+- 64-modeの40-byte display buffer配置はindex 0～31がbuffer 17～33、index 32～63がbuffer 0～16。
+- LCD buffer index 0～16は1行目、17～33は2行目の1～17列に対応する。
+- index 64／65を扱う補助処理は64件のMIDI part走査とは別であり、66パートの根拠ではない。
+
+根拠: `CURRENT-FINDINGS.md` §1.1、§1.4、`01-display-and-meter-core.md` §1.2。
+
+### 2.2 Firmware meter値の既知経路
+
+- `0x000C0C18` は3候補slotの値を比較し、対象indexに一致する候補の最大word値を選択する。
+- `0x001294E8` はmappingおよびrecord情報を使って値を変換し、`0x0043E240 + index`へ保存する。
+- `0x0043E282 + index` はE240側の値と前回値を平均化する。
+- `0x0043E00C` はper-index lookup／更新判定用領域であり、meter出力値そのものではない。
+- record配列はbase `0x00428D64`、64件、stride `0x0134`。関連fieldとして `+0xD7` gate、`+0xF0` pointer、`+0x12E` scale input、`+0x131` source byteが記録されている。
+- `+0x131` は16-mode pathがmappingを介して読むsource field。これをそのまま64-modeの表示値、音声peak、またはC++ Native meter値と同一視しない。
+- 既存の6件PART+ snapshotでは64 recordすべての `+0xD7` と `+0x131` がzero。これは静止時点のsnapshotであり、演奏中の値を示さない。
+
+根拠: `CURRENT-FINDINGS.md` §1.3～§1.5、`11-record-meter-writer-and-snapshot.md`、`TECHNICAL-INDEX.md`。
+
+### 2.3 C++側の制限
+
+固定ソースcommit `4032712f56184d795e8d739036dd6b4915d524ab`では、`m_meter_lv`、`m_meter_smooth`、`m_fw_meter`、`m_fw_meter_at`が16要素で、集計呼び出しも`fill_meter(..., 16)`。Firmware fallback側にも`part < 16`条件がある。`m_fw_notes[64]`は64要素だが、発音数配列でありmeter level配列とは別物。`m_meter_cell[16]`はLCD cell cache／ownershipであり、64音量値配列として拡張してはならない。
+
+根拠: `CURRENT-FINDINGS.md` §1.3、`10-native-b-side-meter-path.md`。
+
+## 3. 以前の進捗率表記の訂正
+
+前回回答に記載した「Firmware静的解析75%」「動的検証35%」「C++対応25%」「全体60%」は、定義済みの完了項目・分母・検証基準に基づく数値ではなかった。したがって**正式な進捗値として撤回する**。今後は割合を記載する場合、対象範囲、完了条件、確認済み項目／未完了項目を明示して算出する。Round番号も完成率とはみなさない。
+
+## 4. capture対象と記録項目
+
+### 4.1 必須capture対象
+
+| 対象 | 取得範囲・項目 | 目的 |
+|---|---|---|
+| PLAY mode | `0x0042158D` | 16／32／64 modeの区別 |
+| PART selector | `0x0042158F` | modeとは別のselector状態を追跡 |
+| meter output候補 | `0x0043E240`からindex 0～63 | 64件の出力byte変化を確認 |
+| smoothing/history候補 | `0x0043E282`からindex 0～63 | E240値との時間変化・平均化を比較 |
+| update gate | `0x0043E00C`周辺の実際に参照される範囲 | index別更新条件を追跡。範囲はlistingで確定後に取得 |
+| 64件record | `0x00428D64 + i*0x134`、i=0..63 | 各recordの `+0xD7`、`+0xF0`、`+0x12E`、`+0x131` と必要なmapping fieldを照合 |
+| slot候補 | `0x0042104E`基点の3件、stride `0x10` | `+0x0C` word値とpart assignment／active状態の相関 |
+| LCD source buffer | `0x0043DC99`以降の40-byte領域と関連backup／alternate領域 | meter source値が実際の表示bufferへ反映される位置を確認 |
+
+注意: E240／E282周辺は66-byte初期化・補助index処理の記録がある。captureは0～65相当の周辺byteも保存してよいが、partとして解析するindexは0～63に限定し、64／65は補助処理として分離する。配列境界・実際のwriter範囲はRAM/ROM listingで再確認してから扱う。
+
+### 4.2 テスト条件
+
+可能なら同じ初期状態から次の条件を個別に取得する。
+
+1. 無音・Note Off後のbaseline。
+2. 16-modeでindex 0、15、16、31、32、47、48、63を個別に発音。
+3. 32-modeで同じindex群を個別に発音。
+4. 64-modeで同じindex群を個別に発音。
+5. sustained Note On中、Note Off直後、idle復帰後。
+6. A/B/C/D入力ごとのreceive-channel assignmentと、実際に割り当てられた内部part index。
+
+各条件で「発音前」「発音中」「Note Off直後」「減衰後」の複数時点を取得する。可能なら少なくとも25 ms更新周期より細かい間隔で時系列を保存し、取得周期とtimestampを必ず記録する。単一snapshotだけで時間変化を推定しない。
+
+## 5. 比較・判定方法
+
+1. まず実際のRAM base、snapshot size、capture timestamp、ROM／source baselineを記録する。
+2. 各indexについてE240、E282、record +D7、+12E、+131、slot +0Cを同じtimestampで表にする。
+3. Note Onで変化する値、Note Off後に減衰する値、全件clearされる値を分ける。
+4. 16／32／64 modeを切り替えても同じindexのsource値が維持されるかを確認する。表示modeによる選択・buffer配置と、音量値生成自体を区別する。
+5. 64-mode routineのbuffer index変換と40-byte LCD bufferを照合し、source index→buffer index→LCD row/columnを対応付ける。
+6. C++側では同じMIDIイベントの内部part index、Native受理／Firmware fallbackの分岐、集計結果をtraceし、Firmware RAM値と直接比較する。
+
+## 6. 現在のブロッカー
+
+- このRoundでは実機またはemulatorからの新規RAM captureを取得していない。
+- 既存snapshotはPART+操作系列の静止状態で、演奏中のnonzero値を含む証拠としては不足。
+- 接続済みGitHubのprivate-data repository `pikachu364/S-MU2000-private-data` のREADMEはテスト用RCPファイル保管先と説明している。今回確認したroot READMEと候補dump pathから、対象RAM snapshotの実体は取得できなかった。これはrepository全体にdumpが存在しないという証明ではない。
+- ROM listingの実体chunkをこのRoundで取得できていないため、capture対象fieldの全writer／callerを新たに再監査したものではない。
+
+## 7. 次の作業
+
+1. RAM captureを取得できる既存手段（emulator debugger、RAM dump script、test harness、既存snapshot保存先）を特定する。
+2. captureが可能になったら、まず64-modeでindex 0／15／16／31／32／47／48／63の個別Note On/Offを記録する。
+3. E240／E282と64 record fieldの時系列差分を作成し、writer gateと対応付ける。
+4. capture結果に基づき、64-mode source生成とLCD buffer反映を追跡する。
+5. 実行時値が得られるまで、製品上の意味・単位・音声peakとの同一性を未確定のまま保持する。
+
+## 8. 変更範囲
+
+本Roundでは調査文書のみを追加する。製品ソース、Firmware bytes、feature branch、PR、mergeには変更を加えていない。
