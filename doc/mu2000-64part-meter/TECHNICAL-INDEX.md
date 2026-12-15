@@ -895,3 +895,13 @@ undefined
 |---|---|---|---|
 | `0x000D1F04` | mode value 2から呼ばれる64-mode routine。R12=0から64まで進み、E240[index] writer pathsとE282 smoothingを実行 | 各indexの分岐条件、E00C gateの意味、実行時の値 | [47 Round 100](47-round100-64mode-e240-e282-64index-loop.md) |
 | `0x000D2766–0x000D2770` | 64-mode meter loopのincrement／64終端比較／back edge | branch別storeの実行条件 | [47 Round 100](47-round100-64mode-e240-e282-64index-loop.md) |
+
+
+## 2.7 Round 101 — E00C clear／fill candidate
+
+| ROM address | 現在確認できる用途 | 未確定事項 | 詳細 |
+|---|---|---|---|
+| `0x0043E00C` | 64-mode meter loopのindex gate。0CDD14 callerは66-byte zero clear branchへ渡す | nonzero writer、clear/fill順、gateの製品上の意味 | [48 Round 101](48-round101-e00c-clear-and-mapped-buffer-path.md) |
+| `0x0012558C` | R5 parameterでdispatch。既知E00C callerは`0x125D96` clear branch。別branch`0x1258D0`はmapping table＋record+0x0Bから66-byte output | 各callerのR4 destination、E00C fill branch caller | [48 Round 101](48-round101-e00c-clear-and-mapped-buffer-path.md) |
+| `0x00125D96` | R4 destinationの64 bytes＋2 bytesをzero clear | ほかのdestination caller、呼出条件 | [48 Round 101](48-round101-e00c-clear-and-mapped-buffer-path.md) |
+| `0x001258D0` | 64-entry mapping tableでrecord field +0x0BをR4 destinationへ出力し、追加2 bytesを付加 | R4がE00Cを指すcallerの有無 | [48 Round 101](48-round101-e00c-clear-and-mapped-buffer-path.md) |
