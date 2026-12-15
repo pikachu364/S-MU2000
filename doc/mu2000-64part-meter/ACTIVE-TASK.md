@@ -5,13 +5,13 @@
 最終更新: 2026-12-15  
 ソース解析基準: `4032712f56184d795e8d739036dd6b4915d524ab`
 
-## 現在の焦点（Round 98 — 2026-12-15）
+## 現在の焦点（Round 99 — 2026-12-15）
 
-**64パートmeterの動的検証を継続する。** Round 98では、ROM listing全126 chunk（`0x000000–0x1F5FFF`）で `0x00402DD8`／`0x00002DD8` の完全な直接literal xrefは検出されなかった。一方、従来の全範囲不検出としたE240/E282検索は対象chunkが欠けていたため訂正し、`0x0D0000–0x0D3FFF` でE240 writerとE282 smoothingの命令列を確認した。
+**E240/E282のcaller条件とindex domainを確定する。** Round 99で`0x0D1348`がE282の66 bytesとE2C7 flagをzero clearするhelperであること、E240 writer loopのindex R14が0から始まり1ずつ進み、終了条件がcaller引数R4の下位byteに依存することを確認した。R1=64はselector range checkであり、loop boundではない。
 
-確認済み: `0x0D140C` がE240 baseをR13へloadし、`0x0C0C18` の戻り値R0をindex付きdestinationへstoreする。別routineではE240[index]とE282[index]を平均してE282[index]へstoreする。詳細は [45-round98-00402dd8-full-rom-literal-xref-audit.md](45-round98-00402dd8-full-rom-literal-xref-audit.md)。
+E240には`0x000C0C18`の戻り値、local buffer byte、E00C gateに基づくstep updateという複数のstore pathがある。全64 indexが毎回更新されるとは未確認。次は`0x0D136A` routineのcallerとR4引数、E282 clear helperのcaller条件、mode別index rangeを追跡する。詳細: [46-round99-e240-index-bound-and-e282-clear.md](46-round99-e240-index-bound-and-e282-clear.md)。
 
-次は、`0x00402DD8` のbase+offset／indirect accessを追い、E240/E282 writer callerの上位経路・index domainを確認する。並行して実機またはemulatorのNote On/Off時系列capture手段を特定する。
+並行して`0x00402DD8`のbase+offset／indirect accessを追う。直接literal xrefは全ROM listingで未検出のまま。実機またはemulatorのNote On/Off時系列capture手段も引き続き特定する。
 
 **重要:** 前回回答の解析進捗率（75%／35%／25%／60%）は定義済みの分母に基づかないため撤回。割合を再掲する場合は、対象範囲と完了条件を定義してから算出する。Round番号を完成率として扱わない。
 
