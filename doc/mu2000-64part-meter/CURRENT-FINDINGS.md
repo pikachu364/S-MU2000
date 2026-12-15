@@ -1211,3 +1211,11 @@ Source: `pikachu364/S-MU2000-private-data`, branch `data/split-rom-dump-0x4000`,
 - None of the three routine prologues establishes R13=`0x00040770`; `0x0419E4` likewise reads `word@(10,R13)` directly. The callees rely on incoming R13, so the +10=0 reachability conclusion remains conditional on caller-supplied R13.
 - A literal-text search in the `0x040000–0x043FFF` chunk found no direct references to those three routine entry addresses. This does not exclude indirect/computed calls or references elsewhere in the ROM.
 - Detail: [44-round96-guarded-table-routine-entry-and-r13.md](44-round96-guarded-table-routine-entry-and-r13.md).
+
+
+## 5. Round 98 — 0x00402DD8 full-ROM literal xref
+
+- private-data listingの全提供区間 `[0x000000, 0x1F6000)`、126 chunksについて、`00402DD8`／`00002DD8`、`0043E240`／`0003E240`、`0043E282`／`0003E282` の完全な直接literal表記を検索したが、一致行は検出されなかった。
+- これはlisting textに対する直接literal検索の結果であり、base+offset、register-indirect、computed／split address、table dispatch、runtime patch、ROM外codeを除外しない。Firmware reader／writer不存在の証明ではない。
+- 次の静的解析はRAM base pointerの生成・保持とoffset access候補。動的意味確定にはNote On/Off時系列RAM captureが必要。
+- 詳細: [45-round98-00402dd8-full-rom-literal-xref-audit.md](45-round98-00402dd8-full-rom-literal-xref-audit.md)。
