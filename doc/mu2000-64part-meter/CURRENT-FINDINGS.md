@@ -1187,3 +1187,12 @@ Source: `pikachu364/S-MU2000-private-data`, branch `data/split-rom-dump-0x4000`,
 - Multiple other routines in the same chunk explicitly load `0x00040770` into R13 (including `0x040AA6`, `0x040B4E`, `0x040BB4`, `0x040C5C`, `0x040CAE`, `0x0414B4`, `0x0415B2`, `0x04161C`, `0x042204`, and `0x042224`). This confirms explicit base setup exists, but does not prove R13 at every guarded caller.
 - Thus Round94's `+10=0` reachability conclusion is conditional on R13=`0x00040770` at the validator. No runtime +10 writer was identified in this pass; computed/aliased writes remain possible. The visible stores at `0x040E36` and `0x04123E` target +48, not +10.
 - Detail: [44-round95-r13-provenance-at-guarded-accesses.md](44-round95-r13-provenance-at-guarded-accesses.md).
+
+
+## Round 96 — guarded-table routine entry and R13 handling
+
+- The +72 accesses at `0x040F82`, `0x041198`, and `0x04178C` are inside routines beginning at `0x040F6C`, `0x041174`, and `0x04173C`, respectively.
+- Each routine calls `0x0419E4` before the guarded access. The first two pass R4 as the validator input; the third passes R5. The third routine first calls `0x0419C4` as an additional selector validation.
+- None of the three routine prologues establishes R13=`0x00040770`; `0x0419E4` likewise reads `word@(10,R13)` directly. The callees rely on incoming R13, so the +10=0 reachability conclusion remains conditional on caller-supplied R13.
+- A literal-text search in the `0x040000–0x043FFF` chunk found no direct references to those three routine entry addresses. This does not exclude indirect/computed calls or references elsewhere in the ROM.
+- Detail: [44-round96-guarded-table-routine-entry-and-r13.md](44-round96-guarded-table-routine-entry-and-r13.md).
