@@ -197,11 +197,12 @@ private-data ROM listingの `[0x0C0000, 0x100000)` に相当する16個の0x4000
 
 ## 8. 次の作業
 
-1. RAM captureを取得できる既存手段（emulator debugger、RAM dump script、test harness、既存snapshot保存先）を特定する。
-2. 既存ROM listingで関連writer／readerとRAM capture手段を再照合する。captureが可能になったら、まず64-modeでindex 0／15／16／31／32／47／48／63の個別Note On/Offを記録する。
-3. E240／E282と64 record fieldの時系列差分を作成し、writer gateと対応付ける。
-4. capture結果に基づき、64-mode source生成とLCD buffer反映を追跡する。
-5. 実行時値が得られるまで、製品上の意味・単位・音声peakとの同一性を未確定のまま保持する。
+1. `0x00402DD8` のROM reader／writer／clear経路を追跡する。現時点のliteral-text scanは `[0x0C0000,0x100000)` とmeter関連chunkに限定され、pointer経由・computed access・別ROM範囲は未監査。
+2. `0x00402DD8` から `0x0043E240/E282` への接続が命令列で確認できるかを調べる。C++ source commentとsnapshot値だけで直結を確定しない。
+3. RAM captureを取得できる既存手段（emulator debugger、RAM dump script、test harness、実機capture手順）を特定する。
+4. 既存ログ `SMU2000_METER_DBG=1` を使える場合は、まずNative側index 0～15の25ms時系列をbaselineとして保存する。
+5. captureが可能になったら、64-modeでindex 0／15／16／31／32／47／48／63を個別にNote On／Note Offし、E240／E282と64 record fieldを同時取得する。
+6. 実行時値が得られるまで、製品上の意味・単位・音声peakとの同一性を未確定のまま保持する。
 
 ## 9. 変更範囲
 
