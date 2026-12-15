@@ -3,8 +3,8 @@
 基準ファイル: `doc/mu2000-64part-meter-investigation.md`  
 基準ブランチ: `feature/mu2000-64part-meter`  
 ソース解析基準コミット: `4032712f56184d795e8d739036dd6b4915d524ab`  
-この文書の更新日: 2026-12-13  
-現在の調査状態: [ACTIVE-TASK.md](ACTIVE-TASK.md) を正とする（Round 73 — callback setter caller／R4生成元の静的追跡境界とslot capture coverageを確認。runtime breakpoint／slot captureが必要）
+この文書の更新日: 2026-12-15  
+現在の調査状態: [ACTIVE-TASK.md](ACTIVE-TASK.md) を正とする（Round 97 — 64パートmeterの動的RAM capture計画を定義。演奏中のRAM snapshot／traceは未取得）
 
 ## 目的と位置づけ
 
