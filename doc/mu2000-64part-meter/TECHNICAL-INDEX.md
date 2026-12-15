@@ -14,6 +14,7 @@
 | `0x00421F7C–0x0042347B` | 64×84-byte strideのrecord block。ROM reader/populate参照を5 chunkで確認 | record fieldの意味、offset`0x3F`のwriter／reader | [01 §21.24.56、§21.24.59](01-display-and-meter-core.md) |
 | `0x004226BC`／`0x004226BE` | 状態・差分計算に使われる値 | 値の確認と参照を確認。製品上の意味は未確定 | [01 §20.56、§20.47.11](01-display-and-meter-core.md) |
 | `0x004226BD` | A14/A20/A2A wrapperが0をstore。別routine `0x0012EE40`が条件成立時に1をstoreし、`0x0012ED52`／`0x0012EE64`がread | flagの製品上の意味、writer/reader全体、A20選択条件との関係は未確定 | [09 Round 22](09-132aa8-caller-record-pointer.md) |
+| `0x00402DD8` | `src/xg/ram.h` の `METER_SRC=0x2DD8`（RAM base `0x00400000`からのoffset）。source comment上、16パート分のmeter値sourceで、Firmwareが25msごとに `0x0043E240` へcopyし `0x0043E282` へ平滑化 | Firmware側のreader／clearとNative mode時の実動作。外部から書き込まない | [44-round97-64part-meter-runtime-capture-plan.md](44-round97-64part-meter-runtime-capture-plan.md) |
 | `0x0043DE50–0x0043DE52` | `0x0042158F`／モード値の生成入力 | writer候補・初期化候補を確認。各byteの意味は未確定 | [01 §21.21、§21.24.47](01-display-and-meter-core.md) |
 | `0x0043E23A` | `0x000F9F4C` が `0x000D0C92` の戻りpointer `+1` byteをstore。mode5/index6ではentry `0x001D2744` のword `0x003A` により値 `0x3A` を生成可能 | DFF8/DFFAのwriterと上位caller、実機到達条件 | [01 §21.24.17–18](01-display-and-meter-core.md)、[22 §10.21.6–10.21.8](22-global-01070604-store-paths-and-dispatch-followup.md) |
 | `0x0043DC99–0x0043DD10` | LCD表示用40byte領域、backup、alternate。保存snapshotでは各40byteが相互一致 | 操作時の実画面との同期、buffer選択条件 | [01 §21.8、§21.24.57](01-display-and-meter-core.md) |
@@ -64,6 +65,8 @@ flowchart TD
 
 | 関数 | 確認できた処理 | 未確定事項・注意 | 詳細 |
 |---|---|---|---|
+| `native_driver::rcv_part()` | `port*16+channel`を作り、64 logical partの `part_base(p)+0x04` assignment byteを照合。unique matchはp、no matchは-1、multiple matchは-2 | runtime assignmentとROM record ordinal／mapping indexの対応 | [44-round97-64part-meter-runtime-capture-plan.md](44-round97-64part-meter-runtime-capture-plan.md) |
+| `native_driver::fill_meter()`／`meter_of()` | Native slotのpart／velocity／on-release状態を走査し、同一part最大値を計算。値は `(velocity*(PART_GAIN-1))>>7` を127 clamp | waveform peakではなく、Native側のvelocity×part-gain level。16件呼出し制限 | [44-round97-64part-meter-runtime-capture-plan.md](44-round97-64part-meter-runtime-capture-plan.md) |
 | `0x000D16A0` | 32件走査。part offset0／32を選択し、表示buffer index17～33へ配置（LCD 2行目1～17列） | `0x0042158F`の操作上の意味、GUI A/B/C/Dラベルとの対応 | [01 §20.47.5、§21.24.67](01-display-and-meter-core.md) |
 | `0x000C0BDA` | part index16以上は0を返す。16未満では3 slotのactive／PartAssign一致を検索 | 16未満の候補判定と64件record fallbackの使い分け | [01 §21.10.1、§21.24.72](01-display-and-meter-core.md) |
 | `0x000D151C` | 0x000C0BDA不一致時、R9[R12+R14]のrecord source byteを0x0043E240[R14]へ供給 | 0x001F528C map値とrecord+0x131の意味 | [01 §21.24.72](01-display-and-meter-core.md) |
