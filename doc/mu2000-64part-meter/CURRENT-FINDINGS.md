@@ -1219,3 +1219,14 @@ Source: `pikachu364/S-MU2000-private-data`, branch `data/split-rom-dump-0x4000`,
 - これはlisting textに対する直接literal検索の結果であり、base+offset、register-indirect、computed／split address、table dispatch、runtime patch、ROM外codeを除外しない。Firmware reader／writer不存在の証明ではない。
 - 次の静的解析はRAM base pointerの生成・保持とoffset access候補。動的意味確定にはNote On/Off時系列RAM captureが必要。
 - 詳細: [45-round98-00402dd8-full-rom-literal-xref-audit.md](45-round98-00402dd8-full-rom-literal-xref-audit.md)。
+
+
+### 1.7 Round 98 — E240/E282 writer命令列と0x00402DD8 xref
+
+- `0x00402DD8`／`0x00002DD8`の完全な直接literal表記は、ROM listing全126 chunks（`[0x000000,0x1F6000)`）で未検出。base+offset／computed／indirect accessは未監査。
+- 監査訂正: E240/E282についても全範囲で直接literalがないとした前回記述は誤り。Round97で既に取得していた`0x0C0000–0x0FFFFF`ではE240/E282を検索していなかった。
+- `0x0D140C`は`0x0043E240`をR13へload。`0x0D1498`／`0x0D14AE`等で`0x000C0C18`をcallし、戻り値R0を`E240 + index`へbyte storeする。
+- `0x0D1768`はE240 base、`0x0D1770`はE282 baseをload。`0x0D1870–0x0D1884`等はE240[index]とE282[index]を加算・右shiftし、平均値をE282[index]へstoreする。
+- `0x000C0C18`は`0x001294E8`をcallして計算結果をR0で返す。E240への実際のstoreは0x0D側callerで行う。
+- 現状はE240/E282 pipelineの静的命令経路を確認した段階。`0x00402DD8`との接続、runtime値の意味・更新条件、Note On/Off時系列は未確定。
+- 詳細: [45-round98-00402dd8-full-rom-literal-xref-audit.md](45-round98-00402dd8-full-rom-literal-xref-audit.md)。
