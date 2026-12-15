@@ -272,3 +272,10 @@ Round 99で`0x0D0000–0x0D3FFF` listingを再確認し、E240/E282処理のcall
 複数のstore pathがあるため、E240を単一sourceからの単純copy destinationとは扱わない。全64 indexの常時更新、callerのmode別bound、E00Cの意味、E240/E282の値の単位、`0x00402DD8`との接続は未確定。
 
 詳細: [46-round99-e240-index-bound-and-e282-clear.md](46-round99-e240-index-bound-and-e282-clear.md)。
+
+
+### Round 99 caller follow-up
+
+`0x0D136A`へのdirect BSRは`0x0C0000–0x0FFFFF` subrange内で3箇所確認した。`0x0D10D6`のdelay slotはR4=16、`0x0D10F6`はR4=32、`0x0D1284`はR4=16を設定する。`0x0D10B6`の`0x0042158D` dispatchでは値0→0D10D6、値1→0D16A0、値2→0D1F04、値3→0D10F6となる。値3の意味は未確定であり、64-modeは別entry 0D1F04。
+
+同じsubrangeでE282 clear helper `0x0D1348`へのdirect BSRは7箇所（0D118E、0D11E0、0D11EE、0D11FC、0D120E、0D132E、0D1336）。clear callerの上位条件と実行時頻度は未確定。
