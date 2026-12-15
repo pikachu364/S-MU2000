@@ -279,3 +279,18 @@ Round 99で`0x0D0000–0x0D3FFF` listingを再確認し、E240/E282処理のcall
 `0x0D136A`へのdirect BSRは`0x0C0000–0x0FFFFF` subrange内で3箇所確認した。`0x0D10D6`のdelay slotはR4=16、`0x0D10F6`はR4=32、`0x0D1284`はR4=16を設定する。`0x0D10B6`の`0x0042158D` dispatchでは値0→0D10D6、値1→0D16A0、値2→0D1F04、値3→0D10F6となる。値3の意味は未確定であり、64-modeは別entry 0D1F04。
 
 同じsubrangeでE282 clear helper `0x0D1348`へのdirect BSRは7箇所（0D118E、0D11E0、0D11EE、0D11FC、0D120E、0D132E、0D1336）。clear callerの上位条件と実行時頻度は未確定。
+
+
+## 21.24.81 Round 100 — 64-mode E240/E282 64-index loop
+
+`0x0D10B6`が`0x0042158D`を読み、mode value 2で`0x0D1F04`へ分岐する。routineは`0x0D1F88`でE240 baseをR14、`0x0D1F90`でE282 baseをR9へloadし、R12=0をcurrent indexにする。
+
+各indexについて、PartAssign check後に`0x000C0C18`の戻り値をE240[index]へstoreするpath（`0x0D1FF2–0x0D1FFA`／`0x0D2006–0x0D200E`）、local buffer byteをcopyするpath（`0x0D201E`／`0x0D202E`）、E00C[index] gateに基づきE240[index]を+16して127 clampするpath（`0x0D2030–0x0D206C`）がある。
+
+その後、`0x0D2076–0x0D2088`でE240[index]とE282[index]を読み、加算後に右shift 1回して平均値をE282[index]へstoreする。
+
+loop tailは制御pathに応じて`0x0D239A`、`0x0D258E`、`0x0D2766`のいずれかでR12をincrementする。共通終端`0x0D276A`でR12を64と比較し、R12<64なら`0x0D1F94`へ戻る。従ってこの64-mode routineがindex 0～63を処理するloop domainは静的に確認済み。
+
+この結論はloop domainの確認であり、全indexが毎回nonzeroになることや同じstore branchを通ることを意味しない。E00C gateの生成元・意味、meter byteの単位、`0x00402DD8`との接続、Note On/Off時系列は未確定。
+
+詳細: [47-round100-64mode-e240-e282-64index-loop.md](47-round100-64mode-e240-e282-64index-loop.md)。
