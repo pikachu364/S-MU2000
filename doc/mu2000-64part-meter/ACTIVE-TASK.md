@@ -992,3 +992,12 @@ Clarification: context+11 writes at 0x040D20/0x040E96 are not node-object+11 wri
 1. Resolve whether system-table+10 can be changed through computed/aliased writes or by an initialization source outside the scanned code. Current value is zero, so `0x0419E4` rejects all positive indices.
 2. If +10 can become nonzero, trace the +68 word table and +72 longword mask table together. Current observed operations are word lookup plus mask clear/set/test; bit meanings are unknown.
 3. Do not treat `0xFFFFF240` as the active selector bitmap. Its observed access paths are gated and unreachable under the current +10=0 descriptor state.
+
+## Round 95 — guarded +72 R13 provenance follow-up
+
+1. Enumerate callers of `0x040F82` / its enclosing routine, `0x041198` / its enclosing routine, and `0x04178C` / its enclosing routine. Trace the incoming R13 value at each call, rather than assuming it is always `0x00040770`.
+2. Continue searching for writes to system-table+10 (`0x0004077A`) through computed or aliased pointers. Distinguish R13-based writes to the known system-table base from writes to stack-local or unrelated structures.
+3. Preserve the conditional conclusion: if R13=`0x00040770`, current +10 is zero and the validator rejects every positive index. Do not promote this to an unconditional reachability claim until caller provenance is established.
+4. If a nonzero count is found on any valid path, analyze the +68 word table and +72 longword mask table together.
+
+- Detail: [44-round95-r13-provenance-at-guarded-accesses.md](44-round95-r13-provenance-at-guarded-accesses.md).
