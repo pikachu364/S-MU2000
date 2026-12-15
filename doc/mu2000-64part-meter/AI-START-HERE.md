@@ -152,4 +152,6 @@ S-MU2000のレベルメーターを実機MU2000の16／32／64パート構成に
 - [42-round87-selector-map-entry-layout.md](42-round87-selector-map-entry-layout.md) — selector map at 0xFFFFF19C, entry count, and two-halfword layout.
 
 - [43-round88-bitmap-and-selector-domain.md](43-round88-bitmap-and-selector-domain.md) — bitmap set/clear producers, scanner, and unresolved mismatch with selector-map count.
-- [44-round97-64part-meter-runtime-capture-plan.md](44-round97-64part-meter-runtime-capture-plan.md) — Round 97の現行作業。64パートmeterの実行時RAM capture対象・テスト条件・比較手順と未取得事項。ACTIVE-TASK.mdのRound 97記載を優先する。
+- [44-round97-64part-meter-runtime-capture-plan.md](44-round97-64part-meter-runtime-capture-plan.md) — Round 97のcapture計画・既存snapshot再抽出・Native meterとの比較。
+- [45-round98-00402dd8-full-rom-literal-xref-audit.md](45-round98-00402dd8-full-rom-literal-xref-audit.md) — ROM listing全体の`0x00402DD8`直接literal xref監査とE240/E282 pipelineの命令列。
+- [46-round99-e240-index-bound-and-e282-clear.md](46-round99-e240-index-bound-and-e282-clear.md) — E240 writer loopのcaller依存bound、E282 66-byte clear、複数store path。現行作業はACTIVE-TASK.mdを優先する。
