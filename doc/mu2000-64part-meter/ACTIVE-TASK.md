@@ -5,13 +5,13 @@
 最終更新: 2026-12-15  
 ソース解析基準: `4032712f56184d795e8d739036dd6b4915d524ab`
 
-## 現在の焦点（Round 97 — 2026-12-15）
+## 現在の焦点（Round 98 — 2026-12-15）
 
-**64パートmeterの実行時値を取得し、静的解析と突き合わせる。** Round 96までの文書上の解析は確認したが、このRoundでは新しいRAM snapshot／実行traceはまだ取得していない。既存6件のPART+ snapshotは64 recordの+0xD7／+0x131が全件zeroであり、演奏中の値を証明しない。
+**64パートmeterの動的検証を継続する。** Round 98では、private-data branch `data/split-rom-dump-0x4000` のROM disassembly listing全126 chunk（`0x000000–0x1F5FFF`）を対象に、`0x00402DD8`、`0x0043E240`、`0x0043E282`の完全な直接literal表記を追加監査したが一致は検出されなかった。
 
-次の作業は、まず `0x00402DD8` のROM reader／writer／clear経路と `0x0043E240/E282` への接続を追跡し、その後に実機またはemulatorのRAM capture手段を特定すること。literal xref scanは `0x0C0000–0x0FFFFF` の範囲に限定され、pointer／computed accessは未監査。capture条件・比較手順は [44-round97-64part-meter-runtime-capture-plan.md](44-round97-64part-meter-runtime-capture-plan.md) に記録した。
+この結果は直接literal xrefの不検出に限定され、reader／writer不存在の証明ではない。次はSH系命令列のRAM base pointer生成・保持とbase+offset／computed accessを追跡する。並行して実機またはemulatorのRAM capture手段を特定し、Note On/Off時系列を取得する。詳細は [45-round98-00402dd8-full-rom-literal-xref-audit.md](45-round98-00402dd8-full-rom-literal-xref-audit.md) と [44-round97-64part-meter-runtime-capture-plan.md](44-round97-64part-meter-runtime-capture-plan.md)。
 
-Round 97でprivate-data branch `data/split-rom-dump-0x4000` の既存6件PART+ snapshotを再抽出した。`0x00402DD8`は16 bytesが全snapshotで同一かつ12 bytes nonzero、`0x0043E240`／`0x0043E282`の各66 bytesは全zero、64件record blockも6件すべて同一。これらは演奏中captureではないため、次の検証はNote On/Off時系列の取得とする。
+Round 97のsnapshot再抽出では、6件のPART+系列に限り`0x00402DD8`の16 bytesは同一かつ12 bytes nonzero、`0x0043E240`／`0x0043E282`の各66 bytesは全zero、64件record blockも全件同一だった。一方、4件のlegacy boot/play snapshotでは`0x00402DD8`が変化している。採取条件不明のため、Note On／meter更新との因果関係は未確認。いずれも演奏中captureではない。
 
 **重要:** 前回回答の解析進捗率（75%／35%／25%／60%）は定義済みの分母に基づかないため撤回。割合を再掲する場合は、対象範囲と完了条件を定義してから算出する。Round番号を完成率として扱わない。
 
