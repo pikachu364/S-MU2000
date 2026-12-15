@@ -4,7 +4,7 @@
 基準ブランチ: `feature/mu2000-64part-meter`  
 ソース解析基準コミット: `4032712f56184d795e8d739036dd6b4915d524ab`  
 この文書の更新日: 2026-12-15  
-現在の調査状態: [ACTIVE-TASK.md](ACTIVE-TASK.md) を正とする（Round 100 — 64-mode entry 0x0D1F04のE240/E282 index 0～63 loopを確認。各indexのbranch条件・E00C gate意味・実行時RAM captureは未確認）
+現在の調査状態: [ACTIVE-TASK.md](ACTIVE-TASK.md) を正とする（Round 101 — 64-mode E240/E282 64-index loopとE00C 66-byte clear pathを確認。E00C nonzero writer・gate生成順・実行時RAM captureは未確認）
 
 ## 目的と位置づけ
 
@@ -241,3 +241,9 @@ ChatGPTで調査を再開する場合は、[README.md](README.md) と [AI-START-
 - [47-round100-64mode-e240-e282-64index-loop.md](47-round100-64mode-e240-e282-64index-loop.md): 64-mode entry `0x0D1F04`のE240/E282 index 0～63 loop、複数のE240 store path、E282平滑化、64終端比較を記録。
 - Round 99のcaller依存boundとE282 clearは[46-round99-e240-index-bound-and-e282-clear.md](46-round99-e240-index-bound-and-e282-clear.md)を参照。
 - 現行作業は[ACTIVE-TASK.md](ACTIVE-TASK.md)、現行結論は[CURRENT-FINDINGS.md](CURRENT-FINDINGS.md)を正とする。
+
+
+## Round 101追加資料
+
+- [48-round101-e00c-clear-and-mapped-buffer-path.md](48-round101-e00c-clear-and-mapped-buffer-path.md): E00Cの66-byte zero clear callerと、generic dispatcher内の別mapped 64+2-byte output branchを記録。nonzero E00C writerは未確定。
+- 64-mode meter loopは[47-round100-64mode-e240-e282-64index-loop.md](47-round100-64mode-e240-e282-64index-loop.md)、E240 bound／E282 clear helperは[46-round99-e240-index-bound-and-e282-clear.md](46-round99-e240-index-bound-and-e282-clear.md)を参照。
