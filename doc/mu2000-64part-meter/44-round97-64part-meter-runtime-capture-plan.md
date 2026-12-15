@@ -128,21 +128,46 @@ Firmware／RAMの新規実行時capture: **未取得**
 5. 64-mode routineのbuffer index変換と40-byte LCD bufferを照合し、source index→buffer index→LCD row/columnを対応付ける。
 6. C++側では同じMIDIイベントの内部part index、Native受理／Firmware fallbackの分岐、集計結果をtraceし、Firmware RAM値と直接比較する。
 
-## 6. 現在のブロッカー
+## 6. 既存6 snapshotの再抽出（2026-12-15）
+
+private-data branch `pikachu364/S-MU2000-private-data:data/split-rom-dump-0x4000` の `ram-dumps/README.md`、manifest、6件のPART+ snapshotを確認し、binaryをbase64取得してRAM base `0x00400000` として直接再抽出した。各snapshotは262,144 bytes。以下は実データからの結果であり、ROM listingからの推定ではない。
+
+| Snapshot | blob SHA-1 | `0x0042158F` |
+|---|---|---:|
+| baseline-before-part-00 | `6b0e50c2e57d3c2ec8f7e5a2587ed7b12b17d12a` | `00` |
+| after-part-plus-16 | `c73b91d17c9164749698651400c56e6627e077e3` | `10` |
+| after-part-plus-32 | `aed3fbf81d6ad869580a7cd7ae9faf86c3c43587` | `20` |
+| after-part-plus-48 | `abdf387ccecfdcc7ef0770199a6de3c352dded14` | `30` |
+| after-part-plus-64 | `7e1b92704a1e14ca355841ada414acff77ea2dd4` | `40` |
+| after-part-plus-65 | `6c003a36709c9570a95633a4099fdeb10aa9ea63` | `41` |
+
+抽出結果:
+
+- `0x0042158D` は6件すべて `00`。このPART+系列では16-mode状態。
+- `0x00402DD8` の16 bytesは6件すべて同一で、`00 12 24 82 00 42 20 28 00 12 4E 36 00 14 52 3C`。12 bytesがnonzero。PART+操作回数に伴う変化はない。
+- `0x0043E240` の66 bytesと `0x0043E282` の66 bytesは、6件すべて全zeroかつsnapshot間で差分なし。
+- `0x0043E00C` の64 bytesは6件すべて同一で64 bytesすべてnonzero。先頭16 bytesは `6E 6E 2F 2F 2D 35 34 28 34 33 34 20 37 37 30 30`。意味は未確定のまま保持する。
+- 64件record block `0x00428D64`～`0x00433A63`（64×0x134 = 19,712 bytes）は6件すべてbyte単位で同一。従ってこのPART+系列ではrecord block自体に差分がない。+0xD7／+0x131が全64件zeroという既存調査結果とも整合する。
+
+**判定:** これら6 snapshotで観測できる主な変化は `0x0042158F` のselector値である。PART+の選択状態変化は確認できるが、演奏中のmeter値生成・Note On/Off・減衰挙動を検証するデータではない。`0x00402DD8`の値がnonzeroであることだけから、演奏中のmeter値や各partとの対応を確定しない。
+
+**重要な補足:** private-dataのdefault branch `main` のroot READMEはRCP保管先と説明するが、解析資料はbranch `data/split-rom-dump-0x4000` にある。`ram-dumps/README.md` とmanifestにはROM listing、6件のPART+ snapshot、各address chunkが記録されている。以前の「候補dump pathから実体を取得できなかった」という暫定記録は、branchを指定していなかったための確認不足として訂正する。
+
+## 7. 現在のブロッカー
 
 - このRoundでは実機またはemulatorからの新規RAM captureを取得していない。
 - 既存snapshotはPART+操作系列の静止状態で、演奏中のnonzero値を含む証拠としては不足。
-- 接続済みGitHubのprivate-data repository `pikachu364/S-MU2000-private-data` のREADMEはテスト用RCPファイル保管先と説明している。今回確認したroot READMEと候補dump pathから、対象RAM snapshotの実体は取得できなかった。これはrepository全体にdumpが存在しないという証明ではない。
+- private-data branch `data/split-rom-dump-0x4000` には既存ROM listingと6件のPART+ RAM snapshotが存在し、今回その内容を再抽出した。ただし、これらは演奏中のNote On/Off traceではない。Note On中・Note Off直後の新規snapshotは未取得。
 - ROM listingの実体chunkをこのRoundで取得できていないため、capture対象fieldの全writer／callerを新たに再監査したものではない。
 
-## 7. 次の作業
+## 8. 次の作業
 
 1. RAM captureを取得できる既存手段（emulator debugger、RAM dump script、test harness、既存snapshot保存先）を特定する。
-2. captureが可能になったら、まず64-modeでindex 0／15／16／31／32／47／48／63の個別Note On/Offを記録する。
+2. 既存ROM listingで関連writer／readerとRAM capture手段を再照合する。captureが可能になったら、まず64-modeでindex 0／15／16／31／32／47／48／63の個別Note On/Offを記録する。
 3. E240／E282と64 record fieldの時系列差分を作成し、writer gateと対応付ける。
 4. capture結果に基づき、64-mode source生成とLCD buffer反映を追跡する。
 5. 実行時値が得られるまで、製品上の意味・単位・音声peakとの同一性を未確定のまま保持する。
 
-## 8. 変更範囲
+## 9. 変更範囲
 
 本Roundでは調査文書のみを追加する。製品ソース、Firmware bytes、feature branch、PR、mergeには変更を加えていない。
