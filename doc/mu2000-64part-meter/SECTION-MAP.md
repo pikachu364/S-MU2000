@@ -4,7 +4,7 @@
 基準ブランチ: `feature/mu2000-64part-meter`  
 ソース解析基準コミット: `4032712f56184d795e8d739036dd6b4915d524ab`  
 この文書の更新日: 2026-12-15  
-現在の調査状態: [ACTIVE-TASK.md](ACTIVE-TASK.md) を正とする（Round 99 — E240 index boundとE282 clear helperを確認。caller別boundと実行時RAM captureは未取得）
+現在の調査状態: [ACTIVE-TASK.md](ACTIVE-TASK.md) を正とする（Round 99 — E240 writerのdirect caller 3箇所（R4=16／32）とE282 clear helperのdirect caller 7箇所を確認。残るindirect caller・caller条件・実行時RAM captureは未確認）
 
 ## 目的と位置づけ
 
