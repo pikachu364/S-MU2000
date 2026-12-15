@@ -1240,3 +1240,12 @@ Source: `pikachu364/S-MU2000-private-data`, branch `data/split-rom-dump-0x4000`,
 - E240へのstoreには、`0x000C0C18`の戻り値を保存するpath、local buffer byteをcopyするpath、`0x0043E00C` gateに応じてE240[index]をstep updateし127 clampするpathがある。
 - E240/E282の製品上の単位、各callerのindex domain、`0x00402DD8`との接続、実演奏時の更新範囲は未確定。
 - 詳細: [46-round99-e240-index-bound-and-e282-clear.md](46-round99-e240-index-bound-and-e282-clear.md)。
+
+
+### 1.9 Round 99 follow-up — caller引数の実例
+
+- `0x0D136A`へのdirect BSRは`0x0C0000–0x0FFFFF` listing subrange内で3箇所確認。call後のdelay slotで`0x0D10D6`と`0x0D1284`はR4=16、`0x0D10F6`はR4=32を設定する。
+- `0x0D10B6`の`0x0042158D` dispatchでは値0が0D10D6、値1が0D16A0、値2が0D1F04、値3が0D10F6へ進む。値3の製品上の意味は未確定。既存のmode mapping（0=16、1=32、2=64）を変更する根拠ではない。
+- 同subrangeで`0x0D1348`へのdirect BSRは7箇所（0D118E、11E0、11EE、11FC、120E、132E、1336）。caller条件は個別に未解析。
+- よって0D136Aの確認済みcallerには16／32 boundがあるが、ROM全体のindirect callerや実行時の全更新範囲は未確定。64-mode entryは既存確認どおり0D1F04。
+- 詳細: [46-round99-e240-index-bound-and-e282-clear.md](46-round99-e240-index-bound-and-e282-clear.md)。
