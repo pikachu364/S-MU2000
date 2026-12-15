@@ -5,7 +5,16 @@
 最終更新: 2026-12-14  
 ソース解析基準: `4032712f56184d795e8d739036dd6b4915d524ab`
 
-## 現在の焦点
+## 現在の焦点（Round 97 — 2026-12-15）
+
+**64パートmeterの実行時値を取得し、静的解析と突き合わせる。** Round 96までの文書上の解析は確認したが、このRoundでは新しいRAM snapshot／実行traceはまだ取得していない。既存6件のPART+ snapshotは64 recordの+0xD7／+0x131が全件zeroであり、演奏中の値を証明しない。
+
+次の作業は、実機またはemulatorでRAM captureを取得する手段を特定し、64-modeの個別Note On/Off時系列を取ること。capture対象・比較条件・未解決事項は [44-round97-64part-meter-runtime-capture-plan.md](44-round97-64part-meter-runtime-capture-plan.md) に記録した。
+
+**重要:** 前回回答の解析進捗率（75%／35%／25%／60%）は定義済みの分母に基づかないため撤回。割合を再掲する場合は、対象範囲と完了条件を定義してから算出する。Round番号を完成率として扱わない。
+
+
+## 旧焦点（Round 90時点の記録。Round 97が現行）
 
 **Round 90 — secondary queue descriptorとnode+16 quantity。** system-table+88は静的に`0xFFFFF27C`を指すが、common initializer `0x041E94`はこのheaderを初期化しない。`0x0420B8`の数量配分処理からnode+16はreference countではなくdelta-encoded queue内のcountdown intervalと判断。次はheader初期化元、countdown intervalの上流単位、全writer／queue遷移を追う。詳細: [44-round90-secondary-queue-and-node16-quantity.md](44-round90-secondary-queue-and-node16-quantity.md)。
 
@@ -23,7 +32,7 @@ Round 70追補で、`0x001247E8` がR8へ `0x000423E8` をloadし、5 callsite `
 
 **VBR監査の訂正（2026-12-12）:** 前回検索に使った `4nEA/4nFA` はVBR write opcodeではなかった。Renesas SH-2 manual準拠の `4n2E/4n27` でROM listing全126 chunk（`0x000000–0x1F5FFF`）を再検索済み。候補wordは複数あるが、現段階で実行可能なVBR writeと確定したものはない。`0x001550AA` は同chunk内direct BRA/BSR target未検出。11 direct BSRが `0x001550C8`（prologue-like entry）を指すため、1550AAはdata内opcode-shaped wordの可能性が高い。indirect/fall-throughは未否定。`0x0015E8C4`／`0x001D4B1A`等はASCII文字列、他候補もtable／record状データ。RAM-resident codeとruntime VBR値は未確認。詳細は [25 §9](25-round70-callback-registration-and-object-path.md)。
 
-## 次に行う調査
+## Round 90時点の次に行う調査（履歴。Round 97の指示を優先）
 
 1. **+88 descriptor header初期化元:** `0xFFFFF27C` のhead/tail（word+0/+2）がどこでzero初期化されるかを、startup RAM clear／別initializer／外部初期化契約に分けて確認する。`0x041E94`はこのdescriptorを初期化しない。
 2. **node+16 countdown intervalの上流:** `0x041904`へ渡るR4 amountの生成元と、`0x0417F4`／`0x041880`等のwriterを追い、countdown intervalの単位・意味を特定する。全ROM範囲の+16 read/writeをnode pointerの由来と合わせて分類する。
