@@ -223,3 +223,7 @@ ChatGPTで調査を再開する場合は、[README.md](README.md) と [AI-START-
 - [42-round87-selector-map-entry-layout.md](42-round87-selector-map-entry-layout.md): 0xFFFFF19C selector mapのエントリ数・4-byte stride・+0/+2 halfwordの用途を整理。
 
 - [43-round88-bitmap-and-selector-domain.md](43-round88-bitmap-and-selector-domain.md): 0xFFFFF17C bitmapのset/clear、bit scan、+60 selector table countとの不整合を記録。
+
+## Round 97追加資料
+
+- [44-round97-64part-meter-runtime-capture-plan.md](44-round97-64part-meter-runtime-capture-plan.md): 64パートmeterの動的RAM capture計画。静的に確認済みのE240/E282・64件record・LCD bufferと、未取得の演奏中traceを区別し、capture条件と比較手順を定義。
