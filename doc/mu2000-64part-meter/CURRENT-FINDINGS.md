@@ -1230,3 +1230,13 @@ Source: `pikachu364/S-MU2000-private-data`, branch `data/split-rom-dump-0x4000`,
 - `0x000C0C18`は`0x001294E8`をcallして計算結果をR0で返す。E240への実際のstoreは0x0D側callerで行う。
 - 現状はE240/E282 pipelineの静的命令経路を確認した段階。`0x00402DD8`との接続、runtime値の意味・更新条件、Note On/Off時系列は未確定。
 - 詳細: [45-round98-00402dd8-full-rom-literal-xref-audit.md](45-round98-00402dd8-full-rom-literal-xref-audit.md)。
+
+
+### 1.8 Round 99 — E240 index boundとE282 clear
+
+- `0x0D1348`は`0x0043E282`の66 bytesをzero clearし、`0x0043E2C7`もzeroにする。helperは`0x0D132E`と`0x0D1336`からcallされる。各callerの条件は未確認のため、全更新cycleでclearされるとは断定しない。
+- `0x0D136A`側writer routineはR4の下位byteをR2へ取り出し、R14を0から開始。loop tail `0x0D167A–0x0D1682`でR14を1増加し、保存したR2と比較する。よってloop boundはcallerがR4で渡す下位byteに依存する。
+- 同routineのR1=64はselector `0x0042158F`とのrange checkに使われ、loop terminatorではない。callerがR4へ渡す値をmode別に追うまでは、全64 indexが毎回更新されるとは言えない。
+- E240へのstoreには、`0x000C0C18`の戻り値を保存するpath、local buffer byteをcopyするpath、`0x0043E00C` gateに応じてE240[index]をstep updateし127 clampするpathがある。
+- E240/E282の製品上の単位、各callerのindex domain、`0x00402DD8`との接続、実演奏時の更新範囲は未確定。
+- 詳細: [46-round99-e240-index-bound-and-e282-clear.md](46-round99-e240-index-bound-and-e282-clear.md)。
