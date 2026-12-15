@@ -1261,3 +1261,13 @@ Source: `pikachu364/S-MU2000-private-data`, branch `data/split-rom-dump-0x4000`,
 - loop tailの複数path（`0x0D239A`、`0x0D258E`、`0x0D2766`）はR12をincrementし、`0x0D276A`で64と比較。R12<64なら`0x0D1F94`へ戻る。したがって64-modeでindex 0～63を処理する静的loopは確認済み。
 - これは64 indexを処理するloopの存在を示す。各indexでどのstore branchが実行されるか、E00C gateの意味、実機時系列値、`0x00402DD8`との接続は未確定。
 - 詳細: [47-round100-64mode-e240-e282-64index-loop.md](47-round100-64mode-e240-e282-64index-loop.md)。
+
+
+### 1.11 Round 101 — E00C clearとmapped-buffer helper
+
+- `0x0CDD14`は`0x0043E00C`をR4、`0x0008000B`をR5として`0x0012558C`をcallする。
+- `0x0012558C`のこのdispatchは`0x125D96`へ進み、R4 destinationの64 bytesと追加2 bytesをzero clearする。既知callerにおけるE00C 66-byte clear pathを確認。
+- 同generic dispatcherの別branch `0x1258D0`は`0x001F528C`を64 entries走査し、`0x00428D64 + ordinal × 0x134 + 0x0B`からbyteを読み、R4 destinationへ64 bytesを出力。追加2 bytesも別record tableから出力する。
+- ただし既知E00C callerは`0x1258D0`ではなくclear branchを選ぶ。R4=E00Cでmapped-fill branchを選ぶcallerは未確認。E00C nonzero writerは未確定。
+- 64-mode meter loopはE00C[index]をreadするが、E00Cのnonzero fillとclearの実行順は未確定。
+- 詳細: [48-round101-e00c-clear-and-mapped-buffer-path.md](48-round101-e00c-clear-and-mapped-buffer-path.md)。
