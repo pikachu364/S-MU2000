@@ -252,7 +252,7 @@ snapshotは逆アセンブルテキストとは別の証拠であり、バイナ
 
 | `0x0043DAC0` | `0x00143B82` がbyte readし、`0x000CF044` が戻り値1/2/3へ変換。保存済み7 snapshotは全点0 | [01 §21.24.51](01-display-and-meter-core.md) |
 | `0x0043E240` | Firmware側64件処理のindex付きwork値領域。製品上の値の意味は未確定 | [01 §21.24.38–39、§21.24.52](01-display-and-meter-core.md) |
-| `0x0043E282` | E240同一index値との平均化先。66byte初期化、64件走査とは区別 | [01 §21.24.39、§21.24.52](01-display-and-meter-core.md) |
+| `0x0043E282` | E240同一index値との平均化先。helper `0x0D1348`は66 bytesとE2C7 flagをzero clear | caller条件・clear頻度は未確認 | [01 §21.24.39、§21.24.52](01-display-and-meter-core.md)、[46 Round 99](46-round99-e240-index-bound-and-e282-clear.md) |
 | `0x0043E00C` | 複数処理でindex付きbyte lookupされ、値比較・更新判定に使う。単位・writer未確定 | [01 §21.24.52](01-display-and-meter-core.md) |
 
 | `0x0043DAC0` | shared Firmware state/status byte。setter `0x00143B7C`、getter `0x00143B82`; product label unknown | [01 §21.24.53](01-display-and-meter-core.md) |
@@ -877,3 +877,13 @@ undefined
 | 0xFFFFF19C / system-table+60 | 4-byte selector-map entries; count from system-table+6; word+0 maps to record index used by dispatcher; word+2 is helper-managed secondary field | Exact semantic roles of both halfwords and map population sequence remain open | [42 Round 87](42-round87-selector-map-entry-layout.md) |
 
 | 0xFFFFF17C bitmap / selector domain | Helpers set/clear bits using node byte+11; scanner 0x041DCE–0x041E2A produces context+6 | Static map count=6 conflicts with apparent scan index range; runtime/domain conversion unresolved | [43 Round 88](43-round88-bitmap-and-selector-domain.md) |
+
+
+## 2.5 Round 99 — E240/E282 indexとclear helper
+
+| ROM address | 現在確認できる用途 | 未確定事項 | 詳細 |
+|---|---|---|---|
+| `0x000D1348` | E282の66 bytesをzero clearし、E2C7 flagもzeroにするhelper。callerは0D132E／0D1336 | clearが起きる条件・頻度 | [46 Round 99](46-round99-e240-index-bound-and-e282-clear.md) |
+| `0x000D136A` | E240 writer loop。R14=0から1ずつ増加し、caller R4下位byte由来のboundで終了 | caller一覧、mode別R4値、実際のindex range | [46 Round 99](46-round99-e240-index-bound-and-e282-clear.md) |
+| `0x000D167A–0x000D1682` | E240 writer loopのincrement／bound compare | 呼出側boundの設定元 | [46 Round 99](46-round99-e240-index-bound-and-e282-clear.md) |
+| `0x000D152C–0x000D156E` | E00C gateに応じたE240[index] step update、127 clamp | E00C gateの製品上の意味・runtime条件 | [46 Round 99](46-round99-e240-index-bound-and-e282-clear.md) |
