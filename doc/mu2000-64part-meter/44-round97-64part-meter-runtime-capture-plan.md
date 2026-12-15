@@ -164,6 +164,30 @@ private-data branch `pikachu364/S-MU2000-private-data:data/split-rom-dump-0x4000
 
 **重要な補足:** private-dataのdefault branch `main` のroot READMEはRCP保管先と説明するが、解析資料はbranch `data/split-rom-dump-0x4000` にある。`ram-dumps/README.md` とmanifestにはROM listing、6件のPART+ snapshot、各address chunkが記録されている。以前の「候補dump pathから実体を取得できなかった」という暫定記録は、branchを指定していなかったための確認不足として訂正する。
 
+### 6.1 既存boot/play snapshot 4件の追加抽出
+
+同じprivate-data branchの `boot-check.bin`、`play1-check.bin`、`play2-check.bin`、`play3-check.bin` もbase64で取得し、RAM base `0x00400000`として再抽出した。READMEは各ファイルの正確な採取条件を記録していないため、ファイル名だけから演奏・Note On状態を推定しない。
+
+| Snapshot | blob SHA-1 | `0x0042158D` | `0x0042158F` |
+|---|---|---:|---:|
+| boot-check | `cd6e0d5d4f9b13cea30b1578acd46aacd3bfff9a` | `00` | `00` |
+| play1-check | `256fe95f7b287b55c2d0a3e2e48c0c487a96b89a` | `01` | `00` |
+| play2-check | `5264208b6e7001fa0349166901faaa88d364bbc2` | `02` | `00` |
+| play3-check | `95d796905c1965bd1623ddd905cea17230a5024a` | `00` | `00` |
+
+- `0x00402DD8` 16-byte regionは4 snapshot間で変化する。boot-check: `00 12 22 DA 00 00 01 B0 00 12 4E 36 00 14 52 3C`; play1/play2: `00 12 24 82 00 00 00 00 00 12 24 82 00 42 20 28`; play3: `00 12 24 82 00 42 20 28 00 12 4E 36 00 14 52 3C`。
+- ただし `0x0043E240`／`0x0043E282` の各66 bytesは4 snapshotすべて全zero。64件recordの `+0xD7` と `+0x131` も全件zero。
+- `0x0043E00C` の64 bytesは4 snapshotすべて `0x64` で一定。これは6件PART+ snapshotで観測した値列とは異なるため、採取系列を混ぜて同一条件と扱わない。
+- 64件record block `0x00428D64`～`0x00433A63` は、この4 snapshot間ではbyte単位で同一。
+
+**判定:** 0x402DD8の16 bytesは複数snapshot間で変化しているため、追加追跡に値する候補である。ただし採取条件が記録されておらず、Note On／meter更新との因果関係は未確認。E240/E282は引き続き全zeroで、演奏中のmeter pipelineの動的証拠にはならない。
+
+### 6.2 0x00402DD8のROM literal xref予備走査
+
+private-data ROM listingの `[0x0C0000, 0x100000)` に相当する16個の0x4000-byte chunkを走査し、literal表記 `00402DD8`／`00002DD8` を検索したが一致はなかった。さらにmeter関連chunk `[0x0D0000,0x0D4000)`にも同表記は見つからなかった。
+
+これは当該範囲におけるliteral-text xrefの不検出に限る。別のROM範囲、register経由、base+offset、computed／indirect access、runtime dispatchは未監査であり、reader／writerが存在しない証明ではない。
+
 ## 7. 現在のブロッカー
 
 - このRoundでは実機またはemulatorからの新規RAM captureを取得していない。
