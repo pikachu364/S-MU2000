@@ -883,7 +883,7 @@ undefined
 
 | ROM address | 現在確認できる用途 | 未確定事項 | 詳細 |
 |---|---|---|---|
-| `0x000D1348` | E282の66 bytesをzero clearし、E2C7 flagもzeroにするhelper。callerは0D132E／0D1336 | clearが起きる条件・頻度 | [46 Round 99](46-round99-e240-index-bound-and-e282-clear.md) |
-| `0x000D136A` | E240 writer loop。R14=0から1ずつ増加し、caller R4下位byte由来のboundで終了 | caller一覧、mode別R4値、実際のindex range | [46 Round 99](46-round99-e240-index-bound-and-e282-clear.md) |
+| `0x000D1348` | E282の66 bytesをzero clearし、E2C7 flagもzeroにするhelper。同subrangeで7 direct BSR sites | caller条件・clear頻度 | [46 Round 99](46-round99-e240-index-bound-and-e282-clear.md) |
+| `0x000D136A` | E240 writer loop。R14=0から1ずつ増加。確認済みdirect callersはR4=16／32 | ROM全体のindirect callers、caller条件、実行時更新範囲 | [46 Round 99](46-round99-e240-index-bound-and-e282-clear.md) |
 | `0x000D167A–0x000D1682` | E240 writer loopのincrement／bound compare | 呼出側boundの設定元 | [46 Round 99](46-round99-e240-index-bound-and-e282-clear.md) |
 | `0x000D152C–0x000D156E` | E00C gateに応じたE240[index] step update、127 clamp | E00C gateの製品上の意味・runtime条件 | [46 Round 99](46-round99-e240-index-bound-and-e282-clear.md) |
