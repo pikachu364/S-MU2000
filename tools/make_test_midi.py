@@ -1150,6 +1150,58 @@ def case_retrig():
     return [track(seq(ev))], 9.0
 
 
+def case_gsbank():
+    """**GS モードのバンク 127・126 は MT-32・CM-64 の音色**（issue #231）。XG では
+    キットのバンクだが、GS（TG300B）モードでは firmware は音色の組として引き、キットは
+    パートの MODE（ch10）で決まる。native の口はバンクだけでドラムにしていた。
+
+    * GS リセットのあと、ch1 = 127/0（a.piano1）、ch2 = 126/5、ch3 = 127/48（strsect1）
+    * GS のドラム（ch10）は gsdrum で見る"""
+    ev = head()
+    ev.append((0.6, sysex([0x41, 0x10, 0x42, 0x12, 0x40, 0x00, 0x7f, 0x00, 0x41, 0xf7])))  # GS
+    ev += [(2.0, bytes([0xb0, 0x00, 127])), (2.0, bytes([0xb0, 0x20, 0])), (2.0, bytes([0xc0, 0])),
+           (2.0, bytes([0xb1, 0x00, 126])), (2.0, bytes([0xb1, 0x20, 0])), (2.0, bytes([0xc1, 5])),
+           (2.0, bytes([0xb2, 0x00, 127])), (2.0, bytes([0xb2, 0x20, 0])), (2.0, bytes([0xc2, 48]))]
+    ev += note(0, 60, 100, 2.5, 0.8)
+    ev += note(1, 64, 100, 3.6, 0.8)
+    ev += note(2, 67, 100, 4.7, 1.0)
+    ev += note(0, 48, 90, 6.0, 0.6) + note(1, 55, 90, 6.0, 0.6) + note(2, 72, 90, 6.0, 0.6)
+    return [track(seq(ev))], 8.0
+
+
+def case_gsdrum():
+    """**GS モードのドラム（ch10）**。GS リセットのあとは、firmware がドラムセットアップの
+    ワーク RAM へ打の記録の値を写す（XG では 64）。native はそれを XG のずれと読んで
+    二重に足し、高さも EG も外れていた（6.242）。
+
+    * StandKit・PowerKit・ElctrKit・C/M Kit を数打ずつ（PowerKit・ElctrKit は粗の
+      ずらしが XG と違う打がある）
+    * NRPN 18（粗）を鍵 41 に、XG の SysEx で共振（鍵 38）と減衰 1（鍵 38）を書く
+    * GS に無い NRPN 14（切る高さ）を鍵 36 に送る。firmware は受けない"""
+    ev = head()
+    ev.append((0.6, sysex([0x41, 0x10, 0x42, 0x12, 0x40, 0x00, 0x7f, 0x00, 0x41, 0xf7])))  # GS
+    t = 2.0
+    for prog, keys in ((0, (36, 38, 42, 41)), (16, (36, 38, 40)), (24, (36, 38, 40)),
+                       (127, (36, 38, 47))):
+        ev.append((t, bytes([0xc9, prog])))
+        t += 0.3
+        for k in keys:
+            ev += note(9, k, 100, t, 0.1)
+            t += 0.45
+    ev.append((t, bytes([0xc9, 0])))
+    t += 0.2
+    ev += [(t, bytes([0xb9, 0x63, 0x18])), (t, bytes([0xb9, 0x62, 41])), (t, bytes([0xb9, 0x06, 70])),
+           (t, bytes([0xb9, 0x63, 0x14])), (t, bytes([0xb9, 0x62, 36])), (t, bytes([0xb9, 0x06, 30]))]
+    ev.append((t + 0.05, sysex([0x43, 0x10, 0x4c, 0x30, 38, 0x0c, 0x20, 0xf7])))   # 共振 鍵 38
+    ev.append((t + 0.05, sysex([0x43, 0x10, 0x4c, 0x30, 38, 0x0e, 0x60, 0xf7])))   # 減衰 1 鍵 38
+    t += 0.3
+    for k in (41, 38, 36):
+        ev += note(9, k, 100, t, 0.1)
+        t += 0.5
+    return [track(seq(ev))], 11.0
+
+
+
 def case_pedretrig():
     """**ダンパーを踏んだまま同じ鍵を繰り返す**。6.138 で「離しは 1 回ぶん
     だけ」にしたので、ダンパー（押さえたまま待たせる）とソステヌートとの
@@ -1866,6 +1918,8 @@ CASES = {
     "drumnrpn": case_drumnrpn,
     "retrig":  case_retrig,
     "pedretrig": case_pedretrig,
+    "gsbank": case_gsbank,
+    "gsdrum": case_gsdrum,
     "edges":   case_edges,
     "fxchange": case_fxchange,
     "dialloop": case_dialloop,
