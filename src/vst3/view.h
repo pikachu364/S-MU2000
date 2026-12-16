@@ -74,7 +74,7 @@ public:
 	Steinberg::tresult PLUGIN_API setFrame(Steinberg::IPlugFrame *frame) override;
 	Steinberg::tresult PLUGIN_API canResize() override;
 	Steinberg::tresult PLUGIN_API checkSizeConstraint(Steinberg::ViewRect *rect) override;
-	Steinberg::tresult PLUGIN_API setContentScaleFactor(Steinberg::ScaleFactor factor) override;
+	Steinberg::tresult PLUGIN_API setContentScaleFactor(ScaleFactor factor) override;
 
 	// ---- Called by the platform window (view_win.cpp / view_mac.mm),
 	// already inside a frame: dl is the background draw list to paint into.
