@@ -15,6 +15,7 @@
 #pragma once
 
 #include "pluginterfaces/gui/iplugview.h"
+#include "pluginterfaces/gui/iplugviewcontentscalesupport.h"
 
 #include "plug_window.h"
 
@@ -44,7 +45,7 @@ class plug_window;
 // a panel key.
 plug_key plug_key_of_button(int button);
 
-class plug_view : public Steinberg::IPlugView
+class plug_view : public Steinberg::IPlugView, public Steinberg::IPlugViewContentScaleSupport
 {
 public:
 	// owner は engine を持つプラグイン本体（VST3 の IEditController）。画面が生きている間は参照を
@@ -73,6 +74,7 @@ public:
 	Steinberg::tresult PLUGIN_API setFrame(Steinberg::IPlugFrame *frame) override;
 	Steinberg::tresult PLUGIN_API canResize() override;
 	Steinberg::tresult PLUGIN_API checkSizeConstraint(Steinberg::ViewRect *rect) override;
+	Steinberg::tresult PLUGIN_API setContentScaleFactor(Steinberg::ScaleFactor factor) override;
 
 	// ---- Called by the platform window (view_win.cpp / view_mac.mm),
 	// already inside a frame: dl is the background draw list to paint into.
@@ -137,6 +139,9 @@ private:
 	// The host resized the editor while it was open: the width is written
 	// to the settings folder when the window goes (view.cpp, last_width)
 	bool m_resized = false;
+	double m_scale = 1.0;                 // content scale supplied by the host
+	int logical_w() const;
+	int min_w() const;
 	Steinberg::int32 m_refs = 1;
 	Steinberg::IPlugFrame *m_frame = nullptr;
 };
