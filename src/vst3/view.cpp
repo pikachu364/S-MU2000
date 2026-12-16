@@ -235,6 +235,11 @@ tresult PLUGIN_API plug_view::queryInterface(const TUID iid, void **obj)
 		*obj = static_cast<IPlugView *>(this);
 		return kResultOk;
 	}
+	if (FUnknownPrivate::iidEqual(iid, IPlugViewContentScaleSupport::iid)) {
+		addRef();
+		*obj = static_cast<IPlugViewContentScaleSupport *>(this);
+		return kResultOk;
+	}
 	*obj = nullptr;
 	return kNoInterface;
 }
@@ -281,8 +286,8 @@ tresult PLUGIN_API plug_view::removed()
 	// Once per close, not on every step of a drag
 	if (m_resized) {
 		m_resized = false;
-		engine::trace("view width saved", this, m_w);
-		save_last_width(m_w);
+		engine::trace("view width saved", this, logical_w());
+		save_last_width(logical_w());
 	}
 	if (m_window) {
 		m_window->detach();
@@ -309,20 +314,55 @@ tresult PLUGIN_API plug_view::getSize(ViewRect *size)
 	return kResultOk;
 }
 
+int plug_view::logical_w() const
+{
+	return std::clamp(int(m_w / m_scale + 0.5), VIEW_W_MIN, VIEW_W_MAX);
+}
+
+int plug_view::min_w() const
+{
+	return int(VIEW_W_MIN * m_scale + 0.5);
+}
+
+tresult PLUGIN_API plug_view::setContentScaleFactor(ScaleFactor factor)
+{
+	engine::trace("view content scale (x1000)", this, (long long)(factor * 1000 + 0.5));
+	if (!(factor >= 0.5f && factor <= 8.0f))
+		return kResultFalse;
+
+	// Preserve the remembered logical width as the host changes the display scale.
+	const int logical = logical_w();
+	m_scale = factor;
+	ViewRect want(0, 0, std::max(int(logical * m_scale + 0.5), min_w()), 0);
+	checkSizeConstraint(&want);
+	if (want.getWidth() != m_w || want.getHeight() != m_h) {
+		// When attached, ask the host to resize; otherwise the next getSize answers this size.
+		if (!(m_window && m_frame && m_frame->resizeView(this, &want) == kResultTrue)) {
+			m_w = want.getWidth();
+			m_h = want.getHeight();
+			if (m_window)
+				m_window->set_size(m_w, m_h);
+			m_impl->panel.resize(m_w, m_h);
+		}
+	}
+	m_engine.set_view_width(logical_w());
+	return kResultTrue;
+}
+
 tresult PLUGIN_API plug_view::onSize(ViewRect *r)
 {
 	if (!r)
 		return kInvalidArgument;
 	const int was = m_w;
-	m_w = std::max<int32>(r->getWidth(), 640);
-	m_h = std::max<int32>(r->getHeight(), 180);
+	m_w = std::max<int32>(r->getWidth(), min_w());
+	m_h = std::max<int32>(r->getHeight(), int(180 * m_scale + 0.5));
 	// Hosts also call this with the size they were just given, which is not
 	// the user resizing anything
 	if (m_w != was) {
 		// 開くたびに大きくなる、という報告があった（issue #246）。ホストがどの幅を渡してきたかを残す
 		engine::trace("view onSize", this, was, m_w);
 		m_resized = true;
-		m_engine.set_view_width(m_w);
+		m_engine.set_view_width(logical_w());
 	}
 	if (m_window)
 		m_window->set_size(m_w, m_h);
@@ -344,8 +384,9 @@ tresult PLUGIN_API plug_view::checkSizeConstraint(ViewRect *rect)
 		return kInvalidArgument;
 	// 横に長い機械なので、縦横比はこちらで決めてしまう。上の帯は比の外に
 	// 足す（gui.exe の窓と同じ）。足さないと絵が高さで決まって左右が余る
-	const int w = std::max<int32>(rect->getWidth(), 640);
-	const int h = std::max<int32>(w * ui::LOGICAL_H / ui::LOGICAL_W + m_impl->panel.top_inset(), 180);
+	const int w = std::max<int32>(rect->getWidth(), min_w());
+	const int h = std::max<int32>(w * ui::LOGICAL_H / ui::LOGICAL_W + m_impl->panel.top_inset(),
+	                              int(180 * m_scale + 0.5));
 	rect->right = rect->left + w;
 	rect->bottom = rect->top + h;
 	return kResultTrue;
