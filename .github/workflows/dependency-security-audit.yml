@@ -1,0 +1,59 @@
+name: Dependency security audit
+on:
+  push:
+    branches:
+      - chore/web-minimatch-11.0.17-typescript-eslint-8.76.0
+    paths:
+      - "web/package.json"
+      - "web/package-lock.json"
+      - ".github/workflows/dependency-security-audit.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Audit locked dependencies
+        shell: bash
+        run: |
+          set +e
+          npm audit --json > npm-audit.json
+          audit_status=$?
+          set -e
+          node -e '
+            const fs = require("node:fs");
+            const report = JSON.parse(fs.readFileSync("npm-audit.json", "utf8"));
+            const v = report.metadata?.vulnerabilities ?? {};
+            const summary = [
+              "## npm audit",
+              "",
+              "| Severity | Count |",
+              "|---|---:|",
+              ...["critical","high","moderate","low","info"].map(k => "| " + k + " | " + (v[k] ?? 0) + " |"),
+              "",
+              "Audit exit code: " + ${process.env.AUDIT_STATUS ?? "see workflow log"}
+            ].join("\n");
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary + "\n");
+            console.log(summary);
+            for (const [name, item] of Object.entries(report.vulnerabilities ?? {})) {
+              console.log(JSON.stringify({ package: name, severity: item.severity, range: item.range, fixAvailable: item.fixAvailable, via: item.via }));
+            }
+          '
+          echo "npm audit exit code: $audit_status"
+          exit 0
+      - name: Upload full audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: npm-audit-report
+          path: web/npm-audit.json
+          if-no-files-found: warn
+          retention-days: 14
