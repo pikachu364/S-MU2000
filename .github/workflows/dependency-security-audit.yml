@@ -39,7 +39,7 @@ jobs:
               "|---|---:|",
               ...["critical","high","moderate","low","info"].map(k => "| " + k + " | " + (v[k] ?? 0) + " |"),
               "",
-              "Audit exit code: " + ${process.env.AUDIT_STATUS ?? "see workflow log"}
+              "See workflow log for npm audit exit code."
             ].join("\n");
             fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary + "\n");
             console.log(summary);
