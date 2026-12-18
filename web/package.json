@@ -27,9 +27,10 @@
         "prettier": "^3.9.6",
         "tsx": "^4.23.11",
         "typescript": "^6.0.3",
-        "typescript-eslint": "^8.75.0"
+        "typescript-eslint": "^8.76.0"
     },
     "overrides": {
-        "minimatch": "^11.0.13"
+        "minimatch": "^11.0.17",
+        "semver": "^7.8.6"
     }
 }
