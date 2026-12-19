@@ -37,3 +37,24 @@
 コード比較を機能単位で続ける。比較結果が揃うまでは、BSDライセンスの変更、RCP実装の全面削除、rcm2smfへの全面移行のいずれも決めない。
 
 これは技術的な予備調査であり、法的な最終判断ではない。公開・配布前に結論が必要な場合は、ソース比較資料を揃えてオープンソースライセンスに詳しい専門家へ確認する。
+
+
+## 2026-12-19 追加比較
+
+### 追加で確認した事実
+
+- F5のbit解釈は`RCPFormat.txt`に記載された定義と一致し、ValleyBellの`RcpKeySig2Mid`も同じbitを解釈する。S-MU2000はp0をdelayとして加算しない挙動も参照コンバーターに合わせている。
+- E7の整数式はValleyBellの`Tempo2Mid`と同じ式である。両者の関数構造は異なる。
+- F6/F7は、S-MU2000がvector、ValleyBellがバッファ読込helper、rcm2smfがJavaScript配列を使う。継続データをまとめる機能は共通するが、確認したコード構造は異なる。
+- FC/FDでは、S-MU2000がvector index・visited set・上限チェック、ValleyBellがbyte offset・measurePos・parentPos、rcm2smfがevent index・lastIndexを使う。S-MU2000のコメントはValleyBellのFC/FD動作を参照したことを明記している。
+- F8/F9では、S-MU2000が有限回数だけを受け付けるstack方式、ValleyBellが無限ループも扱う配列方式、rcm2smfが設定可能なループ回数を使うstack方式である。
+- Note gateでは、S-MU2000が絶対tickのvectorを使い、ValleyBellは残りdurationを管理するrunning-note配列とdelay handlerを使う。ValleyBellの共通helperはNote Off velocity値0x80をNote On velocity 0として出力する。
+- rcm2smfのRCP parserはMITライセンス表記を確認した。確認したparser範囲ではValleyBellへの明示的出典コメントを見つけていないが、これは独立実装の証明ではない。
+
+### 更新した暫定評価
+
+確認した範囲では、S-MU2000がValleyBellのコード全体を逐語的にコピーしたという証拠は得られていない。主要処理の実装構造には差異がある。
+
+一方、S-MU2000はValleyBellの具体的な動作・処理判断を参照したことをコメントで明記しており、単なる仕様書だけを見て独立に実装した、と説明するのは正確ではない。特にFC/FDの特殊な戻り動作など、仕様書だけでは自明でない挙動について、参照の範囲・経緯を確認する必要がある。
+
+この比較だけでGPLの派生物該当性を判断することはできない。BSD維持の可否も未確定のままとする。
