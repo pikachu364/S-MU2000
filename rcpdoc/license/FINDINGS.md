@@ -958,3 +958,34 @@ ValleyBell `rcp2mid.c` のtrack event loopを再確認し、RCP note record（`c
 - S-MUのNote Offはabsolute-tick timeline上のeventとして挿入される。ValleyBellはrunning-note残り長とdelay callbackで出力時点を決める。
 - 明示的Note OffのCCとの順序も、両実装では異なる内部処理段階を経る。単純なイベント優先順位の比較ではなく、同一RCP入力を使った出力SMF比較が必要。
 - この追加確認は実装構造の相違を示すが、コード由来の法的結論を単独で確定するものではない。
+
+
+### 21. ValleyBell RCP converterの公開説明・ライセンス・ビルド構成の確認
+
+ValleyBell/MidiConvertersの公開README、LICENSE、RCP converter関連ソースを確認した。
+
+**ライセンス**
+- リポジトリ直下の `LICENSE` はGNU General Public License version 2（GPL-2.0）の本文。
+- 今回確認した `rcp2mid.c`、`midi_funcs.h`、`midi_utils.h` の先頭には個別の別ライセンス表記は見つからなかった。
+- したがって、公開リポジトリのLICENSEを踏まえ、これらのソースを比較対象として扱う際はGPL-2.0のコードとして慎重に扱う。
+- これはS-MU側のコードがGPL派生物であることを意味しない。ライセンスの適用範囲・由来は、実際のコピー/翻案の有無と各ファイルの履歴を別途確認する必要がある。
+
+**作者自身によるRCP readerの説明**
+- READMEの `rcp2mid` 節は、RecomposerファイルをMIDIへ変換するツールと説明している。
+- 同節は、作者がLinux用custom MIDI player向けにRCP readerを書いたこと、kuma4649のMDPlayerを一部参考にしたこと、RCP形式を独自にreverse-engineerしたことを説明している。
+- READMEは、作者がテストしたRCP/G36ファイルは変換できたと述べる一方、R38/G18は未確認としている。
+- `rcp2mid.c` 冒頭には「Written by Valley Bell」「based on FMP -> Midi Converter」「rcm2smfをexotic commandsのreferenceとして謝辞」というコメントがある。
+- つまりValleyBell自身の公開説明でも、RCP reader全体の開発背景と、特定コマンドの参考資料は区別されている。ValleyBellのコードを形式仕様そのものと同一視したり、全実装が単一の由来だと扱ったりしない。
+
+**ビルド可能性の調査**
+- 公開treeには `rcp2mid.c`、`midi_funcs.h`、`midi_utils.h`、`stdtype.h` が存在する。
+- 今回取得したtreeでは、これらを対象にしたMakefile、CMakeLists.txt、Visual Studio project、専用GitHub Actions workflowは確認できなかった。
+- READMEのRCP節にも、`rcp2mid` の具体的なコンパイルコマンドや実行例は見当たらなかった。
+- したがってソースと必要なheaderの所在は確認できたが、今回の調査ではconverterを実際にビルド・実行していない。実行SMFのbyte-level比較は未実施のままである。
+- 次段階では、ソースのmain/引数処理・OS依存箇所を確認し、最小限の一時ビルド手順を組めるか検討する。公開プロジェクトへビルド用変更を加えることはしない。
+
+**ライセンス調査上の意味**
+- ValleyBellのRCP実装がGPL-2.0の公開リポジトリに置かれていることは確認できた。
+- 同時に、作者はRCP readerの背景としてMDPlayer参照と形式reverse engineeringを説明し、特定のexotic commandについてはrcm2smfをreferenceとして謝辞している。
+- これらはValleyBell側の由来説明であり、S-MU共同実装の由来を直接証明するものではない。
+- S-MU側では、どの仕様・参考実装・挙動を見て、どのコードを独自に記述したかを機能単位で記録する方針を維持する。
