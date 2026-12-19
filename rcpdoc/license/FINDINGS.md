@@ -572,3 +572,58 @@ rcm2smfの現行parseRcpはRCP2 signatureを検査するRCP2 parserであり、�
 - RCP3 parser作成時の作業メモ、ChatGPTとの実装指示・回答、参照したソース範囲が残っている場合は、User SysEx trim処理をどの資料から導いたか確認する。
 - 作者に説明する場合は、ValleyBellの2019年初回commit、S-MU2000のRCP2初回実装、S-MU2000のRCP3初回実装の3点を並べ、類似と差異を隠さず提示する。
 - この1処理だけでBSD 3-Clause表示の変更要否を決めない。必要なら該当箇所の独立再実装を検討するが、先に作業経緯と権利関係を確認する。
+
+
+## 2026-12-19 追加調査 — User SysEx trim helperの実コード・仕様文言・参照認識の切り分け
+
+### 1. ValleyBell helperの実際の処理を再確認
+
+ValleyBellのrcp2mid.cにあるGetTrimmedLengthの実装本体は、次の一般的な処理である。
+
+- dataLenから末尾方向へ走査する。
+- trimCharと異なるbyteに到達するまで長さを減らす。
+- leaveLastが非0で、trimが発生していれば、長さを1増やす。
+- RCP3 User SysExではdataLen=0x18、trimChar=0xF7、leaveLast=1で呼び出す。
+
+S-MU2000のRCP3初回実装は、同じ動作を専用のwhile loopとifで直接記述している。関数名・引数構成・汎用helper自体はコピーしていないが、実行される条件と結果は一致する。
+
+この差は、汎用helperをそのまま移植したケースではないことを示す一方、helperを読んで同じ処理を直接書き直した可能性までは否定しない。
+
+### 2. RCPFormat.txtが明記している範囲
+
+RCPFormat.txtのG36 User SysEx説明は次の内容である。
+
+- 0x18 byteのname
+- 0x18 byteのSysEx data
+- leading F0を含まない
+- F7 bytesでpaddingされる
+
+確認した該当箇所には「末尾F7をtrimしたあと、最後の1 byteを残す」というアルゴリズムまでは明記されていない。
+
+したがって、S-MU2000の処理は「F7 padding」という仕様記述だけから自然に実装し得る単純な方法ではあるものの、ValleyBell実装のleaveLast=1という具体的な選択と一致する点は、独立した確認事項として残す。
+
+### 3. S-MU2000側でreference converterを認識していた証拠
+
+S-MU2000 RCP3 parser初回commitのtrack_count処理には、次のコメントがある。
+
+- track_countが0なら18に補正する。
+- コメントに「legacy default used by the reference converter」と明記されている。
+
+これは、少なくともRCP3 parser実装時にreference converterの互換動作を認識し、track countの判断に反映したことを示す直接的なソースコード上の証拠である。
+
+ただし、このコメントはtrack countの0→18補正についての参照認識を示すものであり、User SysEx trimの具体的な実装もValleyBellから採用したことを直接証明するものではない。参照対象のどの部分を確認したかは未確定である。
+
+### 4. ライセンス評価への影響
+
+- User SysEx trimは、ValleyBellの2019年初回公開時点の実装と動作が一致する。
+- 仕様書はF7 paddingを規定するが、leaveLast=1というアルゴリズムの詳細までは明記していない。
+- S-MU2000はreference converterの互換動作を少なくともtrack count処理で明示的に参照している。
+- したがって「ValleyBellを全く参照していない」とは言えない。一方、「User SysEx trimもValleyBellコード由来」とまでは証明できない。
+- 短い末尾trim処理は独立に実装しやすい処理でもあるため、類似だけで著作権上の翻案・コピーを結論づけない。
+- 今後の作者向け説明では、参照認識の存在、trim処理の具体的類似、直接的な由来証拠の欠如を別々に記載する。BSD 3-Clauseの結論を先に決めず、必要なら実装経緯を確認したうえで扱う。
+
+### 次の調査対象
+
+- RCP3初回commitの作業記録と当時の会話ログが残っていれば、track count 0→18とUser SysEx trimの判断根拠を個別に照合する。
+- RCP3 header parserの残りの処理（固定文字列trim、offset、track length検査、FE終端）について、ValleyBellの同等箇所と比較し、単純な仕様実装と特有の処理選択を区別する。
+- RCP3サンプルでUser SysExのpadding実例を確認し、F7を1 byte残すことがデータの実際の意味と整合するかを確認する。
