@@ -387,3 +387,80 @@ S-MU2000のコメント「Reference converters gather its following F7 records a
 - F5/E7/Note Gateの参照コメントが初回commit時点から存在することを踏まえ、コメントが示す「reference converter」の範囲を他のイベント処理についても再点検する。
 - RCP2/RCP3共通化部分の具体的なコード構造・データ表現を比較する。
 - Note Gateの同tick順序について、テストケースと各実装の出力イベント列を突き合わせ、挙動一致とコード表現の一致をさらに分離して記録する。
+
+
+## 2026-12-19 追加調査 — RCP3構造パーサーとValleyBellの共通点・相違点
+
+### 比較対象
+- S-MU2000: `src/rcp3.cpp` / `src/rcp3.h`（RCP3.0/G36の構造解析）
+- ValleyBell: `rcp2mid.c`（RCP2/RCP3共通の変換処理）
+- 既存のRCP2パーサー `src/rcp.cpp` は別形式として比較対象に含めた。
+
+### 1. RCP3固定ヘッダーとUser SysEx領域
+
+#### 確認済み事実
+- S-MU2000のRCP3 parserは固定ヘッダーサイズを `0x0c98` と定義する。
+- S-MU2000は8個のUser SysEx slotを `0x0b18 + i * 0x30` から読み込む。各slotは0x18 byteの名前と0x18 byteのtemplate data。
+- ValleyBellはRCP3 header読み込み後、`inPos += 0x318`、rhythm definitionの `0x80 * 0x10 = 0x800` byteをskipし、さらに8個のUser SysEx slot `0x30 * 8 = 0x180` byteをskipしてtrack開始位置へ進む。
+- したがってtrack開始位置は両実装とも `0x318 + 0x800 + 0x180 = 0xC98` となる。S-MU2000のUser SysEx開始位置 `0xB18` も同じ領域計算と一致する。
+- ValleyBellのRCP3 header field offsetsは、title 0x20、comment 0xA0、track count 0x208、ticks-per-quarter 0x20A、tempo 0x20C、time signature 0x20E/0x20F、key signature 0x210、global transpose 0x211。S-MU2000も同じoffsetを読む。
+- S-MU2000はUser SysEx slot内容を構造体へ保持する。今回確認したValleyBellの初期header traversalはslot領域をskipしてtrack開始位置を求めており、この箇所のコード構造は異なる。
+
+#### 評価
+ヘッダーoffset、rhythm table長、User SysEx slot数・長さはRCP3ファイル形式のレイアウトに由来する共通性である。S-MU2000はoffsetを定数として分離し、ValleyBellは `inPos` を順次加算する。今回の範囲ではValleyBellのheader parserをそのまま移植したと示す具体的なコード表現の一致は確認できない。
+
+### 2. Track Headerと6-byte Event Record
+
+#### 確認済み事実
+- S-MU2000はRCP3 track header sizeを0x2E、event sizeを6と定義する。
+- S-MU2000のtrack headerは先頭4 byteをlittle-endian encoded lengthとして読み、その後にtrack ID、rhythm mode、MIDI channel、key、tick offset、mute、0x24 byte nameを保持する。
+- ValleyBellはRCP3 track lengthを先頭4 byteのlittle-endian値として読み、その後の0x2A byteをtrack headerとして読む。合計は0x2E byte。
+- S-MU2000の6-byte eventは `code, p2, p0(u16 LE), p1(u16 LE)` として保持される。
+- ValleyBellのRCP3 event loopも `cmdType=data[0]`、`cmdP2=data[1]`、`cmdP0Delay=ReadLE16(data+2)`、`cmdDurat=ReadLE16(data+4)` として読み、6 byte進む。
+- いずれもRCP3のrecord幅・field配置を反映している。S-MU2000は構造体と専用parse関数、ValleyBellは変換ループ内のraw pointer読み出しを使う。
+- S-MU2000のtrack parserはtrack lengthを境界として各trackを解析し、FE Track Endまでの6-byte recordを保存する。ValleyBellはPreparseRcpTrackでtrack header/record列を走査し、変換処理側でもfileVerに応じて4-byte/6-byte recordの読み分けを行う。
+
+#### 評価
+6-byte recordのfield orderと0x2E header lengthの一致は、RCP3形式そのものから要求される構造的共通性である。S-MU2000の型定義・境界検査・parse関数分割と、ValleyBellのpointer-based parser/変換ループは実装構造が異なる。今回の比較では、具体的なソースコードの逐語コピーを立証できる一致は確認できない。
+
+### 3. RCP3 Track Countと境界処理
+
+#### 確認済み事実
+- 両実装ともtrack countが0の場合に18 trackとして扱う。ValleyBellのコメントは初期RCPファイルの互換動作として説明している。S-MU2000のコメントもreference converterのlegacy defaultに言及する。
+- S-MU2000はtrack countが36を超える場合に拒否する。
+- 今回確認したValleyBellの該当箇所では0を18へ補正する処理はあるが、同じ場所に36超の明示的上限検査は見つからなかった。
+- S-MU2000はtrack header size、encoded track length、record幅をparse関数で検査する。ValleyBellはtrack end positionをファイル長にclampし、各fieldをraw bufferから読み取る。
+
+#### 評価
+0 track countを18とする互換動作は共通するが、S-MU2000側の36上限検査と境界検査は追加の入力検証である。ValleyBellの既存処理と同じ実装をコピーしたことを示すものではない。ただし、0 countの互換動作をreference converterに合わせた事実はコメントと一致するため、参照事実として記録する。
+
+### 4. RCP3 FC（Same Measure）意味論
+
+#### 確認済み事実
+- ValleyBellの共通command switchはRCP2/RCP3のrecord幅を分岐し、RCP3 FCではp0をmeasure ID、p1をcommand IDとして読み取る。
+- ValleyBellのRCP3 FC参照位置は `0x002E + (command_id - 0x0030) * 0x06` で計算する。これはRCP3のtrack header 0x2E byteと6-byte event record幅を使う。
+- S-MU2000の `src/rcp3.cpp` はFC commandの意味論展開・measure jump・loop expansionを実装していない。raw 6-byte eventを保持する構造解析までである。
+- S-MU2000 RCP2側 `src/rcp.cpp` にあるRCP2 FC/FD展開は4-byte event用であり、RCP3 FCのp0/p1解釈やoffset計算を共有していない。
+
+#### 評価
+RCP3 FCの特殊なoffset式はValleyBell実装に存在するが、今回確認したS-MU2000 RCP3 parserにはその式も意味論処理も存在しない。したがって、このFC処理についてS-MU2000がValleyBellの実装コードを移植したという証拠はない。将来RCP3 command semanticsを追加する場合は、RCP2のFC処理をそのまま流用せず、RCP3の6-byte recordとcommand ID基準を別途設計・検証する必要がある。
+
+### 5. RCP2/RCP3共通化の実装構造
+
+- ValleyBellは1つの `rcp2mid.c` にRCP2/RCP3両形式を持ち、header field、track header、record width、FC offsetなどを `fileVer` 分岐で切り替えたうえで、共通のcommand switchと変換処理を使用する。
+- S-MU2000は `rcp.cpp` と `rcp3.cpp` を分離し、RCP2は4-byte eventのtimeline展開を持つ一方、RCP3は6-byte eventの構造解析に限定している。
+- S-MU2000のRCP3 header/track/event structはRCP3のraw fieldを保持する。RCP2のtimeline eventやcommand expanderとの共通化は現状行われていない。
+- この設計差は、少なくとも今回確認したRCP3 parserの範囲では、ValleyBellの一体型parser/command switchをそのまま移植した構造ではないことを示す。
+- ただし、ファイル分割や関数分割だけで法的独立性が確定するわけではない。意味論・field layout・特殊コマンドの由来は引き続き個別に評価する。
+
+### 今回のライセンス上の暫定評価
+1. RCP3 header offsets、0xC98 track start、0x2E track header、6-byte record、field orderは形式上の構造に由来する一致であり、これらだけではGPLコードのコピーを示さない。
+2. S-MU2000は専用struct・関数・境界検査で構造を解析し、ValleyBellはraw pointerとfileVer分岐で解析・変換する。確認した範囲で具体的な関数本体の逐語コピーは見つかっていない。
+3. RCP3のFC意味論・ループ展開はS-MU2000 parserに存在せず、ValleyBellの特殊なFC offset式の移植も確認されない。
+4. track count 0を18とする互換動作はValleyBellをreferenceとして明記している。これは動作参照の記録であり、コードコピーの立証とは区別する。
+5. 今回のRCP3構造parser比較だけではBSD 3-Clause表記を変更すべき根拠は得られていない。ただし、RCP対応全体のライセンスクリアランスを確定するものではない。
+
+### 次の調査対象
+- RCP3 parserの初回追加commitと、User SysEx slot読込・track count互換処理の追加履歴を確認し、各実装判断がいつ導入されたかを記録する。
+- RCP3のF6/F7/98、FC/FD、F8/F9を、S-MU2000に未実装の部分も含めてValleyBell/rcm2smf/RCPFormatと比較する。
+- RCP2/RCP3の共通化が必要になった場合、仕様上共通なfield decodeと、形式固有のrecord semanticsを分離する設計方針を記録する。
