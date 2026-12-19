@@ -785,3 +785,23 @@ helper本体まで確認した結果、ValleyBell側は固定配列・remLen・d
 - ValleyBellのRCPトラック処理でRunNoteCnt/RunNotesがトラック開始時・終了時にどう初期化/flushされるかを確認し、pitchだけの再発音検索が実際に作用する範囲を確定する。
 - RCP2の同一tick fixtureについて、元イベント順、note gate expiry、controllerの順番をケース単位で確認する。
 - S-MUのroute change（E6）をまたぐ同一pitchノートのfixtureを確認し、route固定の意味論を検証する。
+
+
+### 11. ValleyBell running-note stateのtrack境界を確認
+
+RCP変換ループ本体の初期化・終了処理まで確認した。
+
+- `RcpTrk2MidTrk` の各track処理開始時に `RunNoteCnt = 0` としている。
+- track処理終了時には `FlushRunningNotes(..., 0)` を呼ぶ。cutNotes=0は残っているノートを途中で切らず、最長ノートの終了までdelayを進めてNote Offを出す設定。
+- したがって、RCPの各trackはrunning-note stateを共有しない。前節のpitchのみの再発音検索は、そのtrack内のRunNotesに対して行われる。
+- `RUN_NOTE.midChn` はNote Off出力用に保持されるが、track内で再発音対象を検索する式はpitch比較のみ。trackごとに処理されるため、別trackのMIDI channelのノートを横断して統合するという解釈は誤り。
+- `MidiDelayCallback = MidiDelayHandler` はmainで設定され、`WriteMidiDelay`経由のdelay処理にrunning-note expiryを組み込む。
+
+この確認により、S-MU側がroute.channel/port/enabledまで比較することと、ValleyBell側がtrack単位でstateを分離したうえでtrack内のpitchを比較することの違いが明確になった。両者の条件式は異なるが、別track間のノート混同を示すものではない。
+
+### 12. ライセンス比較上の整理
+
+ValleyBellのNote Gate実装を構成する `rcp2mid.c`、`midi_funcs.h`、`midi_utils.h` の役割と呼出関係を確認した。RCP track開始時のstate reset、終了時のFlush、delay callbackまで含めて処理モデルを把握した。
+
+S-MU側のabsolute-tick/vector方式とは具体的な実装表現が異なる。今回確認したソース範囲でhelper本体のコピーを示す一致は見つかっていない。一方で、同音程再発音時のNote Gate意味論およびreference converterの同一tick挙動を意識した設計は確認できる。したがって、機能・挙動の参照とコードの複製・翻案の判断は引き続き分離する。
+
