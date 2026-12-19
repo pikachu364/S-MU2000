@@ -627,3 +627,33 @@ S-MU2000 RCP3 parser初回commitのtrack_count処理には、次のコメント�
 - RCP3初回commitの作業記録と当時の会話ログが残っていれば、track count 0→18とUser SysEx trimの判断根拠を個別に照合する。
 - RCP3 header parserの残りの処理（固定文字列trim、offset、track length検査、FE終端）について、ValleyBellの同等箇所と比較し、単純な仕様実装と特有の処理選択を区別する。
 - RCP3サンプルでUser SysExのpadding実例を確認し、F7を1 byte残すことがデータの実際の意味と整合するかを確認する。
+
+
+## 2026-12-19 追加調査 — RCP3 header文字列・track構造検査の実装差
+
+### 1. 固定長文字列の末尾処理
+
+S-MU2000 RCP3のfixed_stringは、指定領域の末尾にあるNUL byteまたはASCII spaceを除去してstd::stringを作る。最初のNULで切る処理ではなく、末尾側だけをtrimする。
+
+ValleyBellのReadRcpStrは、GetTrimmedLengthを使って末尾spaceをtrimする。NUL byteはReadRcpStrでは特別扱いされない。ファイル名用のReadRcpStr0は別関数で、最初のNULで停止した後に末尾spaceをtrimする。
+
+したがって、S-MU2000 fixed_stringとValleyBellのReadRcpStr/ReadRcpStr0は目的が近いものの、NULの扱いと処理構造が異なる。今回確認した範囲で関数本体のコピーは見つからない。
+
+### 2. Track header / record境界検査
+
+S-MU2000 RCP3は、track headerのencoded_lengthについて、header size未満または利用可能な入力sizeを超える値を拒否する。track sequenceは6-byte record単位で読み、FE Track Endがない場合やrecord途中で終わる場合はエラーにする。trackごとの入力残量も事前に確認する。
+
+ValleyBellはRCP3のtrack/event処理を既存のRCP変換ループと共通化し、raw buffer位置・track length・file lengthを使って読み進める。RCP3 record幅は6 byteとして分岐する。今回比較した範囲では、S-MU2000の境界検査・エラー処理は専用関数として独立しており、ValleyBellの変換ループをそのまま移した形ではない。
+
+### 3. 評価
+
+- 固定長文字列、track length、6-byte record、FE終端はRCP3形式を読むために必要な処理であり、機能上の一致だけではコード由来を示さない。
+- 文字列trimのNUL処理、専用関数化、入力境界検査の組み立てには実装上の差がある。
+- 今回の追加比較では、User SysEx trim以外に、ValleyBell固有のコード表現をS-MU2000 RCP3 parserへ移したと判断できる一致は見つからなかった。
+- ただし、User SysEx trimの由来に関する留保は解消していない。RCP3 parser全体についてBSD 3-Clause表記の適否を最終確定するものではない。
+
+### 次の調査対象
+
+- RCP3実サンプルに含まれるUser SysEx slotの実データを確認し、末尾F7 paddingの実例とtrim結果を照合する。
+- RCP3初回追加時の作業記録が残っている範囲で、reference converterの参照箇所を特定する。
+- 以降はRCP2 parserの同tickイベント順序・Note Gateなど、既存のライセンス調査項目に戻り、特有の処理選択とコード表現の一致を引き続き確認する。
