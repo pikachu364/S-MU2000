@@ -772,3 +772,38 @@ upstream sync前バックアップを基点に `src/rcp.cpp` のpath historyを�
 **違反を示す具体的証拠は現時点で確認できず、BSD 3-Clause維持に肯定的な材料が増えた。ただし法的な最終確認は未了であり、結論区分は「追加確認が必要」を維持する。** ライセンス表示を変える必要があるとの証拠も現時点ではない。
 
 今回は公開仕様と対象ブランチ初期commit diffの静的読解、および調査ログの追記のみ。ソースコード変更、ビルド、テスト実行は行っていない。
+
+## 2026-12-19 — E7・DD/DE/DF・RCP3 User SysEx trimの再照合
+
+### E7 Tempo Modifier
+
+- S-MU2000 `src/rcp.cpp` の `rcp2_tempo_us_per_quarter` は、BPMまたはscaleが0の場合に拒否し、分母をu64で計算したうえで `(60000000 * 64) / (BPM * scale)` を整数除算する。
+- 固定したValleyBell `rcp2mid.c`（commit `a73c748960d57bd194fb64931ce07d2c1fa1bd01`）の `Tempo2Mid` も、`div = bpm * scale` の後に `60000000U * 64U / div` を返す。丸めない整数除算であることもコメントに明記されている。
+- 数式・丸め方は一致するが、式自体はテンポ変換の単純な算術関係であり、関数構造や周辺コードの一致は確認していない。S-MU2000には0値検査と64-bit分母計算がある。
+- ValleyBellはE7のp2が0以外の場合に段階的テンポ変化の警告を出しつつ、即時テンポ値を出力する。S-MU2000はp2をgradualフィールドとして保持する。この点は同一処理ではない。
+- 暫定評価: **仕様・数式レベルの一致。現状、コード表現の移植を示す証拠は弱い。**
+
+### DD/DE/DF Roland GS parameter
+
+- S-MU2000はDDでアドレス上位・中位、DFでdevice/modelを状態変数へ保存し、DEでSysExを生成する。DEのp1/p2をアドレス下位・データ値として出力する。
+- ValleyBellは6 byteの`gsParams`配列を使い、DDでindex 2/3、DFでindex 0/1、DEでindex 4/5を更新してからSysExを生成する。
+- 両者の生成データは、`F0 41 device model 12 address-high address-mid address-low parameter checksum F7`という同じ形式。checksum式の `(0x100 - sum) & 0x7F` と `(0x80 - (sum & 0x7F)) & 0x7F` は7-bit出力として同じ結果になる。
+- RCPFormat.txtはDD/DE/DFの意味と生成されるRoland SysExの並びを明記している。S-MU2000は4つの状態変数とイベント内vector構築、ValleyBellは6 byte状態配列と一時bufferを使い、コード構造は異なる。S-MU2000には7-bit値検査とtick overflow検査もある。
+- 暫定評価: **仕様に明記されたデータ形式・状態遷移の一致。確認した範囲では具体的なコード表現の移植を示す証拠は見つからない。**
+
+### RCP3 User SysEx末尾F7 trim
+
+- ValleyBellの汎用helper `GetTrimmedLength(dataLen, data, trimChar, leaveLast)` は、末尾からtrim対象byteを走査し、trimが発生していてleaveLastが真なら1 byteを戻す。RCP3 User SysEx slotでは長さ0x18、trim対象F7、leaveLast=1で呼び出す。
+- S-MU2000 RCP3初回実装commit `9f90290347b96f7b5c02b96127b2fd6b12ffc436` は、payload長を0x18から始め、末尾F7をwhile loopで除去し、短くなった場合に1 byte戻す。全F7・末尾F7複数・F7なしを含め、ValleyBell helper callと同じ境界結果になる。
+- ここはF7 paddingという一般的な仕様だけでなく、**末尾F7をtrimして最後の1 byteを残す具体的なアルゴリズムまで一致**する。RCPFormat.txtは18h bytesとF7 paddingを説明するが、このleave-one-trailing-F7アルゴリズムまでは記載していない。
+- 一方、ValleyBellは汎用helperを呼び出し、S-MU2000はUser SysEx parser内に短いloopと条件分岐を直接記述している。確認したdiffに同じ関数名・同じコード断片・長い制御構造の複製はない。
+- TiMidity++の比較対象は別段階でF7終端を正規化しており、同じ目的を別の実装構造で実現する例がある。ただし、それはS-MU2000がValleyBellを参照しなかったことの証明にはならない。
+- 暫定評価: **今回の3項目中、最も由来確認が必要な類似。アルゴリズム一致は明確だが、短く機能的な処理であり、これだけで著作権法上の派生物やGPLコードコピーとは確定できない。**
+
+### 総合評価の更新
+
+- E7とDD/DE/DFは、仕様・機能・算術結果の一致で説明できる要素が強く、今回確認したコード構造は異なる。
+- RCP3 User SysEx trimは仕様書にない具体的アルゴリズム一致が残るため、BSD-3-Clause維持判断の未解決事項として優先度を上げる。
+- 当時のChatGPT会話履歴がなく、入力資料・生成コード・手修正の経緯は再構成できない。したがって、このアルゴリズム一致が独立に導かれたのか、参照実装を見て生成・編集されたのかは公開履歴だけでは決められない。
+- 現時点で、GPLコードの逐語的コピーまたは長い構造的移植を立証する新たな証拠は確認していない。一方、RCP3 trimの由来リスクは解消していない。
+- 実施内容は公開ソース・diffの静的読解のみ。S-MU2000のソースコード変更、ビルド、テスト実行は行っていない。
