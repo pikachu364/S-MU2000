@@ -282,15 +282,14 @@
 - FINDINGS.md section 49、LOG.md、SOURCES.md、HANDOFF.mdに追記。コード変更・ビルド・テストなし。
 
 
-## 2026-12-19 — RCPCVのG36 SysEx修正履歴・初回実装前の利用可能性
+## 2026-12-19 — RCPCVのG36 SysEx修正履歴（旧時系列評価・section 51で訂正）
 
-- S-MU2000-private-dataの `RCPCV/` を確認。RCPCV 1.12の説明書、API文書、header、C++ wrapper、DLL/EXE、history.txtが存在する。変換本体のソースコードは確認できない。
-- `rcpcv.txt` はRCP/R36/G36→SMF変換器と説明し、著作権・配布条件を記載。API利用自由の記載はあるが、ソフト本体の配布はオリジナルアーカイブのまま、DLL単独配布不可、営利利用は許可制等の条件がある。
+- RCPCV 1.12の説明書、API文書、header、C++ wrapper、DLL/EXE、history.txtを確認。変換本体のソースコードは未確認。
 - `RCPCV/history.txt` はversion 1.7および1.9でSysExに余分なF7が付く問題を修正し、version 1.9はG36の場合と明記。
-- private-dataのGit履歴でG36入力は2026-10-30、RCPCV用とみられる変換済みMIDIとhistory.txtは2026-11-01に追加。S-MU2000 RCP3 parser初回commit 9f90290347b96f7b5c02b96127b2fd6b12ffc436は2026-11-06。
-- RCPCVをRCP3 parser実装前に挙動参照できた可能性があるが、S-MU2000のF7 trim時に直接参照した記録は未発見。RCPCV historyは修正内容のみで、具体的trimアルゴリズムを説明しない。
-- RCPCVのAPI利用許諾と、コード/アルゴリズムの複製・改変・再配布許諾は区別する。今回、DLLの実行・逆アセンブル・ソース抽出は行っていない。
-- FINDINGS.md section 50、SOURCES.md、HANDOFF.mdに証拠範囲と未確定点を追記。
+- 当初、RCP3 parser初回commitを11/06と誤認し、RCPCV資料が実装前に存在したと評価したが、これは誤り。section 51で訂正した通り、RCP3 parser初回は10/31、F7 trim追加は11/01 04:41:53 UTC、RCPCV資料追加は同日12:39:43 UTC、RCPCV出力MIDI追加は12:54:41 UTC。
+- Git記録上、RCPCV資料・出力はS-MU2000のF7 trim追加後。ローカルでの先行入手可能性は未確認。
+- RCPCVのAPI利用許諾と、コード/アルゴリズムの複製・改変・再配布許諾は区別する。DLLの実行・逆アセンブル・ソース抽出は行っていない。
+- 詳細な訂正・ValleyBell比較はFINDINGS.md section 51。
 
 
 ## 2026-12-19 — RCP3/RCPCV時系列の訂正・ValleyBell F7 trim再比較
