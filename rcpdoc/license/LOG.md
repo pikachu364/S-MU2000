@@ -1155,3 +1155,50 @@ Static comparison only; no source edits, builds, or tests.
 - At the same time, the reviewed diffs show S-MU2000's own intermediate-event architecture, scalar/vector state representations, validation paths, and separate serialization stages. The reviewed comparisons have not identified verbatim substantial blocks or long distinctive control-flow transplants.
 - The strongest residual concerns remain the detailed SysEx token processing, same-pitch running-note behavior, and GS SysEx construction. They are specific behavioral correspondences, but no demonstrated GPL code-expression copy has been found in this pass.
 - Overall practical assessment remains that BSD-3-Clause maintenance is reasonable on the reviewed evidence, not guaranteed. The unavailable ChatGPT conversation history prevents reconstruction of prompts, source excerpts, generated output, and subsequent manual edits.
+
+
+## 2026-12-19 — MIDI channel command mapping and same-tick ordering follow-up
+
+### Scope
+Reviewed the initial and follow-up commits for ordinary MIDI channel commands, aliases, E5, track-header routing, and same-tick event ordering:
+- EB/EC/EE decoder: `c4fd8de43040cbff2d6bd74b7eb08c7420384a72`
+- D0/D2/D3 aliases: `002c796f6099dad901c9b52e29b70ce79827d8fe`
+- EA/ED aftertouch: `a17d2aac156d341c9f24cb00705d0f93169c3189`
+- E5 Key Scan: `b7de7999e7c79495638421121c7894d5d65ae036`
+- track-header MIDI mapping: `27b583a981b1f2f474c5b5cebc05d197c495748e`
+- note-gate implementation: `0a4d13239484e9e95ceb767aed7c86c78947e527`
+- same-tick ordering iterations: `6a282050ea434e61549be83cf5ab44eed509fef7`, `2e21b522e1cf26cfe64818e5cb413b2ef0a1b3d0`, `caae7f0835fbb355f8b13665c2887509f9d5f880`, `478360780f8a6cb411cfb465cbb070ceefcfa226`, `d0761a04521bda02b8db3dfac8310edfb4c0e3f7`.
+- Reference comparison: ValleyBell `rcp2mid.c` at `a73c748960d57bd194fb64931ce07d2c1fa1bd01`.
+Static history/diff review only; no source edits, builds, or tests.
+
+### Ordinary MIDI channel commands and aliases
+- S-MU2000 maps RCP EB to Control Change, EC to Program Change, EE to Pitch Bend, EA to Channel Aftertouch, and ED to Polyphonic Aftertouch. The D0/D2/D3 aliases are mapped to the corresponding Pitch Bend/Control Change/Program Change event kinds.
+- ValleyBell emits the same standard MIDI message families for these RCP commands.
+- S-MU2000's decoder is a compact series of field copies and range checks; the MIDI status-byte construction is in a separate encoder. ValleyBell writes MIDI events directly during its file traversal.
+- These are straightforward protocol mappings to standard MIDI message types. The fact that both converters produce the same MIDI messages is expected from the input command semantics and MIDI standard; no distinctive code expression or substantial shared block was identified.
+- S-MU2000 adds explicit 7-bit validation and rejects unsupported special EC instrument values rather than silently treating them as ordinary Program Change. This is an implementation-specific safety/compatibility choice.
+
+### E5 Key Scan
+- ValleyBell treats E5 as a non-emitting command, while allowing its delay to advance the track clock.
+- S-MU2000's later E5 handling does the same and documents the reference behavior.
+- This is a short semantic rule with a straightforward implementation; no code-copy indicator was found.
+
+### Track-header routing
+- ValleyBell splits the track's MIDI route byte into port/device and channel and suppresses dummy/unrouted tracks.
+- S-MU2000 implements the same bit/nibble interpretation, but expresses it as a separate mapping stage and later applies the mapping while encoding timeline events.
+- This is a format-defined route interpretation and a compact mapping rule. The different architecture and explicit mapping structure do not suggest a copied function body.
+
+### Same-tick ordering: important reference dependence
+- The initial note-gate implementation added generated Note Off events and stable-sorted by tick. Follow-up commits then changed how same-tick Note Off, Note On, and controller events are ordered.
+- Commit `6a28205...` explicitly attempted to match the reference converter's controller / Note Off / Note On ordering. Commit `2e21b52...` reverted an overbroad reordering after it disturbed unrelated event types.
+- Commit `caae7f0...` tried prioritizing expired Note Offs relative to controllers; commit `4783607...` removed that fixed priority and restored source order, with a comment explaining that the reference's delay-processing behavior can emit a controller before a gate Note Off when expiration is reached later in delay processing.
+- The final reviewed change `d0761a0...` further preserves explicit source Note Off ordering when a duration-zero same-pitch event moves an existing generated Note Off.
+- This history shows deliberate behavioral comparison against ValleyBell and several iterations to reproduce edge-case ordering. It is a concrete form of reference dependence and must not be minimized.
+- However, the reviewed changes are S-MU2000-specific ordering logic over its own intermediate event vector, including stable sorting, selective event repositioning, and index maintenance. The diffs do not show a copied ValleyBell helper body or a long copied code sequence.
+- Assessment: strong evidence of reference-informed behavior and compatibility work, but not by itself evidence that GPL-licensed source expression was copied.
+
+### Updated assessment
+- The newly reviewed MIDI command conversions, aliases, E5 delay handling, and route mapping do not add meaningful evidence of source-code copying; they are compact mappings constrained by RCP/MIDI semantics.
+- Same-tick note/controller ordering is a more substantial reference-derived behavior. Its commit history explicitly records repeated comparison and correction against the reference converter. It should remain in the list of significant reference correspondences alongside User SysEx processing, running-note extension, GS SysEx construction, and note transposition.
+- Across the reviewed changes, S-MU2000 continues to use its own intermediate timeline/event architecture and validation model. No verbatim substantial code block or long distinctive control-flow transplant has been identified in this pass.
+- Overall practical assessment remains unchanged: BSD-3-Clause maintenance is reasonable based on the reviewed evidence, but this is not a legal guarantee or proof of complete independent provenance. Missing ChatGPT conversation history remains an unresolved limitation.
