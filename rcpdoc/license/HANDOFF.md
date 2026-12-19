@@ -197,11 +197,11 @@ ValleyBell初回rcp2mid.cはRCP3 track countをoffset 0x0208からReadLE16で取
 
 private-dataの `RCPCV/` には、1998年付のRCPCV 1.12説明書、API文書、header/wrapper、DLL/EXE、history.txtがある。説明書はRCP/R36/G36→SMF変換器とし、historyはversion 1.7/1.9でSysExの余分なF7を修正、version 1.9ではG36の場合と記録する。
 
-private-dataのGit履歴では、G36入力が2026-10-30、RCPCV資料とRCPCV用とみられるMIDI出力が2026-11-01に追加されている。S-MU2000のRCP3 parser初回追加は2026-11-06であるため、実装前にRCPCVの挙動を参照できた可能性はある。
+private-dataのGit履歴では、G36入力は2026-10-30、RCPCV資料は2026-11-01 12:39:43 UTC、RCPCV出力MIDIは同日12:54:41 UTCに追加されている。S-MU2000のF7 trim追加commitは同日04:41:53 UTCであり、Git記録上はRCPCV資料・出力の方が後である。前項の「実装前にRCPCVの挙動を参照できた可能性」という時系列評価は撤回する。ローカルでの先行入手は確認できていない。
 
-ただし、RCPCV historyは修正アルゴリズムやtrim境界を説明せず、S-MU2000が直接参照した記録も見つかっていない。RCPCV本体はDLLバイナリで、変換実装のソースコードは確認できない。説明書のAPI利用自由という記述を、コードや内部アルゴリズムの複製・再配布許諾と同一視しない。
+RCPCV historyは修正アルゴリズムやtrim境界を説明せず、S-MU2000が直接参照した記録も見つかっていない。RCPCV本体はDLLバイナリで、変換実装のソースコードは確認できない。説明書のAPI利用自由という記述を、コードや内部アルゴリズムの複製・再配布許諾と同一視しない。
 
-このため、User SysEx末尾F7処理の由来候補にRCPCVを追加するが、ValleyBell/RCPCV/独立実装のいずれかは未確定とする。DLLの実行・逆アセンブル・ソース抽出は行っていない。
+RCPCVは機能上の先行例として記録するが、F7 trimの由来候補としての重みはValleyBellより低く評価する。ValleyBellとの比較および正確な時系列はFINDINGS.md section 51を参照。DLLの実行・逆アセンブル・ソース抽出は行っていない。
 
 
 ## 13. RCP3初回実装とF7 trimの時系列訂正（2026-12-19）
