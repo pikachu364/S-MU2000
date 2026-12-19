@@ -1046,3 +1046,51 @@ upstream sync前バックアップを基点に `src/rcp.cpp` のpath historyを�
 - The functional specification explains the token meanings and required processing. The S-MU2000 implementation is inline and structurally different, with additional validation and a separate output pipeline.
 - F6, F5, E7, and FC initial diffs did not reveal a substantial copied code block or long distinctive control-flow structure.
 - Overall conclusion remains unchanged: the reviewed evidence does not establish a GPL-derived code copy or a demonstrated BSD-3-Clause licensing violation. Maintaining BSD-3-Clause remains a reasonable practical assessment, while the 0x90..0x97 algorithm correspondence and missing ChatGPT generation history remain disclosed residual uncertainties.
+
+
+## 2026-12-19 — Trailing-space trimming and note-transposition provenance
+
+### Compared target-branch initial diffs
+- S-MU2000 trailing-space helper: `80122ab0add598666b552e26ba9004d605c04eb4` (2026-10-15).
+- S-MU2000 note-transposition helper: `eadc09f4fe6e34c2eca9e3720f1a3df7c7873f76` (2026-10-21).
+- S-MU2000 timeline integration: `fa5c5669eef066f7124c93ffc53393a7fa0ebcef` (2026-10-21).
+- ValleyBell reference: `a73c748960d57bd194fb64931ce07d2c1fa1bd01`, blob `09f84edd986cbb9765230d63e54af1906a79ade7`.
+- ValleyBell global-transposition history: `8fb515840f400694596d766d30755b0d8d197f4d` (2022-03-20).
+- Static source/diff comparison only; no source edits, builds, or tests.
+
+### Trailing comment-space trimming
+- S-MU2000's first implementation is a short loop that removes trailing 0x20 bytes from a vector using `pop_back()`.
+- ValleyBell uses generic `GetTrimmedLength(dataLen, data, trimChar, leaveLast)`, scanning backward and returning a length; its comment path calls it with space and `leaveLast=0`.
+- Both perform the same elementary operation, but the S-MU2000 helper has a narrower interface and mutates its vector, while ValleyBell's helper is generic and non-mutating.
+- This is a low-complexity, commonplace string operation. No distinctive multi-line expression or broader copied structure was found.
+
+### Note transposition — explicit and meaningful algorithmic correspondence
+- ValleyBell commit `8fb5158...` documents the track header's 7-bit signed semitone offset, the global PlayBIAS offset, and the special high-bit rhythm-track case. Its implementation:
+  - ignores transposition when track byte bit 7 is set;
+  - sign-extends the track's 7-bit value (bit 6 is the sign bit);
+  - adds the signed global PlayBIAS value;
+  - wraps the resulting note to 7 bits when emitting a note.
+- S-MU2000 commit `eadc09f...` independently expresses the same rules:
+  - bit 7 on the track value disables both offsets;
+  - bit 6 controls sign extension of the track value;
+  - the document-level byte is interpreted as signed 8-bit;
+  - track and document offsets are added;
+  - the note is wrapped into the 0..127 range.
+- The later S-MU2000 timeline integration applies this helper to each note event.
+- The mapping and behavior correspond closely and are explicitly described in S-MU2000's current code as reference-compatible. This should be recorded as a direct reference-derived algorithmic correspondence, not characterized as unrelated coincidence.
+- The implementation expression is nevertheless short and differs in representation: S-MU2000 separates a checked helper from timeline application, uses explicit signed conversion and modulo normalization, and reports invalid source note values; ValleyBell keeps the track offset state in its track-conversion function and applies wrapping in note conversion.
+- ValleyBell's public commit history shows the global-transposition interpretation being added to its own converter in 2022. That establishes the behavior in the fixed reference source, but does not establish that S-MU2000 copied its source text. S-MU2000's RCP format documentation and reference-converter comparison remain relevant functional/technical sources.
+- Assessment: this is a stronger and more explicit behavioral correspondence than the trailing-space helper. It is still a compact format-specific arithmetic rule, and the reviewed diff does not show a copied function body, long code block, or distinctive surrounding control flow. It increases the documented reference-dependence but does not by itself establish copying of GPL-protected expression.
+
+### Note termination representation
+- S-MU2000 emits Note On with velocity zero for note termination, matching ValleyBell's output.
+- This is a widely used MIDI representation for Note Off and is not a distinctive implementation expression. It is not treated as evidence of code copying.
+
+### Updated licensing assessment
+- The review now records three notable forms of reference correspondence separately:
+  1. RCP2 User SysEx 0x90..0x97 token-processing sequence (previous entry).
+  2. Track/global note-transposition semantics and arithmetic.
+  3. RCP3 User SysEx trailing-F7 trim behavior (previous entry).
+- The newly reviewed trailing-space trim and Note On/zero-velocity representation do not add meaningful code-expression evidence.
+- The note-transposition match is explicit and should not be minimized, but the reviewed initial diff remains a short independently structured helper implementing the reference-described behavior.
+- Overall assessment remains: no GPL-derived code copy has been demonstrated in the reviewed source/diffs; BSD-3-Clause maintenance remains a reasonable practical position, not a legal guarantee. Missing original ChatGPT conversation history remains an unresolved provenance limitation.
