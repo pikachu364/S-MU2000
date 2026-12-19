@@ -962,3 +962,30 @@ upstream sync前バックアップを基点に `src/rcp.cpp` のpath historyを�
 - The clearest known reference relationships remain the previously logged short algorithm/compatibility correspondences: RCP3 track-count fallback, RCP3 User SysEx F7 trimming, and RCP2 User SysEx token processing. `rcp.h` now confirms that the project explicitly described several RCP2 behaviors as reference-based; that is evidence of behavioral reference, not proof of GPL code transplantation.
 - On the source and history examined so far, there is still no identified verbatim substantial block or long distinctive control-flow structure copied from ValleyBell. The evidence therefore continues to support the practical conclusion that maintaining BSD-3-Clause is reasonable; the record does not establish a GPL-derived work or a demonstrated BSD licensing violation.
 - This is not proof of complete independent provenance or a guarantee about every file. The missing ChatGPT conversation history remains a genuine provenance gap, and only the reviewed scope can be assessed.
+
+
+## 2026-12-19 — RCP implementation inventory and adjacent conversion-layer scope check
+
+### Scope
+- Enumerated all files in the target branch's `src/` directory.
+- Confirmed the RCP-specific source/header set is `src/rcp.cpp`, `src/rcp.h`, `src/rcp3.cpp`, and `src/rcp3.h`.
+- Re-fetched current `src/rcp.cpp` (blob `eefbb927f86cbfecabaeb4edd7e6aa30fae90dce`) and `src/rcp3.cpp` (blob `728d7beffd423aca83833864e65017f6320e2513`) as a consistency check against prior logged comparisons.
+- Reviewed `src/m2a.cpp` (blob `d5cc6baae7923571881fbced9cf331ca522a4f7c`) and `src/m2a.h` (blob `36dddac5139de9f5273df5bf5fa3b38ff918ab2d`).
+- Static review only. No source changes, build, or tests.
+
+### RCP source inventory
+- The RCP-specific implementation is confined to the four files listed above; no separate `rcp2.cpp`, RCP converter module, or additional RCP parser source was present in the enumerated `src/` directory.
+- Prior entries already document direct review of the RCP2 parser/conversion implementation in `rcp.cpp`, its declarations and reference comments in `rcp.h`, and the RCP3 parser in `rcp3.cpp` / `rcp3.h`.
+- The RCP2 file includes the parser, event interpretation, timeline expansion, loop/repeat expansion, note-gate handling, route mapping, tempo conversion, and MIDI event encoding layers. The prior comparison notes cover the reference-sensitive portions found during the full-file review, including SysEx, FC/FD, F5/F6/E7, GS parameters, note handling, and event ordering.
+- The RCP3 implementation remains a structural parser; its header offsets, track layout, event record sizes, track-count fallback, and User SysEx F7 treatment are already separately recorded above.
+
+### Adjacent `m2a` module
+- `m2a.cpp` parses RIFF-based MU2000 sampling data, including LIST/wave chunks, PCM data, wsmp loop metadata, and sample names.
+- `m2a.h` documents the M2A/RIFF sampling layout and exposes wave parsing/PCM conversion interfaces.
+- This module does not implement RCP parsing or RCP-to-MIDI event conversion. No ValleyBell/MidiConverters or `rcp2mid.c` reference was identified in the reviewed files.
+- It is therefore outside the relevant RCP licensing-comparison scope, rather than an unreviewed RCP implementation component.
+
+### Scope conclusion
+- The inventory did not reveal another RCP-specific source file that would materially change the previously recorded comparison scope.
+- No new concrete code-copy indicator was identified in this pass.
+- The existing assessment remains unchanged: reviewed RCP implementation shows deliberate reference-based behavior and several short algorithmic correspondences, but no identified verbatim substantial block or long distinctive control-flow transplant from ValleyBell. The available evidence continues to support BSD-3-Clause maintenance as a reasonable conclusion, without establishing complete independent provenance or providing a legal guarantee.
