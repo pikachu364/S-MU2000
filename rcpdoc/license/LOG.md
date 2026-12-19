@@ -82,3 +82,14 @@
 - ValleyBell RCPFormat.txtのYamaha/Rolandコマンド定義とRCP3構造、rcp2mid.cのRCP2/RCP3別処理を比較対象として取得。
 - 今回の範囲で具体的なGPLコードの逐語コピーを示す証拠は確認していない。実装範囲の不足とコード由来の法的評価は別問題として記録。
 - SOURCES.md、COMPARISON.md、FINDINGS.md、LOG.mdを更新。
+
+
+## 2026-12-19 — RCP3イベント意味論・境界検査の調査
+
+- RCPFormat.txtのRCP3 header/command定義、ValleyBell rcp2mid.cの共通イベントループとFC処理、S-MU2000 rcp3.cpp/.hを比較。
+- RCP3イベント6-byte配置をcode/u8 p2/u16 p0/u16 p1として整理。ValleyBellも同じ配置で読み込む。
+- ValleyBellはRCP2/RCP3の読み込みを分けた後、共通switchでコマンド意味論を処理する。RCP3 FCだけはcommand IDをoffsetへ変換する専用分岐がある。
+- S-MU2000はRCP3構造イベントを保持するが、FC参照解決・コマンド意味論・SysEx/F6 continuationの展開は未実装。
+- S-MU2000 RCP3 parserでFE後のtrack payload余剰byteと最終track後のファイル余剰byteが検査されないことをコード上で確認。仕様上許容かは未解決として記録。
+- RCP3 track countの仕様記載（18/36）とS-MU2000の0→18補正・36以下許容の関係を課題化。
+- COMPARISON.md、FINDINGS.md、SOURCES.md、LOG.mdを更新。
