@@ -95,4 +95,11 @@ rcm2smfはMITライセンスで公開されているが、利用する場合は�
 - これはrcm2smfに長い独自の開発履歴があることを示す材料だが、ValleyBellコードとの独立性を法的に証明するものではない。
 
 
-### Test
+### ValleyBellとrcm2smfの参照関係（重要な追加確認）
+
+- 現行 rcp2mid.c（blob SHA 09f84edd986cbb9765230d63e54af1906a79ade7）冒頭に、作者が https://github.com/shingo45endo/rcm2smf/ に対して「more exotic commands」の参考として謝意を示すコメントがある。
+- 現行ソース: https://github.com/ValleyBell/MidiConverters/blob/master/rcp2mid.c
+- ValleyBell側の rcp2mid.c パス履歴で確認できた最初のcommit: a4a3fcc14c5e5d1f3584b0d5ab94869fd5e25b0e（2019-05-28）。初期ファイルのblob SHAは 6b37fc623c97598c3d1102e5dece2c6382c01f42。この初期版の冒頭には、現行版にあるrcm2smfへの謝意コメントはまだ存在しない。
+- rcm2smfの rcm_converter.js 最初のcommitは a6cda2e0fb8b808fd1d4656733c6b5aea481697d（2019-04-02）、初期blob SHAは b0d14ced517ec267588d3e992d80d9d0e54afcb6。
+- 公開Git履歴上はrcm2smfの初期commitがValleyBellの公開RCP converter初期commitより先行している。これは公開履歴の時系列であり、非公開開発・実際の参照時期までは示さない。
+- 現行コメントがいつ追加されたかは未特定。ValleyBellの初期commitにコメントがないことと、後の現行版に謝意があることを区別する。
