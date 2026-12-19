@@ -928,3 +928,37 @@ upstream sync前バックアップを基点に `src/rcp.cpp` のpath historyを�
 - 現時点では、上記2点とも短い機能的処理であり、RCPFormat.txtとMIDI/RCPのデータ要件による制約が強く、GPLコードの保護される表現の複製と認定するには不十分と評価する。
 - 当時のChatGPT会話履歴がないため、生成時の入力資料や生成コードの由来を証明できない点は引き続き残る。今回のdiff履歴はS-MU2000側の段階的な実装・境界修正を示すが、ChatGPTの生成過程そのものを証明するものではない。
 - 今回はsource/specification/Git diffの静的読解と本LOG追記のみ。ソースコード変更、ビルド、テスト実行は行っていない。
+
+
+## 2026-12-19 — RCP2 interface header and shared SMF/MIDI output files review
+
+### Scope
+- Reviewed current `src/rcp.h` (blob `796cc773bb117cc6c009d1fafb4a51b83bfc70e5`) in full.
+- Reviewed current `src/midisend.cpp` (blob `3583331aa253e2ac571a3824e18ff08152859b2e`), `src/smf.cpp` (blob `242df2131e68cfb87ee7a7da3758ef0edb8e2678`), and `src/smf.h` (blob `5d50274d7c521c082aff1be254eaa861a5e2a44b`).
+- Retrieved path-specific history for `src/rcp.h` on `feature/rcp2-parser-skeleton`; the visible history spans Oct 14–28, 2026 and shows incremental interface additions from the parser scaffold through timeline, channel-event, tempo, SysEx, and routing declarations.
+- This was a static source/history review only. No source code was changed; no build or tests were run.
+
+### `src/rcp.h` — reference comments versus copied implementation
+- The header contains explicit reference-origin descriptions:
+  - `extract_comment_data`: “based on ValleyBell/MidiConverters' RCP2 handler”.
+  - `trim_comment_trailing_spaces`: “matching the referenced converter's trailing-ASCII-space trim”.
+  - F5 and E7 declarations: “based on ValleyBell/MidiConverters' RCP2 handler”.
+  - Tempo helper: formula matching ValleyBell's `Tempo2Mid`.
+  - Note transposition and route comments describe reference-compatible interpretation/behavior.
+- These comments are evidence that the developer consciously documented reference-derived behavior. They should not be represented as a claim that ValleyBell was never consulted.
+- The file is an interface/declaration header: structs, enums, function prototypes, parameter descriptions, and behavior comments. The reviewed header does not contain ValleyBell's corresponding function bodies or a copied block of executable implementation.
+- The header's incremental path history is consistent with the RCP2 parser being expanded in stages from Oct 14 onward. The path history is useful for chronology but cannot establish what prompts or source excerpts were provided to ChatGPT.
+- Assessment: the explicit reference comments increase confidence that certain behaviors were deliberately matched to the reference converter, but do not by themselves establish copying of GPL-protected code expression.
+
+### `src/midisend.cpp`, `src/smf.cpp`, and `src/smf.h`
+- `midisend.cpp` is a Windows MIDI-output utility. It loads an SMF through the project's `smf` API, schedules events by elapsed time, sends SysEx with the Windows long-message API, and sends channel messages with short-message calls.
+- `smf.cpp` parses standard MIDI files: MThd/MTrk chunks, variable-length quantities, running status, meta events, tempo/signature metadata, SysEx, channel messages, and event-time conversion. It also implements track-name/port interpretation and state chasing.
+- `smf.h` declares the generic SMF event and metadata interfaces and the port-mapping helpers.
+- The reviewed code is concerned with standard MIDI file playback/output rather than RCP file parsing. In these files, no ValleyBell/MidiConverters attribution, RCP2-specific conversion helper, or distinctive code correspondence to the reviewed `rcp2mid.c` sections was identified.
+- These files were reviewed for scope and obvious reference linkage; this does not constitute a byte-for-byte or exhaustive whole-repository similarity scan.
+
+### Updated assessment
+- The new review did not identify a new concrete code-copy indicator.
+- The clearest known reference relationships remain the previously logged short algorithm/compatibility correspondences: RCP3 track-count fallback, RCP3 User SysEx F7 trimming, and RCP2 User SysEx token processing. `rcp.h` now confirms that the project explicitly described several RCP2 behaviors as reference-based; that is evidence of behavioral reference, not proof of GPL code transplantation.
+- On the source and history examined so far, there is still no identified verbatim substantial block or long distinctive control-flow structure copied from ValleyBell. The evidence therefore continues to support the practical conclusion that maintaining BSD-3-Clause is reasonable; the record does not establish a GPL-derived work or a demonstrated BSD licensing violation.
+- This is not proof of complete independent provenance or a guarantee about every file. The missing ChatGPT conversation history remains a genuine provenance gap, and only the reviewed scope can be assessed.
