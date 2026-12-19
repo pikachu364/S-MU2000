@@ -264,3 +264,13 @@ sample-03/info.txtにreference converter commit `a73c748960d57bd194fb64931ce07d2
 
 次: sample-01/02のinfo.txtを確認し、3サンプルの参照ビルドが同一か確認する。必要なら、許可を得たうえで後続修正状態の比較を計画する。コード変更・build・testなし。
 
+## 17. 3サンプルの参照版統一と同tick順序履歴（2026-12-19）
+
+sample-01/02のinfo.txtも取得し、sample-01/02/03すべてがValleyBell commit `a73c748960d57bd194fb64931ce07d2c1fa1bd01` を参照していると確認した。
+
+同tick順序の履歴では、10月29日10:32 UTCの `caae7f0` がNote Off-before-controllerを導入した後、11:32 UTCの `4783607` が固定優先順位を削除し、stable source orderを保持するようにした。後者のコメントは、固定Note Off優先がreference converterのdelay処理順と一致しない場合があると説明する。
+
+現行src/rcp.cppはtick順のstable_sort後にイベント種別priority sortを行わず、source timeline順を保持する。またNote OffはNote On velocity 0として出力する。後続修正後のsample-02/03再比較は未確認。
+
+次: 3サンプルの比較スクリプトとreference.mid生成記録を確認。修正後の再比較を行う場合は明示的な許可を得る。コード変更・build・testなし。
+
