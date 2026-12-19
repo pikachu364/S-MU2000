@@ -119,3 +119,13 @@
 - GPLv2 §2(b)の作品全体への条件を確認し、GPLコードが一体的な派生作品に含まれる場合はBSD単独表示を維持できない可能性を記録。
 - S-MU2000の参照コメントと既調査のコード構造比較を整理。現時点で具体的なGPLコードのコピーを立証する箇所は特定できていないが、コピー不存在・法的クリアランスとは結論しない。
 - SOURCES.md、COMPARISON.md、FINDINGS.md、README.mdを更新。
+
+
+## 2026-12-19 — feature/rcp2-g36-integration third_party調査
+
+- feature/rcp2-g36-integration/third_partyの直下5項目（clap、earcut.hpp、imgui、portaudio、vst3）を確認し、個別LICENSE、README、ルートNOTICE.txtを照合。
+- CLAP MIT、earcut.hpp ISC、Dear ImGui MIT、PortAudioのMIT型許諾文、VST3 pluginterfaces MITと確認。NOTICEには各依存の出典・版・用途が記録されている。
+- PortAudioとSteinberg ASIO SDKは別扱い。ASIO SDKはソースツリーに同梱されず、ASIO有効ビルド時に別途取得。ASIO対応standalone配布は別途許諾がなければGPLv3 buildになるとのリポジトリ内説明を確認。
+- third_partyは外部コードを実際に取り込む依存物管理、RCP調査は仕様参照とreference converter実装コードの参照・複製可能性を切り分ける調査であると整理。
+- 出典コメントを削除しても由来・ライセンス義務は変わらないため、RCPの参照コメントは削除しない方針を記録。
+- GitHub commit messageに[skip ci]を付け、文章のみの資料更新としてCI起動を抑制する。
