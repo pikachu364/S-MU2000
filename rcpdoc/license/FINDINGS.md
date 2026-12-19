@@ -2207,3 +2207,37 @@ ValleyBellとS-MU2000の具体的なtrim-lengthアルゴリズム一致は引き
 1. TiMidity++の当該処理がいつ導入されたか、公開履歴で確認できる場合は確認する。
 2. S-MU2000のRCP3 parser開発時にTiMidity++を参照した記録があるかは、直接資料が得られない限り未確認のままとする。
 3. 今回は静的読解のみ。コード変更・ビルド・テスト実行は行っていない。
+
+
+
+## 45. TiMidity++ User SysEx処理のライセンス・公開履歴補足
+
+### 45.1 ライセンス表示
+
+- TiMidity++公式サイトは、TiMidity++がGNU GPLの条件で配布されると説明している。
+- Debian Sourcesの `timidity/rcp.c`（snapshot `2.10.4-2.2`）のファイル先頭には、GNU GPL version 2 or (at your option) any later version と明記されている。
+- GitHub上のTiMidity++公開ミラー `geofft/timidity` でも、`timidity/rcp.c` の先頭に同じGPLv2-or-later表示がある。取得時のblob SHAは `bbc1a0a3179e0f4521c92717b077ae2d7e1439ed`、参照branchは `cvs`。
+- よって本比較対象はGPLv2-or-laterのコードである。S-MU2000へコードを取り込んだ事実はなく、挙動の比較資料としてのみ扱う。
+
+### 45.2 公開履歴の確認範囲
+
+- `geofft/timidity` の公開履歴で、RCP関連のcommit messageとして `7c3d920916266a87cae0c8ae5b41ee7f40823440`（2003-10-11、「RCP tempo gradation is supported」）を確認した。これはtempo gradation対応の変更であり、User SysExのF7処理の初出を示すものではない。
+- `25ae1e7ec13435d2f90c455c64e14ba4913c6fe0`（2003-12-24）のdiffにはsystem exclusive message関連の変更が含まれる。ただし、確認したdiffは主にSysExイベント処理・再生側の変更であり、現在確認できるUser SysEx slotの24-byte読込と `preprocess_sysex` による最初のF7での終了処理が、このcommitで初めて導入されたとは確認できない。
+- 今回のGitHub commit検索で得られた履歴だけでは、当該User SysEx処理の最初の導入commit・日付を特定できなかった。TiMidity++の処理がS-MU2000より先に存在したことは現行の公開資料から確認できるが、具体的なtrim相当処理の独立した開発時期までは未確定。
+
+### 45.3 暫定評価
+
+- TiMidity++は、User SysEx slotをheader段階でtrimせず、後段でF7まで処理する別方式の実例である。
+- TiMidity++もGPL対象であるため、これをValleyBellから独立したBSD向けコード出典として扱うことはできない。今回の目的は処理方式の比較に限る。
+- TiMidity++の存在は、同じ出力目的に複数の実装方式があることを示すが、ValleyBellとS-MU2000の具体的trimアルゴリズム一致の由来を説明しない。
+- S-MU2000開発時にTiMidity++を参照したか、また同実装がValleyBell等から独立して開発されたかは未確認。
+
+### 45.4 参照資料
+
+- TiMidity++ project information: https://timidity.sourceforge.net/
+- Debian Sources `timidity/rcp.c`, snapshot `2.10.4-2.2`: https://sources.debian.org/src/timidity/2.10.4-2.2/timidity/rcp.c
+- GitHub mirror `geofft/timidity`, `timidity/rcp.c`: https://github.com/geofft/timidity/blob/cvs/timidity/rcp.c
+- Commit `25ae1e7ec13435d2f90c455c64e14ba4913c6fe0`: https://github.com/geofft/timidity/commit/25ae1e7ec13435d2f90c455c64e14ba4913c6fe0
+- Commit `7c3d920916266a87cae0c8ae5b41ee7f40823440`: https://github.com/geofft/timidity/commit/7c3d920916266a87cae0c8ae5b41ee7f40823440
+
+今回も静的読解・公開履歴確認のみ。TiMidity++コードの取り込み、S-MU2000ソース変更、ビルド、テスト実行は行っていない。
