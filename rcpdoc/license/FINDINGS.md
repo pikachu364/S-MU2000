@@ -1397,3 +1397,82 @@ S-MU2000の90..97 User SysEx:
 - 90..97の範囲外p1/p2について、sample-10の12件では発生しないことを実データで確認できた。これにより、当該差異は少なくとも今回のサンプル群に対する互換性問題ではない。
 - 0x98についても、今回の唯一の実例では初期p1/p2とcontinuation実データに範囲外値はなく、末尾のF7 F7はパディングとして識別できた。
 - この調査はRCP動作互換性の確認であり、ValleyBell GPLコードのコピー有無やS-MU2000 BSD 3-Clause適合性を判定するものではない。ライセンス結論は変更しない。
+
+
+### 32. G36実サンプル4件のRCP3.0ヘッダー・User SysEx・0x98/F7直接走査
+
+#### 対象ファイルと構造検証
+
+Private data repository `pikachu364/S-MU2000-private-data` のG36_DATAから4件をBase64取得し、RCP3.0の6-byte sequence recordとして直接走査した。
+
+| ファイル | サイズ | ヘッダーtrack count | FE終端確認 | track列終端 |
+|---|---:|---:|---|---|
+| 85SO018A.G36 | 59,396 | 36 | 全36 | ファイル末尾 |
+| EVA3_22D.G36 | 19,650 | 18 | 全18 | 19,616（34 byte残り） |
+| SAKURA.G36 | 37,110 | 36 | 全36 | 37,076（34 byte残り） |
+| TAKARAJI.G36 | 105,638 | 36 | 全36 | ファイル末尾 |
+
+- 全ファイルでsignature `COME ON MUSIC RECOMPOSER RCP3.0`、0xC98開始のtrack列、各trackの6-byte record境界、FE Track Endを確認した。
+- EVA3_22DとSAKURAの末尾34 byteはASCIIで `RCFW Ver2.0-000 Serial:10-901255\0\x80` および `RCFW Ver2.0-000 Serial:10-901809\0\x80` に相当する。トラック列の外側にある。用途・仕様上の位置付けは未確認であり、トラックイベントとして数えていない。
+- sample files blob SHA:
+  - 85SO018A.G36: `3a3e9de58c547d0ca221aebc6940d3a55350f700`
+  - EVA3_22D.G36: `1af5ca8b7ef99393f8ac214884bae5f75ee2798c`
+  - SAKURA.G36: `cb2ee8384fe87755a65be332253b56fff6fccdb6`
+  - TAKARAJI.G36: `02f11e2a286759515a027f7a468811ac839803d9`
+
+#### 参照仕様・recordの解釈
+
+- ValleyBell `RCPFormat.txt` のRCP3 header表はtrack data開始を0xC98、User SysEx領域を0xB18、8 slots x 0x30 bytesとする。
+- User SysEx slotは0x18 byte name + 0x18 byte SysEx templateで、templateは先頭F0を含まずF7 paddingを持つ。
+- 同資料は0x90..0x97をUser SysEx 1..8、0x98 [G98]をChannel Exclusiveとして記載する。G98の0x98はp1/p2のlow byteのみを初期データに使い、後続F7は全5 parameter bytesを使用する。stream中の0x80..0x84はp1/p2/channel/checksum関連の特殊コード。
+- 同資料はF6 [G36]をCommentとし、p2・p0の2 bytes・p1の2 bytes、計5 parameter bytesすべてが文字データで、F7イベントで継続すると説明する。
+- S-MU `src/rcp3.cpp` の `sequence_event` parserはcode、p2、p0(LE16)、p1(LE16)を6 byte単位で読み取る。今回のraw scanもこのrecord配置を用いた。
+- 参照ファイルSHA: RCPFormat.txt `be56c5f7953e8529ccd583d34c12ba47f6cd4ed8`。S-MU src/rcp3.cpp `728d7beffd423aca83833864e65017f6320e2513`。
+
+#### 0x90..0x97 User SysEx実使用
+
+4件合計4件:
+- EVA3_22D: 0x90 x1、0x92 x1、0x93 x1
+- TAKARAJI: 0x90 x1
+- 85SO018AとSAKURA: 0件
+
+0x90..0x97の初期パラメータはG36 recordのp2 byteとp1 low byteとして評価した。今回の4件では0x80以上は0件。確認範囲はp2/p1 low byteであり、p0 delayやp1 high byteをSysEx data byteと誤認していない。
+
+#### 0x98 Channel ExclusiveとF7 continuation
+
+| ファイル | 0x98件数 | 直後F7 continuation records |
+|---|---:|---:|
+| 85SO018A | 16 | 48 |
+| EVA3_22D | 12 | 63 |
+| SAKURA | 4 | 8 |
+| TAKARAJI | 0 | 0 |
+| **合計** | **32** | **119** |
+
+- 0x98初期レコードのp2/p1 low byteは4ファイルとも0x80未満。
+- 後続F7 continuationは仕様記載どおり5 parameter bytesずつを取得。合計595 byteを確認した。
+- 595 byte中、0x80以上の値は209 byte。内容を値別に集計すると、確認された高bit値は0x80 x3、0x81 x16、0x83 x28、0x84 x28、0xF7 x134。0x82は今回の4ファイルでは0件。
+- 0x80..0x84はRCPFormat.txtが説明する置換・checksum制御コード、0xF7はSysEx終端値として現れている。したがって、これらを一律に「MIDI SysExの不正な8-bit data」と扱ってはならない。
+- 85SO018Aの0x98の具体例では、F7 continuation recordの5 parameter bytesに `41 10 42 12 83`、`40 80 22 81 84`、終端F7列が現れ、User SysEx templateの制御コード規則と整合する。
+- この結果はG36の0x98処理において、F7 recordの5 parameter bytesをすべて保持・解釈する必要性を実サンプルで裏付ける。初期0x98のp1/p2だけを見る実装や、F7 continuationを2 byteだけ読む実装では情報を失う可能性がある。
+
+#### User SysEx header slotの観測
+
+- 85SO018A: slot 0..6にGS Master Volume / Key-Shift / Pan / System Reset / Reverb Macro / Chorus Macro / Master Tuneのtemplateがあり、slot 7は空。
+- EVA3_22D: slot 0..5にGS/SC-88関連template。slot 6はF7のみ。slot 7は名前空欄で、template内に多数のF7と内部の00 byteを含む24 byte領域が見られた。通常の末尾F7 paddingと異なる配置のため、意図・有効性は未確認。
+- SAKURA: 8 slotsすべて名前がUSER EXCLUSIVE 0..7、templateはF7のみ。
+- TAKARAJI: slot 0..2にGS Reset/System Mode template、slot 7にDrum Assign template。slot 3..6はF7のみ。
+- 実データのslot内容を確認したが、S-MUがこのtemplateを実際に再生・変換した出力とのbyte-level比較は未実施。
+
+#### 重要な訂正
+
+- 前回の探索用出力では、0xF6と0xF7をまとめて「SysEx-like」として抽出したが、これは分類として不正確だった。
+- RCPFormat.txtによれば0xF6 [G36]はCommentであり、F7は直前コマンドのContinuation。0x98の後のF7はChannel Exclusive continuationとして扱う一方、F6の後のF7はComment continuationとして扱う。code 0xF7だけで用途を判定せず、直前コマンドとの関係を保持する必要がある。
+- したがって、前回の0xF6件数をSysEx件数として解釈しない。今回の調査では0x98直後のF7列だけをChannel Exclusive continuationとして集計した。
+
+#### 現時点の評価と残課題
+
+- G36の実データで0x98が合計32件、F7 continuationが119 records存在し、5 parameter bytesに制御コードを含む実例が確認できた。
+- G36の0x90..0x97も4件確認。今回の初期p1/p2 low byteに0x80以上はなかった。
+- RCP3 User SysEx header slotの実例は得られたが、S-MUのheader parserによるslot trim結果と、実際のMIDI出力を比較するfixtureはまだ必要。
+- 次は、0x98の連続F7を「直前の0x98に結びつける」条件、F6 Comment後のF7との区別、slot padding（特にEVA3_22D slot 7）を独立fixtureで検証する。
+- 本調査はフォーマット互換性・実データ確認であり、ValleyBell GPL由来コードのコピー有無やBSD 3-Clause適合性を判断するものではない。ライセンス結論は変更しない。
