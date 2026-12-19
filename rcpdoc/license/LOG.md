@@ -840,3 +840,44 @@ upstream sync前バックアップを基点に `src/rcp.cpp` のpath historyを�
 - 判断: **このF7 trimだけを理由にGPL派生物またはBSDライセンス違反と判定するのは妥当でない。現状の証拠では、機能要件の独立実装として扱う方が合理的。**
 - ただし、ChatGPTへの入力資料が不明である以上、生成過程の独立性は証明できない。これは来歴の不確実性として残す。
 - これまでの調査全体でも、具体的な逐語コピーまたは長いコード構造の移植を示す証拠は、今回の確認範囲では見つかっていない。全ファイルの網羅的な法的判定が完了したという意味ではない。
+
+
+## 2026-12-19 — src/rcp.cpp の残余処理と初期実装diffの追加照合
+
+### 調査範囲
+- 対象ブランチの現行 `src/rcp.cpp`（blob `eefbb927f86cbfecabaeb4edd7e6aa30fae90dce`、1691行）を読み、参照実装に言及する箇所を抽出した。
+- 主にFC参照展開、F8/F9ループ、DD/DE/DF、0x90..0x98 SysEx処理、E1/E2、E5/E6、ノート終了表現、同一tickイベント順序、トラック出力経路を確認した。
+- 固定比較対象はValleyBell/MidiConvertersの `rcp2mid.c`（commit `a73c748960d57bd194fb64931ce07d2c1fa1bd01`）および同commitの `RCPFormat.txt`。
+- 対象ブランチの機能追加commit diffも確認した。特に `67258717d1aeefd4068f8b65e7fa0fcac6d4bb6e`（User SysEx 90..97）、`f5cfdbd91036dcd1d6c0b263e6f53221f534c52e`（DD/DE/DF）、`3ed9ef3ab1657f2923b4219ee93257d94e6fbed1`（FC展開）、`7788e6fa63e7623843595cdc078d528ce54e2e56`（E1/E2）、`0491baa8cf8bbb9d0bc27474ebf7de5b3d00bb26`（未知SysEx byte処理）。
+
+### User SysEx 90..97 — アルゴリズム対応の具体性を再評価
+- ValleyBellの `ProcessRcpSysEx` はテンプレートを先頭から走査し、上位bitが立つbyteをswitchで分類する。80/81/82はp1/p2/channelに置換、83はchecksum初期化、84はchecksum値を挿入、F7は出力して終了する。通常の7-bit byteおよび置換後の値は出力しchecksumへ加算する。
+- S-MU2000の90..97処理もテンプレートを先頭から走査し、同じtokenを同じ順序で分岐し、checksumを更新し、F7で終端する。switchではなくif/else列で書かれ、S-MU2000側はF0付加、route状態、7-bit検査、未知置換byteのエラー化などを組み込む。
+- これは単に同じ出力結果というだけでなく、**走査・token分岐・checksum更新・F7終端の処理手順に具体的な対応がある**。従来ログの「token意味論は仕様書に記載される」という説明だけでは、アルゴリズム上の近さを十分に表現していなかったため、ここで評価を補正する。
+- 一方、固定したRCPFormat.txtは90..97を98と同じ前処理にかけること、80..84の意味、F7終端を明記している。従って、この処理手順には仕様上の強い制約があり、同じ機能を実装すれば自然に似る部分がある。
+- 初回実装commit `67258717...` のdiffにはS-MU2000側の短いinline実装が追加されているが、ValleyBellの関数名・コメント・switch本体・連続したコード断片の逐語コピーは確認できない。後続commit `0491baa8...` では未知のhigh-bit byteをValleyBellと同じくskipするよう変更されたが、そのdiffは短い条件分岐の変更であり、既存の共通仕様・挙動への追従とも説明できる。
+- 暫定評価: **本ファイル内で比較的具体的なアルゴリズム対応の一つ。由来リスクは無視しない。ただし、仕様に明記されたtoken体系と処理順序の制約、短い実装、異なる構文・追加検証を踏まえると、現時点でGPLコード表現の複製と断定する根拠には達していない。**
+
+### FC参照展開・F8/F9ループ
+- ValleyBellのFC処理はファイルbyte offset、measure position table、parentPos、measureIDを使い、FC chainをたどる。RCP2ではp1/p2のbit配置からmeasure IDとrepeat offsetを分離している。
+- S-MU2000の `expand_fc_repeats` は4-byte record vector上のindexで処理し、track header 0x2Cを差し引いてindex化し、visited indexで循環を検出し、step/output上限を設ける。FC target位置ちょうどのFCをtail-callとして扱い、targetより後のFCまたは参照範囲内FDで復帰する。
+- 両実装はFC chain、参照先、FDでの復帰という挙動が対応する。ただし、内部状態・データ構造・エラー処理・境界検査は異なる。RCPFormat.txtもFC chainと「最後の参照先処理後に最初のFC直後へ戻る」仕様を明記している。
+- S-MU2000の初回FC実装commit `3ed9ef3...` のdiffには、ValleyBellの関数本体と同じコード断片や長い構造の移植は確認できない。後続の `552da055...`、`3bfb37c...` 等はFC chain復帰・境界挙動の修正であり、Git履歴上も独自vector処理の反復修正として追える。
+- FC offsetの細部は別途機能仕様・互換性上の検証対象である。ライセンス類似性の評価と機能バグ判定は混同しない。
+- F8/F9も、ValleyBellの固定長loop配列・再生カーソル処理に対し、S-MU2000は事前pairing用stackと独立した展開stackを用いる。有限loopのみを扱い、無限loop等は保留する設計で、構造は異なる。
+- 暫定評価: **仕様・挙動の対応はあるが、コード構造の移植を示す材料は弱い。**
+
+### DD/DE/DF、E1/E2、E5/E6、ノート終了
+- DD/DE/DFは同じRoland GS SysEx形式とchecksum結果を生成する。ValleyBellは6 byte配列 `gsParams` を使い、S-MU2000はdevice/model/addressの個別状態変数とvector初期化を使う。出力データ形式はRCPFormat.txtに記載され、今回のdiffでコード構造のコピーは見つからない。
+- E1/E2は同じCC/Program Changeの組み合わせを出すが、MIDI bank selectの意味と順序に沿った短い変換である。S-MU2000側の初期実装commit後に参照互換性の修正が複数あり、最終コードは仕様・参照挙動を反映する一方、ValleyBellのswitch case断片をそのまま移植したものではない。
+- E5は両者ともMIDIイベントを生成せず、p0時間を進める処理。E6は1-based route値を0-basedへ変換し、port/channelまたは無効routeを扱う。機能的対応は明確だが、S-MU2000はroute-changeイベントとして保持する別構造である。
+- ノート終了をNote On velocity 0で出す点は同じ。ただし、MIDI上で広く使われる表現であり、短い規格上の選択肢である。S-MU2000はnote gate展開・route保持・tick順序管理を独自の中間イベント構造で実装する。
+- 同一tickのNote Off/controller順序は、S-MU2000の複数の修正commitを経て現行のsource order維持に至る。ValleyBellの出力結果を比較対象にしていることはcommit履歴に現れるが、同じアルゴリズムのコード移植は確認できない。
+- 暫定評価: **機能・出力結果の一致が中心。短い標準的変換または仕様で説明でき、今回の確認範囲に具体的なコード表現のコピーはない。**
+
+### この追加確認による総合評価
+- `src/rcp.cpp` の参照コメントがある領域を追加確認した。FC展開、ループ、GS SysEx、bank select、channel route、note termination等に参照挙動との対応があるが、主要な実装構造はvector/index、独自状態変数、検証・エラー処理を用いており、ValleyBellの長いコードブロックをそのまま移植した痕跡は見つからなかった。
+- User SysEx 90..97は、前回までのログよりも具体的なアルゴリズム対応があると評価を補正する。ただし、対応するtoken・処理順序はRCPFormat.txtが明記しており、現在確認できるコードは短く構文も異なる。これだけでGPL派生物と断定するのは適切でない。
+- 今回の確認でも、逐語的な長文コピー、同一の特徴的な関数本体、または大規模な制御構造移植は特定していない。もっとも、当時のChatGPT会話履歴がないため、生成時にどのコードを入力したか、出力をどう編集したかは分からず、独立生成の歴史的証明にはならない。
+- 現時点の証拠評価は「BSD 3-Clause維持を妨げる具体的なコードコピーの立証はできていない。一方、参照実装を知った上で同じ処理を実装した領域があるため、由来の不確実性は残る」。ライセンス違反を認定する証拠は不足しているが、すべての由来を証明したという意味ではない。
+- 今回はソース・仕様・Git diffの静的読解と本ログの追記のみ。ソースコード変更、ビルド、テスト実行は行っていない。
