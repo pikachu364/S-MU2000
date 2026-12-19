@@ -255,3 +255,5 @@
 - ValleyBellのGPLv2 LICENSEは初回RCP実装commit時点ではrootに存在せず、2019-11-09のcommit `6426a6b6f997fa832561b94e0cdece5674c7007c` で追加されたことを確認。commit messageは「using GPL v2, with the consent of superctr」。S-MU2000 RCP3初回実装（2026-11-06）時点ではGPLv2 LICENSEが公開されていた。
 - 初回公開時点の別途許諾や2019-11-09のLICENSE追加の遡及的意図・範囲は、公開履歴のみでは確定しないとFINDINGS.md section 47に記録。
 - FINDINGS.md section 47、LOG.md、SOURCES.md、HANDOFF.mdを更新。コード変更・ビルド・テストなし。
+
+- 追加照合: ValleyBell/MidiPlayer `RCPLoader.cpp`（commit `f878ba19cbf0a7bf332822c53f023a1c657873ea`、blob `deddcb1dd3475f1d6026ed81a3ed6c8fd67ea963`）。track countコメントは `MDPlayer/RCP.cs` を参照し、RCP 0→36 / G36 invalid→18と説明するが、コードは0→36を無条件適用する。S-MU2000の「reference converter」名の特定には至らず、F7 trimの由来とも無関係。
