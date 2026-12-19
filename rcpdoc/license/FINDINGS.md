@@ -1013,3 +1013,41 @@ ValleyBell/MidiConvertersの公開README、LICENSE、RCP converter関連ソー�
 - private-data repositoryには85SO018A、EVA3_22D、SAKURA、TAKARAJIのG36本体と、ValleyBell変換済みMIDIがある。
 - 既存の変換済みMIDIが保存されているため、同一バイナリを再変換できれば既存結果との再現性も比較できる。
 - ただし、これらの実サンプルはE6 Port A→Port B→Note Off expiryの最小fixtureではない。まずconverterの実行環境を確立するための実データ候補であり、E6挙動の証明には別途制御したfixtureが必要。
+
+
+### 23. ValleyBell E6 route changeとNote Off expiryの再確認（静的ソース比較）
+
+2026-12-19に、前節22で確認したCLI/実行条件に続き、ValleyBellのE6処理、MIDI Port Prefix、Note Gate callbackと、S-MUのroute固定処理を再確認した。
+
+**ValleyBell側の確認**
+- `rcp2mid.c` のE6処理は、`cmdP1`を1減算した後、bit 7でdummy routeを判定する。
+- 通常routeでは `midiDev = cmdP1 >> 4`、`midChn = cmdP1 & 0x0F` とし、Meta 0x21（MIDI Port Prefix）を出力した後にMeta 0x20（MIDI Channel Prefix）を出力する。
+- E6処理は `MTS->midChn` も更新する。
+- `RUN_NOTE` のNote Off情報には発音時のMIDI channelが保存されるが、MIDI portは保存されない。
+- Note Off expiryは `MidiDelayHandler` → `CheckRunningNotes` を通じて処理される。`CheckRunningNotes` は期限到来時にNote Off bytesを直接出力し、その時点でのdelayを消費する。
+- `WriteMetaEvent` は出力前に `WriteMidiDelay` を呼ぶため、E6のPort/Channel Prefixを出力する前に、すでに期限到来しているNote Offは先に出力される。
+- 一方、E6後に期限到来するNote Offは、RUN_NOTEにport情報を持たず、Note Off出力時に新しいMIDI Port Prefixが有効になっている可能性がある。したがって、Note On時のportとNote Off時のportが異なる可能性はソース構造上残る。
+- ただし、これは静的ソースから導いた検証対象であり、実際の変換SMFのbyte列で確認した事実ではない。MIDI Port Prefixの有効範囲を含む最終確認には、制御したRCP入力と出力SMFの解析が必要。
+
+**S-MU側の確認**
+- S-MUはtimeline生成時にE6を独立したroute_changeとして保持する。
+- Note Gate展開前にNote Onごとのactive routeを確定し、Note Gateが生成するNote Offにもrouteとroute_fixedを引き継ぐ。
+- MIDI event出力時、route_fixedなNote Offはactive mappingではなくNote On時に固定したchannel/port/enabledを使用する。
+- したがってS-MUの設計は、後続E6によって先行Note OnのNote Offが別portへ移ることを避ける構造になっている。
+- `verify.cpp` にはE6 route切替、dummy route、Note Off発音時route維持のfixtureが存在する。ただし、今回これらのCI/実行結果を新たに取得したわけではなく、ソース上のfixtureと既存記録を確認したもの。
+
+**比較上の評価**
+- 両者は「Note OffをNote On時のchannelへ戻す」点では共通するが、ValleyBellはrunning-note stateにchannelを保持し、S-MUはroute全体をNote On/Off eventへ保持する。
+- Portの保持方法は異なる。ValleyBellはMIDI Port Prefixというtrack上の状態に依存し、S-MUはNote Off event自身にportを保持する。
+- この差は実装構造上の相違を示すが、これだけでコードの独立性やライセンス適合を確定するものではない。
+- ValleyBellの該当箇所からS-MUのroute_fixed実装が直接コピーされたと判断できる一致は今回確認していない。
+
+**ビルド・実行検証の状態**
+- `rcp2mid.c` は `stdtype.h`、`midi_funcs.h`、`midi_utils.h` をincludeし、確認した範囲ではOS固有APIへの依存は見当たらない。GCC系でのビルド可能性は引き続きある。
+- しかし今回も実コンパイル・実行およびSMF生成は行えていない。よってE6のport切替リスクは未検証のままであり、「ValleyBellのNote Offが実際にPort Bへ出る」と断定しない。
+- 次段階は、実行環境でValleyBell converterをビルドし、Port AでNote On→E6でPort Bへ変更→元Noteのexpiryという最小fixtureを変換し、SMFのMeta 0x21/0x20とNote Offの順序・port解釈をbyte-levelで確認すること。
+
+**ライセンス調査上の意味**
+- 今回の追加確認はE6/Note Gateの動作差を明確化するもので、GPLコードのコピー・翻案を示す新たな証拠ではない。
+- ValleyBellのGPL-2.0コードを比較対象として慎重に扱う方針を維持する。
+- この節単独でBSD 3-Clause表記の変更が必要とも、問題がないとも確定しない。
