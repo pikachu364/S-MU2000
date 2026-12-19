@@ -2403,3 +2403,14 @@ GitHubの一般説明では、ライセンスが付されていない公開コ�
 4. ValleyBell LICENSE追加commitの本文・履歴を踏まえ、2019-05-28時点のコードの許諾に関する不確定事項を保持する。commit message以上の合意内容を推測しない。
 
 今回もGit履歴・ソース・ライセンスファイルの静的確認のみ。S-MU2000のソースコード変更、ビルド、テスト実行は行っていない。
+
+
+### 47.7 ValleyBell/MidiPlayerのRCPLoader.cppとの補足照合
+
+追加でValleyBell/MidiPlayerの `RCPLoader.cpp`（commit `f878ba19cbf0a7bf332822c53f023a1c657873ea`、blob `deddcb1dd3475f1d6026ed81a3ed6c8fd67ea963`）を確認した。
+
+同ファイルのtrack count処理コメントは `MDPlayer/RCP.cs` を明示的に参照し、RCPでは0を36 trackとして扱うこと、G36のinvalid値は18 trackへfallbackすることを説明する。一方、実コードは `rcpInf.trkCnt == 0` の場合に無条件で36を設定するため、コメントが説明するG36 fallback 18とは一致しない。
+
+この実装も、S-MU2000の `reference converter` コメントにある0→18という値と完全一致する根拠にはならない。むしろ、ValleyBell側の複数ファイルで「コメント上のG36 fallback 18」と「コード上の0→36」が並存することを示す。S-MU2000のreference converterの名称は未特定のままとする。
+
+この比較はtrack countの挙動に限定され、User SysEx末尾F7処理の出典を示すものではない。
