@@ -321,3 +321,11 @@
 - sample-01は27,974、mismatch_count 0、exact_match true。
 - 参照MIDIの生成ツール・バージョン、修正後再比較、比較スクリプトの定義は未確認。
 
+## 2026-12-19 — reference converterのcommit特定
+
+- sample-03/info.txtにreference converter commit `a73c748960d57bd194fb64931ce07d2c1fa1bd01` の記載を確認。
+- ValleyBell/MidiConvertersの同commitは2026-01-23 15:23:22 UTC、rcp2mid.c blob `09f84edd986cbb9765230d63e54af1906a79ade7`。
+- この版にもUser SysExのF7 trim（GetTrimmedLength、line 698）とRCP2 FC/FDのparentPos制御（lines 1296–1378）が存在。
+- sample-03のreference-conversion.txtはRCP file version 2の変換完了を示す。
+- sample-01/02のreference commitは未確認。再変換・再比較は未実施。
+
