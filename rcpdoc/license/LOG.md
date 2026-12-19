@@ -257,3 +257,14 @@
 - FINDINGS.md section 47、LOG.md、SOURCES.md、HANDOFF.mdを更新。コード変更・ビルド・テストなし。
 
 - 追加照合: ValleyBell/MidiPlayer `RCPLoader.cpp`（commit `f878ba19cbf0a7bf332822c53f023a1c657873ea`、blob `deddcb1dd3475f1d6026ed81a3ed6c8fd67ea963`）。track countコメントは `MDPlayer/RCP.cs` を参照し、RCP 0→36 / G36 invalid→18と説明するが、コードは0→36を無条件適用する。S-MU2000の「reference converter」名の特定には至らず、F7 trimの由来とも無関係。
+
+
+## 2026-12-19 — MDPlayerをreference converter候補として照合
+
+- kuma4649/MDPlayerのRCP.csを取得。RCP3 headerを認識し、RCP3時にHeader_G36を使うことを確認。
+- Header_G36はoffset 0x208の1 byteをtrack countとして読み、18/36以外は18へfallbackする。
+- S-MU2000初回RCP3 parserもoffset 0x208を読み、0→18 fallbackを行う。0値の扱いが一致するため、reference converter候補としてMDPlayerが有力になった。
+- ただしMDPlayerは1 byte読込・18/36以外すべて18、S-MU2000は16 bit読込・0のみ18・36超はエラーであり、全体の挙動は異なる。
+- MDPlayer LICENSE.txtはGPLv3。READMEもGPLv3に準ずると記載。短いfield処理の機能的対応だけではコード複製や派生物該当性を示さない。
+- S-MU2000のreference converterコメントにMDPlayer名はなく、直接的な参照記録も未発見。最有力候補とし、確定扱いしない。
+- FINDINGS.md section 48、LOG.md、SOURCES.md、HANDOFF.mdへ追記。コード変更・ビルド・テストなし。
