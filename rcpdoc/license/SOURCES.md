@@ -434,3 +434,10 @@ ValleyBell:
 - [3bfb37c](https://github.com/pikachu364/S-MU2000/commit/3bfb37c655c416763bb195959116644da09aa53d) and [c513cd4](https://github.com/pikachu364/S-MU2000/commit/c513cd491633192d2f406f96cd76c22efbeeac6c) adjust same-tick event ordering; c513cd4 narrows sorting to the relevant collision case.
 - These commits postdate the sample-02 comparison snapshot. Post-fix event comparison has not been confirmed.
 
+### Exact ValleyBell reference build used for sample-03
+
+- sample-03 [info.txt](https://github.com/pikachu364/S-MU2000-private-data/blob/main/Sample%20report%20files/rcp2-sample-report/sample-14/reference-comparisons/sample-03/info.txt) identifies reference commit `a73c748960d57bd194fb64931ce07d2c1fa1bd01`.
+- [ValleyBell/MidiConverters commit a73c748](https://github.com/ValleyBell/MidiConverters/commit/a73c748960d57bd194fb64931ce07d2c1fa1bd01), dated 2026-01-23 15:23:22 UTC; `rcp2mid.c` blob `09f84edd986cbb9765230d63e54af1906a79ade7`.
+- In this exact reference version, User SysEx F7 trim appears at line 698 and RCP2 FC/FD parentPos handling at lines 1296–1378. The conversion log says RCP file version 2 and Done.
+- sample-01/02 reference build IDs have not yet been checked.
+
