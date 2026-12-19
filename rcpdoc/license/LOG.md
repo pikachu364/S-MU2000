@@ -181,3 +181,14 @@
 - ValleyBell/S-MU2000の具体的アルゴリズム一致という観察は撤回せず、コピー・派生物の断定もしない。
 - FINDINGS.md section 44、COMPARISON.md、SOURCES.mdに記録。
 - 今回は静的読解のみ。コード変更・ビルド・テスト実行なし。
+
+
+## 2026-12-19 — TiMidity++のライセンス表示・公開履歴を補足
+
+- TiMidity++公式サイトのプロジェクト説明でGNU GPL配布を確認。
+- Debian Sources snapshot `2.10.4-2.2` とGitHub公開ミラー `geofft/timidity` の `timidity/rcp.c` 冒頭にGPLv2-or-later表示があることを確認。GitHub取得blob SHAは `bbc1a0a3179e0f4521c92717b077ae2d7e1439ed`。
+- GitHub公開履歴で2003-10-11のRCP tempo gradation commit `7c3d920916266a87cae0c8ae5b41ee7f40823440` と、2003-12-24のsystem exclusive関連commit `25ae1e7ec13435d2f90c455c64e14ba4913c6fe0` を確認。
+- 2003-12-24 commitのdiffはSysExイベント処理に関連するが、現行のUser SysEx slot読込・最初のF7で終了する処理の初出を示すとは確認できない。今回の履歴検索では当該処理の導入commitを特定できず、導入時期は未確認のまま。
+- TiMidity++はGPLv2-or-laterコードであり、今回の比較は処理方式・ライセンス表示の確認に限定。S-MU2000へコードを取り込んだ事実はなく、開発時の参照関係も未確認。
+- FINDINGS.md section 45、COMPARISON.md、SOURCES.mdに追記。
+- 今回は静的読解・公開履歴確認のみ。S-MU2000のソースコード変更、ビルド、テスト実行なし。
