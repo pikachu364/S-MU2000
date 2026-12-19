@@ -152,3 +152,6 @@ ValleyBellとS-MU2000のRCP3初回実装差分、およびValleyBellリポジト
 - HANDOFF.md: 後述の更新コミット
 
 次は「reference converter」の具体的な名称を既存記録から特定し、MDPlayer等の候補とtrack_count 0→18挙動を照合する。その後、User SysEx trimの実装時の直接参照記録を探す。結論は未確定のまま保持する。
+
+
+補足: ValleyBell/MidiPlayerの `RCPLoader.cpp` も確認。コメントは `MDPlayer/RCP.cs` を参照し、RCPの0 track countは36、G36のinvalid値は18と説明するが、実コードは0を無条件で36にする。したがってS-MU2000の「reference converter」が何を指すかはなお未特定。この補足はtrack countのみで、User SysEx trimの由来を示さない。
