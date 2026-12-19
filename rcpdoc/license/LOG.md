@@ -466,3 +466,44 @@
 **全体判定は引き続き「追加確認が必要で現時点では判断不能」。** 今回比較したF5/F6/E7 helperについては、参照関係は明確だが、実装本体の具体的複製を示す証拠は見つからなかった。全体判定を変えるには、残るRCP2の参照箇所とRCP3 User SysEx処理の由来を別途評価する必要がある。
 
 今回はGitHub上のソース、commit diff、ValleyBellの固定commitを静的比較したのみ。S-MU2000のソースコード変更、ビルド、テスト実行は行っていない。
+
+
+## 2026-12-19 — FC/FD repeat処理のコード表現・制御フロー比較
+
+### 比較対象
+- S-MU2000 `src/rcp.cpp` blob `eefbb927f86cbfecabaeb4edd7e6aa30fae90dce`、`expand_fc_repeats`。
+- S-MU2000初回FC展開追加commit `3ed9ef3ab1`。
+- S-MU2000関連修正commit: `552da055dd`（FC chain return位置）、`b7e3e5aacd`（FC参照中のFD）、`270f7d097f`（FD zero-time扱い）。
+- ValleyBell `rcp2mid.c` commit `a73c748960d57bd194fb64931ce07d2c1fa1bd01` のRCP2 `case 0xFC` / `case 0xFD`。
+
+### ValleyBell側の具体的処理
+- RCP2 FCでは4 byte record単位で入力位置を戻し、`cmdP0Delay`、`cmdP1`、`cmdP2`を読む。
+- measure IDは `cmdP0Delay | ((cmdP1 & 0x03) << 8)`。
+- 参照先offsetは `((cmdP1 & ~0x03) << 0) | (cmdP2 << 8)`。つまりp1下位2 bitはmeasure ID側に属し、offsetには含めない。
+- `measurePos[measureID]` も計算するが、実際のジャンプはコメントにある通りmeasure IDから再計算した位置ではなく、ファイル内の実offset `trkBasePos + repeatPos` を使用する。
+- FCが連続する場合は `do/while(rcpData[inPos] == 0xFC)` でFC chainをたどる。すでに `parentPos` がある状態でFCに来た場合は親位置へ戻る。
+- FDはmeasure endとして処理し、`parentPos` があればその位置へ戻る。FD自体のdelayは0。
+
+### S-MU2000側の具体的処理
+- `expand_fc_repeats` は `raw.p1 | (raw.p2 << 8)` をbyte offsetとして組み立て、44-byte track headerを引き、4-byte record indexへ変換する。
+- FC開始時に `return_pc` を保存し、targetへjump。target位置にFCがある場合はchainとしてたどり、訪問済みFCを記録して循環を拒否する。
+- 参照中にtargetより後方のFCに達した場合はreturnし、参照中のFDでもFDを出力してreturnする。
+- ValleyBellの `parentPos` / `measurePos` / file cursorを中心とする処理に対し、S-MU2000は構造化済みevent vector、index、visited list、step/record上限、明示的エラーを使う。今回見た範囲では、制御構造の逐語移植や大きなコード断片の一致は見当たらない。
+- S-MU2000初回追加commit `3ed9ef3ab1` のdiffは、vector indexを使う独自のstate machineとしてhelperを追加している。後続commit `552da055dd` と `b7e3e5aacd` はchain/FD境界の挙動を修正している。
+
+### 重要な実装差（機能確認事項。ソース変更はしていない）
+- ValleyBellのoffset式ではp1下位2 bitをmaskする。
+- S-MU2000現行 `resolve_target` はp1全体をoffset下位byteとして使用している。
+- したがって、p1下位2 bitが0以外のFC recordでは、S-MU2000のtarget indexがValleyBellと異なる可能性がある。これはライセンス類似性を示す証拠ではなく、FCフィールド解釈の差分として別途検証が必要。
+- 今回は実データfixtureやテストを実行していないため、影響する入力の存在・再現性・実害は未確認。ビルド・テスト・ソース変更も行っていない。
+
+### BSD 3-Clause維持判断への評価
+- FC/FDの動作仕様を参照し、ValleyBellの挙動に合わせようとしたことはS-MU2000のコメントおよび修正履歴から明らか。
+- しかし、実装はCのファイルcursor・parentPos方式と、C++のvector index・明示的な有限展開state machine方式で大きく異なる。今回の比較ではValleyBellの具体的コード表現を複製・翻訳したことを示す一致は確認できなかった。
+- FC offsetの分解方法には相違があり、S-MU2000が単純なコード移植であるという仮説とは整合しにくい。ただし、差異があることだけで他の箇所の独立性まで証明することはできない。
+- FC/FDに関する現時点の評価は「仕様・挙動の参照は明確、関数本体の具体的複製は未確認」。BSD単独ライセンスを妨げるコード表現の複製を示す証拠は今回の比較では見つからなかった。
+
+### 全体判定
+**追加確認が必要で現時点では判断不能（変更なし）。** FC/FDは今回の比較で大きなコード表現の一致を確認できなかったが、RCP2の他の参照処理とRCP3の由来が未評価。FC offsetのフィールドmask差は別途機能上の確認事項として保留する。
+
+次の調査は、FC/FDを繰り返すのではなく、ValleyBellを参照すると記載されたE5 commandまたはRCP2 SysEx (DD/DE/DF・User SysEx) のいずれか未比較の領域に進む。
