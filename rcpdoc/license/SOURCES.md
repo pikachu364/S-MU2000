@@ -138,8 +138,20 @@ GitHubのcommit diffを確認し、rcm2smfへの謝意が追加されたcommit�
 - ValleyBell `rcp2mid.c` blob SHA: `09f84edd986cbb9765230d63e54af1906a79ade7`
   - RCP2/RCP3 format branching and header parsing: approximately lines 404–486
   - Main command handling: approximately lines 900–1440
-  - RCP3 command handling: approximately lines 1470–1665
+  - Shared event loop (RCP2/RCP3 record read + command switch): approximately lines 880–1450
+  - PreparseRcpTrack (including RCP3 FC offset branch): approximately lines 1450–1670
   - Multi-record continuation reader: lines 1671–1780
   - SysEx template processor: lines 1832–1880
 
 上記は今回比較した時点のblob SHAで固定。行番号は取得時点の目安であり、後日のファイル変更で移動する可能性がある。
+
+
+## 2026-12-19 — RCP3イベント値の意味とパーサー境界検査
+
+### 追加で固定したソース範囲
+- S-MU2000 `src/rcp3.cpp` SHA `728d7beffd423aca83833864e65017f6320e2513`：全体（約1–100行）。
+- S-MU2000 `src/rcp3.h` SHA `e2fa05bbd5bb98c550d5f09fb7d2a1ebd73f23a1`：全体（約1–60行）。
+- ValleyBell `RCPFormat.txt` SHA `be56c5f7953e8529ccd583d34c12ba47f6cd4ed8`：Header v3 lines 23–50、Commands lines 70–174、RCP3 FC説明 lines 184–207。
+- ValleyBell `rcp2mid.c` SHA `09f84edd986cbb9765230d63e54af1906a79ade7`：共通イベント読み込み・コマンドswitch 約880–1450行。RCP3のFC処理は同switch内のfileVer==3分岐。PreparseRcpTrackは約1450–1670行。
+ 
+### 取得時点の行番号は目安。blob SHAを優先して参照する。
