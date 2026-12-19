@@ -103,3 +103,16 @@ rcm2smfはMITライセンスで公開されているが、利用する場合は�
 - rcm2smfの rcm_converter.js 最初のcommitは a6cda2e0fb8b808fd1d4656733c6b5aea481697d（2019-04-02）、初期blob SHAは b0d14ced517ec267588d3e992d80d9d0e54afcb6。
 - 公開Git履歴上はrcm2smfの初期commitがValleyBellの公開RCP converter初期commitより先行している。これは公開履歴の時系列であり、非公開開発・実際の参照時期までは示さない。
 - 現行コメントがいつ追加されたかは未特定。ValleyBellの初期commitにコメントがないことと、後の現行版に謝意があることを区別する。
+
+
+### ValleyBell側の謝意コメント追加commitを特定
+
+GitHubのcommit diffを確認し、rcm2smfへの謝意が追加されたcommitを特定した。
+
+- 2020-09-21: https://github.com/ValleyBell/MidiConverters/commit/6886ec17b9586d477d86737a77ad133add967dad
+  - RCPFormat.txtの更新に、MDPlayerとrcm2smfのソースコードを参考にした旨、特にコマンド一覧について参考にした旨を記載。
+  - 同commitではSysExコマンド定義の拡充等も行われている。
+- 2020-09-24: https://github.com/ValleyBell/MidiConverters/commit/87187f615cb18a66bb7cba0cf95e247a621da197
+  - rcp2mid.cの冒頭に、rcm2smfを「more exotic commands」の参考として謝意を示す2行を追加。
+
+したがって、前項の「現行コメントがいつ追加されたかは未特定」という記述は、このcommit履歴確認により解決した。現行rcp2mid.cの謝意コメントは2020-09-24のcommitで追加されたことを確認した。
