@@ -1230,3 +1230,50 @@ S-MU2000's current `expand_note_gates` uses a different representation and proce
 
 ### Licensing conclusion
 No change to the current practical conclusion. BSD-3-Clause maintenance remains reasonable on the reviewed evidence, with a clear record that the running-note behavior was intentionally matched to ValleyBell. This does not certify legal safety or reconstruct the unavailable ChatGPT generation/edit history.
+
+
+## 2026-12-19 — F8/F9 and FC/FD loop-expansion implementation comparison
+
+### Sources and implementation history
+Compared ValleyBell's `rcp2mid.c` at `a73c748960d57bd194fb64931ce07d2c1fa1bd01` with S-MU2000's current `src/rcp.cpp` and the relevant implementation commits:
+- S-MU2000 F8/F9 counted-loop expansion: `5ed603c220a131ad0fa2e39db308e668ec3a55ec` (2026-10-24).
+- S-MU2000 FC repeat expansion: `3ed9ef3ab1657f2923b4219ee93257d94e6fbed1` (2026-10-24).
+- Later F8/F9 continuation-record handling: `92b6d49cc013c224e19c49fca1b6d0e995da0dd5`.
+- Later support for unclosed F9 track-level loop markers: `5ed603...` was subsequently refined in the current implementation; current code pre-pairs finite F9/F8 markers before expansion.
+
+### F8/F9 counted loops
+ValleyBell handles F8/F9 directly in the main `RcpTrk2MidTrk` record-processing switch:
+- Uses fixed arrays `loopPPos[8]`, `loopPos[8]`, and `loopCnt[8]`, with `loopIdx` as nesting depth.
+- F9 saves the current input position and parent position; F8 decrements nesting, increments the loop counter, and rewinds `inPos` when another pass is required.
+- A count of zero or at least `0x7F` is treated as an infinite-loop form, bounded in practice by `trkInf->loopTimes`; this is integrated with pre-parsed track-loop metadata and MIDI loop markers.
+- The same converter also supports loop-related options and track-level loop behavior.
+
+S-MU2000's first counted-loop implementation in `5ed603...` is structurally different:
+- It defines a `counted_loop_frame` with start index, total passes, and completed passes.
+- It uses a dynamically sized stack and a separate pass over a vector of already-parsed sequence records.
+- It writes an expanded record vector and then runs timeline conversion on that result; it does not rewind the parser's byte input position or emit MIDI while interpreting the loop.
+- It explicitly rejects zero and >= `0x7F` counts as unresolved/infinite cases instead of adopting ValleyBell's track-loop policy.
+- Later changes address RCP-specific unmatched F9 markers and keep F7 continuation records attached to their owning commands across expansion.
+
+The two implementations necessarily share the loop's nesting/count semantics, but the data structures, state transitions, execution stage, output model, and supported infinite-loop policy differ. The S-MU implementation does not reproduce ValleyBell's fixed arrays or integrated MIDI-writing control flow.
+
+### FC/FD measure repeats
+ValleyBell handles FC/FD during both preparse and track conversion:
+- Maintains a byte-oriented `inPos`, `parentPos`, and a `measurePos` table.
+- Resolves the encoded measure/offset, follows consecutive FC references in a `do/while` chain, and returns to the saved parent position at FD.
+- The RCP2 offset expression masks the low two bits of P1 when forming the byte offset; the main converter also uses the encoded measure ID and has format-version-specific record sizes.
+
+S-MU2000's `expand_fc_repeats` was added as a separate sequence-vector transformation in `3ed9ef...`:
+- Uses record indices (`pc`, `return_pc`, `target_index`) rather than file cursor/parent byte offsets.
+- Resolves a target against the 44-byte track header and 4-byte sequence-record alignment, with bounds checks.
+- Tracks visited FC indices to reject cycles and imposes explicit step/output-record budgets.
+- Emits an expanded sequence for the later F8/F9 pass and timeline conversion.
+- Its comments explicitly describe the intended compatibility behavior for FC chains and FD return handling; this is evidence of intentional behavioral reference, not evidence by itself of copied source expression.
+
+### Distinction and residual issue
+The FC and F8/F9 features are not independent inventions: their intended behavior was deliberately matched to the reference converter. The code-level comparison nevertheless shows separate implementations with different state representation and execution architecture; no substantial verbatim block, matching helper body, or distinctive long control-flow transplant was identified in these loop handlers.
+
+A separate functional discrepancy remains worth tracking, not as a licensing indicator: ValleyBell masks P1's low two bits in the RCP2 FC byte-offset calculation, while S-MU2000's current `resolve_target` combines the full P1 byte with P2. This may produce different behavior for FC records with nonzero low P1 bits; it has not been tested here and no source change was made.
+
+### Licensing assessment
+This pass adds clear evidence of reference-derived loop semantics, especially FC chain/FD return behavior and counted-loop handling. It does not establish copying of GPL-protected code expression. No change to the practical conclusion: BSD-3-Clause maintenance remains reasonable on the reviewed evidence, while the unavailable ChatGPT prompt/output/edit history and the intentional behavioral correspondence remain provenance limitations. This is not a legal guarantee or a certification of complete independent provenance.
