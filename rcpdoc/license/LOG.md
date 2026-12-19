@@ -337,3 +337,15 @@
 - 現行src/rcp.cppもstable tick sort後にイベント種別priorityを追加せず、source timeline順を保持。Note Off出力はNote On velocity 0。
 - 修正後のsample-02/03再比較は未実施。
 
+
+
+## 2026-12-19 — RCP3 User SysEx trimの初回diff・境界修正を再照合
+
+- 対象ブランチの現行 `src/rcp3.cpp` を再取得。User SysEx payload 0x18 bytesについて、末尾0xF7を後方から除去し、除去が発生した場合に1 byte戻す処理を確認。
+- ValleyBell `rcp2mid.c` の初回公開commit `a4a3fcc14c5e5d1f3584b0d5ab94869fd5e25b0e` に、`GetTrimmedLength(0x18, ..., 0xF7, 0x01)` と同等の処理が存在することを再確認。仕様書 `RCPFormat.txt` はpayloadがF7でpaddingされることを記すが、「末尾F7を1 byte残す」長さ計算までは明記していない。
+- S-MU2000 commit `9f90290347b96f7b5c02b96127b2fd6b12ffc436`（2026-11-06）の追加diffに、同じtrim＋1 byte復元の処理が含まれていることを確認。
+- S-MU2000 commit `e160c5e43aa73b4ecd261ac8e18ce67729aa0d5f`（2026-11-01）のdiffでは、trim後の `length > 0` の場合に限って1 byte戻す条件だった。commit `60e0652d2ed568f22975983b559a253fd59c0755`（2026-11-01）のdiffでこの条件が外され、payload全体がF7の場合にも1 byteを残すよう修正された。
+- したがって、境界修正の履歴はS-MU2000内部の設計判断を示す。ただし、commit graph上で `e160` / `60e` と `9f` がどのような親子関係にあるかは今回の取得結果だけでは確定していない。公開日時だけで単一の直線的な変更順序と解釈しない。
+- 現行処理とValleyBell処理のアルゴリズム・境界結果の一致は、単なるF7 padding仕様の一致より強い類似点である。一方、短い汎用的な末尾trim処理であり、コードの逐語コピー・翻訳・GPL派生物該当性をそれだけで立証するものではない。
+- 直接の実装経緯（当時のChatGPT会話、参照した資料・コード、実装前のメモ）は未確認。次はcommit graphと開発時の参照履歴を固定し、コード表現の一致範囲をさらに比較する。
+- 今回はGitHub上の静的読解のみ。ソースコード変更、ビルド、テスト実行なし。
