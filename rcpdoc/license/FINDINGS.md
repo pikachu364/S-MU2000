@@ -1476,3 +1476,44 @@ Private data repository `pikachu364/S-MU2000-private-data` のG36_DATAから4件
 - RCP3 User SysEx header slotの実例は得られたが、S-MUのheader parserによるslot trim結果と、実際のMIDI出力を比較するfixtureはまだ必要。
 - 次は、0x98の連続F7を「直前の0x98に結びつける」条件、F6 Comment後のF7との区別、slot padding（特にEVA3_22D slot 7）を独立fixtureで検証する。
 - 本調査はフォーマット互換性・実データ確認であり、ValleyBell GPL由来コードのコピー有無やBSD 3-Clause適合性を判断するものではない。ライセンス結論は変更しない。
+
+
+### 33. RCP3 parserの0x98/F7・F6/F7保持能力とUser SysEx trimの静的確認
+
+#### 調査対象・版
+
+- branch: `feature/rcp2-parser-skeleton`
+- `src/rcp3.cpp` blob SHA: `728d7beffd423aca83833864e65017f6320e2513`
+- `src/rcp3.h` blob SHA: `e2fa05bbd5bb98c550d5f09fb7d2a1ebd73f23a1`
+- 今回はソースコードとbranch treeの静的確認。ビルド、実行、G36再生は行っていない。
+
+#### 0x98/F7とF6/F7の保持
+
+- `sequence_event` は `code:u8`、`p2:u8`、`p0:u16`、`p1:u16` を持ち、6-byte recordの全フィールドを格納する。
+- `parse_sequence()` は各recordを順番に読み、`code` が0xFEになるまでvectorへ追加する。0x98、0xF6、0xF7を特別扱いせず、各recordのcodeと全parameterを保持する。
+- したがって、0x98直後のF7列も、F6直後のF7列も、入力順序と5 parameter bytesを失わずに構造データへ格納できる。
+- ただし、parser自身は「直前の0x98に属するF7」か「直前のF6に属するF7」かを意味解釈していない。前後関係を保持する段階までであり、Channel ExclusiveとCommentのcontinuation処理は未実装。
+- 先行0x98/F6との関連付け、0x80..0x84置換、SysEx出力、Comment文字列化を実装済みと評価してはならない。
+
+#### User SysEx slotのtrim処理
+
+- `parse_header()` は0xB18から8 slotを読み、各slotの0x18-byte nameと0x18-byte templateを取得する。
+- template末尾の連続F7を除去した後、除去が発生した場合はF7を1 byteだけ戻す。つまり末尾F7 paddingを短縮しつつ、終端F7を1個保持する意図の処理である。
+- 末尾以外のbyteはこのtrim処理では変更しない。したがってEVA3_22D slot7のように内部に0x00を含むtemplateは、その0x00を含めて保持される。名前が空であることを理由にslot自体を無効化する処理も見当たらない。
+- ただし、slot7の内部0x00が仕様上有効か、テンプレートとしてどう解釈すべきかは未確認。今回の静的確認でtrim後のvector長を実行検証したわけではない。
+- payload全体がF7で埋まるslotは、trim後に1 byteのF7を保持する動作となる。空slotを空vectorにする設計ではない。
+
+#### テスト有無・検証限界
+
+- 対象branchのGit treeを検索した範囲では、`rcp3.cpp` と `rcp3.h` 以外にRCP3専用testファイルは見つからなかった。
+- したがって、今回確認した保持・trim動作は実サンプルfixtureによる自動テストで裏付けられていない。
+- `parse_sequence()` はFEを見つけるとそこで成功を返す。FEより後ろにtrack領域内の余剰record/byteがあっても、sequence parserはそれらを検査しない。一方、`parse_tracks()` は次track位置をencoded_lengthで進める。この余剰領域を許容するのが正しいかは仕様確認が必要であり、現時点で不具合とは断定しない。
+- `parse_tracks()` はtrackごとのencoded_lengthを境界として渡すため、F7連続列がtrack境界を越えて次trackへ結び付く構造にはなっていない。ただし、同一track内での0x98/F6との意味上の関連付けは未実装。
+
+#### 評価・次の検証課題
+
+- **確認済み:** 6-byte record全体と順序を保持できる。0x98/F7とF6/F7を後段で区別するための情報はparser出力に残る。
+- **未実装:** continuationの意味解釈、0x98 template substitution/checksum、F6 Comment連結、MIDI変換。
+- **要検証:** EVA3_22D slot7の内部0x00を含むtemplateの扱い、末尾F7 trimの境界fixture、FE後の余剰recordの仕様上の扱い。
+- 次段階では、実サンプルから抽出した最小fixtureを用い、8 slot全パターン（all-F7、内部0x00、末尾F7複数、末尾F7なし）と、0x98/F7およびF6/F7の連続列をテスト化する必要がある。現段階では実装変更を行わない。
+- 本節はRCP3 parserの構造保持能力に関する調査であり、ValleyBell GPL由来コードのコピー有無やBSD 3-Clause適合性の判断は変更しない。
