@@ -1623,3 +1623,68 @@ Private data repository `pikachu364/S-MU2000-private-data` branch `main` の次�
 4. 今回の互換性調査は、GPL-2.0参照コード由来かBSD-3-Clauseを維持できるかというライセンス判断を解決しない。section 1以降の暫定ライセンス評価は変更しない。
 5. この節はソース静的比較であり、ビルド・実行・実ファイル変換の検証結果ではない。
 
+
+
+## 36. 独立RCP3/G36実装 rcm2smf との Track Count・FE・footer 比較
+
+### 調査対象
+
+- shingo45endo/rcm2smf
+  - 公開リポジトリ: https://github.com/shingo45endo/rcm2smf
+  - default branch: `master`
+  - リポジトリ説明は RCP/R36/G36/MCP からSMFへの変換ツールと明記。
+  - repository metadata上のlicense: MIT
+  - `rcm_converter.js` blob SHA: `66ff9d5f378c52d641ac39d467afcf50762e3d12`
+- S-MU2000 `src/rcp3.cpp` blob SHA: `728d7beffd423aca83833864e65017f6320e2513`
+- ValleyBell/MidiConverters `rcp2mid.c` blob SHA: `09f84edd986cbb9765230d63e54af1906a79ade7`（Git tree APIで確認）
+- 今回は公開ソースの静的読解。実行・変換テストは行っていない。
+
+### 36.1 rcm2smf がG36/RCP3を独立に解析している根拠
+
+- `parseRcm()` は `parseRcp(buf) || parseG36(buf) || parseMcp(buf)` の順に解析を試す。
+- `parseG36()` はヘッダー文字列 `COME ON MUSIC RECOMPOSER RCP3.0` を確認し、G36として別経路で解析する。
+- G36のTrack Countはoffset `0x0208` のlittle-endian 16-bit値として読み込む。
+- User SysEx領域後のtrack開始位置は `0x0C98`、track header長は46 bytes、event長は6 bytes。
+- 各trackは先頭4 bytesのsizeを読み、sizeがheader長以上かつファイル範囲内か確認している。
+- したがって、RCP2の4-byte event parserとは別に、RCP3/G36の6-byte record構造を扱う実装である。
+
+### 36.2 Track Count 0 の相違
+
+- rcm2smfの `parseG36()` は `maxTracks = view.getUint16(0x0208, true)` として読み込む。
+- G36解析ループは `i < rcm.header.maxTracks` を条件にしており、0を18へ置換する処理は確認できなかった。
+- そのため、Track Count 0ではG36 track loopを一度も実行せず、track開始位置以降をtrailerとして扱う動作になる。
+- ValleyBell `rcp2mid.c` はTrack Count 0を18へ置換する。
+- S-MU2000も18へ置換する。
+
+評価:
+
+- 2つの公開実装で互換方針が異なることを確認した。Track Count 0を18とする動作はValleyBellとの互換性根拠を持つ一方、rcm2smfの実装は0をそのまま扱う。
+- rcm2smfの挙動が「0は無効値」という仕様判断なのか、単にfallbackを実装していないのかはソースだけでは断定できない。
+- 4つのG36実サンプルはすべてTrack Count 18または36であり、0の実例はまだ確認できていない（section 34）。
+- よって現時点でS-MU2000のfallbackを変更する根拠にはならない。Track Count 0の仕様上の意味は未解決のままとする。
+
+### 36.3 FEとtrack lengthの相違
+
+- rcm2smfの `parseG36()` はtrack bodyを `buf.slice(index + HEADER_LENGTH, index + size)` で取得し、6-byte単位に分割してevents配列へ格納する。
+- この解析段階ではFEを見つけて配列を打ち切る処理はない。track lengthで指定されたbody全体を保持する。
+- ValleyBell `PreparseRcpTrack()` はFEを読むと走査を終了する。
+- S-MU2000 `parse_sequence()` もFEで終了し、`bytes_consumed` 以降のtrack bodyをsequenceに含めない。
+- したがって、FE後にtrack length内のデータがある場合、rcm2smfのraw parse段階では保持され、ValleyBellとS-MU2000の解析段階ではFE以降が捨てられるという実装差がある。
+- rcm2smfの後段変換でFE後イベントをどう扱うかは別段階であり、今回の確認範囲だけで最終SMF出力への影響は断定しない。
+- 4つの実サンプル126 tracksではFEレコード終端とencoded_length終端が一致し、FE後データは0 bytes（section 34）。よってこの差が既存4サンプルに影響する証拠はない。
+
+### 36.4 footerの扱い
+
+- rcm2smfはtrack loop内で現在位置の先頭4 bytesが `RCFW` で始まる場合、track読み込みを終了する。
+- loop終了後、現在位置からファイル末尾までを `trailer` として保持する。
+- これはsection 34でEVA3_22D/SAKURAに確認した34-byte file footerと整合する構造である。
+- S-MU2000もtrack_count分のtrackをencoded_lengthで進め、全ファイルEOFとの一致を要求しない。footerをトラック本体と混同しない点は重要。
+
+### 36.5 現時点の判断・次の確認
+
+1. Track Count 0はValleyBellとS-MU2000が18 fallback、rcm2smfはfallbackなし。公開実装間で不一致があるため、仕様根拠または実ファイル実例が得られるまで現行動作を変更しない。
+2. FE後データはrcm2smfがraw parseで保持し、ValleyBell/S-MU2000はFEで走査終了する。FE後領域の実ファイル実例を探し、必要なら後段変換まで追う。
+3. rcm2smfのfooter判定は `RCFW` signatureを使う。実サンプル2件の34-byte footerの先頭signature・配置を改めて照合する。
+4. rcm2smfは比較対象として参照しただけであり、S-MU2000へのコード移植・コピーを推奨するものではない。
+5. この追加調査もGPL-2.0参照コード由来かBSD-3-Clause維持可否の法的判断を解決しない。既存のライセンス評価は変更しない。
+
