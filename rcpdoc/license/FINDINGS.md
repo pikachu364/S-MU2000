@@ -1127,3 +1127,33 @@ ValleyBell/MidiConvertersの公開README、LICENSE、RCP converter関連ソー�
 - 今回の比較で、ValleyBellのGPL-2.0ソースからS-MUへ関数本体や独自データ構造を逐語移植したと判断できる証拠は確認していない。
 - ただし、今回の静的比較だけで独立開発やBSD 3-Clause適合を法的に確定することもできない。既存の出典コメントと調査記録を維持し、ライセンス適合の最終判断は別途行う。
 - 実サンプルまたは制御fixtureを両converterで変換したbyte-level比較は未実施。今回の結論はソース構造と式の静的比較に限る。
+
+
+### 26. RCP2 User SysExヘッダーslot読取と末尾F7 trimmingの比較
+
+2026-12-19に、RCP2固定ヘッダー内のUser SysEx 8 slot（0x90～0x97）について、slot配置、名前領域、テンプレート領域、末尾F7 paddingの扱いをValleyBellとS-MUで比較した。
+
+**ヘッダー配置**
+- S-MU `src/rcp.cpp` はUser SysEx領域の開始を0x406、slotサイズを0x30、name/dataを各0x18 byteとして定義している。
+- 8 slotの各slotは0x18 byteのnameに続き0x18 byteのtemplate dataを持つ。S-MUは固定ヘッダー全体の最低サイズ0x586を確認してからslotを読み取る。
+- ValleyBell `rcp2mid.c` は8要素の `USER_SYX_DATA` 配列を持ち、RCPヘッダー処理中に各slotについて `ReadRcpStr(..., 0x18, ...)` で名前を読み、続く0x18 byteをtemplate dataとして参照する。名前読み取り後にdata pointerを設定し、次のslotへ0x18 byte進む。
+- したがって、8 slot・name 0x18・data 0x18という配置は一致する。これはRCP2固定ヘッダー形式に由来する一致であり、コード移植を示すものではない。
+
+**末尾F7 trimmingの実装差**
+- ValleyBellは `GetTrimmedLength(0x18, data, 0xF7, 0x01)` を使う。関数は末尾のF7列を走査して除き、`leaveLast` が有効で元データにF7があれば、そのうち最後の1 byteを長さに含め直す。
+- その後 `ProcessRcpSysEx` は先頭から走査し、最初のF7を出力して即時returnする。User SysEx出力側にも、処理結果の末尾がF7でなければF7を追加する保険処理がある。
+- S-MUはslot読取時に末尾のF7を全て除去してvectorへ格納し、User SysEx送信時にテンプレート内のF7で終端する。テンプレート中に終端がなければ最後にF7を追加する。
+- つまり、ValleyBellは末尾F7を最大1 byte残して後段のprocessorに終端させる方式、S-MUは末尾F7列を全て除去して後段で終端を補う方式である。
+
+**通常データと境界ケースの評価**
+- 末尾にF7が1 byteある場合、ValleyBellはその1 byteを残しprocessorがそこで終了する。S-MUはそれを除去しprocessor後段でF7を補う。出力されるSysEx終端は同じになる。
+- 末尾にF7が複数ある場合、ValleyBellは末尾列の最後の1 byteだけをprocessor入力に残し、S-MUは全て除去してから終端を補う。いずれも通常は終端F7を1 byteだけ出力する。
+- テンプレート途中にF7がある場合、ValleyBellのprocessorは最初のF7でreturnし、S-MUも走査中に最初のF7を出してbreakする。後続byteは出力しない点で対応する。
+- 全24 byteがF7の場合、ValleyBellはtrim後に1 byteを残しprocessorがF7を返すが、呼出側はSysEx長が1 byteなのでMIDI SysExとして書かず空User SysEx警告を出す。S-MUはslot dataが空となり出力を作らない。少なくともMIDI SysEx eventを生成しない点では一致するが、診断メッセージは異なる。
+- 24 byte全てにF7がなくても、S-MUは24 byteを保持して終端F7を追加する。ValleyBellは24 byteをprocessorへ渡し、終端がなければprocessorは24 byteを返す。User SysEx呼出側がF7を追加する。通常の有効データについては同じ長さのデータ部と終端を生成する構造である。
+
+**ライセンス調査上の評価と留保**
+- ヘッダーslotの位置・サイズ、F7 paddingの意味はファイル形式上の情報である。
+- trimmingの実装は異なり、ValleyBellはleaveLast付き汎用trim関数、S-MUはslot読取時のwhile loopと送信時の終端補完を使用する。今回の比較ではValleyBell関数の移植を示す一致は確認していない。
+- 通常ケースの出力動作が対応することは、コードの由来やBSD 3-Clause適合を確定する根拠にはならない。
+- RCPFormat.txt原文との逐語照合、および実ファイルを用いた両converterのbyte-level比較は未実施。今回の確認は両ソースの静的比較に限る。
