@@ -1085,3 +1085,45 @@ ValleyBell/MidiConvertersの公開README、LICENSE、RCP converter関連ソー�
 **未実施事項**
 - ValleyBell converterの実ビルド・実行、および同一RCP入力から生成したSMFのbyte-level比較はまだ実施できていない。
 - 次段階では、Note Gate expiryとduration=0 recordをそれぞれ含む最小RCP入力を用意し、ValleyBellとS-MUの出力イベント順序を比較する。実行できるまでは静的ソース比較として扱う。
+
+
+### 25. RCP2 0x98 SysExテンプレート置換とValleyBell実装の比較（静的ソース比較）
+
+2026-12-19に、RCP2の0x98 SysEx送信について、ValleyBell rcp2mid.c とS-MU src/rcp.cpp の継続レコード読取、テンプレート置換、チェックサム、終端処理を比較した。
+
+**ValleyBell側で確認した処理**
+- 0x98では GetMultiCmdDataSize / ReadMultiCmdData を使い、後続のRCP2 F7継続レコードから各2 byte（p1/p2）を連結してSysExテンプレート列を得る。
+- 取得した列を ProcessRcpSysEx に渡し、0x80をcommand p1、0x81をcommand p2、0x82を現在MIDI channelに置換する。
+- 0x83はチェックサム累積値を0に初期化し、0x84は (0x100 - chkSum) & 0x7F に置換する。
+- 0xF7に到達するとSysEx終端byteを書き、処理を終了する。
+- その他の未知のhigh-bit値は警告を出し、MIDIデータbyteとしては出力しない。
+- 0x98の変換後は WriteLongEvent(..., 0xF0, ...) でSysEx eventを出力する。
+
+**S-MU側で確認した処理**
+- src/rcp.cpp の0x98処理は、expanded sequence上で後続0xF7 recordを連結し、各recordのp1/p2をpayloadへ追加する。
+- 末尾に連続する0xF7 paddingを取り除いた後、F0を付けてテンプレートを走査する。
+- 0x80/0x81/0x82の置換対象はValleyBellと同じくcommand p1/command p2/current MIDI channel。
+- 0x83で累積checksumを0に戻し、0x84を (0x80 - checksum) & 0x7F として出力する。
+- checksumは追加byteごとに7 bit maskされる。ValleyBell側の8 bit累積後の最終7 bit maskと、checksum値の7 bit結果は同値となる。
+- 0xF7に到達するとF7を出して走査を終了し、テンプレート中に終端がなければ最後にF7を補う。
+- 未知のhigh-bit値はスキップし、MIDIデータbyteとして出力しない。これはValleyBellの0x98処理にある警告付きskipと結果上対応するが、警告の扱いは異なる。
+
+**一致点と相違点**
+- 置換コード0x80～0x84の意味、checksumの7 bit結果、0xF7終端という動作は一致する。
+- これらはRCP SysExテンプレート仕様を実現するための短い規則であり、意味・定数の一致だけではコードコピーや翻案を示さない。
+- データ取得は、ValleyBellが GetMultiCmdDataSize / ReadMultiCmdData と可変長bufferを使用する一方、S-MUはexpanded sequenceのrecordを順に走査してvectorへ連結する。
+- 変換もValleyBellは独立関数 ProcessRcpSysEx、S-MUはtimeline生成処理内のlambdaとvectorで行う。今回見た範囲では、同一の関数構造・データ構造を移植した形跡は確認できない。
+- 0x84の式表記は異なるが、7 bit結果としては同値であり、機能差を示すものではない。
+- S-MUは0x98処理前に末尾F7 paddingを除去し、最後に終端を補う。ValleyBellは列を走査して最初のF7で終了する。通常の終端・padding列では同じ最終SysExになり得るが、全ての異常テンプレートでbyte-for-byte同一とまでは確認していない。
+
+**User SysEx（0x90～0x97）に関する注意**
+- S-MUはヘッダー内User SysEx slotを同じ置換規則で処理するが、未知の置換コードがあればエラーとして当該変換を中止する。
+- ValleyBellの ProcessRcpSysEx は未知high-bit値を警告してskipする構造である。
+- したがって、0x98の未知コード処理と、User SysEx slotの未知コード処理を同一視しない。User SysExの異常テンプレートに対する挙動差は残る。
+- この差はエラー処理方針の相違であり、それ自体はコードの由来を示さない。
+
+**ライセンス調査上の評価**
+- 0x98の置換コード・checksum・終端の意味論は共通するが、これはフォーマット仕様に直接結び付く処理である。
+- 今回の比較で、ValleyBellのGPL-2.0ソースからS-MUへ関数本体や独自データ構造を逐語移植したと判断できる証拠は確認していない。
+- ただし、今回の静的比較だけで独立開発やBSD 3-Clause適合を法的に確定することもできない。既存の出典コメントと調査記録を維持し、ライセンス適合の最終判断は別途行う。
+- 実サンプルまたは制御fixtureを両converterで変換したbyte-level比較は未実施。今回の結論はソース構造と式の静的比較に限る。
