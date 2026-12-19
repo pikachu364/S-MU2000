@@ -155,3 +155,35 @@ GitHubのcommit diffを確認し、rcm2smfへの謝意が追加されたcommit�
 - ValleyBell `rcp2mid.c` SHA `09f84edd986cbb9765230d63e54af1906a79ade7`：共通イベント読み込み・コマンドswitch 約880–1450行。RCP3のFC処理は同switch内のfileVer==3分岐。PreparseRcpTrackは約1450–1670行。
  
 ### 取得時点の行番号は目安。blob SHAを優先して参照する。
+
+## 2026-12-19 — RCP3 SysEx / F7 continuationの仕様・実装確認
+
+### 仕様書 RCPFormat.txt（ValleyBell/MidiConverters）
+- 参照版: `master`、blob SHA `be56c5f7953e8529ccd583d34c12ba47f6cd4ed8`。
+- User SysEx 90..97は、98と同じテンプレート前処理を行う。
+- 98 [RCP]はp1/p2の2データ値を使い、F7レコードもp1/p2を使う。
+- 98 [G98/G36]は初期イベントのp1/p2についてlow byteのみを使い、F7継続レコードでは全パラメータを使う。
+- F6 [G36]コメントも全5パラメータbyteを文字として使い、F7継続レコードの全パラメータbyteを使う。
+- RCP3の6-byteイベントは、command byteを除く5-byteのパラメータ領域（p2 1 byte、p0 2 byte、p1 2 byte）を持つ。
+
+### ValleyBell rcp2mid.c
+- 参照版: `master`、blob SHA `09f84edd986cbb9765230d63e54af1906a79ade7`。
+- `GetMultiCmdDataSize`はRCP2のF7を4-byte間隔で数え、データサイズを2 byte/recordとして計算する。
+- 同関数はRCP3のF7を6-byte間隔で数え、データサイズを5 byte/recordとして計算する。
+- `ReadMultiCmdData`はRCP2では初期イベントのp1/p2と継続イベントの+2/+3を2 byteずつ収集する。
+- RCP3では初期イベント直前の5 byteを収集し、各F7レコードのcommand byte後ろ5 byteを収集する。
+- 98の処理はGetMultiCmdDataSize→ReadMultiCmdData→ProcessRcpSysExの順。F6コメントも同じmulti-command readerを使用する。
+- RCP3のF7継続データ幅5 byteは、仕様書だけでなく実装上も明確に分岐している。
+
+### S-MU2000
+- 対象ブランチ: `feature/rcp2-parser-skeleton`。
+- `src/rcp3.cpp` blob SHA `728d7beffd423aca83833864e65017f6320e2513`、`src/rcp3.h` blob SHA `e2fa05bbd5bb98c550d5f09fb7d2a1ebd73f23a1`。
+- `sequence_event`はcode/u8 p2/u16 p0/u16 p1を保持するため、F7の5-byteパラメータ領域を構造上は保持できる。
+- ただし、今回確認したRCP3 parserにはF7継続データの連結、98 SysExテンプレート展開、F6コメント抽出のRCP3版はない。
+- RCP3ヘッダーのUser SysEx slot読込は確認できるが、イベント90..98の処理実装を意味しない。
+
+### 未確認
+- S-MU2000の実サンプルにRCP3/G36のSysEx・F6/F7連鎖が含まれるか。
+- 5-byte継続データの境界・終端・不正レコードの期待動作。
+- RCP3のSysEx出力が現在の再生/変換パイプラインへ接続される経路。
+
