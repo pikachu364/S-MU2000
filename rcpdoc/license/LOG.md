@@ -1202,3 +1202,31 @@ Static history/diff review only; no source edits, builds, or tests.
 - Same-tick note/controller ordering is a more substantial reference-derived behavior. Its commit history explicitly records repeated comparison and correction against the reference converter. It should remain in the list of significant reference correspondences alongside User SysEx processing, running-note extension, GS SysEx construction, and note transposition.
 - Across the reviewed changes, S-MU2000 continues to use its own intermediate timeline/event architecture and validation model. No verbatim substantial code block or long distinctive control-flow transplant has been identified in this pass.
 - Overall practical assessment remains unchanged: BSD-3-Clause maintenance is reasonable based on the reviewed evidence, but this is not a legal guarantee or proof of complete independent provenance. Missing ChatGPT conversation history remains an unresolved limitation.
+
+
+## 2026-12-19 — Detailed running-note helper comparison
+
+### Additional source-level comparison
+The earlier running-note review compared the RCP event-handling call site in ValleyBell's `rcp2mid.c`. This follow-up also inspected the shared helper implementation in ValleyBell's `midi_utils.h` at the same reference commit.
+
+- ValleyBell's `RUN_NOTE` state stores MIDI channel, note, Note Off velocity, and remaining duration.
+- `AddRunningNote` appends a record to a bounded array.
+- `CheckRunningNotes` processes the requested delay in chunks: it finds the nearest expiration, advances all remaining durations by that amount, reduces the pending delay, emits each expired Note Off, removes expired entries, and continues while another expiration falls within the delay window.
+- ValleyBell's RCP caller checks running notes before extending a same-pitch note, then updates the existing note's remaining length instead of adding a second Note On. The matching is by MIDI channel and note.
+
+S-MU2000's current `expand_note_gates` uses a different representation and processing model:
+- It stores pitch, a route tuple (channel, port, enabled), generated Note Off vector index, and absolute end tick.
+- It expires entries by comparing absolute end ticks with the next note's tick.
+- It updates or relocates a generated Note Off event in its intermediate event vector instead of decrementing remaining durations through a MIDI delay callback.
+- It preserves the route active at Note On, so a later E6 route change does not redirect that Note Off.
+- Its generated events are stable-sorted by absolute tick and later merged/serialized through S-MU2000's own pipeline.
+
+### Assessment
+- The high-level behavior (same route/channel and pitch re-trigger extends the existing gate rather than creating a second Note On) is directly aligned with ValleyBell and is a substantial reference-derived behavior.
+- The underlying helper algorithm and code expression differ materially: bounded array + remaining-duration countdown + delay callback + immediate MIDI writes in ValleyBell, versus vector + absolute end ticks + event-index updates + later timeline serialization in S-MU2000.
+- S-MU2000's route tuple and preservation of the original route across E6 are additional behavior integrated with its own event model.
+- This is stronger evidence of algorithmic/behavioral derivation than a simple standard MIDI mapping, but the source comparison still does not show copied helper code, copied data structure, or a long distinctive control-flow sequence.
+- The distinction should be retained: reference-derived behavior is established; GPL-protected code-expression copying is not established by this comparison.
+
+### Licensing conclusion
+No change to the current practical conclusion. BSD-3-Clause maintenance remains reasonable on the reviewed evidence, with a clear record that the running-note behavior was intentionally matched to ValleyBell. This does not certify legal safety or reconstruct the unavailable ChatGPT generation/edit history.
