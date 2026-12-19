@@ -77,3 +77,10 @@ rcm2smfはMITライセンスで公開されているが、利用する場合は�
 上記6ファイルを文字列検索し、`ValleyBell`、`MidiConverters`、`rcp2mid`、GPL-2の明示的な記載は見つからなかった。これはソース内の明示的表記の確認に限られ、コードの由来を証明するものではない。
 
 - rcm2smf LICENSE blob SHA: `22ed459495580fc2feef322865c4807e19d9ae53`
+
+
+### ValleyBell running-note helper
+
+- File: https://github.com/ValleyBell/MidiConverters/blob/af54e53696698c2f49f205fc9ed9068f1a82306d/midi_utils.h
+- Blob SHA: `a469dc3019951af57f32909ab9de55224102aec5`
+- The helper documents and implements running-note expiration through `AddRunningNote` / `CheckRunningNotes`. It states that `velOff = 0x80` emits Note On with velocity zero.
