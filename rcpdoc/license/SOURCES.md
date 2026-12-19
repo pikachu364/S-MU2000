@@ -187,3 +187,34 @@ GitHubのcommit diffを確認し、rcm2smfへの謝意が追加されたcommit�
 - 5-byte継続データの境界・終端・不正レコードの期待動作。
 - RCP3のSysEx出力が現在の再生/変換パイプラインへ接続される経路。
 
+
+## 2026-12-19 — ライセンス本文・互換性の一次資料確認
+
+### 対象ファイルと固定情報
+- S-MU2000 LICENSE（branch feature/rcp2-parser-skeleton）blob SHA: 5435665addfc4bb86dbffadefb974befd27d1eef
+  - BSD 3-Clause License。著作権表示はtarboh、MAME contributors部分の著作権表示も含む。
+- S-MU2000 src/rcp.cpp blob SHA: eefbb927f86cbfecabaeb4edd7e6aa30fae90dce
+  - 先頭に // license:BSD-3-Clause。冒頭コメントはRCPレイアウトの参考元としてValleyBell/MidiConvertersのRCPFormat.txtを明記。
+  - ほかに「reference converterに合わせる」等の動作上のコメントがある。これらは参照関係の透明性を示すが、コードコピーそのものを証明しない。
+- ValleyBell/MidiConverters LICENSE blob SHA: d159169d1050894d3ea3b98e1c965c4058208fe1
+  - GNU GENERAL PUBLIC LICENSE Version 2, June 1991。
+  - 確認したLICENSE本文に「either version 2, or (at your option) any later version」の適用文言はない。調査上はGPL-2.0-onlyとして保守的に扱う。各ファイルに別ライセンス表示がないかは個別に確認する。
+- ValleyBell rcp2mid.c blob SHA: 09f84edd986cbb9765230d63e54af1906a79ade7
+  - 冒頭に作者名とrcm2smfへの謝意がある。個別のGPLヘッダーはこの取得範囲では確認せず、リポジトリのLICENSEを基準に記録。
+- ValleyBell RCPFormat.txt blob SHA: be56c5f7953e8529ccd583d34c12ba47f6cd4ed8
+  - RCPのレイアウト・コマンド仕様を記述する資料。S-MU2000のコメントはこの資料をレイアウト参照元としている。仕様上の事実と文章表現の複製を区別する。
+- rcm2smf LICENSE blob SHA: 22ed459495580fc2feef322865c4807e19d9ae53
+  - MIT License、Copyright (c) 2019-2026 shingo45endo。
+- rcm2smf package.json blob SHA: e519da2ceee6629d5391e704b847047d3e1ff9cf
+  - license: MIT。
+
+### 公式ライセンス資料
+- FSF, Various Licenses and Comments about Them — Modified BSD（3-clause BSD）をGPL互換と説明: https://www.gnu.org/licenses/license-list.html#ModifiedBSD
+- FSF, GPL FAQ — GPLコードを別作品へ組み込む場合と互換性の説明: https://www.gnu.org/licenses/gpl-faq.html
+- GPLv2本文（ValleyBellリポジトリのLICENSEにも同じ本文）: https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
+
+### 互換性の読み方（重要）
+- BSD 3-ClauseはFSFがGPL互換とするModified BSDに該当する。BSD 3-ClauseのコードをGPLv2の作品へ取り込む方向では、BSD側の条件を守りつつGPL作品として配布できる。
+- 逆方向は同じ意味ではない。GPLv2コードをS-MU2000の一体的な派生作品へ取り込む場合、GPLv2 §2(b)の「作品全体」への条件が問題となる。BSD 3-Clauseのみを全体ライセンスとして維持できるとは扱わない。
+- 独立・分離可能な部分や単なる集合物の扱いは事実関係・法的評価に依存するため、ファイル配置やリンク形態だけで結論を出さない。
+- この互換性説明はライセンス本文とFSFの一般説明に基づく整理であり、S-MU2000がGPL派生作品に該当するかという個別判断ではない。
