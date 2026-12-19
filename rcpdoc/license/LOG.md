@@ -425,3 +425,44 @@
 3. 開発時に「based on」と記載した範囲が、挙動の参考・独立した再実装を意味するのか、コードの翻訳・改変を含むのか、当時の作業記録に基づいて確認する。
 
 今回はGitHub上のファイル・コメントの静的確認のみ。ソースコード変更、ビルド、テスト実行は行っていない。
+
+
+## 2026-12-19 — RCP2 F5/F6/E7 helperの実装表現を個別比較
+
+※前回の「BSD表示・参照コメントの棚卸し」を繰り返すものではない。今回は、そこで出典明示を確認したF5/F6/E7 helperの実コードと、対応するValleyBell `rcp2mid.c` の関数本体・追加commit diffを照合した。
+
+### 比較対象を固定
+- S-MU2000 branch: `feature/rcp2-parser-skeleton`
+- S-MU2000 `src/rcp.h` blob: `796cc773bb117cc6c009d1fafb4a51b83bfc70e5`
+- S-MU2000 `src/rcp.cpp` blob: `eefbb927f86cbfecabaeb4edd7e6aa30fae90dce`
+- ValleyBell `rcp2mid.c`: commit `a73c748960d57bd194fb64931ce07d2c1fa1bd01`、blob `09f84edd986cbb9765230d63e54af1906a79ade7`
+
+### F5 Key Signature
+- ValleyBellは `RcpKeySig2Mid` でbit 3をflat/sharpの符号、下位3 bitを調号数、bit 4をminor flagとして扱う。
+- S-MU2000 `decode_key_signature_event` も同じbit配置を読み、符号付きaccidentalsとminorへ変換する。p0をdelayとして進めず0にする点も、ValleyBellがkey dataとして消費した後に `cmdP0Delay = 0` とする処理に対応する。
+- ただしS-MU2000はC++の構造体へデコードするhelper、ValleyBellはMIDI meta event用byte bufferへ変換するhelperで、関数の制御構造・出力形式は異なる。確認した一致は短いビットフィールドの意味とdelay扱いである。
+- S-MU2000初回追加commit `6f336595b8` のdiffは上記mappingを直接追加し、コメントで「referenced converter's mapping」と説明する。
+
+### F6 Comment / F7 continuation
+- ValleyBellのF6 caseは `GetMultiCmdDataSize` と `ReadMultiCmdData` を呼び、RCP2では初期F6 recordのp1/p2に続き、直後に連なるF7 recordの各2 byteを集める。連結後に末尾ASCII spaceをtrimしてMIDI text meta eventへ出力する。
+- S-MU2000 `extract_comment_data` はF6開始を検証し、後続F7 recordのみp1/p2をvectorへ追加する。FE終端の存在を事前検証し、records_consumedとエラーを返す。
+- データ列の仕様上の対応（F6本体+F7 continuationの2 byte単位）は同じだが、ValleyBellは汎用multi-command readerとファイルoffsetを使い、S-MU2000は既に構造化された `sequence_event` vectorを走査する。S-MU2000のFE存在検証・失敗時処理も独自に追加されている。現時点でhelper本体の逐語的・構造的な移植を示す一致は確認していない。
+- S-MU2000初回追加commit `3ecc743f88` のdiffにhelper全体が現れる。追加時コメントはValleyBell RCP2 handlerを根拠として明示している。
+- S-MU2000の `trim_comment_trailing_spaces` は末尾0x20をvectorからpopする単純なloop。ValleyBellは共通 `GetTrimmedLength(..., ' ', 0)` を使う。機能は同じだがコード構造は異なる。
+
+### E7 Tempo conversion
+- ValleyBell `Tempo2Mid` は `60000000U * 64U / (bpm * scale)` を計算し、丸め処理をしない。
+- S-MU2000 `rcp2_tempo_us_per_quarter` はゼロ値を拒否した後、64-bit演算で `(60000000ull * 64ull) / (bpm * scale)` を計算する。整数式の定数・乗除算関係・切り捨て結果はValleyBellと一致する。S-MU2000はoverflow安全性のため中間値をu64にしている。
+- Git履歴では初回helper追加 `44414a4d72`（2026-10-15）が「reference converter」の整数式を使うと説明。その後、式を誤って変更した `b3fe453af1` を経て、`de05e74db7` のdiffでValleyBellの `60,000,000 * 64 / (BPM * scale)` 形式へ明示的に戻している。最終コードはValleyBellの式を意識的に再採用した履歴を持つ。
+- ただし、ここで一致するのは数値変換の数学式と最小限の整数演算表現であり、関数全体・制御構造・データ構造のコピーは確認できない。数学的な変換関係そのものと、その実装コード表現を区別する必要がある。
+
+### BSD 3-Clause維持判断への評価
+- F5/F6/E7はいずれもValleyBellを参照した事実がコメントとGit履歴から確認できる。したがって「ValleyBellを参照せず独立に発見した実装」と説明するのは不正確。
+- 一方、今回のコード表現比較では、F5は短い仕様ビット解釈、F6は同じrecord chainを別データモデル・別走査方式で処理、E7は同じ数学式を安全な型で計算している。ValleyBellの関数本体を逐語的または大きな構造単位で複製した証拠は今回確認できなかった。
+- 「based on」「matching」といった開発者コメントおよび式の再採用履歴は参照・挙動適合の証拠として重いが、それのみでGPLコードの著作権上の派生物と確定するものではない。特に数式・プロトコル上の意味・短いビット演算と、具体的なソース表現を区別する。
+- 今回の3 helperに限れば、現時点でBSD 3-Clauseを妨げるほどのコード表現の複製は確認できていない。ただしRCP全体の他の参照箇所（FC/FD、SysEx、E5、Note Off等）を未評価のまま全体のBSD維持可能と結論づけることはできない。
+
+### 判定の更新
+**全体判定は引き続き「追加確認が必要で現時点では判断不能」。** 今回比較したF5/F6/E7 helperについては、参照関係は明確だが、実装本体の具体的複製を示す証拠は見つからなかった。全体判定を変えるには、残るRCP2の参照箇所とRCP3 User SysEx処理の由来を別途評価する必要がある。
+
+今回はGitHub上のソース、commit diff、ValleyBellの固定commitを静的比較したのみ。S-MU2000のソースコード変更、ビルド、テスト実行は行っていない。
