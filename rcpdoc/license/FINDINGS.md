@@ -1841,3 +1841,80 @@ QB64-Phoenix-Editionの `RCPConverter.cpp` 冒頭コメントは、当該convert
 - QB64の `ReadTrack()` / `ConvertTrack()` を次回調査し、FE停止の有無とtrack lengthとの関係を確認する。
 - gearmulatorの明示的なrcm2smf由来表示は、コード来歴調査の例として記録する。MITコードの利用可否とS-MU2000のBSD-3-Clauseライセンス維持可否は別問題であり、今回の調査で法的判断は行わない。
 - GPL-2.0参照コードとの関係、独立実装の証拠、BSD-3-Clause維持可能性について、section 1以降の慎重な評価を変更しない。
+
+
+## 39. QB64 / ValleyBell MidiPlayerのFE終端確認とTrack Count 0の追加差異
+
+### 調査対象・取得根拠
+
+- QB64-Phoenix-Edition/QB64pe `internal/c/parts/audio/extras/libmidi/Recomposer/RCP.cpp`
+  - blob SHA: `7293f98bb1f6169c8c0fb1b44ff4bd2014d07feb`
+  - 同 `RCPConverter.cpp`
+  - blob SHA: `eddcf9dc0dac11d14061ee61aae80c0426db38ce`
+- ValleyBell/MidiPlayer `RCPLoader.cpp`
+  - blob SHA: `deddcb1dd3475f1d6026ed81a3ed6c8fd67ea963`
+- 今回はソース静的読解のみ。ビルド・実行・SMF変換比較は未実施。
+
+### 39.1 QB64 ReadTrack()でFE終端を確認
+
+QB64 `RCP.cpp` の `rcp_file_t::ReadTrack()` を確認した。
+
+- TrackSizeを読み、`TailOffset = min(TrackHead + TrackSize, size)` を計算する。
+- ループ条件は `Offset < TailOffset && !EndOfTrack`。
+- G36 (Version 3)では6-byte eventとして読み込む。
+- `case 0xFE` で `EndOfTrack = true` とし、後続のevent読込みを停止する。
+
+同ファイルの `ConvertTrack()` にも独立したイベント処理ループがあり、こちらも `Offset < TrackTail && !EndOfTrack` が条件。FE caseでEndOfTrackをtrueにする処理が存在する。
+
+したがってQB64は、少なくとも事前解析(ReadTrack)とMIDI変換(ConvertTrack)の両方でFEをトラック終端として扱う。トラック長はFEに到達するまでの上限としても使われる。
+
+ただし、QB64のRCPConverter.cppはValley Bellのrcp2midを基にしたと明記している。QB64とValleyBellを独立した二つの仕様根拠として数えない。
+
+### 39.2 ValleyBell MidiPlayer RCPLoaderでもFE終端を確認
+
+`ReadRCPTrackAsMid()` では次の構造を確認した。
+
+- track lengthから `trkEndPos = trkBasePos + trkLen` を計算。
+- イベントループ条件は `ftell(infile) < trkEndPos && !feof(infile) && !trkEnd`。
+- `case 0xFE` で `trkEnd = true` とする。
+
+よって、ValleyBell/MidiPlayerでもFEでイベント処理を止め、track lengthを読み込み上限として併用する。
+
+ValleyBell/MidiConvertersと同一作者系の実装であるため、完全に独立した第三者証拠とは扱わない。ただし、別のreader実装でも同じ停止構造であることは確認事項として残す。
+
+### 39.3 Track Count 0の解釈に追加の不一致
+
+ValleyBell/MidiPlayer `RCPLoader.cpp` のTrack Count処理コメントには次の趣旨が記載されている。
+
+- MDPlayer/RCP.csで許容されるtrack countは18と36。
+- RCPではtrack count 0も許容され、36 tracksと仮定する。
+- G36では不正値は18 tracksにフォールバックする。
+
+ただし、実際の直後のコードは `if (rcpInf.trkCnt == 0) rcpInf.trkCnt = 36;` という単一条件であり、fileVerによる分岐がない。したがって、コメントに書かれた「G36 invalid values fallback to 18」と、この0→36の実コードの関係は完全には明瞭でない。コメントと実コードの適用範囲に曖昧さがある。
+
+既存調査との比較:
+
+| 実装 | G36/RCP3 Track Count 0 |
+|---|---|
+| S-MU2000 | 18へフォールバック（section 35） |
+| ValleyBell/MidiConverters | 18へフォールバック（section 35） |
+| rcm2smf | 0のまま、track loop 0回（section 36） |
+| QB64 | 18へ置換するコード・コメント（RCP2/RCP3共通箇所） |
+| ValleyBell/MidiPlayer | 0を36へ置換するコード。コメントはRCPとG36の説明を併記 |
+
+このため、Track Count 0を一律に18とする根拠は、依然として確定していない。少なくとも実装間に18/0/36の差がある。実ファイルでの0件サンプル、Recomposer公式資料、MDPlayer/RCP.cs原典の該当箇所を確認する必要がある。
+
+### 39.4 RCFW検索の結果
+
+GitHubコード検索で `RCFW` および `Ver2.0-000` を検索したが、Recomposer G36 footerの意味を説明する関連ソース・仕様資料は発見できなかった。検索結果の大半は無関係な同名文字列だった。
+
+これは公開GitHubコード検索の範囲で資料を発見できなかったという意味であり、インターネット上に資料が存在しないことの証明ではない。section 37で確認した2つの実サンプルの34-byte footerの観測事実は変わらない。
+
+### 39.5 現時点の評価と次の調査
+
+- FE終端については、形式資料とS-MU2000、ValleyBell、QB64、ValleyBell MidiPlayer、gearmulatorの各処理がFE停止で整合する。gearmulator/QB64は由来関係が明記されているため、独立性を過大評価しない。
+- rcm2smfだけはFE後のイベントを後段処理へ渡す構造であり、依然として実装差が残る。
+- 既存G36実サンプル126 tracksではFEとtrack length末尾が一致しているため、今回の差異による既存サンプル上の影響は確認されていない。
+- Track Count 0は18/36/0の不一致が増えたため、G36実サンプル・MDPlayer/RCP.cs・各実装の履歴を優先して追跡する。
+- RCFW footerは公開コード検索で説明資料を発見できず、実サンプル横断比較とRecomposer関連ソフトの配布物・ドキュメント調査を継続する。
+- 今回もS-MU2000のソース変更、コード移植、ライセンス判断は行っていない。BSD-3-Clause維持可能性とGPL参照コードの来歴評価は未解決のまま維持する。
