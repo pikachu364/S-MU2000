@@ -989,3 +989,27 @@ ValleyBell/MidiConvertersの公開README、LICENSE、RCP converter関連ソー�
 - 同時に、作者はRCP readerの背景としてMDPlayer参照と形式reverse engineeringを説明し、特定のexotic commandについてはrcm2smfをreferenceとして謝辞している。
 - これらはValleyBell側の由来説明であり、S-MU共同実装の由来を直接証明するものではない。
 - S-MU側では、どの仕様・参考実装・挙動を見て、どのコードを独自に記述したかを機能単位で記録する方針を維持する。
+
+
+### 22. ValleyBell converterのCLI・実行条件と実サンプル検証の準備
+
+`rcp2mid.c` の `main`、file type判定、ファイルI/Oを追加確認した。
+
+**CLI仕様（ソース上の確認）**
+- Usageは `rcp2mid.exe [options] input.bin output.mid`。
+- RCP/R36/G36を入力として扱う説明がUsageにある。
+- RCP2 magicは `RCM-PC98V2.0(C)COME ON MUSIC\r\n`、RCP3 magicは `COME ON MUSIC RECOMPOSER RCP3.0` で判定する。
+- オプションは `-Loops n`、`-NoLpExt`、`-WtLoop`、`-KeepDummyCh`。
+- 入出力は標準Cの `fopen/fread/fwrite` を使用し、path separatorとして `/` と `\\` の両方を扱う。
+- MSVC以外では `strcasecmp` を `stricmp` として使う。ソース内のINLINE定義にもGNUC対応分岐がある。
+- 入力ファイルは `ReadFileData` 内で1 MiBを上限として読み込む。今回候補にしているG36サンプルはいずれもこの上限未満。
+
+**ビルドについての評価**
+- ソース上はWindows専用APIに強く依存する構造ではなく、GCC系環境でビルド可能である可能性がある。
+- ただし、実際のコンパイル・リンクはまだ実行していない。警告や追加依存関係の有無を含めて「Linuxでビルド成功」とは扱わない。
+- 前節21の「ビルド手順がREADME/treeにない」という確認は維持する。今回、CLIとOS依存箇所を把握したため、次は一時的なソース取得・GCCビルド・Usage起動を実証できるか検討する。
+
+**実サンプル検証の候補**
+- private-data repositoryには85SO018A、EVA3_22D、SAKURA、TAKARAJIのG36本体と、ValleyBell変換済みMIDIがある。
+- 既存の変換済みMIDIが保存されているため、同一バイナリを再変換できれば既存結果との再現性も比較できる。
+- ただし、これらの実サンプルはE6 Port A→Port B→Note Off expiryの最小fixtureではない。まずconverterの実行環境を確立するための実データ候補であり、E6挙動の証明には別途制御したfixtureが必要。
