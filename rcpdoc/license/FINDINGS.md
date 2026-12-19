@@ -2414,3 +2414,61 @@ GitHubの一般説明では、ライセンスが付されていない公開コ�
 この実装も、S-MU2000の `reference converter` コメントにある0→18という値と完全一致する根拠にはならない。むしろ、ValleyBell側の複数ファイルで「コメント上のG36 fallback 18」と「コード上の0→36」が並存することを示す。S-MU2000のreference converterの名称は未特定のままとする。
 
 この比較はtrack countの挙動に限定され、User SysEx末尾F7処理の出典を示すものではない。
+
+
+## 48. 「reference converter」の候補としてのMDPlayer照合
+
+### 48.1 MDPlayerがRCP3.0を処理すること
+
+対象: kuma4649/MDPlayer（default branch: stable）。
+
+- MDPlayer/MDPlayerx64/Driver/RCP/RCP.cs はRCP2 header RCM-PC98V2.0(C)COME ON MUSIC とRCP3 header COME ON MUSIC RECOMPOSER RCP3.0 の両方を認識する。
+- RCP3 headerの場合、CheckHeadStringがtrueを返し、getInformationHeaderはHeader_G36()を呼ぶ。
+- Header_G36()は、header開始からoffset 0x208の1 byteを「トラック数」として読む。
+- 読み取った値が18でも36でもない場合、18にfallbackする。
+- 同じHeader_G36()内の処理で、G36/RCP3共通headerを読み進めている。従って、この18 fallbackはRCP3にも適用される。
+
+現行stableで確認したファイルblob SHA: deddcb1dd3475f1d6026ed81a3ed6c8fd67ea963。
+x64一本化commit 7f30ea607019df87ddd17203f788d2b6e48673ac は、旧パス MDPlayer/MDPlayer/Driver/RCP/RCP.cs を現行パスへrenameしたことをGitHub commit metadataで確認。親commit 599ed83c99183e088b0e3aef6d4039970bb45019 の旧パスでも同じ18 fallbackを確認した。従って、現行パスへの移動によって初めて追加された処理ではない。
+
+### 48.2 S-MU2000との対応
+
+S-MU2000の初回RCP3 parser（commit 9f90290347b96f7b5c02b96127b2fd6b12ffc436）は、header offset 0x208からtrack countを読み、値0の場合に18へfallbackする。
+
+MDPlayerはoffset 0x208の1 byteを読み、値が18/36以外なら18へfallbackする。従って、両実装は少なくとも次の点で対応する。
+
+- 対象形式: RCP3.0
+- track count field: header offset 0x208
+- 0値に対する結果: 18 tracks
+
+ただし、実装全体の挙動は同一ではない。
+
+- MDPlayer: 18または36以外の全値を18へfallback。
+- S-MU2000: 0だけを18へfallbackし、36超をエラーとする。1〜17および19〜36は受け入れる。
+- MDPlayer: 1 byte読込。
+- S-MU2000: le16による2 byte読込。
+
+よって、S-MU2000のコメント「legacy default used by the reference converter」がMDPlayerのRCP3 header処理を指すという仮説は、今回の比較により具体的な根拠を得た。特にRCP3 header認識、offset 0x208、0→18の組み合わせは有力な対応関係である。
+
+ただし、コメントはMDPlayerという名前を明記していない。作者の意図を直接確認できる開発記録も未発見であるため、現段階では「最有力候補」とし、確定した参照元とは記載しない。
+
+### 48.3 MDPlayerのライセンスとBSD-3-Clauseへの影響
+
+MDPlayer rootのLICENSE.txtはGNU GPL Version 3であり、READMEもMDPlayerをGPLv3に準ずるものとしている。
+
+従って、reference converterがMDPlayerを指す可能性が高まったことは、ValleyBellだけでなくGPLv3プロジェクトもRCP3実装時に参照された可能性があることを意味する。
+
+ただし、現時点で確認した一致は、短いheader field処理（特定offsetのtrack countを読み、0/invalid時に18とする）の機能的対応である。MDPlayerの関数本体、コメント、変数名、制御構造をS-MU2000が複製したという証拠は確認していない。したがって、この比較のみでGPLv3コードの取り込みや派生物該当性を結論づけない。
+
+ValleyBellのRCPFormat.txtがMDPlayerをコマンド一覧の参考として明示している事実は、ValleyBell→MDPlayerの参照関係を示すが、S-MU2000→MDPlayerの参照を直接証明しない。
+
+### 48.4 調査結果と残る確認事項
+
+- 「reference converter」の候補は、従来の不特定な状態からMDPlayerが最有力候補へ進んだ。
+- 理由は、MDPlayerがRCP3 headerを認識し、同じoffset 0x208のtrack countを読み、0/invalid時に18へfallbackする具体的実装を持つため。
+- S-MU2000の処理はMDPlayerより狭いfallback条件であり、1〜17 / 19〜36の扱いも異なる。完全な処理一致ではない。
+- MDPlayerはGPLv3。ValleyBell/MidiConvertersはGPLv2 LICENSEを後日追加。両者のソースコードがS-MU2000へ取り込まれた証拠は、今回も確認されていない。
+- コメントの参照先がMDPlayerであると作者が確認できる開発メモ、issue、PR、commit message等は未発見。
+- 次は、S-MU2000-private-dataおよびRCP2 researchの履歴・メモでMDPlayerへの言及がないか、また初回RCP3実装commit前後の作業記録がないかを確認する。既存記録に見つからない場合は、コメントと実装対応に基づく推定として保持する。
+
+今回も公開ソース・Git履歴・ライセンスファイルの静的確認のみ。S-MU2000ソースコード変更、ビルド、テスト実行は行っていない。
