@@ -61,3 +61,14 @@
 - 2020-09-21のcommit 6886ec17で、RCPFormat.txtにMDPlayerとrcm2smfのソースコードを参考にした旨、特にコマンド一覧を参考にした旨が追加されたことをdiffで確認。
 - 2020-09-24のcommit 87187f61で、rcp2mid.c冒頭にrcm2smfを特殊コマンドの参考として謝意を示すコメントが追加されたことをdiffで確認。
 - 「謝意コメントの追加時期は未特定」という先の記述を更新。対象コードの具体的な流用・派生物該当性は未確定として維持。
+
+
+## 2026-12-19 — SysExテンプレート・メーカー固有コマンド比較
+
+- S-MU2000 src/rcp.cppの90..97/98処理、ValleyBell rcp2mid.cのProcessRcpSysEx・C0..DF処理、rcm2smfのconvertSysEx・イベント処理、RCPFormat.txtの該当仕様を比較。
+- 90..97、98、80..84、F7 continuationの基本意味論がRCPFormat.txtに記載されていることを確認。
+- 3実装でhelper構造・言語・データ構造が異なることを確認。S-MU2000は90..97と98を別処理、ValleyBellはProcessRcpSysEx、rcm2smfはconvertSysExを使用。
+- checksum式の表記差は7-bit出力として算術的に等価であり、表記だけでは由来の証拠にならないと整理。
+- 未知の高bit値の扱いに差があることを記録（ValleyBell/S-MU2000の98はskip、rcm2smfは拒否、S-MU2000の90..97はエラー）。
+- RCPFormat.txtにC0..CF/D0..D3/DC..DFの意味論がある一方、S-MU2000の今回の該当範囲で確認できたメーカー固有短縮コマンドはDD/DE/DFであり、未実装範囲の棚卸しを課題化。
+- COMPARISON.md、FINDINGS.mdへ比較結果を追記。
