@@ -139,3 +139,14 @@
 - よって参照コメントは後付けではなく、公開Git履歴上の初回実装時点から存在する。
 - この事実は公開履歴上の初出と参照関係を示すが、外部作業履歴・コードの独立性・GPL派生物該当性を確定するものではない。
 - FINDINGS.mdに確認事実、限界、暫定評価を追記。
+
+
+## 2026-12-19 — 既存回帰fixtureの静的確認（RCP2 Track Count 0 / RCP3 User SysEx）
+
+- 対象ブランチ `feature/rcp2-parser-skeleton` の `src/verify.cpp`（blob SHA `58792f729835e5eb0ab16da4d082fed2a8117ffb`）を取得し、RCP2 Track Count 0とRCP3 User SysExのfixtureを確認。
+- RCP2 fixtureはoffset 0x1e6を0にした合成ヘッダーで18への補正を検査し、別の合成bufferで18 track分の走査と各FE終端を検査する。実RCP v0ファイルを使った試験ではないため、section 41の実仕様上の18/36差は未解決のまま。
+- RCP3 fixtureは合成G36ヘッダーのUser SysEx slotに単一終端F7を含むテンプレートを置き、プレイヤー経由で期待SysEx byte列との一致を検査する。
+- `src/rcp3.cpp` のtrim処理は末尾F7列を除去後、最大1 byteを戻す。今回確認したfixtureは末尾F7が1 byteだけであり、複数F7・全領域F7・F7なし等の境界条件を区別して検証していない。
+- このテスト範囲の確認は、User SysEx trimのコード由来や独立性を証明しない。既存のValleyBellとの具体的類似に関する留保を維持する。
+- 今回は静的読解のみ。ビルド・テスト実行・実ファイル解析・ソース変更は行っていない。
+- `FINDINGS.md` section 42、`SOURCES.md` の回帰fixture出典情報を更新。
