@@ -2118,3 +2118,48 @@ RCPFormat.txtの「0 = RCP v0」は版の識別を示すが、トラック数を
 3. RCP2 Track Count 0は、実RCP v0ファイルまたは信頼できるRecomposer挙動資料が得られるまで18/36の最終判断を保留する。
 4. User SysEx trimの由来については、実装時の作業記録・会話ログなど直接の開発経緯資料が得られない限り、類似の確認と由来の立証を混同しない。
 5. 今回は静的読解のみ。実行テスト・コード変更・ライセンス変更は行っていない。
+
+
+## 43. RCP3 User SysEx末尾F7 trim — ValleyBell初回公開コードとの具体的アルゴリズム一致
+
+### 調査対象・固定情報
+
+- ValleyBell/MidiConverters `rcp2mid.c`: 初回公開commit `a4a3fcc14c5e5d1f3584b0d5ab94869fd5e25b0e`（2019-05-28）、初回blob SHA `6b37fc623c97598c3d1102e5dece2c6382c01f42`。
+- ValleyBell/MidiConverters `RCPFormat.txt`: 同commit、初回blob SHA `44bfe658e491f5d4f445d312f598b4afd7e76578`。
+- S-MU2000 `src/rcp3.cpp`: branch `feature/rcp2-parser-skeleton`、現行blob SHA `728d7beffd423aca83833864e65017f6320e2513`、初回追加commit `9f90290347b96f7b5c02b96127b2fd6b12ffc436`（2026-11-06）。
+- rcm2smf `rcm_converter.js`: 今回取得した公開masterを静的読解。過去に記録したblob SHA `66ff9d5f378c52d641ac39d467afcf50762e3d12` はcommit refとして取得できなかったため、今回の比較は取得時点のmaster内容に限定。
+
+### 43.1 ValleyBellの処理
+
+ValleyBellの初回公開commitに、User SysEx payloadの長さを `GetTrimmedLength(0x18, data, 0xF7, 0x01)` で決める処理と、その汎用helperがすでに含まれている。helperは末尾からtrim対象byteを走査し、trimが発生した場合に長さを1 byte戻す。User SysEx slot読込はRCP2/RCP3別のheader解析分岐の後に共通処理として配置され、RCP3 header branchも同じslot読込へ到達する構造である。
+
+### 43.2 仕様書が明示すること・しないこと
+
+初回commitのRCPFormat.txtはRCP3.0 headerのUser SysEx領域がoffset B18にあり、各slotのSysEx dataは18h bytesでF7 paddingされると記載する。一方、末尾F7列を全てtrimした後に1 byteだけ戻すという格納長計算までは明記していない。仕様との整合は確認できるが、このアルゴリズムだけが唯一の実装方法として要求されるとはいえない。
+
+### 43.3 S-MU2000との一致と公開履歴
+
+S-MU2000 `src/rcp3.cpp` は各0x18-byte payloadについて、lengthを0x18で初期化し、末尾F7が続く間lengthを減らし、trimが発生した場合に1を加え、該当範囲をvectorへ格納する。これはValleyBellの `GetTrimmedLength(..., 0xF7, 1)` と境界条件を含めて同じ動作である。
+
+GitHub公開履歴上、S-MU2000の `src/rcp3.cpp` はcommit `9f90290347b96f7b5c02b96127b2fd6b12ffc436`（2026-11-06）で新規追加され、今回のtrim処理は初回diffにすでに含まれていた。ValleyBellの同等処理は2019-05-28の初回公開commitに存在する。これは公開履歴上の先行とアルゴリズム一致を示すが、S-MU2000側が実際にコードを参照・翻訳・移植したことまでは証明しない。
+
+### 43.4 rcm2smfとの比較
+
+今回取得したrcm2smf公開masterでは、RCP2/G36 header parserはUser SysEx bytesをsliceとして保持し、ValleyBellと同じ末尾F7 trim関数は確認できなかった。後段の `convertSysEx` はpayloadを走査して最初のF7で終了し、最後にF7を追加する。これは出力上のSysEx終端を正規化する処理であり、header読込時にpayloadの長さを決めるValleyBell/S-MU2000のtrim手順とは実装段階・方法が異なる。
+
+### 43.5 暫定評価と限界
+
+- 本件は公開仕様に書かれたデータ形式が同じというだけでなく、具体的なtrimアルゴリズムまで一致するため、ValleyBell由来の可能性を検討する優先度が高い。
+- ただし、この処理は「末尾paddingを除き、SysEx終端を1 byte保持する」という短い機能的処理であり、仕様から独立に導かれた可能性も残る。
+- 現時点で確認できたのはアルゴリズムの一致と公開履歴上の先行関係であり、逐語コピー、翻訳、派生物該当性、開発時の実際の参照元は未確認。
+- コメント `retain one terminating F7` は意図の説明であり、出典表示ではない。
+- これだけでGPLv2違反やBSD-3-Clause維持不可と法的に確定しない。逆に、独立実装とクリアランス済みとも判断しない。
+- rcm2smfはValleyBellが参考にしたと明記しているが、今回確認したrcm2smfのheader parsingはこのtrimアルゴリズムと異なる。三者の関係を混同しない。
+
+### 43.6 次の確認事項
+
+1. S-MU2000 RCP3 parserの実装時に、このtrim処理を採用した直接の出典・会話・作業記録が残っているか確認する。
+2. RCPFormat.txtのF7 padding記述だけから、この処理の仕様上の必然性があるかを検討する。
+3. 実G36サンプルのUser SysEx slotでF7 padding形態を確認する。実データは処理の必要性を補強するが、コード出自の直接証拠ではない。
+4. 法的判断が必要な場合は、処理の短さ・機能性・表現の選択肢・開発経緯を含めて専門家に確認する。
+5. 今回は公開ソース・Git履歴の静的読解のみ。コード変更、ビルド、テスト実行は行っていない。
