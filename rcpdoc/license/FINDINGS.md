@@ -1051,3 +1051,37 @@ ValleyBell/MidiConvertersの公開README、LICENSE、RCP converter関連ソー�
 - 今回の追加確認はE6/Note Gateの動作差を明確化するもので、GPLコードのコピー・翻案を示す新たな証拠ではない。
 - ValleyBellのGPL-2.0コードを比較対象として慎重に扱う方針を維持する。
 - この節単独でBSD 3-Clause表記の変更が必要とも、問題がないとも確定しない。
+
+
+### 24. ValleyBell Note Gate expiryと同tick Controller / 明示的Note Offの順序比較
+
+2026-12-19に、ValleyBellのRCP record処理、MIDI delay callback、running-note expiry、およびS-MUの同tick順序fixtureを再確認した。
+
+**ValleyBellのNote Gate生成Note Off**
+- RCP note record（`cmdType < 0x80`）の処理前に `CheckRunningNotes(fInf, &MTS->curDly, ...)` を呼び、現在までに期限到来したNote Offを先に出力する。
+- 通常のMIDI channel eventは `WriteEvent` → `WriteEventOpt` → `WriteMidiDelay` を通る。`WriteMidiDelay` は登録された `MidiDelayCallback` を呼び、callbackの `MidiDelayHandler` が `CheckRunningNotes` を実行する。
+- `CheckRunningNotes` は、Note Off期限が現在のdelay内に到達していればdelayを期限まで進め、Note Off bytesを直接出力してから残りdelayを処理する。
+- したがって、Note Gateの終了tickと次のController出力tickが一致する場合、Controllerの `WriteEvent` がdelayを消費する前にNote Off expiryが処理される。Note OffがControllerより先に出る構造である。
+- 同tickに次のNote Onが来る場合も、note record処理の先頭で `CheckRunningNotes` を呼ぶため、期限到来済みNote Offが新しいNote Onより先に処理される。
+
+**ValleyBellの明示的Note Off相当レコード**
+- RCPのNote recordでduration=0の場合、独立した即時Note Off MIDI eventをその場で直接書くわけではない。
+- 既存running noteと同じpitchなら、`RunNotes[curRN].remLen = MTS->curDly + cmdDurat` として既存Noteの終了時刻を現在位置へ短縮し、新しいNote Onは出さない。
+- このduration=0 record自体は `WriteEvent` を呼ばない。そのため、その直前に同tickのControllerが出力済みなら、Controllerが先、短縮されたNote Offは後続のdelay消費またはtrack終端処理で出力され得る。
+- `FlushRunningNotes` は残存noteの期限までdelayを設定してから `CheckRunningNotes` を呼ぶ。従って、明示的Note Off相当recordは、Note Gate expiryと同じタイミング・出力経路とは限らない。
+
+**S-MUの同tick fixtureと実装**
+- `expand_note_gates` はNote Onの直後にNote Offをtimelineへ挿入し、tickのみを比較する `std::stable_sort` で同tickの相対順序を維持する。
+- 現行コードには同tickイベントをNote Off優先に再ソートする処理はない。コメントも「固定的なNote Off-before-controller priorityはreference converterと一致しない」と明記し、source timelineのstable orderを維持している。
+- 既存fixtureでは、Note Onの後にControllerが続き、Note Gate終了tickがController tickと一致するケースをNote Off→CC→次のNote On、およびNote Off→CC7→CC32として検査している。Note Offが先になるのは、この入力順とNote Off挿入位置・stable sortの結果であり、全イベントに適用する絶対的優先順位ではない。
+- 別の明示的Note Off fixtureは、Note On→CC→duration=0 Note recordの入力でCC→Note Offを期待する。これはNote Gate生成Note Offとは別の経路であり、fixture同士は矛盾しない。
+
+**比較上の評価**
+- Note Gate終了tickとController tickが一致する場合、ValleyBellのdelay callbackはController出力前に期限到来Note Offを処理する。S-MUの該当fixtureもNote Off→Controllerとなる。
+- duration=0の明示的Note Off相当recordでは、ValleyBellはrunning-note期限を短縮する方式、S-MUはtimeline上のNote Off eventとして扱う。Controllerとの順序はsource record順と出力タイミングに依存し、両者の実SMF出力を同一入力で確認する必要がある。
+- したがって「ValleyBellは常にNote OffをControllerより先に出す」「S-MUも常にNote Offを先にする」という一般化は不正確。Note Gate expiryとduration=0 recordを分けて扱う。
+- 今回確認した処理構造・意味論の一致はRCPのNote Gate機能に関するもの。ValleyBell関数本体やデータ構造をS-MUへ逐語移植した証拠は確認していない。意味論の類似だけでコードコピー・翻案やライセンス適合を確定しない。
+
+**未実施事項**
+- ValleyBell converterの実ビルド・実行、および同一RCP入力から生成したSMFのbyte-level比較はまだ実施できていない。
+- 次段階では、Note Gate expiryとduration=0 recordをそれぞれ含む最小RCP入力を用意し、ValleyBellとS-MUの出力イベント順序を比較する。実行できるまでは静的ソース比較として扱う。
