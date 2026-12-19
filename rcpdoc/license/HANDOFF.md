@@ -171,3 +171,23 @@ ValleyBellとS-MU2000のRCP3初回実装差分、およびValleyBellリポジト
 
 記録先: FINDINGS.md section 48、LOG.md、SOURCES.md。
 次はS-MU2000-private-dataおよびRCP2 researchの既存メモ・履歴でMDPlayerへの言及や初回RCP3実装時の参照記録がないか確認する。
+
+
+## 11. 直近の追加調査（2026-12-19）— reference converter呼称の再評価
+
+private-dataの過去引き継ぎ文書では、ValleyBell/MidiConvertersを明示的に「参照コンバーター」と呼んでいる（2026-10-29）。10-30文書ではValleyBellとrcm2smfを比較対象に並べ、10-31文書では参照コンバーターのコードをそのままコピーしない方針を記録している。
+
+RCP2 research README/PROGRESSも、既存ツールを挙動比較に用い、コードをコピーする前提にせず独立実装する方針を記録している。
+
+ValleyBell初回rcp2mid.cはRCP3 track countをoffset 0x0208からReadLE16で取得し、MDPlayer/RCP.csを許容値とG36 fallbackの根拠として明示している。ただしValleyBellのコメントはG36 invalid→18と説明する一方、実コードはtrack count 0を36へ設定しており不一致がある。
+
+従って、前回の「MDPlayerがreference converterの最有力候補」という評価を修正した。
+- プロジェクト内の呼称としてはValleyBellが有力。
+- 18-track fallbackの実装根拠としてはMDPlayerも関係する。
+- ValleyBellがMDPlayerを参照したという間接関係もあり得る。
+- S-MU2000のRCP3コメントがどちらを指すかは未確定。
+
+既存資料の確認範囲: private-dataのREADME、2026-10-27〜11-01のRCP2引き継ぎ文書、RCPCV/history.txt、research README/PROGRESS、報告書#11、既存実装調査報告、途中経過引き継ぎ報告。MDPlayerをS-MU2000が直接参照したと明記する記録は、この範囲では見つからなかった。
+
+記録先: FINDINGS.md section 49、LOG.md、SOURCES.md。
+次は、User SysEx trimとtrack countの参照元を分け、RCP3 parser初回commit前後のcommit・issue・private notesから直接的な由来記録がないか確認する。
