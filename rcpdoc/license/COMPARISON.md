@@ -336,3 +336,30 @@ RCP3の6-byteレコードを構造として保持するところまでは実装�
 - F6 G36は同じ5-byte収集規則を使う。F6 RCPの2-byte文字抽出をそのまま適用してはならない。
 - 仕様とValleyBellの実装は一致するが、S-MU2000に同等処理を追加する際は既存RCP2コードを盲目的にコピーせず、RCP3のデータモデルに合わせて独立に設計・テストする。
 
+
+## 2026-12-19 — ライセンス観点でのコード類似性の再整理
+
+### 確認できた参照関係
+- S-MU2000 src/rcp.cpp冒頭は、RCPレイアウトについてValleyBell/MidiConvertersのRCPFormat.txtを参考にしたと明記する。
+- 同ファイルにはTempo2Midの整数式、Note On velocity zeroによるノート終端、FC/FD参照処理などについて「reference converterに合わせる」旨のコメントがある。
+- これらはValleyBell実装を動作比較・参照対象にしたことを示すが、コメントの存在だけでコード表現の複製やGPL派生物性は証明できない。
+
+### 既調査の比較結果（要約）
+| 比較対象 | 共通点 | 現時点で確認した相違・評価 |
+|---|---|---|
+| Tempo2Mid | 整数式 60000000 * 64 / denominator が一致 | テンポ変換の算術式として自然に導かれる。式だけではコードコピーの証拠にならない |
+| F5 Key Signature | bit fieldの解釈が一致 | 公開フォーマット定義に基づく。単純なbit mask一致だけでは表現の複製を示さない |
+| F6/F7 comment | 継続データを連結する機能が共通 | S-MUはvector、ValleyBellはbuffer helper等、管理構造が異なる |
+| FC/FD reference | 小節・イベント参照の結果が近い | S-MUはindex/vector・visited set等、ValleyBellはbyte offsetと別の走査構造 |
+| F8/F9 loop | ループ機能を実現 | S-MUは事前検証stack等、ValleyBellは異なるarray方式。仕様・挙動の一致とコード表現の一致を区別 |
+| SysEx | テンプレート置換、F7連結、checksum生成 | helper分割・データ構造・異常値処理に差がある。checksum式の表記差は7-bit出力として算術的に等価 |
+| Note Off | MIDI Note On velocity zeroを使う | MIDI表現として一般的な方式。単独では由来を示さない |
+
+### rcm2smfとの関係
+- rcm2smfのrcm_converter.js初回公開commitは2019-04-02、ValleyBellのrcp2mid.c初回公開commitは2019-05-28。公開履歴上はrcm2smfが先行する。
+- ValleyBellは2020-09-21のRCPFormat.txt更新でrcm2smfを参考にした旨を記載し、2020-09-24のrcp2mid.c更新で「more exotic commands」の参考として謝意を追加した。
+- この履歴はValleyBellがrcm2smfを参照したことを示す。rcm2smfがValleyBellのGPLコードから派生したことを示す証拠ではない。一方、公開履歴の先行だけでrcm2smfの完全な独立性を法的に証明することもできない。
+- rcm2smfのMIT表示は同リポジトリのコードを利用する際の有力なライセンス根拠だが、MIT表示だけで第三者由来コードの不存在まで保証されるわけではない。
+
+### 暫定評価
+比較した範囲では、仕様に記載された動作、MIDI/RCPの一般的な表現、短い算術式・定数の一致が中心であり、ValleyBellのGPL実装から具体的なコード片を逐語的・構造的に複製したと立証できる箇所はまだ特定していない。未調査範囲が残るため「コピーなし」と断定しない。
