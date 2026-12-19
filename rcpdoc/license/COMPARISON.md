@@ -419,3 +419,12 @@ third_partyにGPLv3のASIO-GPL-3.0.txtがある点にも注意。これはライ
 ### 追加留保 — RCPFormat.txtは独立した公式仕様書ではない
 
 ValleyBell/MidiConvertersの初回公開commit `a4a3fcc14c5e5d1f3584b0d5ab94869fd5e25b0e` では、`rcp2mid.c` と `RCPFormat.txt` が同じcommitで追加されている。今回確認した範囲でRCPFormat.txtがCOME ON MUSIC公式資料である根拠は得ていない。したがって、F7 paddingの記述は形式解析の参考資料として扱い、ValleyBell実装とは独立した公式仕様の裏付けとしては数えない。
+
+
+## 2026-12-19 追加比較 — TiMidity++のUser SysEx終端処理
+
+TiMidity++のDebian Sources版 `timidity/rcp.c`（`timidity 2.10.4-2.2`）では、User SysEx slotの24 bytesをそのまま読み込み、0x90..0x97イベント時に一時バッファへコピーしてF7を追加する。後段の `preprocess_sysex` は最初のF7で走査を終了し、出力へF7を1 byte追加する。
+
+これはValleyBell/S-MU2000の「header読込時に末尾F7列をtrimし、1 byteを保持する」方式とは異なる段階の処理である。しかし、固定長slotのpaddingを最終SysExから除き、終端F7を1 byteにするという機能目的は別の実装方法でも達成できる。よって、S-MU2000とValleyBellのtrim-lengthアルゴリズム一致は重要な類似として維持する一方、その一致のみでコード由来や派生物を確定しない。
+
+参照: https://sources.debian.org/src/timidity/2.10.4-2.2/timidity/rcp.c （User SysEx読込、0x90..0x97処理、`preprocess_sysex`）。TiMidity++側のライセンス本文・開発履歴・S-MU2000との参照関係は今回未調査。
