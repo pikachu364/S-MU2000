@@ -122,3 +122,24 @@ commit diffから、ValleyBell側がrcm2smfを参考にした旨を記載した�
 3. S-MU2000のSysEx処理が参照した具体的なValleyBell/rcm2smfコード範囲の履歴。
 4. ValleyBellがrcm2smfから参考にした特殊コマンドの具体的範囲。
 5. SysEx出力の実データ一致テストと、境界値・checksumテスト。
+
+## 2026-12-19 追加調査 — 実装範囲の確認
+
+### 確認済み
+1. `src/rcp.cpp`ではDD/DE/DFをGS SysEx状態・生成処理として実装している。
+2. 同ファイルのD0/D2/D3は、RCPFormat.txtに記載されたYamahaメーカー固有コマンドの意味論ではなく、Pitch Bend/Control Change/Program Changeとしてデコードされる。
+3. C0..CF、D1、DCは今回確認したRCP2 timeline expanderでは実装を確認できなかった。
+4. `src/rcp3.cpp/.h`はRCP3の構造解析を行うが、コマンド意味論の展開処理は含まれていない。RCP3の6-byteイベント型はRCP2の4-byteイベント型と別である。
+5. RCPFormat.txtはRCP3のヘッダー・イベント構造・Yamaha/Rolandコマンド定義を記載しており、ValleyBell rcp2mid.cもRCP2/RCP3の分岐を持つ。
+
+### 重要な訂正・区別
+D0/D2/D3を「対応済み」と単純に数えると誤解を招く。仕様上のYamaha状態コマンドとしての意味論と、現在のS-MU2000で汎用MIDIチャンネルメッセージとして処理していることは別である。
+
+また、RCP3ヘッダーにUser SysEx領域を読み込むコードがあることは、RCP3イベント内のSysExやメーカー固有コマンドの変換実装を意味しない。
+
+### 未解決
+- RCP3のコマンド意味論・イベント値幅の完全な対応表。
+- RCP3のF7 continuationとSysEx展開。
+- C0..CF、D1、DCのRCP2/RCP3両方での未実装確認。
+- RCP3 parserから再生/変換までの呼び出し経路。
+- 現状のコマンド対応範囲が実サンプルに与える影響。
