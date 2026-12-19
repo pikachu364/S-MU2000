@@ -441,3 +441,10 @@ ValleyBell:
 - In this exact reference version, User SysEx F7 trim appears at line 698 and RCP2 FC/FD parentPos handling at lines 1296–1378. The conversion log says RCP file version 2 and Done.
 - sample-01/02 reference build IDs have not yet been checked.
 
+### Same reference build for all three samples and same-tick ordering history
+
+- sample-01 [info.txt](https://github.com/pikachu364/S-MU2000-private-data/blob/main/Sample%20report%20files/rcp2-sample-report/sample-14/reference-comparisons/sample-01/info.txt) and sample-02 [info.txt](https://github.com/pikachu364/S-MU2000-private-data/blob/main/Sample%20report%20files/rcp2-sample-report/sample-14/reference-comparisons/sample-02/info.txt) both identify the same reference commit `a73c748960d57bd194fb64931ce07d2c1fa1bd01` as sample-03.
+- [caae7f0](https://github.com/pikachu364/S-MU2000/commit/caae7f0835fbb355f8b13665c2887509f9d5f880) adds Note Off-before-controller priority for same-tick events (2026-10-29 10:32 UTC).
+- [4783607](https://github.com/pikachu364/S-MU2000/commit/478360780f8a6cb411cfb465cbb070ceefcfa226) removes fixed Note Off priority and preserves stable source timeline order (2026-10-29 11:32 UTC), explaining that fixed priority can differ from reference-converter timing behavior.
+- Current `src/rcp.cpp` retains stable same-tick source order after sorting by tick and emits Note On velocity 0 for note termination. No post-change sample comparison has been run.
+
