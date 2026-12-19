@@ -295,3 +295,11 @@ GitHubのcommit diffを確認し、rcm2smfへの謝意が追加されたcommit�
 - ValleyBell/MidiConverters `RCPFormat.txt` は同リポジトリの初回公開commitで `rcp2mid.c` と同時に追加された第三者の形式解析資料。
 - 今回確認した範囲では、COME ON MUSIC公式の仕様書であることを示す根拠はない。
 - よって形式理解の参考資料として引用するが、ValleyBell実装から独立した公式一次資料とは扱わない。
+
+
+### TiMidity++ User SysEx処理の比較資料
+
+- Debian Sources: https://sources.debian.org/src/timidity/2.10.4-2.2/timidity/rcp.c
+- Package snapshot: `timidity 2.10.4-2.2`
+- Relevant areas: User SysEx slot read (around lines 1715–1727), 0x90..0x97 processing (around lines 2028–2045), `preprocess_sysex` (around lines 2785–2824).
+- Used only for static behavior comparison. The source license, historical origin of this logic, and any relationship to S-MU2000 were not investigated in this pass.
