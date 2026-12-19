@@ -929,3 +929,32 @@ ValleyBell `rcp2mid.c`、`midi_funcs.h`、`midi_utils.h` のイベント出力�
 - この順序モデルはS-MUの具体的なtimeline構築・stable sortの設計に関する観察であり、ValleyBellのdelay callback方式と同一の実装構造ではない。
 - ただし、同じtickでの最終SMF出力がValleyBellと一致するかどうかは、同一入力の変換出力を比較するまで未確定。
 - 既存 `tests/verify.txt` の合格記録は参照したが、この調査中にCIを再実行したものではない。
+
+
+### 20. ValleyBellの明示的Note Off相当レコードとdelay callback順序の追加確認
+
+ValleyBell `rcp2mid.c` のtrack event loopを再確認し、RCP note record（`cmdType < 0x80`）の処理順を追跡した。
+
+**確認できた処理順**
+1. note recordの処理に入ると、まず `CheckRunningNotes(fInf, &MTS->curDly, ...)` を呼ぶ。
+2. 同じpitchのrunning noteがあれば、`RunNotes[curRN].remLen = MTS->curDly + cmdDurat` として残り長を更新する。
+3. duration 0の同pitch recordでは、新しいNote Onは出さず、既存running noteの残り長を現在位置まで短縮する。
+4. event loop末尾で `MTS->curDly += cmdP0Delay` を行う。
+5. 次のMIDI出力関数が `WriteMidiDelay` を呼ぶと、delay callback内で期限到来Note Offが出力される。track終端でも `FlushRunningNotes` が残存ノートを処理する。
+
+**明示的Note Off fixtureとの対応**
+- S-MUの明示的Note Off fixtureは、Note On後にCC、同tickの明示的Note Offを置き、CC→Note Offを期待する。
+- ValleyBellでは同pitch・duration 0のRCP note recordがrunning noteの残り長を0へ更新するが、Note Offの実際のMIDI byte出力は後続のdelay callback/flushで行われる。
+- そのため、RCP recordの順序、`WriteEvent` がdelayを消費するタイミング、次のrecordの有無によって、明示的Note Off相当イベントとCCのSMF上の順序が決まる。
+- 「RCP note duration 0 recordを見た瞬間にNote Off byteを直接書く」という実装ではない。
+
+**E6 / portとの関連**
+- E6はMeta 0x21/0x20の出力に `WriteMetaEvent` を使い、同関数は出力前に `WriteMidiDelay` を実行する。
+- よってE6 recordより前に消費されるdelay中に期限到来したNote Offは、新Port Prefixより前に出る。
+- E6を通過した後に期限到来するNote Offは、RUN_NOTEにport情報がないため、新しいPort Prefix状態の影響を受ける構造である。
+- ただし、この動作を実際のValleyBell変換SMFで確認したわけではない。port切替fixtureのbyte-level出力検証は未完了。
+
+**比較上の結論**
+- S-MUのNote Offはabsolute-tick timeline上のeventとして挿入される。ValleyBellはrunning-note残り長とdelay callbackで出力時点を決める。
+- 明示的Note OffのCCとの順序も、両実装では異なる内部処理段階を経る。単純なイベント優先順位の比較ではなく、同一RCP入力を使った出力SMF比較が必要。
+- この追加確認は実装構造の相違を示すが、コード由来の法的結論を単独で確定するものではない。
