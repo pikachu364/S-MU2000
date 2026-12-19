@@ -329,3 +329,11 @@
 - sample-03のreference-conversion.txtはRCP file version 2の変換完了を示す。
 - sample-01/02のreference commitは未確認。再変換・再比較は未実施。
 
+## 2026-12-19 — 3サンプル同一reference commitと同tick順序履歴
+
+- sample-01/info.txt、sample-02/info.txtも取得し、3サンプルすべてreference commit `a73c748960d57bd194fb64931ce07d2c1fa1bd01` で比較したことを確認。
+- `caae7f0`（2026-10-29 10:32 UTC）は同tick Note Off優先を導入。
+- `4783607`（2026-10-29 11:32 UTC）は固定Note Off優先を削除し、stable source orderを保持。コメントは固定priorityがreference converterと一致しない場合があることを説明。
+- 現行src/rcp.cppもstable tick sort後にイベント種別priorityを追加せず、source timeline順を保持。Note Off出力はNote On velocity 0。
+- 修正後のsample-02/03再比較は未実施。
+
