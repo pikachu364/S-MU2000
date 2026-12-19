@@ -1751,3 +1751,93 @@ raw binary末尾34 bytesを確認:
 6. この互換性調査はGPL-2.0参照コード由来かBSD-3-Clause維持可否を解決しない。section 1以降のライセンス評価は変更しない。
 7. 今回もソース静的読解とraw byte確認であり、rcm2smf実行・S-MU2000ビルド・SMF出力の実行比較は行っていない。
 
+
+
+## 38. G36/RCP3.0の追加実装・フォーマット資料によるFE終端仕様の再照合
+
+### 調査対象・取得根拠
+
+- ValleyBell/MidiConverters `RCPFormat.txt`
+  - branch: `master`
+  - blob SHA: `be56c5f7953e8529ccd583d34c12ba47f6cd4ed8`
+- stuerp/libmidi `tools/rcpdump/Format.md`
+  - default branch
+  - blob SHA: `1dec962d883c4c146846275438d4773a3982c128`
+- dsp56300/gearmulator `source/framework/synthLib/midi/rcpDecoder.cpp`
+  - default branch
+  - blob SHA: `d18119567d70deff5cda1f57ff52ed82b1ed8b02`
+- QB64-Phoenix-Edition/QB64pe `internal/c/parts/audio/extras/libmidi/Recomposer/RCPConverter.cpp`
+  - default branch
+  - blob SHA: `eddcf9dc0dac11d14061ee61aae80c0426db38ce`
+- 今回は公開ソース・フォーマット資料の静的読解。各アプリの実行、SMF出力比較、S-MU2000のビルドは未実施。
+
+### 38.1 フォーマット資料が記述するFE
+
+ValleyBell `RCPFormat.txt` と stuerp/libmidi `Format.md` の両方で、G36 Sequence Dataは6-byte eventの列であり、Track End command (FEh) で終端すると記載されている。
+
+- G36 event size: 6 bytes
+- event先頭byteがcommand IDで、FEhがTrack End
+- track headerのlengthはheaderを含む
+- G36 track headerは0x2E bytes
+
+この記述は、少なくとも公開されている複数のフォーマット資料が「FEをsequence終端」として説明していることを示す。
+
+ただし、stuerp/libmidi資料とValleyBell資料の記述には構成・数値・説明の強い共通性がある。独立した一次仕様書や独立解析による裏付けとまでは扱わない。どちらもRecomposer公式仕様書であることは確認できていない。
+
+### 38.2 gearmulator実装のFE処理
+
+gearmulator `rcpDecoder.cpp` の冒頭コメントには、G36 decodingが `shingo45endo/rcm2smf` からadaptedされたこと、および参照commit `30e744559e554f5aa25fb7c97cdcc5ed994708e8` が明記されている。
+
+確認できた処理:
+
+- G36のtrack header sizeを0x2E、event sizeを6として扱う。
+- declaredLengthがheader size以上、ファイル内に収まり、event領域が6-byte単位であることを検証する。
+- track eventを順に読み、commandが0xFEまたは0xFFの場合にevent loopをbreakする。
+- したがって、FE後のレコードがtrack length内に存在しても、gearmulatorの `track.events` にはFE/FF以降を追加しない。
+
+重要な来歴上の注意:
+
+- gearmulatorはrcm2smf由来のadaptationを明記しているため、FE終端の一致を「完全に独立した第三実装による裏付け」とは数えない。
+- 冒頭にMIT Licenseと著作権表示が含まれる。これは当該実装のライセンス表示であり、S-MU2000へのコード転用を推奨する意味ではない。
+- 今回は比較調査のみ。コード移植・コピーは行っていない。
+
+### 38.3 QB64 Recomposer converterのFE調査範囲
+
+QB64-Phoenix-Editionの `RCPConverter.cpp` 冒頭コメントは、当該converterがValley Bellの `rcp2mid` を基にしたと明記する。
+
+今回取得した範囲では:
+
+- G36 Track Countをoffset 0x208からLE16で読む。
+- Track Count 0を18へ置換し、「Early RCP files have the value set to 0 and assume always 18 tracks」とコメントしている。
+- G36のtrack data開始位置を0xC98相当として読み進める構造を確認した。
+- 実際のFE処理は `RCPFile.ReadTrack()` / `ConvertTrack()` 側にあるため、今回取得した `RCPConverter.cpp` の範囲だけではFE後の扱いを確定しない。
+
+この実装もValleyBell由来を明示しているため、Track Count 0→18の追加の独立証拠とは数えない。既存のsection 35の評価を変更しない。
+
+### 38.4 FE後レコードの扱いに関する比較評価
+
+| 実装・資料 | FEの扱い | 証拠の性質 |
+|---|---|---|
+| ValleyBell RCPFormat.txt | sequenceはFEで終端と記述 | フォーマット資料。公式一次仕様ではない |
+| stuerp/libmidi Format.md | sequenceはFEで終端と記述 | ValleyBell資料との共通性が強く、独立性は未確認 |
+| ValleyBell rcp2mid.c | FEでsequence走査終了（section 35） | 実装 |
+| S-MU2000 rcp3.cpp | FEでsequence走査終了（section 33） | 実装 |
+| rcm2smf rcm_converter.js | FE後もextractEventsの走査が継続（section 37） | 実装 |
+| gearmulator rcpDecoder.cpp | FEまたはFFでevent loop終了 | rcm2smf由来のadaptationを明記 |
+| QB64 RCPConverter.cpp | 今回確認範囲では未確定 | ValleyBell由来を明記 |
+
+評価:
+
+1. フォーマット資料の記述と、ValleyBell/S-MU2000/gearmulatorの実装はFE終端で一致する。
+2. rcm2smfはFE後のイベントも後段処理へ渡す構造であり、上記との実装差が残る。
+3. ただし、gearmulatorはrcm2smf由来のadaptationであり、stuerp資料もValleyBell資料との共通性が強い。証拠の数をそのまま独立した実装数として扱ってはいけない。
+4. 現時点では「FEをsequence終端とするのが公開資料・複数実装で優勢」と評価できるが、Recomposer公式仕様または実機動作による最終確定には至らない。
+5. 既存4つのG36実サンプル126 tracksではFEとencoded_length末尾が一致し、FE後データは観測されていない（section 34）。この実装差が既存サンプルの演奏結果に影響する証拠はない。
+
+### 38.5 今後の確認とライセンス上の注意
+
+- FE後データを含む実ファイルまたは公式に近いfixtureの探索は継続する。
+- 必要なら合成fixtureで「FE直後に別イベント」「FE後に不正な端数byte」「FE前にFEがない」ケースを分けて検証する。ただし合成fixtureの結果は実ファイルの仕様証拠とは区別する。
+- QB64の `ReadTrack()` / `ConvertTrack()` を次回調査し、FE停止の有無とtrack lengthとの関係を確認する。
+- gearmulatorの明示的なrcm2smf由来表示は、コード来歴調査の例として記録する。MITコードの利用可否とS-MU2000のBSD-3-Clauseライセンス維持可否は別問題であり、今回の調査で法的判断は行わない。
+- GPL-2.0参照コードとの関係、独立実装の証拠、BSD-3-Clause維持可能性について、section 1以降の慎重な評価を変更しない。
