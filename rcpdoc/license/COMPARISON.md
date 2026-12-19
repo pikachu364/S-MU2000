@@ -428,3 +428,12 @@ TiMidity++のDebian Sources版 `timidity/rcp.c`（`timidity 2.10.4-2.2`）では
 これはValleyBell/S-MU2000の「header読込時に末尾F7列をtrimし、1 byteを保持する」方式とは異なる段階の処理である。しかし、固定長slotのpaddingを最終SysExから除き、終端F7を1 byteにするという機能目的は別の実装方法でも達成できる。よって、S-MU2000とValleyBellのtrim-lengthアルゴリズム一致は重要な類似として維持する一方、その一致のみでコード由来や派生物を確定しない。
 
 参照: https://sources.debian.org/src/timidity/2.10.4-2.2/timidity/rcp.c （User SysEx読込、0x90..0x97処理、`preprocess_sysex`）。TiMidity++側のライセンス本文・開発履歴・S-MU2000との参照関係は今回未調査。
+
+
+## 2026-12-19 追加比較 — TiMidity++のライセンスと履歴補足
+
+TiMidity++公式サイトはGPL配布と説明し、Debian Sources版およびGitHub公開ミラーの `timidity/rcp.c` はGPLv2-or-laterと表示している。したがって、TiMidity++は処理方式の比較資料であり、BSD版S-MU2000へ取り込む候補コードとして扱わない。
+
+GitHub公開ミラーの履歴では、2003-10-11のRCP tempo gradation対応commit、および2003-12-24のsystem exclusive関連変更を確認した。ただし後者のdiffから、現在確認できるUser SysEx slot読込・最初のF7で終了する処理の初出時期までは確定できなかった。履歴検索だけでは当該処理の導入commitを特定できていない。
+
+TiMidity++はheader段階の末尾F7 trimとは異なる後段処理を行う。これは同じ機能目的に別方式があることを示す補助例であり、ValleyBell/S-MU2000の具体的trimアルゴリズム一致の出典や独立性を証明しない。S-MU2000との参照関係も未確認。
