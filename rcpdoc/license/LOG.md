@@ -1,0 +1,21 @@
+# 調査ログ
+
+## 2026-12-19
+
+- `rcpdoc/license/` を新設。
+- 対象を `feature/rcp2-parser-skeleton` ブランチに固定。
+- 対象ブランチのルートLICENSEがBSD 3-Clauseであることを再確認。
+- S-MU2000の`src/rcp.cpp`, `src/rcp.h`, `src/rcp3.cpp`, `src/rcp3.h`のblob SHAを記録。
+- ValleyBell/MidiConvertersの`rcp2mid.c`, `RCPFormat.txt`, `LICENSE`を確認。LICENSEはGPL Version 2, June 1991。
+- rcm2smfの`LICENSE`, `package.json`, `rcm_converter.js`を確認。MIT表記を確認。
+- S-MU2000のソースに、ValleyBellの仕様資料・参照コンバーターの処理・計算式を明示的に参照するコメントが複数あることを確認。
+- F5処理、F6コメント収集、E7テンポ式、Note Off表現などについて、ValleyBell側の対応箇所を初期確認。
+- この時点ではコードの逐語コピー・翻訳・著作権法上の派生物該当性を確定していない。
+- 初期結果を`SOURCES.md`, `COMPARISON.md`, `FINDINGS.md`に記録。
+
+### 次回作業
+
+1. F5/F6/F7の処理を両実装で行単位・構造単位に比較する。
+2. E7テンポ処理、FC/FD、F8/F9ループ処理を比較する。
+3. rcm2smfの対応処理と比較し、仕様由来の共通点と実装固有の共通点を区別する。
+4. 比較対象のcommit SHAを固定し、後日の更新で参照先が動かないようにする。
