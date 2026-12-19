@@ -336,18 +336,3 @@ RCP3の6-byteレコードを構造として保持するところまでは実装�
 - F6 G36は同じ5-byte収集規則を使う。F6 RCPの2-byte文字抽出をそのまま適用してはならない。
 - 仕様とValleyBellの実装は一致するが、S-MU2000に同等処理を追加する際は既存RCP2コードを盲目的にコピーせず、RCP3のデータモデルに合わせて独立に設計・テストする。
 
-
-
-## 2026-12-19 — Recomposer 98 G36 F8/F9ループモデルとの照合
-
-Private-data branch `analysis/recomposer95-disasm` のG36 loop modelでは、F9はparser stateを保存するloop frameを作り、F8はtop frameの16-bit counterをincrementしてF8 P0と比較するモデルになっている。frame depthは最大5、slotは14 byte（counter 2 + saved BP 2 + parser state 10）と記載される。
-
-| 項目 | 既存モデルの内容 | S-MU2000側で必要な確認 |
-|---|---|---|
-| F9 | loop frameをpush。F9 P0はモデル入力に使わない | F9のP0/P1を無視してよいか、実命令列とサンプルで確認 |
-| F8 | top frame counterを16-bit incrementし、F8 P0と比較 | P0=0、最大値、wrap時の意味を確認 |
-| 入れ子 | top frame（inner）から処理 | parser state復元対象と復帰位置の対応を確認 |
-| 深度 | 5 frame | 6段目の実バイナリ挙動（拒否/無視/別処理）を確認 |
-| slot | 14 byte | 保存state 5 wordsの各フィールド意味を特定 |
-
-この比較は解析モデルとS-MU2000実装の設計差を明確にするためのもの。現段階ではモデルが表す挙動をG36仕様全体の確定事項とは扱わない。
