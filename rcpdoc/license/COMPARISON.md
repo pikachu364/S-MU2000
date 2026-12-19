@@ -281,3 +281,36 @@ RCPFormat.txtはRCP2とRCP3の両方を定義し、RCP3ではイベントが6 by
 2. RCP3イベントの6-byte値の展開規則を調査し、RCP2の4-byte処理との差を表にする。
 3. RCP3のSysEx continuation（F7）と90..98テンプレート、DD/DE/DFを調べる。
 4. S-MU2000のRCP3 parserが呼び出される上位経路・テストを確認し、構造解析結果が実際の再生/変換経路に接続されているか確認する。
+
+
+## 2026-12-19 追加比較 — RCP3 6-byteイベントとValleyBellの処理
+
+### RCP3イベントのフィールド配置
+RCPFormat.txtとValleyBell rcp2mid.cのRCP3読み込み処理から、6-byteレコードは次の配置で扱われる。
+- byte 0: command code
+- byte 1: p2（8-bit）
+- bytes 2–3: p0/delayまたはコマンド固有値（little-endian 16-bit）
+- bytes 4–5: p1またはnote duration（little-endian 16-bit）
+
+ValleyBellは同一のイベント処理ループ内で、RCP2なら4-byte、RCP3なら6-byteを読み分ける。その後の大部分のコマンドswitchは共通であり、RCP3だけ別の意味論switchを持つ構造ではない。コマンド固有の差は個別case内のfileVer分岐（特にFC）で吸収している。
+
+S-MU2000の`rcp3::sequence_event`はcode/u8 p2/u16 p0/u16 p1を持ち、6-byte配置の構造表現はValleyBellの読み取りと整合する。ただし`rcp3.cpp`には、読み取ったイベントをRCPコマンド意味論へ展開する共通switchやtimeline生成処理はない。
+
+### RCP3 FC（小節リピート）
+- RCPFormat.txt: p0が小節ID、p1がコマンド番号。最初のコマンド番号は0x30。RCP形式のトラック先頭相対offsetへ変換する式は `0x2e + (p1 - 0x30) * 6`。
+- ValleyBell: RCP3時はbytes 2–3をmeasureID、bytes 4–5をcommand IDとして読み、上記式でoffsetを計算。RCP2のbyte offset参照とは異なる。
+- S-MU2000 RCP3: 現在はFCを含む全コマンドの意味論展開を実装していないため、この参照先検証・FC連鎖・復帰処理も未実装。
+
+### RCP3コマンドの共通意味論
+ValleyBellの共通switchは、RCP3の6-byte値を読み込んだ後、RCP2と共通のコマンド処理に渡す。例として、C0..CF、D0..DF、90..98、F6..F9、FC..FEが同じ処理ループに含まれる。F6/98等の複数レコード継続データはRCP3時に全パラメータbyteを使う専用読取分岐を持つ（RCPFormat.txtもRCP2とG36で継続データの使用byte数が異なると明記）。
+
+### RCP3 parserの現在の検査範囲
+- `parse_sequence`は6-byte単位で読み、FEを見つけると成功する。
+- FEの後にtrack payload内の未消費byteがあっても、`parse_tracks`は`bytes_consumed`とpayload長を比較せず、その余剰を拒否しない。余剰byteは現状無視される。
+- FEがなく、6-byte境界内で終わる場合は「FEなし」、末尾が6-byte境界に一致しない場合は「6-byte record途中」として失敗する。
+- `parse_track_header`はencoded_lengthが0x2e以上かつ利用可能size以内であることを検証する。
+- `parse_tracks`はtrack_count分のtrackを読み、各trackのencoded_lengthで次のtrack位置へ進む。全tracks解析後にファイル末尾と一致するかの検証は行わない（後続データ/余剰データの仕様確認が必要）。
+- track_count=0は18へ補正し、36超は拒否する。一方RCPFormat.txtはG36のtrack countを12hまたは24hと記述しているため、18/36以外を許容する現在の上限36との関係は追加確認が必要。
+
+### 暫定結論
+RCP3の6-byteレコードを構造として保持するところまでは実装済み。ValleyBellのようなコマンド意味論、FC参照・ループ展開、SysEx/F6 continuationの展開は未実装。RCP3対応を「パーサー完成」と表現するのは不正確で、現状は構造読取段階である。
