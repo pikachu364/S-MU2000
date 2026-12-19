@@ -333,3 +333,16 @@ GitHubのcommit diffを確認し、rcm2smfへの謝意が追加されたcommit�
 - GNU GPL v2本文（Open Source Initiative掲載）: https://opensource.org/license/gpl-2.0
 
 **参照上の注意:** これらはライセンス条文・一般的な互換性説明の資料であり、S-MU2000の特定コードがGPL派生作品に当たるかを判断するものではない。個別のコード由来・配布形態の評価は別途必要。
+
+
+## ValleyBell LICENSE履歴・RCP3初回実装比較（section 47）
+
+- ValleyBell/MidiConverters 初回RCP実装commit（2019-05-28）: https://github.com/ValleyBell/MidiConverters/commit/a4a3fcc14c5e5d1f3584b0d5ab94869fd5e25b0e
+- 同commitの `rcp2mid.c`: https://github.com/ValleyBell/MidiConverters/blob/a4a3fcc14c5e5d1f3584b0d5ab94869fd5e25b0e/rcp2mid.c
+- ValleyBell/MidiConverters GPL LICENSE追加commit（2019-11-09）: https://github.com/ValleyBell/MidiConverters/commit/6426a6b6f997fa832561b94e0cdece5674c7007c
+- 同commitのLICENSE: https://github.com/ValleyBell/MidiConverters/blob/6426a6b6f997fa832561b94e0cdece5674c7007c/LICENSE
+- S-MU2000 RCP3 parser初回追加commit（2026-11-06）: https://github.com/pikachu364/S-MU2000/commit/9f90290347b96f7b5c02b96127b2fd6b12ffc436
+- S-MU2000初回 `src/rcp3.cpp`: https://github.com/pikachu364/S-MU2000/blob/9f90290347b96f7b5c02b96127b2fd6b12ffc436/src/rcp3.cpp
+- GitHub Docs — ライセンスがない場合の著作権・再利用許諾の説明: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository
+
+**注意:** ValleyBellの2019-05-28初回commitでroot LICENSEが見つからず、2019-11-09にGPLv2 LICENSEが追加されたという公開履歴を記録する。初回commit時の別途許諾や後日のLICENSEが過去のコードにどう適用される意図だったかは、公開commitだけでは確定しない。
