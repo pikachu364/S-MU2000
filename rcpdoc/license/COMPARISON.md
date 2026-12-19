@@ -129,3 +129,10 @@ S-MU2000とrcm2smfには、RCP仕様上共通となる固定オフセット・�
 これらのファイル内で`ValleyBell`、`MidiConverters`、`rcp2mid`、GPL-2を明示する文字列は見つからなかった。現時点では、rcm2smfがValleyBellのコードを移植したことを示す明示的な出典表示は確認できていない。
 
 ただし、文字列が存在しないことは独立開発の証明ではない。Git履歴、作者の説明、処理構造・具体的表現の比較が残る。
+
+
+### Note Off表現の補足確認
+
+ValleyBellの`midi_utils.h`（commit `af54e53696698c2f49f205fc9ed9068f1a82306d`）では、running-note helperの`velOff = 0x80`がNote On velocity 0として出力されることをコメントと実装で確認した。S-MU2000の`encode_midi_message`もNote Off相当をNote On velocity 0として出力する。
+
+ただし、Note On velocity 0はMIDIで広く使われるNote Off表現であり、この出力形式の一致だけではコード移植を示さない。running-noteの期限管理アルゴリズム自体は、ValleyBellが残りdurationとdelayを更新する配列方式、S-MU2000が絶対tickとvector indexを使う方式で異なる。
