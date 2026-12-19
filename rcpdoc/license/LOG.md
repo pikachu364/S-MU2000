@@ -129,3 +129,13 @@
 - third_partyは外部コードを実際に取り込む依存物管理、RCP調査は仕様参照とreference converter実装コードの参照・複製可能性を切り分ける調査であると整理。
 - 出典コメントを削除しても由来・ライセンス義務は変わらないため、RCPの参照コメントは削除しない方針を記録。
 - GitHub commit messageに[skip ci]を付け、文章のみの資料更新としてCI起動を抑制する。
+
+## 2026-12-19 — S-MU2000 RCP実装の初出commit・参照コメント確認
+
+- GitHub APIで `src/rcp.cpp` のpath historyを確認。公開履歴上の初出は2026-10-27のcommit `8ac4292698338f29a6629f4d4c9a8e1480eaf56f`。
+- 同commitで `src/rcp.cpp` は新規ファイルとして追加され、diff上の追加範囲は1,660行。commit metadata上のauthor/committerはpikachu364。
+- 親commit `d474b279dd750dbf5ca4377dadbfa4400ea15205`には `src/rcp.cpp` が存在しないことをContents APIの404で確認。
+- 初回導入時点のコードに、RCPFormat.txtをレイアウト参照元とするコメント、およびF5/E7/Note Off/FC-FD/E5/track routing等でreference converterの動作を参照するコメントがすでに存在することをdiffから確認。
+- よって参照コメントは後付けではなく、公開Git履歴上の初回実装時点から存在する。
+- この事実は公開履歴上の初出と参照関係を示すが、外部作業履歴・コードの独立性・GPL派生物該当性を確定するものではない。
+- FINDINGS.mdに確認事実、限界、暫定評価を追記。
