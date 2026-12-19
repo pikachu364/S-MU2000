@@ -95,3 +95,30 @@ commit diffから、ValleyBell側がrcm2smfを参考にした旨を記載した�
 - 2020-09-24のcommit 87187f61で、rcp2mid.c冒頭にrcm2smfを特殊コマンドの参考として謝意を示すコメントが追加された。
 
 これは作者による具体的な出典説明として扱う。以前の「コメント追加commitは未特定」という記述は解決済み。ただし、どのコード・コマンドがどの程度参照されたか、実際のコピーや翻訳があったかは未確認であり、法的評価は未確定のままとする。
+
+
+## 2026-12-19 追加調査 — SysExとメーカー固有コマンド
+
+### 確認済みの事実
+
+- RCPFormat.txtはUser SysEx 90..97、Channel Exclusive 98、80..84のテンプレート置換、F7 continuation、Yamaha C0..D3、Roland DC..DFのコマンド意味論を明記している。
+- ValleyBellはProcessRcpSysEx helperでUser SysExと98の置換を処理し、98のF7 continuationを専用のmulti-command helperで収集する。
+- rcm2smfはconvertSysEx helperをUser SysEx/Track Exclusiveから利用し、イベント抽出時にF7 continuationを連結する。
+- S-MU2000は98と90..97を別々の処理ブロックで実装している。98はF7 continuationを収集し、90..97はヘッダーのUser SysExテンプレートを使用する。
+- 3実装は80..84の意味論を共有する。checksum式の表記は異なるが、7-bit checksumとしての出力値は算術的に等価。
+- 未知の高bitテンプレート値はValleyBell/S-MU2000の98ではskip、rcm2smfでは無効値として拒否、S-MU2000の90..97ではエラー。挙動差がある。
+- S-MU2000の今回確認範囲ではDD/DE/DFのGS parameter生成を確認。ValleyBell/rcm2smfのようなC0..CF、D0..D3、DC等の対応は該当範囲では確認できず、実装範囲の棚卸しが必要。
+
+### 暫定評価
+
+今回確認したテンプレート仕様やメーカー固有コマンドの多くはRCPFormat.txtに明記されているため、動作一致や定数一致だけではGPLコード由来の証拠にならない。helperの構造も3実装で異なる。今回の範囲ではS-MU2000がValleyBellの具体的な関数本体を逐語的・構造的に移植したと断定できる一致は見つかっていない。
+
+一方、S-MU2000のソースコメントにはreference converterを参照した旨が記載されている。参考にした事実を隠さず、仕様由来の部分と具体的実装を参照した部分を分けて追跡する必要がある。これは法的な安全性の確定ではない。
+
+### 未解決
+
+1. 90..97と98の未知テンプレート値・不正値処理の仕様上の正解。
+2. C0..CF、D0..D3、DC..DFのS-MU2000実装範囲とRCP2/RCP3差。
+3. S-MU2000のSysEx処理が参照した具体的なValleyBell/rcm2smfコード範囲の履歴。
+4. ValleyBellがrcm2smfから参考にした特殊コマンドの具体的範囲。
+5. SysEx出力の実データ一致テストと、境界値・checksumテスト。
