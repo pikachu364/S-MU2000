@@ -187,3 +187,29 @@ ValleyBell `rcp2mid.c`のRCP3処理は、独立した「RCP3 command switch」�
 - 既存のRCP2抽出helperを共通化するか、RCP3専用APIを設けるか。
 - RCP3のイベント意味論をどの段階で再生/変換系へ接続するか。
 
+
+## 2026-12-19 — ライセンス互換性と現時点のリスク評価
+
+### 確認済み事実
+1. S-MU2000のルートLICENSEはBSD 3-Clause。対象RCPソースsrc/rcp.cppにもBSD-3-Clauseのファイル表示がある。
+2. ValleyBell/MidiConvertersのルートLICENSEはGNU GPL Version 2, June 1991。確認したLICENSE本文には「or later」の明示がないため、調査ではGPL-2.0-onlyとして扱う。
+3. rcm2smfはLICENSEとpackage.jsonの双方でMITを表示している。
+4. FSFはModified BSD（3-clause BSD）をGPL互換と説明している。
+5. S-MU2000のRCPソースはValleyBellのRCPFormat.txtをレイアウト参照元として明記し、一部コメントでreference converterとの動作一致を示す。
+6. 既に比較したTempo、F5、FC/FD、F6/F7、loop、SysEx等では、機能・仕様上の共通点とデータ構造・処理構成の相違が確認されている。現時点で具体的なGPLコードの逐語コピーを立証できる箇所は特定していない。
+
+### ライセンス上の意味
+- BSD 3-ClauseとGPLv2の「互換性」は、BSDコードをGPLv2の作品に組み込める方向の互換性を意味する。GPLv2コードをBSD単独ライセンスの作品へ取り込んでも、全体をBSDだけで配布できるという意味ではない。
+- GPLv2コードがS-MU2000の一体的な派生作品に含まれると判断される場合、GPLv2 §2(b)等により、配布する作品全体へのGPL条件適用が問題となる。既存のBSD 3-Clause表示だけで処理できるとは扱わない。
+- 独立した別プログラムとしての集合・分離可能な部分・単なる仕様参照などは別途評価が必要。ソースファイルの分割だけで自動的に独立作品になるとは判断しない。
+
+### 現時点の暫定評価
+- 確認済み：ライセンス表記が異なること、ValleyBell仕様書・reference converterを参照したこと、rcm2smfがMIT表示であること。
+- 未立証：S-MU2000がValleyBellのGPL実装コードをコピーまたは翻案したという具体的証拠。
+- 注意：コメントの「match/reference」は参照の証拠であり、コードの複製の証拠とは別。逆に、コード構造が違うことだけで法的に独立と確定するわけでもない。
+- 結論保留：S-MU2000のBSD 3-Clause表示を変更する必要があるか、ValleyBell由来コードが混入しているか、法的クリアランスが成立するか。
+
+### 次の調査
+- S-MU2000のRCP関連ファイルのcommit履歴を確認し、各処理の初出・作者・コメント追加時期を確定する。
+- 「reference converter」コメントごとに対応するValleyBellコードの具体的な表現を再比較し、仕様由来の共通性と独自表現の一致を切り分ける。
+- ValleyBellのGPL実装から実際にコードを移した可能性がある箇所が見つかった場合は、その範囲・由来・著作権者・許諾状況を特定する。作者の確認や専門家レビューなしにライセンス変更を行わない。
