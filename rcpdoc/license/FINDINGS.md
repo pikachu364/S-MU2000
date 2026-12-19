@@ -1517,3 +1517,55 @@ Private data repository `pikachu364/S-MU2000-private-data` のG36_DATAから4件
 - **要検証:** EVA3_22D slot7の内部0x00を含むtemplateの扱い、末尾F7 trimの境界fixture、FE後の余剰recordの仕様上の扱い。
 - 次段階では、実サンプルから抽出した最小fixtureを用い、8 slot全パターン（all-F7、内部0x00、末尾F7複数、末尾F7なし）と、0x98/F7およびF6/F7の連続列をテスト化する必要がある。現段階では実装変更を行わない。
 - 本節はRCP3 parserの構造保持能力に関する調査であり、ValleyBell GPL由来コードのコピー有無やBSD 3-Clause適合性の判断は変更しない。
+
+
+### 34. G36実サンプル4件の各Track LengthとFE終端一致・parser境界検証
+
+#### 調査対象
+
+Private data repository `pikachu364/S-MU2000-private-data` branch `main` の次の4ファイルをBase64取得し、バイナリを直接走査した。
+
+| ファイル | サイズ | header track_count | track領域終端 | ファイル末尾余剰 |
+|---|---:|---:|---:|---:|
+| 85SO018A.G36 | 59,396 | 36 | 59,396 | 0 |
+| EVA3_22D.G36 | 19,650 | 18 | 19,616 | 34 |
+| SAKURA.G36 | 37,110 | 36 | 37,076 | 34 |
+| TAKARAJI.G36 | 105,638 | 36 | 105,638 | 0 |
+
+対象ファイルのblob SHAはsection 32記載の値と一致。RCP3 track data開始位置0xC98、track headerのencoded_lengthを使って各trackを順に走査し、sequenceは6-byte record単位でFEを探索した。
+
+#### 各trackのFE位置とencoded_length
+
+- 4ファイルすべてで、headerに記録されたtrack_count分のtrack headerを正常に走査できた。
+- **全trackでFE Track Endが見つかった。**
+- **全trackでFE recordの6 byte終端とtrack encoded_lengthの終端が完全一致した。**
+- FEの後ろにtrack内の余剰byte/recordがあるtrackは4ファイル中0件。
+- FEが見つからないtrackも0件。
+- EVA3_22DとSAKURAの各34 byteは、全trackのencoded_lengthを合算した終端より後ろにあり、track sequence内の余剰データではない。section 32記載のRCFW serial文字列footerと整合する。
+
+この実サンプル範囲では、`parse_sequence()` がFEで停止し、`parse_tracks()` がbytes_consumedをtrack領域の残量と比較しないことによるデータ欠落は発生していない。
+
+#### 現行parserとの照合
+
+対象ソース `src/rcp3.cpp` blob SHA `728d7beffd423aca83833864e65017f6320e2513`。
+
+- `parse_tracks()` は各trackのencoded_lengthを境界として`parse_sequence()`へ渡し、次trackへはencoded_length分だけ進む。この点は今回の4サンプルのtrack配置と整合する。
+- 一方、`parse_sequence()` はFEを見つけるとその時点で成功し、`bytes_consumed`を返すが、呼び出し側の`parse_tracks()`はその値を検査していない。
+- よって、FE後に余剰recordや余剰byteを含むtrackも、FEまでのsequenceが有効なら受理される。仕様資料はsequence dataをFEで終端すると説明するが、FE後のtrack内paddingを明確に許容/禁止する記述は今回確認できていない。これは現時点では**検証不足/仕様未確定**であり、確定した不具合とはしない。
+- `parse_tracks()` はheader.track_count件を読んだ後、ファイル末尾までposが一致するかを検査しない。実サンプル2件に34 byte footerが存在するため、ファイル末尾一致を必須にする単純な検査は互換性を壊す。footerの存在を踏まえ、track領域終端とファイル終端を区別する必要がある。
+
+#### Track Count 0 fallbackの仕様差
+
+- `parse_header()` はtrack_countが0の場合、18へ置き換える。
+- 参照資料 `RCPFormat.txt` のG36 Header v3記述はTrack Countを「should be 12h or 24h」とし、0を有効値として記載していない。
+- 今回の4実サンプルは18または36であり、0 fallbackは一度も使われていない。
+- ソースコメントは「legacy default used by the reference converter」と説明するが、G36の正式仕様との整合性や、実際にtrack_count=0のG36ファイルが存在するかは未確認。
+- よって0→18は互換性目的の推定fallbackとして区別し、仕様確定動作として扱わない。将来の検証では、0を拒否するべきか、既存converter互換のため許容するべきかを独立に判断する。
+
+#### 結論・次の確認
+
+- **確認済み:** 4つのG36実サンプルすべてで全trackのFE終端がencoded_length境界に一致。2ファイルの34-byte footerはtrack領域外。
+- **潜在的な検証不足:** FE後のtrack内余剰データを拒否/許容する基準が未確定で、現行parserは余剰を無視する。
+- **仕様確認待ち:** G36 header track_count=0の扱い。参照資料の記載は18または36を示し、現行コードの0→18 fallbackとは一致しない。
+- 次はG36のtrack_count=0を扱う参照実装の挙動と、RCPFormat.txt以外の仕様記述を確認する。実装変更はまだ行わない。
+- 本節はparserの構造検証であり、ValleyBell GPL由来コードのコピー有無やBSD 3-Clause適合性に関する結論は変更しない。
