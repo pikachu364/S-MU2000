@@ -874,3 +874,36 @@ ValleyBell `rcp2mid.c`、`midi_funcs.h`、`midi_utils.h` のイベント出力�
 - ValleyBell converterを実行可能な環境で、Port A Note On → E6 Port B → Note Off expiryの最小RCP fixtureを作り、出力SMFのMeta 0x21、Meta 0x20、Note Offをbyte-levelで検査する。
 - E6とNote Off expiryが同一tickの場合、およびE6後の次のcontroller/program changeでexpiryする場合を分ける。
 - S-MUの同等fixtureの期待出力と比較する。現時点ではS-MU側の既存route固定fixture合格記録を確認済みだが、ValleyBell出力との直接比較は未実施。
+
+
+### 17. S-MU RCP2同一tick Note Off / Controller順序のfixture精査
+
+最新branchの `src/verify.cpp` と `tests/verify.txt` を再取得し、既存fixtureの入力レコードと期待timelineを確認した。
+
+**確認できたfixture A：Note Off → CC → 次のNote On**
+- 入力：Note 60（p0 delay 10、duration 10）、CC7（delay 0）、Note 61（delay 1、duration 2）、FE。
+- 期待timeline：Note 60 On at tick 0、Note 60 Off at tick 10、CC7 at tick 10、Note 61 On at tick 10、Note 61 Off at tick 12。
+- よって、このfixtureでは同一tick 10にNote OffがCCより先、次のNote Onより先に並ぶ。
+
+**確認できたfixture B：Note Off → CC7 → CC32**
+- 入力：Note 60（delay 10、duration 10）、CC7（delay 0）、CC32（delay 0）、FE。
+- 期待timeline：Note 60 On at tick 0、Note Off at tick 10、CC7 at tick 10、CC32 at tick 10。
+- このfixtureもNote Offが2つのcontrollerより先に並ぶ。
+
+**既存テスト記録**
+- `tests/verify.txt` には「RCP2 同一tick明示的 Note Off順序: CCの後にNote Off 合」と記載された別ケースもある。
+- 同ファイルには「RCP2 トラック MIDI 割当: ... Note Off 発音時ルート維持 合」「RCP2 E6 Note Off 回帰: ... Note Off 発音時ポート維持 合」と記録されている。
+- 今回は既存ソースと記録を読んだものであり、この場でCIを再実行した結果ではない。
+
+**重要な解釈**
+- S-MUの `expand_note_gates` はNote Offをtimelineへ追加し、stable sortで同tickの元の相対順序を保持する。固定priorityによる全イベントの一律並べ替えは行わない。
+- したがってfixture A/BのNote Off先行は、その入力とNote Off挿入位置に対する結果であり、「Note Offは常にcontrollerより先」という一般規則ではない。
+- 既存の別fixtureがCC→Note Offを検査しているため、S-MUは同tick順序を入力構造・gate生成位置に応じて扱う設計と理解するのが適切。
+- ValleyBell側との正確な比較には、同一のRCPレコード列を両converterへ与え、出力SMFをbyte-levelで比較する必要がある。現段階で同tick全パターンの一致/不一致を断定しない。
+
+### 18. E6 / Note Gate比較の現在地と未解決点
+
+- ValleyBellではE6のMeta 0x21/0x20出力前に `WriteMetaEvent` が `WriteMidiDelay` を通じてdelay callbackを実行する。期限がそのdelay内に来たNote Offは新Prefix出力前に処理される。
+- E6後に残存Note Offが出力される場合、RUN_NOTEにはportが保存されていないため、SMFの現在のMIDI Port Prefix状態に依存する。発音時portへ復帰する処理は確認できない。
+- S-MU側はNote On時のrouteをNote Offへ引き継ぐ回帰fixtureを持ち、`tests/verify.txt` に合格記録がある。
+- ただし、両者へ同一入力を与えた出力SMFの直接比較はまだ未実施。ValleyBell側のport誤出力を実証済み不具合として扱わず、構造上のリスクとして記録する。
