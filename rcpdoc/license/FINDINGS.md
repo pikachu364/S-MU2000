@@ -63,3 +63,10 @@
 ### rcm2smfに関する追加確認
 
 rcm2smfの主要JavaScript 6ファイルを検索した範囲では、ValleyBell/MidiConverters/rcp2midまたはGPL-2を明示する出典表記は見つからなかった。これはMITライセンスの確認を補強するものではなく、出典表示の有無についての限定的な観察にすぎない。rcm2smfを「ValleyBellと無関係な独立実装」と確定するには、履歴・作者の説明・コード比較が必要。
+
+
+### rcm2smfの開発履歴に関する追加事実
+
+GitHubのファイル履歴では、rcm2smfの`rcm_converter.js`は2019-04-02の初期commit時点ですでにRCP parser、FC Same Measure、F8/F9 loop処理を含んでいる。現在の主要ソースと初期版の両方で、ValleyBell/MidiConverters/rcp2midへの明示的な参照表記は確認できなかった。
+
+この履歴は、rcm2smfが長期にわたり独立したコードベースとして開発されてきた可能性を検討する材料になる。ただし、明示的な出典表記がないことや履歴が長いことだけで、法的な独立性を確定することはできない。
