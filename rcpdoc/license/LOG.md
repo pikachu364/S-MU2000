@@ -301,3 +301,14 @@
 - ValleyBell `GetTrimmedLength(..., 0xF7, 0x01)` とS-MU2000のF7末尾trimはアルゴリズム上よく一致。既存開発記録上の「参照コンバーター」もValleyBellを指す可能性が高い。ただしコードコピー・翻訳・派生著作物性は立証されていない。
 - ローカルでのRCPCV資料入手時期はGit upload時刻からは確定できない。RCPCV非参照も断定しない。
 - FINDINGS.md section 51、SOURCES.md、HANDOFF.mdに訂正を記録。
+
+## 2026-12-19 — RCP2 parser不一致報告書とFC/FD修正commitの照合
+
+- private-dataの「RCP2 パーサー不一致調査報告書」を取得。sample-01は27,974件で完全一致、sample-02は20,299件対20,299件で4件不一致、sample-03は74,366件対23,745件の大規模差を記録。
+- 報告書はFC展開中のFDを通常レコードとして扱う点を有力原因とし、WINGS_55.RCP track 0の具体的なFC/FD位置を示す。
+- 報告書追加commitは2026-10-26 08:00:19 UTC（ed52fdbb...）。33分弱後の2026-10-26 08:33:13 UTCに `b7e3e5a`「Fix RCP2 FC reference return at FD」が追加され、FC参照範囲内のFDでreturn_pcへ戻る分岐が導入された。
+- 修正diffのコメントはreference converterのFD復帰動作を明記。現行src/rcp.cppにも同じ分岐が存在する。
+- これは修正前の数値的不一致と、その後の参照挙動への追従を示す。コード複製の証明ではない。また報告書はMIDIイベント列比較でありPCM波形比較ではない。
+- 修正後の比較結果、sample-02残り4件、sample-03差分数の定義、参照MIDIの生成バージョンは未確認。
+- 静的確認のみ。コード変更・build・testなし。
+
