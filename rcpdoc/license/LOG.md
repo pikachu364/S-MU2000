@@ -28,3 +28,10 @@
 - F8/F9とNote gateについて、S-MU2000・ValleyBell・rcm2smfのデータ構造および境界方針の差を記録。
 - `COMPARISON.md`と`FINDINGS.md`を更新。
 - 現時点の結論は未確定。参照実装の具体的な動作を参考にした箇所があることと、コード表現の移植・派生物該当性を分けて扱う。
+
+
+## 2026-12-19 — rcm2smf出典表記の確認
+
+- rcm2smfの主要JavaScript 6ファイルを検索し、ValleyBell/MidiConverters/rcp2mid/GPL-2の明示的文字列がないことを確認。
+- 文字列がないことを独立実装の証明として扱わない旨を記録。
+- rcm2smf LICENSEのblob SHAを記録。
