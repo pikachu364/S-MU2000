@@ -93,3 +93,15 @@
 - S-MU2000 RCP3 parserでFE後のtrack payload余剰byteと最終track後のファイル余剰byteが検査されないことをコード上で確認。仕様上許容かは未解決として記録。
 - RCP3 track countの仕様記載（18/36）とS-MU2000の0→18補正・36以下許容の関係を課題化。
 - COMPARISON.md、FINDINGS.md、SOURCES.md、LOG.mdを更新。
+
+## 2026-12-19 — RCP3 SysEx / F7 continuationの追加調査
+
+- ValleyBell RCPFormat.txt（SHA `be56c5f7953e8529ccd583d34c12ba47f6cd4ed8`）の90..98、F6、F7記述を再確認。
+- ValleyBell rcp2mid.c（SHA `09f84edd986cbb9765230d63e54af1906a79ade7`）のGetMultiCmdDataSize/ReadMultiCmdData/ProcessRcpSysExを取得して確認。
+- RCP2はF7を4-byte間隔で走査し、2 byte/recordを収集する。
+- RCP3はF7を6-byte間隔で走査し、command byteを除く5 byte/recordを収集する。
+- G36 F6 commentも全5 parameter byteを使用することを仕様書で確認。
+- S-MU2000 rcp3.cpp/.hを再取得。raw event structは5-byte parameter領域を保持できるが、F7連結・98 SysEx展開・G36 F6抽出は実装されていないことを確認。
+- S-MU2000-private-dataをGitHub code searchでRCP3/G36/sample語句検索したが、結果は0件。検索インデックスの対象範囲やバイナリファイルの有無が不明なため、サンプルが存在しないとは結論しない。
+- 実データ確認は未完了。次にprivate-data内のサンプル配置・ファイル名を別手段で確認し、RCP3サンプルがあればF6/F7/98の実例を抽出する。
+
