@@ -170,3 +170,18 @@ ValleyBellの最初の公開版の先頭にはrcm2smfへの謝意コメントが
 従来の「rcm2smfをValleyBellと比較する独立した代替実装として扱う」という整理を修正する。今後は、(1) rcm2smf自身の初期実装・履歴、(2) ValleyBellがrcm2smfを参考にしたと明記している特殊コマンド領域、(3) S-MU2000がValleyBellの具体的処理を参照した領域、を分けて比較する。
 
 この参照関係は、rcm2smfのMITライセンスをそのままS-MU2000に適用できるという意味ではない。また、ValleyBellのGPL-2コードを参照したS-MU2000の既存箇所の評価が不要になるわけでもない。特にFC/FD、ループ、SysEx等について、各プロジェクトの初期版と該当処理を固定して比較する必要がある。
+
+
+### 謝意コメントが追加されたcommitの特定
+
+commit diffを確認した結果、ValleyBell側の参照表記は次の2段階で追加されていた。
+
+1. **2020-09-21** — [commit 6886ec17](https://github.com/ValleyBell/MidiConverters/commit/6886ec17b9586d477d86737a77ad133add967dad)
+   - RCPFormat.txtに、MDPlayerとrcm2smfのソースコードを参考にした旨、特にコマンド一覧を参考にした旨を追記。
+   - この変更はRCPFormat.txtのコマンド定義やSysEx記述の拡充を含む。
+2. **2020-09-24** — [commit 87187f61](https://github.com/ValleyBell/MidiConverters/commit/87187f615cb18a66bb7cba0cf95e247a621da197)
+   - rcp2mid.c冒頭に、rcm2smfを「more exotic commands」の参考として謝意を示す2行を追加。
+
+このため、現行rcp2mid.c冒頭の謝意コメントが追加された時期は2020-09-24と特定できた。また、3日前のRCPFormat.txt更新でも、rcm2smfの「source code」を参考にしたことが明記されている。これは、単に公開形式や仕様を参照したという説明より具体的な出典説明である。
+
+ただし、参照・参考にしたという記載は、ソースコードの逐語コピーや著作権法上の派生物該当性を自動的に意味しない。対象となる具体的な関数・コマンドとコード表現の照合は別途必要。
