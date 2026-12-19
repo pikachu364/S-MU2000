@@ -241,3 +241,18 @@ private-dataのRCP2 parser不一致報告書を確認した。報告書はValley
 
 ソースコード変更、build、testは行わない。ドキュメントのみのcommit messageには `[ci skip]` を含める。
 
+## 15. MIDIイベント値の不一致と後続修正（2026-12-19）
+
+sample-02のevent-compare.txtを確認。4件の不一致はtrack 6のtick 5135と5263にある同tickイベント2組。parser側はNote Off status `86 3C 00`をCC11より先に出し、reference側はCC11を先に出してNote On velocity 0 `96 3C 00`を後に出す。Note On velocity 0はNote Off相当として扱われるため、聴感上の差が小さくてもMIDIイベントbyte列は異なる。これはPCM波形比較ではない。
+
+後続commit:
+- `744a181` (2026-10-26 23:02 UTC): Note OffをNote On velocity 0へ変更し、reference converterに合わせる。
+- `3bfb37c` (2026-10-27 02:50 UTC): 同tick controller/note順序を調整。
+- `c513cd4` (2026-10-27 03:36 UTC): 並べ替え対象を限定。
+
+sample-03のevent-compare.txtは74,366対23,745、mismatch_count 67,870。本文報告書のper-track表はtrack2以降がsample-01の値と混同しているため、比較ファイルの値を採用する。sample-01は27,974で完全一致。
+
+この証拠は「出力が数値上異なるが、音楽的には同等になり得る」例を示す。ただし、コード独立性の証明ではなく、その後に参照挙動へ合わせた変更履歴も存在する。後続修正後の比較は未確認。
+
+次: 比較元MIDIの生成元/バージョン/設定、比較スクリプト、後続修正後の結果を確認。コード変更・build・testなし。
+
