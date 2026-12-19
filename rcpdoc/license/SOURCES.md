@@ -268,3 +268,15 @@ GitHubのcommit diffを確認し、rcm2smfへの謝意が追加されたcommit�
 - 親commit: https://github.com/pikachu364/S-MU2000/commit/d474b279dd750dbf5ca4377dadbfa4400ea15205 。親commitの `src/rcp.cpp` はContents APIで404（存在しない）。
 - 初回diffには、RCPFormat.txtをレイアウト参照元とするコメントのほか、F5、E7、Note Off、FC/FD、E5等でreference converterの動作を参照するコメントが存在する。
 - これはS-MU2000リポジトリの公開履歴上の初出と参照記録であり、外部での開発経緯・実際に参照したコード範囲・著作権法上の独立性を証明するものではない。
+
+
+### S-MU2000 regression fixture source
+
+- File: `src/verify.cpp`
+- Repository: https://github.com/pikachu364/S-MU2000
+- Branch: `feature/rcp2-parser-skeleton`
+- Blob SHA: `58792f729835e5eb0ab16da4d082fed2a8117ffb`
+- RCP2 Track Count 0 synthetic fixture: approximately lines 225–274.
+- RCP3/G36 User SysEx playback fixture: approximately lines 2645–2715.
+- The file contains synthetic regression inputs. These fixtures are not real Recomposer files and do not establish historical file-format behavior.
+
