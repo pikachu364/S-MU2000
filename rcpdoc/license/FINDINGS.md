@@ -253,3 +253,33 @@ ValleyBell `rcp2mid.c`のRCP3処理は、独立した「RCP3 command switch」�
 - 初回追加時からreference converterの具体的な動作を参照した旨が複数箇所に明記されているため、「RCPFormat.txtだけを見て実装した」と説明するのは不正確。
 - 現時点では、ValleyBellのGPL実装からの具体的な逐語コピーを立証するコード片は特定できていない。次は参照コメントごとに、対応するValleyBell処理との表現・制御構造・例外処理の一致度を個別に判定する。
 - ライセンスの最終判断は保留。必要なら、疑義のある処理だけを仕様・独立したテストベクトルから再設計・再実装するか、権利者の別ライセンス許諾を得る選択肢を検討する。
+
+
+## 2026-12-19 追加調査 — RCP2 0x99 External Command の参照元を訂正
+
+### 確認したコード
+
+- S-MU2000 `src/rcp.cpp` の0x99処理（調査時点の概ね918行付近）は、直後に続くF7レコードをまとめて読み飛ばし、0x99のp0だけをtickへ加算し、MIDIイベントは出力しない。
+- ValleyBell `rcp2mid.c` の現行イベントswitchでは、`case 0x99: // execute external command` はコメントアウトされている。したがって、この0x99の継続データ収集・出力抑止の具体的な挙動を、現行ValleyBellコードの実装例として説明するのは正確ではない。
+- rcm2smf `rcm_converter.js` はEVENT.ExtCmd（0x99）をEVENT.TrExcl（0x98）およびEVENT.Comment（F6）と同じイベント抽出ブロックで扱い、後続EVENT.SecondEvt（F7）レコードを連結する。
+- rcm2smfはその後のSMF生成段階でEVENT.ExtCmdを外部コマンドのCue Point（Meta Cue）として出力する。したがって、rcm2smfは0x99を単純に捨てるのではなく、MIDIチャンネルメッセージにはせず、SMFのCueとして情報を保持する。
+
+### 参照関係の訂正
+
+S-MU2000のコメント「Reference converters gather its following F7 records as command text, then ignore the instruction for MIDI output」は、ValleyBellだけを指す説明としては不正確である。確認できた役割は次のとおり。
+
+- F7継続レコードの連結：rcm2smfで確認できる。
+- 0x99を通常のMIDIチャンネルメッセージとして出力しない：rcm2smfの実装と整合する。
+- 外部コマンド情報を完全に捨てずCue Pointとして残す：rcm2smfの実装。S-MU2000の現行処理とは出力方針が異なる。
+- ValleyBell現行コード：0x99 caseはコメントアウトされており、同等の処理を確認できない。
+
+### ライセンス観点の暫定評価
+
+- rcm2smfのLICENSEはMITである。MITはBSD 3-Clauseと一般に互換性のある許容的ライセンスであり、仮に具体的なコードの一部を利用・翻案していた場合でも、GPLv2を取り込む場合とは異なるライセンス整理になる。ただし、MITの著作権表示・許諾文保持条件を含め、実際のコピー範囲に応じた確認は必要。
+- 今回確認した範囲では、S-MU2000の0x99処理がrcm2smfの具体的なコード表現をコピーしたと立証できる一致は確認していない。共通点は、RCPイベント仕様上のF7継続レコードを連結し、0x99を通常のMIDIチャンネルイベントとして扱わない点である。処理結果はCue Pointを生成するrcm2smfと、イベントを出力しないS-MU2000で異なる。
+- よって、この箇所をValleyBell GPLコード由来と評価する根拠は現時点で見つかっていない。一方、rcm2smfの実装を参照したかどうかという開発時の経緯は、GitHubの公開コード比較だけでは確定しない。
+- S-MU2000の0x99処理について、BSD表記を直ちに変更すべき根拠は今回の比較からは得られていない。これは0x99箇所に限定した暫定評価であり、RCP全体のライセンスクリアランスを意味しない。
+
+### 共同実装に関するスコープの明記
+
+本調査の対象は、S-MU2000にユーザーとChatGPTが共同で追加したRCP対応機能である。既存のS-MU2000作者が作成した既存コードの出自調査ではない。Git commitのauthor/committer metadataはGitHub上のアカウント表記を示すものであり、AI支援を含む実際の共同作業過程を完全に表すものではない。
