@@ -507,3 +507,53 @@
 **追加確認が必要で現時点では判断不能（変更なし）。** FC/FDは今回の比較で大きなコード表現の一致を確認できなかったが、RCP2の他の参照処理とRCP3の由来が未評価。FC offsetのフィールドmask差は別途機能上の確認事項として保留する。
 
 次の調査は、FC/FDを繰り返すのではなく、ValleyBellを参照すると記載されたE5 commandまたはRCP2 SysEx (DD/DE/DF・User SysEx) のいずれか未比較の領域に進む。
+
+
+## 2026-12-19 — RCP2 SysEx置換処理・GSパラメーター処理の比較
+
+### 比較対象と初出履歴
+- ValleyBell `MidiConverters/rcp2mid.c` commit `a73c748960d57bd194fb64931ce07d2c1fa1bd01`。
+- ValleyBell `ProcessRcpSysEx`（同ファイルの関数定義、約1832行付近）およびRCP2 `case 0x90..0x97`。
+- ValleyBell RCP2 `case 0xDD/0xDE/0xDF`。
+- S-MU2000 `src/rcp.cpp` blob `eefbb927f86cbfecabaeb4edd7e6aa30fae90dce`。
+- S-MU2000 RCP2 parser初回追加commit `8ac4292698338f29a6629f4d4c9a8e1480eaf56f` のdiffに、0x98 SysExおよび0x90..0x97 User SysExの置換処理がすでに存在することを確認。
+
+### User SysEx（0x90..0x97）とValleyBell ProcessRcpSysExの比較
+両実装は次の置換コードを同じ意味で処理する。
+- 0x80: command p1を出力
+- 0x81: command p2を出力
+- 0x82: MIDI channelを出力
+- 0x83: Roland checksum accumulatorを0に戻す
+- 0x84: accumulatorからRoland checksumを計算して出力
+- 0xF7: SysEx終端を出力して処理を終了
+- 0x00..0x7F: 通常データとして出力しchecksumへ加算
+
+処理順序も、checksum初期化→templateを先頭から走査→特殊tokenを置換→通常dataを出力・checksum加算→F7で終了、という同じ構成。
+- ValleyBellは `ProcessRcpSysEx` で汎用処理し、呼出側が末尾F7を補完する。
+- S-MU2000は `expand_note_key_signature_tempo_timeline` 内のUser SysEx分岐でlambda `append_data` とtemplate走査を実装し、F7未出力なら末尾に補完する。
+- checksum式はValleyBell `(0x100 - chkSum) & 0x7F`、S-MU2000 `(0x100u - checksum) & 0x7fu`。S-MU2000は通常加算時に7bit maskを適用するが、最終値の下位7bitはValleyBellの8bit accumulator方式と一致する。
+- したがって、単にSysEx結果が一致するだけでなく、置換tokenの列挙、分岐順、checksumのreset/emit、F7での終了と末尾補完まで強い対応がある。
+
+### 0x98 SysEx
+S-MU2000初回追加commit `8ac4292698338f29a6629f4d4c9a8e1480eaf56f` のdiffにも、0x98のmulti-record payloadを置換処理するコードが存在する。0x80..0x84とF7の処理はUser SysEx側と同型で、ValleyBell `ProcessRcpSysEx` のtoken semanticsと対応する。S-MU2000側はF6/F7 record連結、vector、出力イベント構築、入力検証を組み合わせた実装。
+
+### DD/DE/DF（Roland GS parameter）
+- ValleyBellは6-byte `gsParams` をtrackごとにゼロ初期化。DFがdevice/model、DDがaddress high/low、DEがparameter dataを設定し、DEでRoland SysExを出力。
+- S-MU2000は4つのstate byteをtimeline関数内でゼロ初期化。DF/DDでstateを更新し、DEで同じRoland manufacturer ID (0x41)、device/model、command (0x12)、address/data、checksum、F7を構成。
+- checksum式はValleyBellの4-byte合計に対する `(0x100 - sum) & 0x7f` とS-MU2000の `(0x80 - (sum & 0x7f)) & 0x7f` で、結果は同じ。
+- S-MU2000はp1/p2の7bit範囲を検証してから処理する。ValleyBellの当該caseには同等の明示的範囲拒否はない。
+- GS parameterの状態割当と出力メッセージは仕様に強く拘束される短い処理であり、これ単独でコード複製の証明とはしない。
+
+### コード表現・由来の評価
+- User SysExの置換token処理は、ValleyBellの `ProcessRcpSysEx` とかなり強い構造的対応がある。これはこれまでのF5/F6/E7やFC/FDの単なる仕様・数式一致よりも、翻案の可能性を慎重に評価すべき証拠。
+- 一方、token値と意味、checksum規則、F7終端はRCP/ Roland SysEx仕様に由来し得る。ValleyBellコードを見て翻案したのか、仕様資料から独立に同じ最小処理を実装したのかは、公開コード比較だけでは確定できない。
+- S-MU2000側の初回追加commitに処理がすでに存在することは確認したが、その実装前の作業資料・参照資料・作者の実装過程は確認できていない。
+- ValleyBell `MidiConverters` の現行LICENSEおよび後日追加されたGPLv2履歴は既存記録の通り。もしこの処理がGPLv2コードの翻案であれば、BSD 3-Clause単独表示との両立には権利者の別途許諾等が必要となる可能性がある。NOTICE追記だけで解消する問題ではない。
+
+### BSD 3-Clause維持判断への評価
+- 今回のUser SysEx置換処理は、BSD単独ライセンスを維持できるか判断する上で、これまでの比較中で最も重要な未解決点の一つ。
+- ただし、コード表現の類似は強いものの、仕様由来の独立実装という可能性を排除できる資料は未取得。現時点でGPL由来の翻案と断定はしない。
+- 必要な追加確認は、(1)実装時に参照した資料・ソース、(2)0x80..0x84置換処理の実装経緯、(3)ValleyBellまたは権利者からの個別許諾の有無・範囲。
+- 現段階では「追加確認が必要で現時点では判断不能」を維持。ただしUser SysEx置換処理について、BSD単独ライセンスを維持できる根拠の確認優先度を引き上げる。
+
+ソース変更・ビルド・テストは行っていない。
