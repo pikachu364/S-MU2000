@@ -1991,3 +1991,65 @@ gearmulatorのコードではRCP2について0を18-track形式として扱う�
 4. ValleyBell/MidiPlayerの共通0→36処理は、コメントとfileVer別の入力幅の不整合として記録し、G36仕様の根拠に使わない。
 5. 今回の結果は公開ソースの静的読解であり、実行結果・実機挙動の確認ではない。
 6. 今回もRCP実装のコード変更・移植・ライセンス変更は行っていない。BSD-3-Clause維持可能性とGPL参照コードの来歴評価は未解決のまま維持する。
+
+
+## 41. RCP2 Track Count 0の追加比較 — 形式資料・S-MU・rcm2smf
+
+### 調査対象・取得根拠
+
+- ValleyBell/MidiConverters `RCPFormat.txt`
+  - blob SHA: `be56c5f7953e8529ccd583d34c12ba47f6cd4ed8`
+- S-MU2000 `src/rcp.cpp`
+  - branch: `feature/rcp2-parser-skeleton`
+  - blob SHA: `eefbb927f86cbfecabaeb4edd7e6aa30fae90dce`
+- shingo45endo/rcm2smf `rcm_converter.js`
+  - blob SHA: `66ff9d5f378c52d641ac39d467afcf50762e3d12`
+- 今回は公開資料・ソースの静的読解。RCP2実ファイルのTrack Count 0を用いた実行比較は未実施。
+
+### 41.1 RCPFormat.txtの記述
+
+RCP2 header offset 0x1E6のTrack Countについて、RCPFormat.txtは次の値を記載している。
+
+- 0: RCP v0
+- 0x12: RCP v1
+- 0x24: RCP v2
+
+この記述は0を単純な「0 tracks」としてではなく、RCP v0という形式/版の識別値として説明している。ただし、RCP v0で実際に何トラックを走査すべきか、0が18/36のどちらを意味するかまでは、この箇所に明記されていない。
+
+### 41.2 S-MU2000 RCP2 parser
+
+`src/rcp.cpp` の `parse_header` はoffset 0x1E6の1 byteを読み、0なら18へ置き換える。
+
+`parse_tracks` はheader.track_count回だけtrackを走査する。
+
+したがって現行S-MU2000 RCP2 parserは、Track Count 0を18 tracksとして扱う。これはValleyBell/MidiConvertersおよびQB64の18 fallback、rcm2smfの18扱いと一致する。
+
+### 41.3 rcm2smf RCP2 parser
+
+`parseRcp()` はoffset 0x01E6を1 byteで読み、`maxTracks = (trackNum === 0) ? 18 : trackNum` とする。`parseRcp`のtrack loopはこのmaxTracksを上限にする。
+
+したがってrcm2smfのRCP2 Track Count 0も18 tracksとして扱われる。これは「0のまま0 tracks」とした以前の比較表の記載を訂正する。section 36の「rcm2smf Track Count 0は0のまま」という評価はG36 parserについてのものであり、RCP2には適用しない。
+
+### 41.4 RCP2実装比較の更新
+
+| 実装 | RCP2 Track Count 0 |
+|---|---:|
+| MDPlayer RCP.cs | 36 |
+| ValleyBell/MidiPlayer | 36 |
+| ValleyBell/MidiConverters | 18 |
+| QB64 | 18 |
+| S-MU2000 | 18 |
+| rcm2smf | 18 |
+
+この比較から、RCP2では18扱いが複数実装で一致する一方、MDPlayerとValleyBell/MidiPlayerは36扱いである。後者2つは関連するValleyBell/MDPlayerの参照関係を含むため、独立した複数の証拠として数えない。
+
+RCPFormat.txtの「0 = RCP v0」は版の識別を示すが、トラック数を明示していない。MDPlayerの36扱いが実ファイル構造と合うか、18扱いの実装がどの世代のファイルを想定しているかは未解決。
+
+### 41.5 評価・次の確認
+
+1. RCP2 Track Count 0について、S-MU2000の18 fallbackはValleyBell/MidiConverters、QB64、rcm2smfと一致する。
+2. MDPlayer/ValleyBell MidiPlayerは36扱いであり、無視できない実装差である。
+3. 形式資料の「RCP v0」は0値が版を示すことを補強するが、18/36のどちらが正しいかは決めない。
+4. 次はRCP v0を明示的に扱うRecomposer旧版資料・サンプル・ソフトウェア挙動を探す。特に0値ファイルに実際に18本を超えるtrack領域が存在するかを確認する。
+5. RCP2とG36のTrack Count 0は別々に扱う。G36ではMDPlayerの18 fallbackが確認済みであり、RCP2の36説をG36へ転用しない。
+6. 今回も静的読解のみ。実行・再生・変換テストは未実施。コード変更・移植・ライセンス変更も行っていない。
