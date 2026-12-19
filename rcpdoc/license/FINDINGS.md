@@ -805,3 +805,42 @@ ValleyBellのNote Gate実装を構成する `rcp2mid.c`、`midi_funcs.h`、`midi
 
 S-MU側のabsolute-tick/vector方式とは具体的な実装表現が異なる。今回確認したソース範囲でhelper本体のコピーを示す一致は見つかっていない。一方で、同音程再発音時のNote Gate意味論およびreference converterの同一tick挙動を意識した設計は確認できる。したがって、機能・挙動の参照とコードの複製・翻案の判断は引き続き分離する。
 
+
+
+### 13. RCP2 E6 route changeとNote Gateの追加比較
+
+今回、ValleyBell `rcp2mid.c` のE6処理、`RUN_NOTE` helper、S-MU `src/rcp.cpp`、S-MU `src/verify.cpp` のE6回帰fixtureを照合した。
+
+**ValleyBell E6処理**
+- E6の `cmdP1` から1を引き、bit 7が立つ場合はdummy routeとして扱う。
+- 通常routeでは上位側からMIDI port、下位4bitからMIDI channelを取り出す。
+- MIDI Port Prefix（Meta 0x21）とMIDI Channel Prefix（Meta 0x20）を出力し、`MTS->midChn` を更新する。
+- Note On時には `AddRunningNote(..., MTS->midChn, pitch, ...)` で、その時点のchannelをRUN_NOTEに保存する。
+- 後続E6でactive channelが変わっても、`CheckRunningNotes` は保存済み `RUN_NOTE.midChn` を使ってNote Offを出力する。したがって、Note Offは発音時channelに保持される。
+- MIDI portはMIDI Port Prefixで表現され、Note Off自体のRUN_NOTE構造にはport fieldがない。MIDI Port Prefixの解釈はMIDI track内のメタイベント順序に依存するため、port変更をまたぐNote OffについてはSMFイベント列を含めた追加確認が必要。
+
+**S-MU E6処理**
+- E6は独立した `route_change` timed eventとして保持され、tick進行も通常timelineへ反映される。
+- Note Gate展開前にtimelineを走査し、各Note Onへその時点のroute（channel/port/enabled）を固定する。
+- Note Gateで生成するNote Offへ元Note Onのrouteと `route_fixed` を引き継ぐ。
+- MIDI出力時はroute_changeでactive mappingを更新する一方、route_fixedなNote OffはNote On時のchannel/portを使う。
+- そのためE6後のNote Offも発音時のrouteへ送られる設計である。
+
+**既存回帰fixtureの確認**
+- `src/verify.cpp` のE6 route fixtureは、E6によるport/channel切替、dummy切替、tick進行を検査している。
+- E6 Note Off回帰fixtureは、最初のNote Onをport 0/channel 0、E6後の別Note Onをport 1/channel 2で出力し、それぞれのNote Offが発音時portへ戻ることを検査する。
+- さらにtrack MIDI mapping fixtureは、Note On後にE6でrouteを変更しdummyへ切り替えた後でも、Note Offが元のport/channelへ出ることを確認している。
+- `tests/verify.txt` に上記項目の合格記録がある。ただし今回の調査はソースと既存テスト記録の確認であり、この場でCIを再実行したものではない。
+
+**比較評価**
+- 両実装とも、Note OffをNote On時のMIDI channelに保持するという必要な意味論を実現している。
+- ValleyBellはRUN_NOTE内のchannel保存とSMF MIDI Port Prefixを使う。S-MUはroute情報をNote On/Note Offイベントに保持し、出力時にrouteを選択する。
+- 実装表現は異なり、今回のE6/Note Gate比較でValleyBellコードの逐語コピーを示す一致は確認できなかった。
+- E6とNote Gateの意味論が共通すること、reference converterの挙動を意識した設計があることは引き続き明記する。挙動一致のみでコード由来を断定しない。
+- port変更をまたぐNote OffのSMFイベント順序・実際のMIDI port解釈は、ValleyBell側の出力生成経路をもう一段確認する余地がある。
+
+### 14. 次の調査対象
+
+- ValleyBellの `WriteMetaEvent(0x21)`、track output、MIDI port prefixの出力順と、E6をまたぐrunning Note Offの実際のSMF event列を確認する。
+- S-MUの同一tick Note Off/controller/Program Change fixtureの具体的な入力順と期待出力を確認する。
+- Note Gateの再発音処理で、E6 route変更直前・同tick・変更直後のケースを分けて比較する。
