@@ -881,3 +881,50 @@ upstream sync前バックアップを基点に `src/rcp.cpp` のpath historyを�
 - 今回の確認でも、逐語的な長文コピー、同一の特徴的な関数本体、または大規模な制御構造移植は特定していない。もっとも、当時のChatGPT会話履歴がないため、生成時にどのコードを入力したか、出力をどう編集したかは分からず、独立生成の歴史的証明にはならない。
 - 現時点の証拠評価は「BSD 3-Clause維持を妨げる具体的なコードコピーの立証はできていない。一方、参照実装を知った上で同じ処理を実装した領域があるため、由来の不確実性は残る」。ライセンス違反を認定する証拠は不足しているが、すべての由来を証明したという意味ではない。
 - 今回はソース・仕様・Git diffの静的読解と本ログの追記のみ。ソースコード変更、ビルド、テスト実行は行っていない。
+
+
+## 2026-12-19 — src/rcp3.cpp / RCP3.0 structural parser の追加照合
+
+### 調査範囲
+- 対象ブランチの `src/rcp3.cpp`（blob `728d7beffd423aca83833864e65017f6320e2513`、110行）と `src/rcp3.h`（blob `e2fa05bbd5bb98c550d5f09fb7d2a1ebd73f23a1`）を全行確認。
+- RCP3.0 parserの初回実装commit `1f42eecc1d65ed5b222f5da5530f034182e981d5`、track length修正 `cc50c1e26ec74ffa8b82c46724dff20e6745f5e2`、User SysEx追加 `e160c5e43aa73b4ecd261ac8e18ce67729aa0d5f`、空User SysEx修正 `60e0652d2ed568f22975983b559a253fd59c0755` のdiffを確認。
+- 比較対象はValleyBell/MidiConverters `rcp2mid.c` と `RCPFormat.txt` の固定commit `a73c748960d57bd194fb64931ce07d2c1fa1bd01`。
+
+### RCP3.0固定ヘッダー
+- S-MU2000はsignature `COME ON MUSIC RECOMPOSER RCP3.0`、title 0x020、comment 0x0A0、track count 0x208、ticks/quarter 0x20A、tempo 0x20C、拍子・key・play biasを順に読み取る。
+- ValleyBellも同じsignatureを認識し、RCP3.0 headerで同じoffsetからtitle/comment/track count/tick resolution/tempo/time signature/key/transpositionを読む。
+- これらのoffset・field orderはRCPFormat.txtのG36 header表（0x020、0x0A0、0x208～0x211）に明記されている。データ形式を読む以上、同じ位置を読むことは仕様に拘束される。
+- S-MU2000は `inspect_header` と `parse_header` を分け、null・短いheader・signature mismatch・fixed header不足・36超track countを明示的に拒否する。ValleyBellは `GetFileVer` と `Rcp2Mid` 内で判定し、後続の変換処理へ進む構成。関数構造・エラー処理は異なる。
+- ここでは同じ仕様値・offsetの利用を確認したが、著作権上のコード表現の移植は確認できない。
+
+### Track count 0 -> 18 の既定値
+- ValleyBellはtrack countが0なら18に設定し、コメントで「early RCP files」の互換動作と説明する。
+- S-MU2000も0なら18に設定し、コメントは `legacy default used by the reference converter` と明示している。
+- この点は単なる仕様書のoffset一致ではなく、**参照コンバーターが採用する互換動作を意識的に合わせたもの**と確認できる。ただし、処理は1条件・1代入の短い既定値処理であり、コードの長い表現や特徴的な制御構造を移植したものではない。
+- RCPFormat.txtの表は通常値を12hまたは24hと記載するが、0の場合の18既定値はValleyBellソース側の説明が明確な根拠となっている。
+- 暫定評価: 動作上の依存・参照関係は明白。これ自体は短く機能的な互換ルールであり、コード表現の複製を示す強い根拠ではない。
+
+### User SysEx slot（0xB18）とF7 trim
+- RCPFormat.txtはG36 User SysExを0xB18から8個、各0x30 byte、各slotを0x18 byte name + 0x18 byte dataと定義し、dataはleading F0なし、F7 paddingと明記する。
+- S-MU2000は `fixed_header_size=0x0C98`、User SysEx offset `0x0B18`、slot stride `0x30`、name/data各 `0x18` として読む。これらはRCPFormat.txtの値と一致し、仕様に直接対応する。
+- ValleyBellもheader parse後に0x30*8をskipし、各slotのdata 0x18 byteに `GetTrimmedLength(0x18, data, 0xF7, 0x01)` を適用する。
+- 今回、ValleyBellの `GetTrimmedLength` 本体も再確認した。同関数は末尾からtrimCharの連続を数え、trimが発生していてleaveLastがtrueなら1 byteを戻す。S-MU2000の `while (length > 0 && payload[length - 1] == 0xf7) --length;` の後に `if (length < 0x18) ++length;` を行う処理は、F7について同じ後方trim＋1 byte保持アルゴリズムである。
+- したがって、ここは単なる「最終出力が同じ」だけではなく、**短いアルゴリズムの処理順序まで対応する**と明確化する。前回ログの説明を補足する。
+- ただしValleyBellは汎用trim helperを呼び出し、S-MU2000はUser SysExの読み込み箇所に短いloopと条件をinline実装している。関数名・汎用helper本体・コメント・周辺の長いコードを複製したものではない。処理対象・trim byte・leave-oneの要件はRCP3 User SysExのpaddingとMIDI SysEx終端から自然に導かれる。
+- 初回追加commit `e160c5e...` は `length > 0` の条件付きで末尾F7を除去し、`length > 0` の場合だけ1 byte戻す。後続 `60e0652...` で空データの場合も1 byte保持するよう修正した。これはS-MU2000側の境界条件を自ら修正した履歴として確認できる。
+- 暫定評価: **今回確認したRCP3領域で最も明確なアルゴリズム対応の一つ。** 由来上の注意点として残す。ただし、短い汎用的な末尾trim処理であり、仕様と終端要件による制約が強い。現時点でGPLコードの保護される表現を複製したと断定する材料には達していない。
+
+### RCP3 track header / sequence record
+- RCPFormat.txtはG36 track headerを0x2E byte（4-byte length fieldを含む）と定義し、sequence eventを6 byte、FEをTrack Endと定義する。
+- S-MU2000は4-byte little-endian lengthを読み、track_id/rhythm_mode/channel/key/tick_offset/mute/nameを読み取る。track header sizeは0x2E。sequence parserは6 byte単位でcode/p2/p0/p1を抽出しFEで終了する。
+- ValleyBellのRCP3 track readerも4-byte little-endian lengthを読み、length field後の0x2A byte headerを読み飛ばし、6-byte eventを処理する。全体のtrack header sizeは同じ0x2Eとなる。
+- 同じrecord幅、field順序、FE終端はRCPFormat.txtに明記される。S-MU2000の実装は `parse_track_header` / `parse_sequence` / `parse_tracks` に分割し、vectorへ構造化して保持する。ValleyBellはファイルoffsetを進めながら変換・事前解析を行う。
+- S-MU2000はtrack lengthの下限・上限、header不足、sequence recordの途中切れ、FE欠落を検出する。ValleyBellは別の位置管理とEOF処理を持つ。今回、長いコード断片や同一の特徴的な分岐構造は見つからなかった。
+- 暫定評価: フォーマット上の同一性は明白だが、実装表現のコピーを示す材料は弱い。
+
+### 総合評価の更新
+- RCP3 parserは、固定header offset・G36 track header・6-byte sequence recordを仕様書に沿って構造的に読む独立した小規模parserであり、ValleyBellの変換器のコード構造をそのまま移した証拠は今回確認できなかった。
+- ただし、track_count 0 -> 18はValleyBellのlegacy互換動作を意識的に採用したことがコメントから明らかであり、User SysEx F7 trimも短いアルゴリズムの順序まで一致する。これらは「ValleyBellを参照していない」と説明できるものではない。参照した上で機能的な互換性を実装した事実として扱う。
+- 現時点では、上記2点とも短い機能的処理であり、RCPFormat.txtとMIDI/RCPのデータ要件による制約が強く、GPLコードの保護される表現の複製と認定するには不十分と評価する。
+- 当時のChatGPT会話履歴がないため、生成時の入力資料や生成コードの由来を証明できない点は引き続き残る。今回のdiff履歴はS-MU2000側の段階的な実装・境界修正を示すが、ChatGPTの生成過程そのものを証明するものではない。
+- 今回はsource/specification/Git diffの静的読解と本LOG追記のみ。ソースコード変更、ビルド、テスト実行は行っていない。
