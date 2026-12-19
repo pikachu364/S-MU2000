@@ -376,3 +376,22 @@
 4. RCP3 User SysEx処理のコード表現全体の比較（単なるアルゴリズム一致を超える変数名・制御構造・コメント・周辺処理）。
 
 今回はGitHubのソース・履歴を読むだけで、コード変更、ビルド、テストは実施していない。
+
+
+## 2026-12-19 — RCP3 commit ancestryとValleyBell初回ライセンス履歴の訂正
+
+### Git ancestry
+- GitHub compare APIで 1f42eecc1d65ed5b222f5da5530f034182e981d5 と e160c5e43aa73b4ecd261ac8e18ce67729aa0d5f を比較し、status ahead、ahead_by 52、behind_by 0、merge-baseが 1f42eecc と確認。したがってRCP3初回parser commit 1f42eecc は e160c5e の祖先。
+- e160c5e と 60e0652d2ed568f22975983b559a253fd59c0755 はstatus ahead、ahead_by 2、behind_by 0、merge-baseが e160c5e。したがって全F7境界修正 60e0652 は e160c5e の後続commit。
+- 60e0652 と 9f90290347b96f7b5c02b96127b2fd6b12ffc436 はstatus diverged、ahead_by 101、behind_by 794、merge-base 5d9a87d31bfdeecb5b4648c1d19fd46d0b1240bb。9f902903 は上記RCP3初期実装系列の直線的な後続commitではない。
+- よって以前の「1f42eeccとe160c5eが分岐」という整理は誤り。正しくは 1f42eecc が e160c5e の祖先、e160c5e が 60e0652 の祖先。9f902903 は別系譜として扱う。
+
+### ValleyBell初回公開コードとLICENSE
+- ValleyBell/MidiConvertersの rcp2mid.c 初回追加commitは a4a3fcc14c5e5d1f3584b0d5ab94869fd5e25b0e、日時は2019-05-28 09:59:08 UTC。diffでは rcp2mid.c が新規追加され、同時に RCPFormat.txt も追加されている。
+- rcp2mid.c の初回diffに Written by Valley Bell の表示がある。初回commit時点のrootに LICENSE は見つからず、後のLICENSE追加commit 6426a6b6f997fa832561b94e0cdece5674c7007c の親 49a0105589a57c11fd42a5bfe6453abdc8b372db に対するContents API照会も404となった。
+- LICENSE追加commitは2019-11-09 14:22:28 UTC、messageは「add LICENSE file / using GPL v2, with the consent of superctr」。diffはGNU General Public License Version 2, June 1991の本文を追加している。
+- 現行LICENSE本文もGPLv2である。今回確認したLICENSE追加commitの説明はGPLv2採用を明示するが、2019-05-28から11-09までの個別許諾の有無、GPLv2条件が初回公開時にどのような形で提示されていたか、後日追加LICENSEの遡及的な意図・適用範囲は公開履歴だけでは確定しない。
+- したがって「初回公開時からLICENSEファイルが存在した」とは記述しない。一方、S-MU2000のRCP3初回実装（2026-10-31/11-01）より前にValleyBell側でGPLv2 LICENSEが公開されていた事実は確認できる。
+- 以上は公開Git履歴とライセンスファイルの時系列の確認であり、S-MU2000へのコード取り込みや著作権法上の派生物該当性を単独で確定しない。
+
+今回はGitHub公開ソース・履歴の静的確認のみ。S-MU2000のソースコード変更、ビルド、テスト実行は行っていない。
