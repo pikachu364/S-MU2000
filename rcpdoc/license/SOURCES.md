@@ -315,3 +315,21 @@ GitHubのcommit diffを確認し、rcm2smfへの謝意が追加されたcommit�
 - Commit `25ae1e7ec13435d2f90c455c64e14ba4913c6fe0` (2003-12-24): https://github.com/geofft/timidity/commit/25ae1e7ec13435d2f90c455c64e14ba4913c6fe0
 - Commit `7c3d920916266a87cae0c8ae5b41ee7f40823440` (2003-10-11): https://github.com/geofft/timidity/commit/7c3d920916266a87cae0c8ae5b41ee7f40823440
 - Historical search did not identify the first commit introducing the current User SysEx slot termination behavior. These sources were used only for behavior and license identification, not as code imported into S-MU2000.
+
+
+## 初期調査資料・ライセンス一般資料（section 46）
+
+### 初期調査リポジトリ
+
+- `pikachu364/S-MU2000-RCP2-research` README: https://github.com/pikachu364/S-MU2000-RCP2-research/blob/main/README.md
+- `PROGRESS.md`: https://github.com/pikachu364/S-MU2000-RCP2-research/blob/main/PROGRESS.md
+- `doc/RCP2_FORMAT_NOTES.md`: https://github.com/pikachu364/S-MU2000-RCP2-research/blob/main/doc/RCP2_FORMAT_NOTES.md
+- 報告書 #01〜#10: https://github.com/pikachu364/S-MU2000-RCP2-research/tree/main/reports
+- 中間引き継ぎ報告書: https://github.com/pikachu364/S-MU2000-RCP2-research/blob/main/reports/%23%20S-MU2000%20RCP2%E5%86%8D%E7%94%9F%E5%AF%BE%E5%BF%9C%20%E8%AA%BF%E6%9F%BB%E9%80%94%E4%B8%AD%E7%B5%8C%E9%81%8E%E3%83%BB%E5%BC%95%E3%81%8D%E7%B6%99%E3%81%8E%E5%A0%B1%E5%91%8A%E6%9B%B8.txt
+
+### ライセンス一般資料
+
+- GNU GPL FAQ — revised BSDと旧BSD広告条項の説明: https://www.gnu.org/licenses/old-licenses/gpl-2.0-faq.html#OrigBSD
+- GNU GPL v2本文（Open Source Initiative掲載）: https://opensource.org/license/gpl-2.0
+
+**参照上の注意:** これらはライセンス条文・一般的な互換性説明の資料であり、S-MU2000の特定コードがGPL派生作品に当たるかを判断するものではない。個別のコード由来・配布形態の評価は別途必要。
