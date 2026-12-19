@@ -93,3 +93,6 @@ rcm2smfはMITライセンスで公開されているが、利用する場合は�
 - 初期commitの`rcm_converter.js` blob SHA: `b0d14ced517ec267588d3e992d80d9d0e54afcb6`
 - 初期commitのソース内でも`ValleyBell`、`MidiConverters`、`rcp2mid`の明示的記載は確認できなかった。
 - これはrcm2smfに長い独自の開発履歴があることを示す材料だが、ValleyBellコードとの独立性を法的に証明するものではない。
+
+
+### Test
