@@ -143,3 +143,23 @@ D0/D2/D3を「対応済み」と単純に数えると誤解を招く。仕様上
 - C0..CF、D1、DCのRCP2/RCP3両方での未実装確認。
 - RCP3 parserから再生/変換までの呼び出し経路。
 - 現状のコマンド対応範囲が実サンプルに与える影響。
+
+
+## 2026-12-19 追加調査 — RCP3意味論・境界検査
+
+### 確認済み事実
+- RCP3イベントは6-byteで、code / p2 / little-endian u16 p0 / little-endian u16 p1として保持される。
+- ValleyBellはRCP2/RCP3でレコード長を読み分けた後、共通のコマンド処理switchを使用する。RCP3専用の別switchではない。
+- RCP3 FCはp0のmeasure IDとp1のcommand IDを用い、offsetは `0x2e + (p1 - 0x30) * 6`。RCP2のbyte offset形式とは異なる。
+- S-MU2000 RCP3 parserにはこのFC解決やその他のコマンド意味論展開がない。
+- S-MU2000の`parse_sequence`はFE以降の余剰payload byteを検証せず、`parse_tracks`も最終track後のファイル余剰byteを検証しない。
+- RCPFormat.txtのRCP3 track count記述は0x12または0x24。一方S-MU2000は0を18に補正し、36以下を許容する。
+
+### 注意・未解決
+- FE後の余剰byteが実ファイルでpaddingとして許容されるか、異常データとして拒否すべきかは未確認。現時点では「無視される」というコード挙動のみを事実として記録。
+- 最終track後の余剰byteも仕様上の扱いを確認する必要がある。
+- RCP3のtrack count 18/36以外に実在するファイルがあるか、旧版/派生ツールで異なるかは未確認。
+- RCP3 parserから再生・MIDI出力へつなぐ統合経路は未確認。
+
+### 以前の資料の修正
+ValleyBell `rcp2mid.c`のRCP3処理は、独立した「RCP3 command switch」ではなく、共通イベントループ内の6-byte読み込み分岐とコマンドswitchの組み合わせである。SOURCES.mdに記載した約1470–1665行はPreparseRcpTrack側の処理であり、RCP3専用コマンドswitchという意味ではない。行範囲の説明を今回修正する。
