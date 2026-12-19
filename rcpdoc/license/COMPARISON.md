@@ -185,3 +185,63 @@ commit diffを確認した結果、ValleyBell側の参照表記は次の2段階�
 このため、現行rcp2mid.c冒頭の謝意コメントが追加された時期は2020-09-24と特定できた。また、3日前のRCPFormat.txt更新でも、rcm2smfの「source code」を参考にしたことが明記されている。これは、単に公開形式や仕様を参照したという説明より具体的な出典説明である。
 
 ただし、参照・参考にしたという記載は、ソースコードの逐語コピーや著作権法上の派生物該当性を自動的に意味しない。対象となる具体的な関数・コマンドとコード表現の照合は別途必要。
+
+
+## 2026-12-19 追加調査 — SysExテンプレートとメーカー固有コマンド
+
+### 比較対象と固定箇所
+
+- S-MU2000: `src/rcp.cpp`（blob SHA `eefbb927f86cbb9765230d63e54af1906a79ade7`）、特に850–920行、918–1055行。
+- ValleyBell: `rcp2mid.c`（blob SHA `09f84edd986cbb9765230d63e54af1906a79ade7`）、特に941–1104行、1832–1880行。
+- ValleyBell仕様資料: `RCPFormat.txt`（blob SHA `be56c5f7953e8529ccd583d34c12ba47f6cd4ed8`）、特に90..98、C0..DFのコマンド定義。
+- rcm2smf: `rcm_converter.js`（調査時点のblob SHA `66ff9d5f378c52d641ac39d467afcf50762e3d12`）、特に805–825行、1460–1580行、SysEx helperは固定commit `e7970973908ae2e49a64754a61fb1c395279f586` の1859行以降。
+- rcm2smf補助: `rcm_ctrl_converter.js` はMTD/CM6/GSD/GSD2のファイルを解析してSysEx列へ変換する。
+
+### 1. 90..97 User SysExと98 Channel Exclusive
+
+共通する仕様上の要素:
+- User SysEx 8枠をヘッダーに保持する。
+- 90..97は各枠を送信し、98はイベント列中のテンプレートを送信する。
+- 80/81はイベントのp1/p2、82は現在のMIDI channel、83はRoland checksum初期化、84はchecksum挿入、F7は終端を表す。
+- 98に続くF7レコードを連結する。90..97と98は同じテンプレート置換規則を使う。
+- User SysEx枠のデータは18h bytesで、F7 paddingを使う。
+
+これらはRCPFormat.txtに明記された仕様要素であり、同じコード表現があるというだけではGPLコード由来の証拠にならない。
+
+実装構造:
+- ValleyBell: `ProcessRcpSysEx` helperに置換処理を集約。90..97と98の両方から呼び出す。98の継続レコード収集は`GetMultiCmdDataSize`と`ReadMultiCmdData`を利用。
+- rcm2smf: `convertSysEx(bytes, ch, gt, vel)` helperに置換処理を集約。User SysExとTrack Exclusiveから呼び出す。イベント抽出段階でF7 continuationを連結し、末尾F7をtrimする。
+- S-MU2000: 98と90..97で処理を別々に実装。98はイベント列中のF7を収集し、90..97はヘッダーのテンプレートを読む。vectorとlambdaによる構造で、ValleyBellのC helperやrcm2smfのJS helperとは異なる。
+
+### 2. Checksum置換の比較
+
+3実装とも、83でchecksumを初期化し、データ値を加算し、84で7-bitのRoland checksum値を挿入するという意味論は共通している。
+- ValleyBell: 8-bit変数へ加算し、84で`(0x100 - checksum) & 0x7f`。
+- rcm2smf: 加算ごとに7-bitへ正規化し、84で`(0x80 - checkSum) & 0x7f`。
+- S-MU2000: 98では7-bit正規化後に`(0x80 - checksum) & 0x7f`、90..97では8-bit加算後に`(0x100 - checksum) & 0x7f`。
+
+この違いはchecksumの下位7 bitのみを出力する限り算術的に同じ結果になる。したがって、式の表記差だけで実装の独立性やコピーを判断しない。S-MU2000内部で98と90..97の実装が異なる点は、今後の機能テスト・保守性の観点で別途検証する。
+
+### 3. 未知の高bitテンプレート値と終端
+
+- ValleyBell: 80..84/F7以外の高bit値は警告を出してスキップする。F7を見つけると出力して終了。
+- rcm2smf: 7-bit範囲外の値を検証し、無効ならnullを返す。F7でループを抜け、最後にF7を付加。
+- S-MU2000の98: 未知の高bit値はコメント上も「参照RCP2 converterに合わせる」としてスキップ。F7は出力して終了。
+- S-MU2000の90..97: 未知の置換コードはエラーにする。F7で終了。
+
+このため、S-MU2000の98はValleyBellの未知値処理に近く、90..97はより厳格。90..97と98で異なるエラー方針になっている。仕様が未定義値の挙動まで規定しているかは別途調査する。
+
+### 4. Yamaha / Rolandの短縮コマンド
+
+RCPFormat.txtはC0..CFのYamaha機種別コマンド、D0..D3のYamaha/XG状態・parameter、DC..DFのRoland MKS-7/GS状態・parameterを具体的に定義する。
+- ValleyBellはC0..CFの多くをYamaha SysExへ展開し、D0..D3をYamaha状態として保持・出力、DC..DFをRoland状態として保持・出力する。
+- rcm2smfはRoland/Yamaha/XGの短縮コマンドを状態変数に保持し、後続parameterコマンドでSysExを生成する。コードはイベントswitch内の状態機械として実装。
+- S-MU2000の今回確認範囲ではDD/DE/DFのGS parameter生成を実装し、状態値の7-bit範囲を検査する。C0..CF、D0..D3、DCなどは今回確認した該当箇所では同等の処理を確認できていない。RCP対応の実装範囲・未実装範囲として別途棚卸しが必要。
+
+### 5. ライセンス上の暫定評価
+
+- User SysExテンプレート、80..84置換、F7 continuation、メーカー固有コマンドの意味論は、RCPFormat.txtで公開仕様として説明されている。
+- 3実装のhelper構成・言語・データ構造は異なる。
+- 似ている挙動の多くは明示された仕様に沿うため、挙動一致だけではコードコピーの根拠にならない。
+- ValleyBellがrcm2smfのソースコードとコマンド一覧を参考にしたと明記しているため、rcm2smfを完全に独立した第三者実装として扱うことはできない。
+- 今回の範囲では、S-MU2000がValleyBellの具体的な関数本体を逐語的・構造的に移植したと断定できる一致は確認していない。一方、S-MU2000のコメント自体がreference converterを参照したと記載している箇所があるため、由来の説明・レビューは継続する。
