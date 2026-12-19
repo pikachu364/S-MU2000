@@ -416,3 +416,12 @@ ValleyBell:
 - `rcp2mid.c` in MidiConverters: https://github.com/ValleyBell/MidiConverters/blob/master/rcp2mid.c
 - Function `GetTrimmedLength` removes trailing trimChar bytes, then restores one byte if leaveLast is set and trimming occurred; RCP User SysEx header calls it with length 0x18, trim char F7, leaveLast 1.
 - This behavior is algorithmically close to S-MU2000's 2026-11-01 F7 trim addition. Similarity is not proof of copying or derivative-work status.
+
+### RCP2 parser mismatch report and FC/FD fix history
+
+- Private report: [RCP2 parser mismatch investigation](https://github.com/pikachu364/S-MU2000-private-data/blob/analysis/recomposer95-disasm/%E5%A0%B1%E5%91%8A%E6%9B%B8/RCP2%20%E3%83%8F%E3%82%9A%E3%83%BC%E3%82%B5%E3%83%BC%E4%B8%8D%E4%B8%80%E8%87%B4%E8%AA%BF%E6%9F%BB%E5%A0%B1%E5%91%8A%E6%9B%B8.md) — file blob SHA `d940a27433a94eac56faf44c84b3af2e2568f14b`. Note: the actual repository filename uses a combining dakuten in `パ`; link path is encoded accordingly.
+- Report commit: [ed52fdb](https://github.com/pikachu364/S-MU2000-private-data/commit/ed52fdbb6fce3de2ad9728efb8222badf23b150a), 2026-10-26 08:00:19 UTC.
+- FC/FD fix: [b7e3e5a](https://github.com/pikachu364/S-MU2000/commit/b7e3e5aacda81102c4c2ac8f10b433027a4a6c3d), 2026-10-26 08:33:13 UTC. Adds an `in_repeat && raw.code == 0xfd` branch, emits FD, clears repeat state, and resumes at `return_pc`. The diff comment explicitly describes this as reference-converter behavior.
+- Current source: [src/rcp.cpp](https://github.com/pikachu364/S-MU2000/blob/feature/rcp2-parser-skeleton/src/rcp.cpp), current fetched blob SHA `eefbb927f86cbfecabaeb4edd7e6aa30fae90dce`, contains the FD branch.
+- Scope: report compares MIDI event sequences/counts, not rendered PCM sample values. Post-fix comparison output was not found in this pass.
+
