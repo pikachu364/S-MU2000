@@ -8,13 +8,21 @@ One `continuous` prerelease, overwritten on a schedule. Versioned releases stay 
 - **One `continuous` release, not per-push.** The repo does ~10-100 commits/day. Per-push
   releases would spam tags, confuse users ("which of 13 today's builds?"), and burn Actions
   minutes. `build.yml` still validates every push; only publishing is scheduled.
-- **Schedule: every 10h + manual.** `cron: 0 */10 * * *` (~2-3 builds/day, always <1 day stale)
+- **Schedule: about every 10h + manual.** `cron: 41 0,10,20 * * *` (~2-3 builds/day). It runs
+  at :41 rather than on the hour, because GitHub delays top-of-the-hour schedules by hours
+  and sometimes drops them (in late 2026 a whole day passed with no scheduled run)
   plus `workflow_dispatch`. No `on: push` publishing. A `freshness` job compares
   `refs/tags/continuous` with the commit being built and skips scheduled runs when
   main hasn't moved (manual dispatches always build).
 - **Tests gate publishing.** Every packaging job runs `make test` first (Linux under
   `SDL_VIDEODRIVER=dummy`, like `build.yml`); `publish` needs all three jobs, so a
   broken main never overwrites the downloads.
+- **Runner shortages are retried, real failures are not.** Hosted macOS runners
+  sometimes aren't available: `pkg-macos` waits 15 minutes and ends with "The job was not
+  acquired by Runner of type hosted even after multiple attempts", having run no steps,
+  so `publish` is skipped. `release-retry.yml` (on `workflow_run` completed) re-runs the
+  failed jobs of such a run, at most twice, and only when every failed job ran zero steps.
+  A failing build or `make test` still stops the publish.
 - **The `continuous` tag is force-moved to the built commit each publish.**
   `softprops/action-gh-release` only replaces assets/release metadata in place — its
   update path (`src/github.ts`, `repos.updateRelease`) never moves `refs/tags/continuous`
@@ -60,8 +68,10 @@ S-MU2000-<os>-<arch>/
 `art/real/panel.txt`+PNGs, `art/lcdfont.txt` (as `Contents/Resources/lcdfont.txt`) and
 `doc/vst3-readme.txt` are already copied inside the VST3/AU bundles (and the macOS CLAP
 bundle) by the Makefile. The top-level `art/` is for `bin/gui` and for the single-file
-plug-ins in `plugins/` (Windows/Linux CLAP, VST2), which find `../art/lcdfont.txt` only
-while they stay in this layout. `xgtest/fx_probe/fxsweep/`
+plug-ins in `plugins/` (Windows/Linux CLAP, VST2), which find `../art/lcdfont.txt` and
+`../art/real/` only while they stay in this layout. Copied alone into a plug-in folder they
+fall back to `<settings dir>/art/real/` or an installed VST3 bundle's `Resources/panel/`,
+else the built-in plain panel (issue #294; the log's `panel:` line says which). `xgtest/fx_probe/fxsweep/`
 and other dev tools are not in `all` and not shipped. ROMs, `bootcache/`, `nvram/`,
 `log.txt` are never shipped (see `README.md`: hardware-derived data is not distributed).
 
@@ -78,7 +88,7 @@ and other dev tools are not in `all` and not shipped. ROMs, `bootcache/`, `nvram
 
 `.github/workflows/release.yml`:
 
-- `on: schedule: [cron: 0 */10 * * *], workflow_dispatch:`
+- `on: schedule: [cron: 41 0,10,20 * * *], workflow_dispatch:`
 - `concurrency: group: continuous, cancel-in-progress: false` (don't overlap publishes).
 - Jobs `pkg-windows` (msys2 mingw64), `pkg-linux` (ubuntu + full SDL3 + appimagetool),
   `pkg-macos` (`UNIVERSAL=1`). Each: build → `scripts/package-<os>.sh <build-dir> <dist-dir>`
