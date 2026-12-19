@@ -2560,3 +2560,40 @@ private-dataのGit履歴では、G36入力 `G36_DATA/85SO018A/85SO018A.G36` が2
 ### 50.4 現時点の結論
 
 RCPCVは、RCP3初回実装前にprivate-data内で利用可能だったG36対応変換器であり、G36 SysExの余分なF7を修正した履歴も持つ。したがってUser SysEx trimの由来調査で無視できない候補に加える。ただし、ValleyBellと同様、機能上の先行例・利用可能性は直接参照やコード由来の証明ではない。F7 trimの由来は未確定のままとする。
+
+
+## 51. RCP3 parser・User SysEx F7 trim・RCPCV資料の正確なコミット時系列（section 50訂正）
+
+section 50の「RCPCV資料・変換結果はRCP3 parser初回実装より前に存在」という記述は、RCP3 parserのファイル履歴と各コミット時刻を区別していなかったため不正確。以下の通り訂正する。
+
+### 51.1 S-MU2000側の段階的な追加
+
+- 2026-10-31 07:12:31 UTC — `1f42eecc1d65ed5b222f5da5530f034182e981d5` `Add RCP3.0 structural parser`。RCP3構造パーサとtrack count 0→18 fallbackを追加。User SysEx slotの解析・F7 trimはこの初回差分には含まれない。
+- 2026-10-31 07:13:09 UTC — `cc50c1e26ec74ffa8b82c46724dff20e6745f5e2` track length boundaryを修正。
+- 2026-11-01 04:41:53 UTC — `e160c5e43aa73b4ecd261ac8e18ce67729aa0d5f` `Parse G36 user SysEx header slots`。8つの0x30-byte slotを解析し、各0x18-byte payload末尾のF7を削り、条件付きで1つ戻す処理を追加。
+- 2026-11-01 04:42:30 UTC — `60e0652d2ed568f22975983b559a253fd59c0755` 空payload（全バイトF7）の場合にも1つ残すよう条件を修正。
+- 2026-11-06 05:09:21 UTC — `9f90290347b96f7b5c02b96127b2fd6b12ffc436` は別の後続追加コミットであり、RCP3 parserの最初の導入ではない。
+
+### 51.2 RCPCV資料・変換結果のGit記録
+
+- 2026-10-30 11:36:12 UTC — G36入力 `85SO018A.G36` を追加。
+- 2026-11-01 12:39:43 UTC — `5915fb764ec7a7bf650c22fa3b8e0666e2f3f1e9` でRCPCVのhistory、説明書、DLL、EXE、header等を追加。
+- 2026-11-01 12:54:41 UTC — `e3dcfce74dceffa2b7035517628dbcb725f7fa95` でRCPCV出力MIDIを追加。
+
+したがって、GitHubに記録されたRCPCV資料の追加はS-MU2000のF7 trim追加より約7時間58分後、RCPCV出力MIDIの追加は約8時間13分後である。RCPCVのhistoryと出力MIDIをS-MU2000のF7 trim実装前にGit上で参照した、という説明は成立しない。ローカルに先行して存在した可能性は論理的には残るが、今回確認したGit履歴からは裏付けられない。
+
+### 51.3 ValleyBellとのアルゴリズム比較
+
+ValleyBell `rcp2mid.c` の `GetTrimmedLength(dataLen, data, trimChar, leaveLast)` は、末尾からtrimCharが連続する範囲を取り除き、`leaveLast` が有効で取り除いた範囲がある場合に1 byteを戻す。User SysEx slotでは `GetTrimmedLength(0x18, ..., 0xF7, 0x01)` を使用する。
+
+S-MU2000の2026-11-01の実装も、0x18-byte payload末尾のF7を反復して除き、trimが発生した場合は1つ戻す。空payload時の境界条件は次のコミットで修正された。したがって、両者の処理はアルゴリズム上よく一致する。
+
+この類似性と、10月末の開発記録でValleyBell/MidiConvertersが「参照コンバーター」と呼ばれていたことは、S-MU2000のUser SysEx処理がValleyBellの挙動を参考にした可能性を高める。ただし、短いアルゴリズムの一致と参照コンバーターという呼称だけでは、実際の参照、コード複製、翻訳、派生著作物性を証明しない。現時点でValleyBellコードの文字列・関数本体がコピーされた証拠はない。
+
+### 51.4 結論の修正
+
+- track count 0→18 fallbackは、10月31日のRCP3 parser初回コミット時点ですでに存在し、User SysEx trimやRCPCV資料追加より前である。既存開発記録で「参照コンバーター」と呼ばれていたValleyBellが、引き続き有力な参照候補。
+- User SysEx F7 trimは11月1日04:41 UTCに別途追加。ValleyBell実装とのアルゴリズム一致がある。
+- RCPCV資料と出力MIDIは同日12:39/12:54 UTCにGitへ追加されており、Git記録上はS-MU2000のtrim追加後。RCPCVを当該実装の直接参照元とする根拠は弱まる。
+- ただしGitへのアップロード日時は、ローカルでの入手・参照日時を完全には証明しない。RCPCVを参照していないと断定もしない。
+- BSD-3-Clause維持の可否については引き続き未確定。ライセンス結論はコード由来の追加証拠なしに変更しない。
