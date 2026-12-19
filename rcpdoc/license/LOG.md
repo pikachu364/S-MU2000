@@ -109,3 +109,13 @@
 
 - ユーザー指定により、実解析ブランチは `pikachu364/S-MU2000-private-data:analysis/recomposer95-disasm` と確認。従来のdefault branch/code-search中心の確認は不十分であり、過去の検索0件は実データ不存在の根拠にならないと訂正。
 - この資料群ではRecomposer 98の機能・挙動解析を継続せず、S-MU2000のRCP関連コードのライセンス・出典調査に範囲を限定する。
+
+
+## 2026-12-19 — ライセンス本文・互換性の確認
+
+- S-MU2000のLICENSE、src/rcp.cpp、ValleyBellのLICENSE/rcp2mid.c/RCPFormat.txt、rcm2smfのLICENSE/package.jsonを再取得しblob SHAを記録。
+- S-MU2000はBSD 3-Clause、ValleyBellはGNU GPL Version 2（確認した本文にor-later指定なし）、rcm2smfはMITであることを確認。
+- FSFのライセンス一覧でModified BSD（3-clause BSD）がGPL互換と説明されていることを確認。互換性は方向性を持ち、GPLコードをBSD単独ライセンスの作品へ取り込めるという意味ではないと整理。
+- GPLv2 §2(b)の作品全体への条件を確認し、GPLコードが一体的な派生作品に含まれる場合はBSD単独表示を維持できない可能性を記録。
+- S-MU2000の参照コメントと既調査のコード構造比較を整理。現時点で具体的なGPLコードのコピーを立証する箇所は特定できていないが、コピー不存在・法的クリアランスとは結論しない。
+- SOURCES.md、COMPARISON.md、FINDINGS.md、README.mdを更新。
