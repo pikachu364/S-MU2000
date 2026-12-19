@@ -2329,3 +2329,77 @@ GNU GPL FAQは、広告条項を含む旧BSDライセンスがGPLと互換でな
 4. User SysEx trimについては、ValleyBell以外の独立した一次資料または実装時の直接記録が得られるかを優先する。
 
 今回もGitHub資料の静的読解と公開ライセンス資料の確認のみ。ソースコード変更、ビルド、テスト実行は行っていない。
+
+
+## 47. RCP3初回実装差分・ValleyBellの公開ライセンス追加履歴の照合
+
+### 47.1 比較した一次資料とコミット
+
+- ValleyBell/MidiConverters 初回RCP実装コミット: `a4a3fcc14c5e5d1f3584b0d5ab94869fd5e25b0e`（2019-05-28）。`rcp2mid.c` と `RCPFormat.txt` が追加された。
+- 同コミット時点の `rcp2mid.c` blob: `6b37fc623c97598c3d1102e5dece2c6382c01f42`。
+- ValleyBell/MidiConverters の GPL LICENSE 追加コミット: `6426a6b6f997fa832561b94e0cdece5674c7007c`（2019-11-09）。commit message は `add LICENSE file / using GPL v2, with the consent of superctr`。
+- 同コミットで追加された LICENSE blob: `d159169d1050894d3ea3b98e1c965c4058208fe1`。本文は GNU GPL Version 2。
+- S-MU2000 RCP3 parser初回追加コミット: `9f90290347b96f7b5c02b96127b2fd6b12ffc436`（2026-11-06）。`src/rcp3.cpp` を新規追加。
+- 同コミット時点の `src/rcp3.cpp` blob: `728d7beffd423aca83833864e65017f6320e2513`。
+
+### 47.2 User SysEx末尾F7処理の初回差分比較
+
+ValleyBell初回 `rcp2mid.c` では、User SysEx slot読込時に次の処理を使用する。
+
+- 固定領域長0x18を対象に `GetTrimmedLength(0x18, ..., 0xF7, 0x01)` を呼ぶ。
+- `GetTrimmedLength` は末尾から指定byteを走査してtrimし、trimが発生していて `leaveLast` が真なら1 byteを戻す汎用関数。
+
+S-MU2000初回 `src/rcp3.cpp` では、同じ0x18-byte payloadに対して次の処理を直接記述している。
+
+- lengthを0x18で初期化。
+- 末尾byteがF7の間、lengthを減らす。
+- 元の長さより短くなった場合、lengthを1増やす。
+- payload先頭からその長さ分をvectorへ格納する。
+
+両者は末尾F7の連続個数が0個・1個・複数個・全領域の場合を含め、保持される長さの境界動作が同じになる。S-MU2000はValleyBellの汎用helperをそのまま呼ぶのではなく、対象byteと領域長を固定した短い処理としてインライン化している。関数名や引数構成の逐語的一致はないが、処理順と境界条件の一致は残る。
+
+これは単なる「SysEx終端がF7」という一般的な機能一致より具体的なアルゴリズム一致である。一方、処理は短く機能的で、形式上のF7 paddingを扱う際に独立して導かれた可能性も残る。初回diffだけでは参照・翻訳・複製の事実を確定できない。
+
+### 47.3 初回実装内の「reference converter」コメント
+
+S-MU2000の初回 `src/rcp3.cpp` には、track_countが0の場合に18へ補正する行に、次のコメントがある。
+
+`legacy default used by the reference converter`
+
+このコメントは、少なくともRCP3 track countのlegacy defaultについて何らかの「reference converter」の挙動を参照していたことを示唆する。ただし、コメントはconverter名を明記していない。
+
+ValleyBell初回 `rcp2mid.c` は、RCP2とRCP3のheader解析後にtrack countを共通処理し、0の場合に36を設定するコードを含む一方、同じ周辺コメントではG36の不正値は18へfallbackすると記述している。実コードの0→36とコメント上のG36 fallback 18には差がある。したがって、S-MU2000の「reference converter」がValleyBellの `rcp2mid` であるとは、このコメントだけから特定できない。MDPlayer等の別実装も候補となる。
+
+このコメントは「S-MU2000開発時に外部converterを全く参照していなかった」という仮説を弱めるが、参照先の特定や、User SysEx trim処理の参照元を示す直接証拠ではない。track countの参照とUser SysEx trimの由来を混同しない。
+
+### 47.4 ValleyBellのGPL LICENSE追加時期
+
+GitHub上で確認した公開履歴では、ValleyBell/MidiConvertersのRCP実装追加コミット（2019-05-28）時点で、リポジトリrootの `LICENSE` は存在せず、同commitをrefとしてContents APIから取得すると404となった。
+
+その後、2019-11-09のcommit `6426a6b6f997fa832561b94e0cdece5674c7007c` でrootの `LICENSE` が追加され、commit messageは「using GPL v2, with the consent of superctr」と明示する。追加されたLICENSE本文はGPL Version 2である。現在のGitHubリポジトリ表示もGPL-2.0としている。
+
+したがって、公開履歴からは次を区別する。
+
+1. 2019-05-28の初回RCP実装追加時点では、少なくともrootのLICENSEファイルによる明示的なライセンス表示は確認できない。
+2. 2019-11-09には、GPLv2のLICENSEファイルが追加された。
+3. S-MU2000のRCP3初回実装は2026-11-06であり、その時点より前にValleyBell/MidiConvertersがGPLv2表示となっていたことは確認できる。
+4. 初回公開commit時点で別途どのような許諾・合意があったか、2019-11-09のLICENSE追加が過去の公開コードにどのように適用される意図だったかは、公開履歴だけでは完全には確定できない。commit messageの「with the consent of superctr」は記録するが、許諾の対象範囲や法的効力を推測で補わない。
+
+GitHubの一般説明では、ライセンスが付されていない公開コードはデフォルトの著作権法の対象となり、公開・閲覧可能であること自体は自由な再利用許諾を意味しないとされる。ただし、この一般説明を特定の過去commitの権利関係にそのまま当てはめて結論づけず、後日のLICENSE追加と当事者間の許諾可能性を別途扱う。
+
+### 47.5 暫定評価の更新
+
+- ValleyBellのGPLv2 LICENSE追加は2019-11-09、S-MU2000 RCP3初回実装は2026-11-06であり、S-MU2000の実装時点ではValleyBellリポジトリにGPLv2の明示的LICENSEが存在していた。
+- S-MU2000初回コードは、ValleyBellのUser SysEx trim処理と具体的な境界動作が一致する。汎用helperの呼び出しを、特定条件に特化したインライン処理へ置き換えた形である。
+- S-MU2000初回コードには「reference converter」への言及があるが、対象はtrack countのlegacy defaultで、converter名は不明。ValleyBellのRCP2MIDと断定できないうえ、ValleyBell実装の該当箇所には0→36という差もある。
+- これらを合わせると、開発時に外部converterを参考にした可能性は前回より高く評価する。ただし、User SysEx trim処理をValleyBellから参照したという直接の出典記録、コード複製の証拠、派生物該当性の確定には至らない。
+- BSD-3-Clauseを維持できるかどうかは依然未確定。実際の参照元、処理の表現上の選択肢、実装経緯、著作権法上の評価を分けて検討する必要がある。
+
+### 47.6 次の確認事項
+
+1. S-MU2000開発時に「reference converter」と呼んでいた具体的ツールを、既存の開発記録・issue・commit message・調査メモから特定できるか確認する。
+2. ValleyBell以外の候補（MDPlayer等）のG36 track_count 0→18処理を、該当時点の履歴で照合する。
+3. User SysEx trimの実装経緯について、RCP3 parser作成時の直接資料が残っていないか調べる。
+4. ValleyBell LICENSE追加commitの本文・履歴を踏まえ、2019-05-28時点のコードの許諾に関する不確定事項を保持する。commit message以上の合意内容を推測しない。
+
+今回もGit履歴・ソース・ライセンスファイルの静的確認のみ。S-MU2000のソースコード変更、ビルド、テスト実行は行っていない。
