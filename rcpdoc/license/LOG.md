@@ -291,3 +291,14 @@
 - RCPCVをRCP3 parser実装前に挙動参照できた可能性があるが、S-MU2000のF7 trim時に直接参照した記録は未発見。RCPCV historyは修正内容のみで、具体的trimアルゴリズムを説明しない。
 - RCPCVのAPI利用許諾と、コード/アルゴリズムの複製・改変・再配布許諾は区別する。今回、DLLの実行・逆アセンブル・ソース抽出は行っていない。
 - FINDINGS.md section 50、SOURCES.md、HANDOFF.mdに証拠範囲と未確定点を追記。
+
+
+## 2026-12-19 — RCP3/RCPCV時系列の訂正・ValleyBell F7 trim再比較
+
+- src/rcp3.cppのGit履歴を再取得し、RCP3 parserの初回追加は2026-10-31 07:12:31 UTCのcommit `1f42eecc1d65ed5b222f5da5530f034182e981d5` と確認。11/06の `9f902903` は初回導入ではない。
+- 初回parser commitにはtrack_count 0→18 fallbackがあるが、User SysEx slot処理は含まれない。
+- User SysEx slot解析とF7 trimは2026-11-01 04:41:53 UTCの `e160c5e` で追加。全バイトF7の場合の境界修正は04:42:30 UTCの `60e0652`。
+- RCPCV資料は同日12:39:43 UTCのprivate-data commit `5915fb7`、RCPCV MIDI出力は12:54:41 UTCの `e3dcfce` で追加。したがってGit記録上はS-MU2000 F7 trim実装後。section 50の「RCPCV資料・変換結果が実装前に存在」は訂正。
+- ValleyBell `GetTrimmedLength(..., 0xF7, 0x01)` とS-MU2000のF7末尾trimはアルゴリズム上よく一致。既存開発記録上の「参照コンバーター」もValleyBellを指す可能性が高い。ただしコードコピー・翻訳・派生著作物性は立証されていない。
+- ローカルでのRCPCV資料入手時期はGit upload時刻からは確定できない。RCPCV非参照も断定しない。
+- FINDINGS.md section 51、SOURCES.md、HANDOFF.mdに訂正を記録。
