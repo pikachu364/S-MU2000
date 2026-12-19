@@ -1094,3 +1094,64 @@ upstream sync前バックアップを基点に `src/rcp.cpp` のpath historyを�
 - The newly reviewed trailing-space trim and Note On/zero-velocity representation do not add meaningful code-expression evidence.
 - The note-transposition match is explicit and should not be minimized, but the reviewed initial diff remains a short independently structured helper implementing the reference-described behavior.
 - Overall assessment remains: no GPL-derived code copy has been demonstrated in the reviewed source/diffs; BSD-3-Clause maintenance remains a reasonable practical position, not a legal guarantee. Missing original ChatGPT conversation history remains an unresolved provenance limitation.
+
+
+## 2026-12-19 — GS SysEx, bank/program commands, routing, and note-gate reference correspondence
+
+### Scope
+Compared the first target-branch diffs and relevant follow-up diffs for:
+- GS parameter commands DD/DE/DF: `f5cfdbd91036dcd1d6c0b263e6f53221f534c52e`
+- E1/E2 bank/program commands: `7788e6fa63e7623843595cdc078d528ce54e2e56`, followed by reference-alignment fix `b41cde8e577fb19edbcced9f6f7a00cc7cbd05bc`
+- E6 route switching: `85a3c65f5ad644bcf88a84891ebddf25605f0338`
+- Note gate / running-note expansion: `0a4d13239484e9e95ceb767aed7c86c78947e527`
+- Note-off MIDI encoding reference adjustment: `dbcb413f1639826aa32fbad5cf241f9a12337470`, later corrected in `744a181bcff222c2ca813dd9dcda0b0b0422fff8`
+- ValleyBell comparison source: `rcp2mid.c` at `a73c748960d57bd194fb64931ce07d2c1fa1bd01`, blob `09f84edd986cbb9765230d63e54af1906a79ade7`.
+Static comparison only; no source edits, builds, or tests.
+
+### DD/DE/DF — GS parameter SysEx
+- ValleyBell keeps six GS state bytes in `gsParams[6]`: device, model, address high/low, and parameter bytes.
+- DD updates the address pair; DF updates device/model; DE updates the parameter pair and emits Roland DT1 SysEx:
+  `F0 41 device model 12 addressHi addressLo data1 data2 checksum F7`.
+- ValleyBell computes checksum by summing the four address/data bytes, then taking the Roland 7-bit complement.
+- S-MU2000's first implementation uses six separate scalar state variables, updates the same fields for DD/DF/DE, builds the same SysEx byte sequence, and calculates the same checksum from address high/low and p1/p2.
+- The functional state machine and output sequence are therefore closely aligned with ValleyBell. This is an explicit reference-derived behavior and should not be described as an unrelated coincidence.
+- The expression and organization differ: scalar state rather than an array, a direct four-term sum rather than a loop that copies four bytes while accumulating, an event object/vector rather than immediate writes to a MIDI file, and explicit 7-bit and tick-overflow validation.
+- No long copied helper body or distinctive copied surrounding control flow was found. The checksum formula and Roland message layout are protocol-constrained operations.
+- Assessment: meaningful procedural correspondence; not, on the reviewed evidence, proof of copying protected source expression.
+
+### E1/E2 — bank and program selection
+- The first S-MU2000 implementation in `7788e6f...` did not match ValleyBell's mapping: it treated E1/E2 as a common bank-MSB operation and emitted additional events for E2.
+- Follow-up `b41cde8...` explicitly corrected the behavior to match the reference converter: E1 emits XG bank select CC32 using p2 and Program Change p1; E2 emits GS bank select CC0 using p2 and Program Change p1.
+- The final mapping is reference-derived, but the history shows an initial incorrect interpretation followed by a behavior correction, rather than a copied initial code block.
+- The emitted MIDI events are standard MIDI message constructions and the implementation uses S-MU2000's intermediate timeline objects and validation.
+
+### E6 — dynamic MIDI routing
+- ValleyBell subtracts one from the encoded route value, splits the result into port and channel, and handles the invalid/dummy route using converter-specific behavior.
+- S-MU2000 also converts the one-based route value to zero-based, splits port/channel, and stores a route-change event. It applies that state later in the timeline-to-MIDI adapter.
+- The route arithmetic is a short format-specific mapping. The larger implementation structures differ: ValleyBell mutates its current MIDI output state while traversing the file; S-MU2000 represents route changes as timeline events and updates an active mapping during later serialization.
+- The route mapping is reference-compatible behavior, but no copied block or matching long control-flow structure was found.
+
+### Note gate / running-note behavior
+- ValleyBell checks running notes before each note, compares the incoming transposed pitch against active notes, updates the existing note's remaining end time on a same-pitch re-trigger, suppresses a new Note On in that case, and does not emit a note for duration zero.
+- S-MU2000's initial `expand_note_gates` follows the same essential behavior: it expires ended entries, finds an active entry by pitch, moves its pending note-off event to the new end tick, suppresses the duplicate note, and skips a new note when duration is zero.
+- This is a relatively detailed behavioral correspondence and is stronger than a simple MIDI convention match. The reference behavior is also documented in the RCP2 research/handoff material as a compatibility requirement.
+- The code structures differ: ValleyBell uses global/static running-note state and a MIDI-delay callback/helper API; S-MU2000 uses a local vector of records containing pitch, output note-off index, and end tick, then stable-sorts generated timeline events.
+- No verbatim helper body or distinctive long expression was identified in the reviewed initial diff. The same-pitch extension rule is a specific behavior that an independently implemented compatible converter must reproduce.
+- Assessment: record as a meaningful reference-derived algorithmic correspondence; do not classify as evidence of code copying without expression-level evidence.
+
+### Note-off encoding
+- S-MU2000 initially selected conventional MIDI Note Off status, then changed to Note On with velocity zero in a commit explicitly titled “Match reference MIDI note-off encoding”; a later commit retained that result.
+- Note On with zero velocity is a standard MIDI-compatible way to express note termination. Matching ValleyBell's choice is not, by itself, evidence of copying code expression.
+- This is a deliberate compatibility choice, not an independent design coincidence.
+
+### Updated assessment
+- The review now identifies further reference-derived behaviors beyond User SysEx and transposition:
+  1. DD/DE/DF GS state and Roland SysEx assembly.
+  2. E1/E2 bank/program mapping.
+  3. E6 route decoding.
+  4. Same-pitch running-note extension and duration-zero suppression.
+  5. Note termination encoded as Note On with zero velocity.
+- These findings mean the implementation is behaviorally/reference-compatible in multiple places. The investigation should not claim that ValleyBell was only a superficial or incidental reference.
+- At the same time, the reviewed diffs show S-MU2000's own intermediate-event architecture, scalar/vector state representations, validation paths, and separate serialization stages. The reviewed comparisons have not identified verbatim substantial blocks or long distinctive control-flow transplants.
+- The strongest residual concerns remain the detailed SysEx token processing, same-pitch running-note behavior, and GS SysEx construction. They are specific behavioral correspondences, but no demonstrated GPL code-expression copy has been found in this pass.
+- Overall practical assessment remains that BSD-3-Clause maintenance is reasonable on the reviewed evidence, not guaranteed. The unavailable ChatGPT conversation history prevents reconstruction of prompts, source excerpts, generated output, and subsequent manual edits.
