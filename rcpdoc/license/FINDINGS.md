@@ -2163,3 +2163,11 @@ GitHub公開履歴上、S-MU2000の `src/rcp3.cpp` はcommit `9f90290347b96f7b5c
 3. 実G36サンプルのUser SysEx slotでF7 padding形態を確認する。実データは処理の必要性を補強するが、コード出自の直接証拠ではない。
 4. 法的判断が必要な場合は、処理の短さ・機能性・表現の選択肢・開発経緯を含めて専門家に確認する。
 5. 今回は公開ソース・Git履歴の静的読解のみ。コード変更、ビルド、テスト実行は行っていない。
+
+
+### 43.7 RCPFormat.txtの独立性に関する補足
+
+- ValleyBell/MidiConvertersの初回公開commit `a4a3fcc14c5e5d1f3584b0d5ab94869fd5e25b0e` は、`rcp2mid.c` と `RCPFormat.txt` の両方を同じcommitで新規追加している。
+- `RCPFormat.txt` はValleyBell/MidiConvertersリポジトリにある第三者の形式解析資料であり、今回確認した範囲ではCOME ON MUSIC公式の仕様書であることを示す根拠はない。
+- したがって、同資料の「F7 padding」記述を、ValleyBell実装とは独立した公式仕様の裏付けとして数えない。形式理解の参考資料ではあるが、独立した一次資料とは扱わない。
+- この点により、F7 paddingの一般的な形式根拠と、末尾F7を1 byte残す具体的アルゴリズムの由来は、いずれも追加の独立資料がない限り未確定である。
