@@ -377,3 +377,40 @@ RCP3の6-byteレコードを構造として保持するところまでは実装�
 third_partyは「他者のコードを利用していることを明示し、そのライセンスに従って同梱する」管理例。RCP調査では同じ方式でValleyBellのGPLコードを同梱したと決めつけず、仕様書を参照した範囲と実装コードを参照・複製した範囲を証拠に基づいて切り分ける。
 
 third_partyにGPLv3のASIO-GPL-3.0.txtがある点にも注意。これはライセンス文書を保存していること自体が、PortAudio本体をGPLにするわけではない。S-MU2000.md/NOTICEはASIO SDKがビルド時に別途取得される条件付き依存であると説明している。PortAudio自体のライセンスとASIO SDKのライセンスを別々に扱う。
+
+
+## 2026-12-19 追加比較 — RCP3 User SysExヘッダーの末尾F7 trim
+
+### ValleyBell/MidiConverters
+
+初回公開commit `a4a3fcc14c5e5d1f3584b0d5ab94869fd5e25b0e`（2019-05-28）で追加された `rcp2mid.c` に、次の処理がすでに存在する。
+
+- 共通のUser SysEx slot読込で、各slotのデータ長を `GetTrimmedLength(0x18, data, 0xF7, 0x01)` により求める。
+- `GetTrimmedLength` は末尾からtrim対象byteを連続して除き、trimが1 byte以上発生した場合は長さを1 byte戻す。
+- RCP2/RCP3のヘッダー別解析分岐の後にある共通User SysEx slot読込でこの処理を行う。RCP3側のUser SysEx領域も同じ共通処理を通る。
+- 初回commitの `RCPFormat.txt` はRCP3.0 headerのUser SysEx領域をB18から配置し、18h-byteのSysEx dataはF7でpaddingすると記載する。
+
+### S-MU2000
+
+`src/rcp3.cpp` の `parse_header` は各0x18-byte payloadについて、lengthを0x18で初期化し、末尾がF7である間lengthを減らし、trimが発生した場合は1 byte分戻し、その長さでvectorへ格納する。結果はValleyBellの `GetTrimmedLength(..., 0xF7, 1)` と境界条件を含めて同じである。
+
+このRCP3 parserはS-MU2000 commit `9f90290347b96f7b5c02b96127b2fd6b12ffc436`（2026-11-06）で新規ファイルとして追加された。commit diffで該当処理が初回追加時から存在することを確認した。
+
+### rcm2smfとの違い
+
+今回取得した `rcm_converter.js` では、RCP2/G36 header parserはUser SysEx領域をbyte sliceとして保持し、ValleyBellと同じheader時点の末尾F7 trimは確認できない。後段の `convertSysEx` はF7を見つけると処理を終了し、最後にF7を1 byte追加する。したがって出力上の終端処理は関連するが、header payloadの格納長を決めるアルゴリズムはS-MU/ValleyBellと異なる。
+
+### 評価
+
+- これは単なる「F7 padding」という仕様共通点ではなく、末尾F7列を後ろから除き、1 byteだけ戻すという具体的アルゴリズムの一致である。今回の調査対象では、ValleyBellとの類似の中でも優先して由来を確認すべき点。
+- ただし、末尾F7 paddingを除去しつつSysEx終端を1 byte保持する処理は、仕様を実用的に扱うために独立に導きうる短い処理でもある。アルゴリズム一致のみからコードコピー、翻訳、GPL派生物該当性を確定しない。
+- S-MU2000側にある「retain one terminating F7」というコメントは処理意図を説明するが、参照元を明示していない。
+- ValleyBellの実装が2019年に先行し、S-MU2000の実装が2026年に追加されたことは公開Git履歴上の事実。ただし、時系列だけでは実際の参照・流用を証明しない。
+- rcm2smfはMITであり、ValleyBellが参考にしたと明記している。今回確認したrcm2smfのheader処理は同じtrimアルゴリズムではないため、この点についてValleyBellとrcm2smfを同一の実装根拠として扱わない。
+
+### 次の確認
+
+1. S-MU2000のRCP3 parser作成時に、この具体的なtrim手順をどの資料・コード・開発メモから採用したかを示す一次資料があるか確認する。
+2. RCPFormat.txtのF7 padding記述だけから「末尾F7列をtrimして1 byte残す」挙動が必然的に導けるか、仕様・実ファイル挙動を別に確認する。
+3. 実G36サンプルで、slot末尾のF7 paddingがどのように現れるかを調べる。ただし実データは処理の必要性を示す資料であって、コードの出自を直接証明するものではない。
+4. 法的評価は、当該アルゴリズムの短さ・機能性・表現の選択肢・開発経緯を含めて専門家確認が必要となりうる。
