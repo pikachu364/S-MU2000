@@ -244,3 +244,14 @@
 - GNU GPL FAQとGPLv2 §2の説明を再確認し、revised BSDとGPLの互換性の方向と、GPLコードをBSD単独ライセンスの作品へ取り込めるかという問題を分離。BSDコードをGPL側に取り込めることは、その逆方向の許可を意味しない。
 - FINDINGS.md section 46に資料一覧、確認事項、限界、暫定評価、次の確認事項を追記。
 - 今回は静的資料確認のみ。S-MU2000ソースコード変更、ビルド、テスト実行なし。
+
+
+## 2026-12-19 — RCP3初回差分・ValleyBell LICENSE履歴の照合
+
+- S-MU2000のRCP3 parser初回追加commit `9f90290347b96f7b5c02b96127b2fd6b12ffc436` のdiffを取得。User SysEx trim処理が初回追加時から存在することを確認。
+- ValleyBell/MidiConverters初回RCP実装commit `a4a3fcc14c5e5d1f3584b0d5ab94869fd5e25b0e` の `rcp2mid.c` を同commit refで取得。User SysEx読込時の `GetTrimmedLength(0x18, ..., 0xF7, 0x01)` とhelper本体を確認。
+- S-MU2000は同じtrim境界動作を、0x18固定のinline処理として記述。逐語的な関数一致ではないが、処理順・境界条件は一致する。
+- S-MU2000初回コードに「legacy default used by the reference converter」というコメントを確認。ただしconverter名は不明。ValleyBell側の0 track count処理は0→36であり、G36不正値fallback 18というコメントとの不一致もあるため、同コメントをValleyBell参照の直接証拠とはしない。
+- ValleyBellのGPLv2 LICENSEは初回RCP実装commit時点ではrootに存在せず、2019-11-09のcommit `6426a6b6f997fa832561b94e0cdece5674c7007c` で追加されたことを確認。commit messageは「using GPL v2, with the consent of superctr」。S-MU2000 RCP3初回実装（2026-11-06）時点ではGPLv2 LICENSEが公開されていた。
+- 初回公開時点の別途許諾や2019-11-09のLICENSE追加の遡及的意図・範囲は、公開履歴のみでは確定しないとFINDINGS.md section 47に記録。
+- FINDINGS.md section 47、LOG.md、SOURCES.md、HANDOFF.mdを更新。コード変更・ビルド・テストなし。
