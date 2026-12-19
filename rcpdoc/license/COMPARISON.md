@@ -143,3 +143,30 @@ ValleyBellの`midi_utils.h`（commit `af54e53696698c2f49f205fc9ed9068f1a82306d`�
 Git履歴上、`rcm_converter.js`の最初のcommit（2019-04-02）時点で、すでにRCP parser、FC Same Measure、F8/F9 loop処理が存在する。初期版の該当ファイルにもValleyBell/MidiConverters/rcp2midへの明示的な参照表記は確認できなかった。
 
 これはrcm2smfが2019年から継続して開発されていることを示す履歴上の事実であり、ソースの独立性を確定するものではない。初期版とValleyBellの当時のソースのコード表現・制御フローを別途比較する価値がある。
+
+
+## 2026-12-19 追加調査 — ValleyBellからrcm2smfへの明示的な参照
+
+現行のValleyBell rcp2mid.c 冒頭には、rcm2smf（shingo45endo/rcm2smf）に対し、「より特殊なコマンド」の優れた参考資料として謝意を表明するコメントがある。
+参照先: https://github.com/ValleyBell/MidiConverters/blob/master/rcp2mid.c
+
+| 対象 | 最初に確認できたcommit | 日付 | 初期ファイルblob SHA |
+|---|---|---|---|
+| rcm2smf rcm_converter.js | a6cda2e0fb8b808fd1d4656733c6b5aea481697d | 2019-04-02 | b0d14ced517ec267588d3e992d80d9d0e54afcb6 |
+| ValleyBell rcp2mid.c | a4a3fcc14c5e5d1f3584b0d5ab94869fd5e25b0e | 2019-05-28 | 6b37fc623c97598c3d1102e5dece2c6382c01f42 |
+
+ValleyBellの最初の公開版の先頭にはrcm2smfへの謝意コメントがない。一方、現行版にはコメントが存在する。コメントが追加された正確なcommitは未特定である。
+
+### 意味すること・意味しないこと
+
+- **確認できたこと:** ValleyBell作者自身が、rcm2smfを少なくとも一部の特殊コマンドの参考として挙げている。
+- **時系列:** 公開履歴上、rcm2smfの最初のcommitはValleyBellの公開RCP converter初期commitより約8週間早い。
+- **未確認:** ValleyBellがrcm2smfのコードをコピー・翻訳したか、どのコマンドをどの程度参考にしたか、参照コメントがいつ追加されたか。
+- rcm2smfを「ValleyBellとは独立した別実装」と単純に扱うことはできない。少なくとも特殊コマンドについては、ValleyBell側からrcm2smfへの明示的な参照関係がある。
+- ただし、ValleyBellがrcm2smfを参考にした事実だけで、rcm2smfのコードがValleyBell由来である、またはMIT表示が無効であるとはいえない。コードの由来・権利関係は別途確認が必要。
+
+### S-MU2000の調査への影響
+
+従来の「rcm2smfをValleyBellと比較する独立した代替実装として扱う」という整理を修正する。今後は、(1) rcm2smf自身の初期実装・履歴、(2) ValleyBellがrcm2smfを参考にしたと明記している特殊コマンド領域、(3) S-MU2000がValleyBellの具体的処理を参照した領域、を分けて比較する。
+
+この参照関係は、rcm2smfのMITライセンスをそのままS-MU2000に適用できるという意味ではない。また、ValleyBellのGPL-2コードを参照したS-MU2000の既存箇所の評価が不要になるわけでもない。特にFC/FD、ループ、SysEx等について、各プロジェクトの初期版と該当処理を固定して比較する必要がある。
