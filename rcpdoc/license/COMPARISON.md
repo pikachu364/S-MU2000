@@ -64,3 +64,52 @@ S-MU2000とrcm2smfには、RCP仕様上共通となる固定オフセット・�
 - 仕様上必然の一致、一般的なアルゴリズム、具体的なコード表現の一致を分ける。
 - 構造・処理順・例外処理が似ている場合は、仕様上の必要性や独自の設計判断も併せて確認する。
 - コードの行数や文字列類似度だけで法的結論を出さない。
+
+
+## 追加比較（2026-12-19）
+
+### F5: Key Signature
+
+- S-MU2000: `src/rcp.cpp` 225–250行付近。p0のbit 0–2を調号数、bit 3をflat/sharp、bit 4をmajor/minorとして構造体に格納し、p0を時間加算しない。
+- ValleyBell: `rcp2mid.c` 1198–1202行でp0を`RcpKeySig2Mid`に渡し、MIDI Key Signature meta eventを出力した後、`cmdP0Delay = 0`にする。
+- `RCPFormat.txt` 189行付近にも同じbit定義が記載される。
+- 暫定分類: **仕様に明記されたビット定義＋参照実装のタイミング挙動**。bit式の一致だけではコード移植を示さない。時間処理まで含めて比較を継続。
+
+### E7: Tempo
+
+- S-MU2000: `src/rcp.cpp` 340行台。分母を64-bitで計算し、`60000000 * 64 / (BPM * scale)`を整数除算する。
+- ValleyBell: `rcp2mid.c` 1781行付近。分母を`bpm * scale`とし、`60000000U * 64U / div`を返す。
+- 暫定分類: **計算式は一致**。ただし短い算術式であり、求めるテンポ値・丸め方から導かれる可能性が高い。関数全体の構造や周辺コードの類似とは分けて評価する。
+
+### F6/F7: Comment continuation
+
+- S-MU2000: `extract_comment_data`はvectorのF6から開始し、直後のF7レコードのp1/p2を追加する。別関数で末尾ASCII spaceを除去する。
+- ValleyBell: F6処理で`GetMultiCmdDataSize`と`ReadMultiCmdData`を使い、連続データをバッファに集めてtrimする。
+- rcm2smf: `rcm_converter.js`のイベント抽出でComment/SecondEvt等のイベントを配列に連結し、末尾F7を除去する。
+- 暫定分類: **同じRCPコマンド仕様に基づく共通動作**。データ構造・API・処理構成は異なる。F6開始時のレコード境界や停止条件を引き続き比較する。
+
+### FC/FD: Same-measure reference
+
+- S-MU2000: `expand_fc_repeats`は4-byteレコード列をvector indexで処理し、44-byte track headerからのbyte offsetをindexへ変換する。visited set、展開上限、範囲・整列チェックを持つ。参照範囲内のFDでreturnする挙動を明示的にValleyBellに合わせている。
+- ValleyBell: `rcp2mid.c`のFC処理は生ファイルbyte offset、`measurePos`、`parentPos`、`repeatPos`、`do/while`で参照チェーンを追う。FDで親位置に戻る。
+- rcm2smf: `rcm_converter.js`のSameMeas処理はイベントindex、`lastIndex`、変換済みイベント配列で参照先を追う。
+- 暫定分類: **ValleyBellとS-MU2000は高い動作上の対応関係がある一方、確認した実装構造は異なる**。仕様だけでは確定しない特殊ケース（FCチェーン、FD return、offset解釈）がどの資料・観察から決まったかを記録する必要がある。
+
+### F8/F9: Counted loops
+
+- S-MU2000: F9/F8の対応を先にstackで判定し、有限ループをvector stackで展開する。0または0x7f以上の回数は現段階で拒否する。F7 owner groupingもループ展開前に行う。
+- ValleyBell: `loopPos`/`loopCnt`等の配列と`loopIdx`でネストを処理し、0または0x7f以上をinfinite loopとして扱う。
+- rcm2smf: JavaScriptの`stacks`でネストを扱い、無限ループを設定値に置き換え、loop-bomb対策を持つ。
+- 暫定分類: **同じイベント仕様を処理するが、データ構造・境界方針・無限ループ方針は異なる**。
+
+### Note gate / Note Off
+
+- S-MU2000: `expand_note_gates`は絶対tickのvectorとrunning-note vectorを使い、同pitch・同routeのduration更新を扱い、安定ソートする。
+- ValleyBell: `rcp2mid.c`のノート処理は`RunNotes`配列、`CheckRunningNotes`、delay handlerで残りdurationを管理する。共通helper `midi_utils.h`は`velOff == 0x80`の場合にNote On velocity 0を出力する。
+- 暫定分類: **ノート長の管理目的は共通だが、実装の状態管理・処理順は異なる**。同pitch再発音、duration=0、同tickのイベント順序を個別に比較する。
+
+## ここまでの総合所見
+
+現時点で確認した主要箇所では、仕様上共通する固定レイアウト・イベント定義の一致に加え、S-MU2000側コメントが示すようにValleyBellの実装動作を明示的に参照した箇所がある。一方、確認したF6、FC、F8/F9、Note gateの実装は、データ構造・制御フロー・エラー処理に独自の差異がある。
+
+したがって、今の証拠は「全体をそのまま移植した」という説明とは合わないが、「ValleyBellの実装から一切影響を受けていない」という説明にも合わない。**機能単位で、参照した仕様・動作と具体的なコード表現をさらに切り分ける必要がある。**
