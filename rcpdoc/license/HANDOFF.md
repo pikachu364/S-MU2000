@@ -155,3 +155,19 @@ ValleyBellとS-MU2000のRCP3初回実装差分、およびValleyBellリポジト
 
 
 補足: ValleyBell/MidiPlayerの `RCPLoader.cpp` も確認。コメントは `MDPlayer/RCP.cs` を参照し、RCPの0 track countは36、G36のinvalid値は18と説明するが、実コードは0を無条件で36にする。したがってS-MU2000の「reference converter」が何を指すかはなお未特定。この補足はtrack countのみで、User SysEx trimの由来を示さない。
+
+
+## 10. 直近の追加調査（2026-12-19）— MDPlayer候補
+
+「legacy default used by the reference converter」の候補としてkuma4649/MDPlayerを照合した。
+
+- MDPlayerのRCP.csはRCP3 header COME ON MUSIC RECOMPOSER RCP3.0を認識し、RCP3時にHeader_G36()を呼ぶ。
+- Header_G36()はoffset 0x208の1 byteをtrack countとして読み、18/36以外を18へfallbackする。したがって0→18となる。
+- S-MU2000初回RCP3 parserもoffset 0x208からtrack countを読み、0→18とする。この対応によりMDPlayerがreference converterの最有力候補になった。
+- ただし、MDPlayerは1 byte読込で18/36以外すべて18、S-MU2000は16 bit読込で0のみ18・36超はエラー。全体の処理は同一ではない。
+- MDPlayerのLICENSE.txtはGPLv3。今回確認した一致は短いheader field処理の機能的対応であり、ソースコードの複製・翻訳・派生物該当性の証明ではない。
+- S-MU2000のコメントにMDPlayer名はなく、直接の参照記録も未発見。MDPlayerを最有力候補とするが、確定扱いしない。
+- ValleyBellのRCPFormatがMDPlayerをコマンド一覧の参考として挙げていることは、ValleyBell→MDPlayerの参照の証拠であって、S-MU2000→MDPlayerの直接証拠ではない。
+
+記録先: FINDINGS.md section 48、LOG.md、SOURCES.md。
+次はS-MU2000-private-dataおよびRCP2 researchの既存メモ・履歴でMDPlayerへの言及や初回RCP3実装時の参照記録がないか確認する。
