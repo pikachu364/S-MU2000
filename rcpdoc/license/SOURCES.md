@@ -382,3 +382,17 @@ S-MU2000-RCP2-research:
 ValleyBell:
 - Initial rcp2mid.c at 2019-05-28: https://github.com/ValleyBell/MidiConverters/blob/a4a3fcc14c5e5d1f3584b0d5ab94869fd5e25b0e/rcp2mid.c
 - This source reads RCP3 track count with ReadLE16 at offset 0x0208, mentions MDPlayer/RCP.cs in a comment, and contains a comment/implementation discrepancy around G36 invalid values and zero count.
+
+
+## RCPCV G36 SysEx修正履歴（section 50）
+
+- S-MU2000-private-data `RCPCV/history.txt`, blob `d7063f567f71e3c101fb05db6c7ed86e68dddbce`: https://github.com/pikachu364/S-MU2000-private-data/blob/analysis/recomposer95-disasm/RCPCV/history.txt
+- S-MU2000-private-data `RCPCV/rcpcv.txt`, blob `42341be0d5bde54d2a371c92410615e43a3c21c9`: https://github.com/pikachu364/S-MU2000-private-data/blob/analysis/recomposer95-disasm/RCPCV/rcpcv.txt
+- S-MU2000-private-data `RCPCV/rcpcvdll.txt`, blob `d56914ababc4a26877fb781e30f05005e0ea7d8b`: https://github.com/pikachu364/S-MU2000-private-data/blob/analysis/recomposer95-disasm/RCPCV/rcpcvdll.txt
+- S-MU2000-private-data `RCPCV/rcpcv.h`, blob `525ad6521129b6e645dcdf63bc728e2215826138`: https://github.com/pikachu364/S-MU2000-private-data/blob/analysis/recomposer95-disasm/RCPCV/rcpcv.h
+- Private-data commit adding history.txt: `5915fb764ec7a7bf650c22fa3b8e0666e2f3f1e9`, 2026-11-01T12:39:43Z.
+- Private-data commit adding RCPCV MIDI output `G36_DATA/85SO018A/RCPCVC/85SO018A.mid`: `e3dcfce74dceffa2b7035517628dbcb725f7fa95`, 2026-11-01T12:54:41Z.
+- Private-data commit adding input `G36_DATA/85SO018A/85SO018A.G36`: `b5f5acb20fae69cd5b2242fb111914ac32a3d700`, 2026-10-30T11:36:12Z.
+- S-MU2000 RCP3 parser initial commit: https://github.com/pikachu364/S-MU2000/commit/9f90290347b96f7b5c02b96127b2fd6b12ffc436 (2026-11-06).
+
+Interpretation boundary: RCPCV history establishes a G36 SysEx extra-F7 bug fix, and repository history establishes that its materials/output were available before the S-MU2000 RCP3 parser commit. Neither proves that S-MU2000 directly used RCPCV as a reference or copied its implementation. The converter DLL is binary; no implementation source was found or analyzed.
