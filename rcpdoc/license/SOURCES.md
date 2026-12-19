@@ -348,3 +348,16 @@ GitHubのcommit diffを確認し、rcm2smfへの謝意が追加されたcommit�
 **注意:** ValleyBellの2019-05-28初回commitでroot LICENSEが見つからず、2019-11-09にGPLv2 LICENSEが追加されたという公開履歴を記録する。初回commit時の別途許諾や後日のLICENSEが過去のコードにどう適用される意図だったかは、公開commitだけでは確定しない。
 
 - ValleyBell/MidiPlayer `RCPLoader.cpp`（track countコメントと実装の差を確認）: https://github.com/ValleyBell/MidiPlayer/blob/f878ba19cbf0a7bf332822c53f023a1c657873ea/RCPLoader.cpp
+
+
+## MDPlayer RCP3 header / track count
+
+- MDPlayer current RCP parser: https://github.com/kuma4649/MDPlayer/blob/4ba7a195a784dd6e96a404f32bfc8809e7ddfdad/MDPlayer/MDPlayerx64/Driver/RCP/RCP.cs
+- MDPlayer prior path at parent of x64 migration: https://github.com/kuma4649/MDPlayer/blob/599ed83c99183e088b0e3aef6d4039970bb45019/MDPlayer/MDPlayer/Driver/RCP/RCP.cs
+- MDPlayer x64 migration commit (file rename metadata): https://github.com/kuma4649/MDPlayer/commit/7f30ea607019df87ddd17203f788d2b6e48673ac
+- MDPlayer GPLv3 LICENSE: https://github.com/kuma4649/MDPlayer/blob/stable/LICENSE.txt
+- MDPlayer README (RCP support and GPLv3 statement): https://github.com/kuma4649/MDPlayer/blob/stable/README.md
+- S-MU2000 RCP3 parser initial implementation: https://github.com/pikachu364/S-MU2000/blob/9f90290347b96f7b5c02b96127b2fd6b12ffc436/src/rcp3.cpp
+- ValleyBell RCPFormat update mentioning MDPlayer and rcm2smf as command-list references: https://github.com/ValleyBell/MidiConverters/commit/6886ec17b9586d477d86737a77ad133add967dad
+
+Interpretation boundary: MDPlayer is a strong candidate for the unnamed "reference converter" because its RCP3 header parser uses offset 0x208 and maps 0/invalid track counts to 18. This does not prove that the comment refers to MDPlayer or that S-MU2000 copied MDPlayer code.
