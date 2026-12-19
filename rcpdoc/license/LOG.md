@@ -395,3 +395,33 @@
 - 以上は公開Git履歴とライセンスファイルの時系列の確認であり、S-MU2000へのコード取り込みや著作権法上の派生物該当性を単独で確定しない。
 
 今回はGitHub公開ソース・履歴の静的確認のみ。S-MU2000のソースコード変更、ビルド、テスト実行は行っていない。
+
+
+## 2026-12-19 — BSD表示の適用範囲とRCPコードの出典コメントを照合
+
+### 確認済み事実
+- 対象branchのroot `LICENSE`（blob `5435665addfc4bb86dbffadefb974befd27d1eef`）はBSD 3-Clauseで、著作権表示はtarbohおよびMAME contributors。
+- `README.md` の「Origins and license」は、MAME由来ファイルと個別ライセンスを列挙した後、「This repository's own code is BSD-3-Clause.」と明記している。
+- `NOTICE.txt` はBSD 3-Clauseをプロジェクトのライセンスとして掲げ、個別ファイルの `license:` / `copyright-holders:` 行をauthoritativeと説明している。NOTICEの確認範囲にValleyBell/MidiConverters、rcp2mid.c、GPLv2の個別帰属・許諾表示は見当たらなかった。
+- RCPソースの現行blobと出典コメントを再確認した。
+  - `src/rcp.cpp` blob `eefbb927f86cbfecabaeb4edd7e6aa30fae90dce`: RCPFormat.txt参照のほか、Tempo2Mid式、Note Off表現、FC/FD、GS parameter、E5、dummy channelについてreference converterとの一致・参照を説明するコメントがある。
+  - `src/rcp.h` blob `796cc773bb117cc6c009d1fafb4a51b83bfc70e5`: F6 collector、F5 decoder、E7 decoder、Tempo2Mid式などをValleyBell/MidiConvertersのhandler/formulaに「based on」「matching」と明記する宣言コメントがある。
+  - `src/rcp3.cpp` blob `728d7beffd423aca83833864e65017f6320e2513`: track_count 0→18 fallbackをreference converterに合わせる旨のコメントがある。
+  - `src/rcp3.h` blob `e2fa05bbd5bb98c550d5f09fb7d2a1ebd73f23a1`: 冒頭にBSD-3-Clause表記。
+- つまり、プロジェクトの包括的なBSD表示と、RCP実装がGPLv2ライセンスのValleyBell converterを参照対象にしたことを示すソースコメントが同時に存在する。現行のNOTICE/READMEでは、その参照対象コードを第三者コードとして同梱したという説明や、当該箇所に対する別ライセンス表示は確認できなかった。
+
+### BSD 3-Clause維持判断への意味
+- 参照コメントは、動作・式・handlerをValleyBell実装と照合した事実を示す有力な出典記録である。一方、コメント中の「based on」「matching」は開発者自身の説明ではあるものの、それだけでソースコードの複製・翻訳・改変やGPL派生物該当性が確定するわけではない。
+- 反対に、ファイル先頭の `license:BSD-3-Clause`、root LICENSE、READMEの包括表示だけで、ValleyBell由来の表現が存在しないことやBSDで再許諾できる権利が確保されていることも証明されない。
+- 現時点で直ちにBSD表示を撤回すべきとまでは立証されていないが、RCPコード全体を無条件に「独立したBSDオリジナルコード」と扱うには出典・実装経緯の追加確認が必要。特に `src/rcp.h` の「based on」コメントに対応する実装関数とValleyBell側handlerの表現比較を優先する。
+- NOTICEにValleyBellの記載がないことは確認したが、参照・比較をしただけなら必ずしも第三者コードのNOTICE記載が必要とは限らない。実際にGPLコードを複製・翻案している場合、単にNOTICEを追加するだけでBSD単独ライセンスを維持できるわけではない。
+
+### 暫定判定
+**追加確認が必要で現時点では判断不能。** 公開ソース上のBSD表示は確認できるが、ValleyBellの具体的処理を「based on」と説明する箇所が複数あり、コード表現の独立性・許諾範囲を確定できていないため。
+
+### 次の確認
+1. `src/rcp.h` のF5/F6/E7/Tempo2Mid helperと、対応するValleyBell handler/helperを、式だけでなく制御構造・データの受け渡し・コメント単位で比較する。
+2. `src/rcp.cpp` のFC/FD、Note Off、GS parameter、E5の各ブロックについて、初回導入diffとValleyBell側の対応箇所を固定して比較する。
+3. 開発時に「based on」と記載した範囲が、挙動の参考・独立した再実装を意味するのか、コードの翻訳・改変を含むのか、当時の作業記録に基づいて確認する。
+
+今回はGitHub上のファイル・コメントの静的確認のみ。ソースコード変更、ビルド、テスト実行は行っていない。
