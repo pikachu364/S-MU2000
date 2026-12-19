@@ -844,3 +844,33 @@ S-MU側のabsolute-tick/vector方式とは具体的な実装表現が異なる�
 - ValleyBellの `WriteMetaEvent(0x21)`、track output、MIDI port prefixの出力順と、E6をまたぐrunning Note Offの実際のSMF event列を確認する。
 - S-MUの同一tick Note Off/controller/Program Change fixtureの具体的な入力順と期待出力を確認する。
 - Note Gateの再発音処理で、E6 route変更直前・同tick・変更直後のケースを分けて比較する。
+
+
+### 15. ValleyBell MIDI Port Prefixとrunning Note Offの追加確認
+
+ValleyBell `rcp2mid.c`、`midi_funcs.h`、`midi_utils.h` のイベント出力経路を追加追跡した。
+
+**確認できた実装事実**
+- E6の通常route処理は、MIDI Port Prefix（Meta 0x21）を出力し、その後MIDI Channel Prefix（Meta 0x20）を出力する。続いて `MTS->midChn` を更新する。
+- `RUN_NOTE` の構造体は `midChn`、`note`、`velOff`、`remLen` を保持し、MIDI port番号を保持するfieldはない。
+- `CheckRunningNotes` は期限到来時、保存済み `midChn` を使ってNote Offまたはvelocity-zero Note OnをMIDI byte列へ直接書き込む。ここではMIDI Port Prefixを再出力しない。
+- `WriteMetaEvent` はイベントを書き込む前に `WriteMidiDelay` を呼ぶ。`WriteMidiDelay` は設定済み `MidiDelayCallback`（`MidiDelayHandler`）を呼び、callback内で `CheckRunningNotes` が実行される。
+- したがってE6で新しいPort Prefixを出力する直前に期限が到来するNote Offは、callbackによってE6の新しいPrefixより先に出力される。一方、E6の後に別イベントのdelay callbackで出力されるNote Offは、その時点でtrackに設定されているPort Prefixの影響を受ける。
+- Note Offはchannelについては発音時channelを保持するが、portについては発音時portを個別保持していない。
+
+**具体的な含意（ソース構造からの条件付き推論）**
+- Port AでNote Onを出し、そのノートが継続中にE6でPort Bへ切り替え、その後Port BのPrefixが有効な状態でrunning Note Offが出力される場合、Note Offのstatus byteは保存channelを使う一方、MIDI Port PrefixはPort Bのままである可能性が高い。
+- これはNote Offを発音時Port Aへ戻す処理が `RUN_NOTE` helperに存在しないためである。
+- ただし、実際の出力MIDIを生成してparserで確認したわけではない。E6後にNote Offを発生させる具体的RCP fixtureで、出力SMFのMeta 0x21とNote Offの並びを検査する必要がある。したがって現段階では「異なるportへ誤出力する可能性のある構造」とし、実サンプルでの発生を断定しない。
+
+**S-MUとの比較**
+- S-MUはNote On時のroute.channel/route.port/route.enabledをNote Offへ引き継ぐ設計であり、E6後のNote Offを発音時routeへ戻すための情報をイベント側に保持する。
+- ValleyBellはRUN_NOTE内にchannelのみ保持し、portはtrack上のMIDI Port Prefix状態に依存する。
+- この差は単なる関数名・配列とvectorの違いではなく、Note Offの出力先を復元するための状態情報の違いである。
+- 今回の差分はS-MU側のroute固定設計の根拠になるが、コードコピー/翻案の有無を直接証明するものではない。むしろ両者の内部表現・出力モデルが異なることを示す比較材料である。
+
+### 16. 次の検証対象
+
+- ValleyBell converterを実行可能な環境で、Port A Note On → E6 Port B → Note Off expiryの最小RCP fixtureを作り、出力SMFのMeta 0x21、Meta 0x20、Note Offをbyte-levelで検査する。
+- E6とNote Off expiryが同一tickの場合、およびE6後の次のcontroller/program changeでexpiryする場合を分ける。
+- S-MUの同等fixtureの期待出力と比較する。現時点ではS-MU側の既存route固定fixture合格記録を確認済みだが、ValleyBell出力との直接比較は未実施。
