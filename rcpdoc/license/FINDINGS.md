@@ -907,3 +907,25 @@ ValleyBell `rcp2mid.c`、`midi_funcs.h`、`midi_utils.h` のイベント出力�
 - E6後に残存Note Offが出力される場合、RUN_NOTEにはportが保存されていないため、SMFの現在のMIDI Port Prefix状態に依存する。発音時portへ復帰する処理は確認できない。
 - S-MU側はNote On時のrouteをNote Offへ引き継ぐ回帰fixtureを持ち、`tests/verify.txt` に合格記録がある。
 - ただし、両者へ同一入力を与えた出力SMFの直接比較はまだ未実施。ValleyBell側のport誤出力を実証済み不具合として扱わず、構造上のリスクとして記録する。
+
+
+### 19. 同一tick Note Off順序に関する追加fixture確認と前節の補足
+
+`src/verify.cpp` の `check_rcp_document_timeline` 内にある明示的Note Off fixtureを確認した。
+
+**明示的Note Off fixture**
+- 入力：Note 60（delay 5、duration 10）、CC（delay 0、controller 11/value 127）、明示的Note Off（delay 0）、FE。
+- 期待timeline：Note On at tick 0、CC at tick 5、Note Off at tick 5。
+- テスト名は「RCP2 明示的 Note Off 同tick順序: CC の後に Note Off」。
+- これは、前節17で確認したNote Gate生成Note Offのfixture（Note Off → CC → 次のNote On、およびNote Off → CC7 → CC32）とは異なる順序である。
+
+**解釈の精密化**
+- Note Gate生成Note Offは、`expand_note_gates` がNote On処理時にNote Offイベントをtimelineへ挿入する。その後stable sortはtickだけを比較するため、同tickでは挿入時点の相対順序が保持される。
+- 明示的Note Offはsource eventとしてtimelineへ追加されるため、同tickのCCとの順序は入力record順序を反映する。
+- よって、S-MUの同一tick順序は「Note Offを常に優先」でも「CCを常に優先」でもない。Note Gate生成時の挿入位置とsource event順序の両方が結果を決める。
+- 前節17の「Note Off先行fixture」と今回の「CC先行fixture」は矛盾ではなく、イベント生成経路の違いを示す。
+
+**ライセンス調査上の意味**
+- この順序モデルはS-MUの具体的なtimeline構築・stable sortの設計に関する観察であり、ValleyBellのdelay callback方式と同一の実装構造ではない。
+- ただし、同じtickでの最終SMF出力がValleyBellと一致するかどうかは、同一入力の変換出力を比較するまで未確定。
+- 既存 `tests/verify.txt` の合格記録は参照したが、この調査中にCIを再実行したものではない。
