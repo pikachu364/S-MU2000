@@ -259,3 +259,12 @@ GitHubのcommit diffを確認し、rcm2smfへの謝意が追加されたcommit�
 - portaudio/ASIO-GPL-3.0.txt: a6b9a5450f29fbee61e57c1832fdd9564247970b
 - vst3/LICENSE.txt: abfd1b721d2c9f3b8065ddff01b565a6be21cc73
 - NOTICE.txt: 31ed971af3801a8ca15eddf469732f6e36cb74ef
+
+### S-MU2000 RCP実装の公開Git履歴（初出）
+
+- 対象: `pikachu364/S-MU2000` の `src/rcp.cpp` path history。
+- 公開履歴上の初回導入commit: https://github.com/pikachu364/S-MU2000/commit/8ac4292698338f29a6629f4d4c9a8e1480eaf56f （2026-10-27、"Add initial RCP2 parser and player integration"）。
+- このcommit diffでは `src/rcp.cpp` が新規ファイルとして追加され、追加範囲は1,660行。GitHub commit metadata上のauthor/committerはpikachu364。
+- 親commit: https://github.com/pikachu364/S-MU2000/commit/d474b279dd750dbf5ca4377dadbfa4400ea15205 。親commitの `src/rcp.cpp` はContents APIで404（存在しない）。
+- 初回diffには、RCPFormat.txtをレイアウト参照元とするコメントのほか、F5、E7、Note Off、FC/FD、E5等でreference converterの動作を参照するコメントが存在する。
+- これはS-MU2000リポジトリの公開履歴上の初出と参照記録であり、外部での開発経緯・実際に参照したコード範囲・著作権法上の独立性を証明するものではない。
