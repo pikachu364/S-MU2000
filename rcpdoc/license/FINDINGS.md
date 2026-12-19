@@ -2638,3 +2638,38 @@ private-data リポジトリの `報告書/RCP2 パーサー不一致調査�
 
 今回の確認は既存文書・Git差分・現行ソースの静的確認のみ。ソースコード変更、ビルド、テスト実行は行っていない。
 
+## 2026-12-19 追加照合 — MIDIイベント値の不一致と後続修正
+
+### 比較ファイル本体で確認したsample-02の4件
+private-dataの `sample-02/event-compare.txt`（blob `ef97316c31f59036fbe5cea0c8ccbe2d77e642fa`）を取得した。4件はいずれもtrack 6、tick 5135および5263の同時刻イベント2組である。
+
+- tick 5135: parser `86 3C 00` → `B6 0B 7F`; reference `B6 0B 7F` → `96 3C 00`
+- tick 5263: parser `86 3C 00` → `B6 0B 17`; reference `B6 0B 17` → `96 3C 00`
+
+ここで `86 3C 00` はchannel 6のNote Off、`96 3C 00` はchannel 6のNote On velocity 0、`B6 0B xx` はchannel 6のExpression (CC11)。従って差は、ノート終了表現（Note Off status対Note On velocity 0）と、同tickのCC11/ノート終了イベントの順序にある。Note On velocity 0はMIDIでNote Off相当として扱われるため、音楽的な結果が近くてもイベントバイト列は異なる。これはユーザーが指摘した「聴感上は同じでも数値上は異なる」事例に合致する。ただし、音源実装やCC11の適用タイミングによって完全な聴感同一を一般化しない。
+
+### 後続commitとの照合
+- `744a181bcff222c2ca813dd9dcda0b0b0422fff8`（2026-10-26 23:02:02 UTC、`Match reference RCP2 note-off encoding`）は、出力を `0x80 | channel` から `0x90 | channel` に変更し、Note On velocity 0を使うようにした。diffコメントもreference converterとの一致を明記。
+- `3bfb37c655c416763bb195959116644da09aa53d`（2026-10-27 02:50:05 UTC）は同tickのcontroller/noteイベント順を参照動作に合わせるpriority処理を追加。
+- `c513cd491633192d2f406f96cd76c22efbeeac6c`（2026-10-27 03:36:01 UTC）は順序処理を限定し、無関係な同tickイベントの並べ替えを避ける形へ調整した。
+- これらはsample-02比較ファイルが記録する不一致より後のcommitである。修正後にsample-02を再比較した結果は今回確認していない。
+
+### sample-03 per-track表の訂正
+報告書本文のsample-03 per-track表は、track 0/1以外の数値が、別のsample-01のイベント数と一致している。一方、sample-03の `event-compare.txt`（blob `db40d87015fadcd5b4aa7e57e93a5531bd438c11`）の実値は次のとおり:
+- track 0..8: 8755, 11465, 4705, 7051, 10260, 3475, 2423, 22654, 3578
+- track 9..17: 0
+- 合計: 74,366対23,745、mismatch_count 67,870
+
+したがって、sample-03の合計値は比較ファイルと整合するが、報告書本文のtrack 2以降のper-track表は採用しない。今後は比較ファイル本体の値を一次の集計として扱う。
+
+### sample-01再確認
+`sample-01/event-compare.txt`（blob `7fd3c56f51808aff791370ae249e3d99d5f8c115`）は27,974イベント、mismatch_count 0、exact_match true。
+
+### 独立性・ライセンス評価
+- sample-02は、音楽的に同等になり得るイベントを異なるMIDI表現・順序で出力していた実例であり、実装の出力が当初からbyte-for-byte同一ではなかったことを示す。
+- その後のcommitは、当該差分を参照コンバーターの表現・順序へ寄せたことを示す。したがって、差異は独立性の補助材料である一方、参照動作を意識して修正した履歴でもある。
+- これらの出力差だけでは、コードの複製・翻訳・派生の有無は決まらない。
+- この比較はMIDIイベントバイト列とtickの比較であり、PCM波形のサンプル値比較ではない。
+
+未確認: sample-02/03の比較に使われたreference.midの生成ツール・正確なバージョン・設定、後続修正後の再比較結果、比較スクリプトのイベント同一性定義。静的確認のみでbuild/testは行っていない。
+
