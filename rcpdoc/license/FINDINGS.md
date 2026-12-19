@@ -2686,3 +2686,15 @@ sample-03の `reference-conversion.txt` はRCP file version 2の変換完了を�
 
 比較元MIDIの版が特定できたことで、修正後の比較を行う場合の基準版が明確になった。ただし修正後のMIDI再生成・再比較は実行していない。
 
+## 2026-12-19 追加照合 — 3サンプルの参照版統一と同tick順序の再調整
+
+sample-01/info.txt（blob `68e33936b4dd687dd5fde9bddc6c9210a688f68e`）およびsample-02/info.txt（blob `91dbd2853a5dbf29ebba72a05f0a0d84b5422bb2`）も取得した。両方ともsample-03と同じValleyBell reference commit `a73c748960d57bd194fb64931ce07d2c1fa1bd01` を明記している。したがって3サンプルは同一の参照converter commitで比較されている。
+
+同tick順序の後続履歴:
+- `caae7f0835fbb355f8b13665c2887509f9d5f880`（2026-10-29 10:32:38 UTC）は、同tickのNote Offをcontrollerより先にする優先順位を導入。
+- `478360780f8a6cb411cfb465cbb070ceefcfa226`（2026-10-29 11:32:58 UTC）はその固定優先順位を削除し、source timelineの安定順序を保持するよう変更。コメントは、固定のNote Off-before-controller順序はreference converterと一致せず、delay処理中にcontrollerがgate Note Offより先に出る場合があると説明。
+- 現行 `src/rcp.cpp` でも同tickはtick順のstable_sort後、追加のイベント種別priority sortを行わず、source timeline順序を保持する実装を確認した。
+- 現行Note Off encoderはNote On velocity 0を出力する（現行src/rcp.cppの該当箇所）。ただしsample-02の後続版で完全一致するかは、再比較を行っていないため未確認。
+
+この履歴は、同tickイベント順序が単純な固定優先順位ではなく、reference converterのdelay処理順を踏まえて調整されたことを示す。修正commitのコメントは参照動作の調査・適合を示すが、ValleyBellコードの複製を示すものではない。
+
