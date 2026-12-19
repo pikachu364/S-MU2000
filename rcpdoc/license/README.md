@@ -1,0 +1,82 @@
+# RCP対応 ライセンス調査
+
+このディレクトリは、S-MU2000 の RCP 対応実装について、参照元・コードの類似性・ライセンス上の論点を記録する専用資料です。
+
+## 調査対象
+
+- リポジトリ: `pikachu364/S-MU2000`
+- 対象ブランチ: `feature/rcp2-parser-skeleton`
+- RCP実装・関連資料: このブランチのソースコードおよび `rcpdoc/`
+- 現在のリポジトリライセンス: ルートの `LICENSE` に記載された BSD 3-Clause License
+
+## 調査の目的
+
+ValleyBell の実装を参考にしたこと自体を、直ちにライセンス違反と決めつけない。一方で「そのままコピーしていない」という説明だけで安全とも判断しない。
+
+実際のソースを比較し、次の点を切り分ける。
+
+1. 公開されたRCP仕様・フォーマット定義に由来する共通点
+2. 一般的なアルゴリズムや機能上の要件に由来する共通点
+3. ValleyBell等の具体的なコード表現・制御構造・データ構成との類似
+4. コメント、定数、例外処理、特殊ケースの一致
+5. 別の参照実装に由来する可能性、および独立に実装した根拠
+
+## 重要な経緯
+
+- RCP対応を進める際、実装のしやすさをChatGPTに相談し、ValleyBell/MidiConvertersを技術的な参考先として選択した。
+- 開発時点で、GPLコードをそのまま取り込まない方針を意識していた。
+- 実装はユーザーとChatGPTで進めたものであり、現時点では「独自実装である」とも「GPL派生物である」とも、コード比較前に断定しない。
+- rcm2smfも比較候補とする。ただし、参考先を変更するだけで既存コードの出自やライセンス上の論点が解消するとは扱わない。
+
+## 参照候補
+
+- ValleyBell/MidiConverters:
+  - https://github.com/ValleyBell/MidiConverters
+  - https://github.com/ValleyBell/MidiConverters/blob/master/rcp2mid.c
+  - https://github.com/ValleyBell/MidiConverters/blob/master/RCPFormat.txt
+  - https://github.com/ValleyBell/MidiConverters/blob/master/LICENSE
+- rcm2smf:
+  - https://github.com/shingo45endo/rcm2smf
+  - リポジトリ内のLICENSE、NOTICE、依存元・出典記載を確認すること。MITとの紹介情報だけで、全コードの由来を確定しない。
+- S-MU2000:
+  - 対象ブランチのソースコードとルートLICENSE
+
+## 調査ルール
+
+- 事実・推測・未確認事項を明確に分ける。
+- 参照したファイルのURL、ブランチまたはcommit SHA、該当関数・行番号を記録する。
+- コードの一致は、単なる仕様上の一致と、具体的表現の一致を区別する。
+- 一致箇所だけでなく、不一致箇所や独自設計の根拠も記録する。
+- 機械的なdiffや類似度だけで著作権・ライセンス上の結論を出さない。
+- 未実行の比較や未確認の出典を、確認済みとして記載しない。
+- 元の開発経緯を後から書き換えず、訂正は履歴として残す。
+- この調査記録は技術的な整理であり、弁護士による法的意見の代替ではない。
+
+## 調査成果物（予定）
+
+- `SOURCES.md`: 参照元・ライセンス・出典情報
+- `COMPARISON.md`: 機能別・コード箇所別の比較結果
+- `FINDINGS.md`: 確認済み事実、推測、未解決事項、暫定評価
+- `LOG.md`: 調査履歴と判断変更の記録
+
+## 現時点での暫定整理
+
+### 確認済み
+
+- 対象ブランチのルート `LICENSE` は BSD 3-Clause License と記載されている。
+- ValleyBell/MidiConverters の `RCPFormat.txt` と `rcp2mid.c` は、RCP仕様・実装比較の候補資料である。
+- rcm2smfも比較候補として挙がっている。
+
+### 未確認
+
+- 対象ブランチのRCP関連コードのうち、ValleyBellの具体的なコード表現に由来する箇所があるか。
+- rcm2smfの各ファイルのライセンス、コードの出典、他プロジェクトからの派生関係。
+- BSD 3-Clauseを維持するために、修正・許諾・ライセンス表示等が必要な箇所があるか。
+
+### まだ結論を出さない事項
+
+- 現在のRCP実装がGPLの派生物に該当するか。
+- BSD 3-Clauseをそのまま維持できるか。
+- rcm2smfを参考にする、または一部を採用することで問題が解消するか。
+
+最初の作業では、対象ブランチのRCP関連ファイル一覧を確定し、ValleyBellおよびrcm2smfの対応する処理と機能単位で比較する。
