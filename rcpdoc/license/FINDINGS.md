@@ -540,3 +540,35 @@ rcm2smfの現行parseRcpはRCP2 signatureを検査するRCP2 parserであり、�
 - RCP3 headerのUser SysEx slotに関して、ValleyBellが実際にどの順序でslotを読み込み、どの値を保持するかを初期commitと現行commitで比較する。
 - RCP3の実サンプルが利用可能なら、User SysEx slotのF7 paddingパターン（全F7、末尾1個、途中F7、F7なし）を調べ、仕様とparserの境界条件を確認する。
 - RCP3 F6/F7/98/FC/FD/F8/F9は、S-MU2000側の意味論実装が追加された段階で、コード比較を再開する。
+
+
+## 2026-12-19 追加確認 — User SysEx trim処理の先行実装とRCP2側との差
+
+### 確認済みの履歴
+
+- ValleyBell/MidiConvertersのrcp2mid.c初回公開commitは2019-05-28のa4a3fcc14c5e5d1f3584b0d5ab94869fd5e25b0e。
+- この初回commitには、すでにRCP3/G36の識別・header解析・6-byte event処理・RCP3のF7 continuation処理が含まれている。
+- 同じ初回commitに、RCP3 User SysEx slotのデータ長をGetTrimmedLength(0x18, data, 0xF7, 1)で取得する処理も含まれていた。後年追加された処理ではない。
+- S-MU2000のRCP2 parser初回commitは2026-10-27の8ac4292698338f29a6629f4d4c9a8e1480eaf56f。初回版から、RCP2 User SysExの末尾F7 paddingはすべて取り除き、後段のSysEx処理で終端F7を追加する方式だった。
+- S-MU2000のRCP3 parser初回commitは2026-11-06の9f90290347b96f7b5c02b96127b2fd6b12ffc436。こちらでは、末尾F7を取り除いた後、1 byteだけ戻して保持する方式が導入された。
+- したがって、S-MU2000のRCP3 User SysEx trim処理は、S-MU2000自身の先行RCP2 parserの方式とは異なり、2019年から存在するValleyBell RCP3 helperと同じ結果・同じ条件分岐の形になっている。
+
+### 類似性評価の更新
+
+今回の履歴確認により、User SysEx trimの類似は単に現在の2つのコードを並べたときの偶然の一致だけではなく、ValleyBell側に同じRCP3処理が先行して存在したことまで確認できた。
+
+これは、今回までに見つかった中では、仕様上のfield layoutや単純な数式一致よりも注意を要する実装パターンである。特に、末尾F7をすべて除去するのではなく、paddingをtrimした後に終端F7を1 byteだけ残す選択が一致している点を重視する。
+
+ただし、次の点は未確認である。
+
+1. S-MU2000のRCP3 parserを作成した際に、ValleyBellの該当コードを実際に参照したか。
+2. この処理がRCPFormat.txtのpadding定義から独立に導かれたものか、reference converterの具体的な処理判断を採用したものか。
+3. 具体的なコード表現の翻訳・移植があったか、単に同じ短いアルゴリズムを別表現で実装したか。
+
+現時点で「コピーがあった」と断定しない。一方、これまでの「今回確認した範囲で具体的なコードコピーを立証できていない」という総括には、この類似を明示的な留保として付記する必要がある。RCP3 parser全体のライセンス評価を、単純に「構造が異なるため問題なし」と説明してはならない。
+
+### 今後の確認方法
+
+- RCP3 parser作成時の作業メモ、ChatGPTとの実装指示・回答、参照したソース範囲が残っている場合は、User SysEx trim処理をどの資料から導いたか確認する。
+- 作者に説明する場合は、ValleyBellの2019年初回commit、S-MU2000のRCP2初回実装、S-MU2000のRCP3初回実装の3点を並べ、類似と差異を隠さず提示する。
+- この1処理だけでBSD 3-Clause表示の変更要否を決めない。必要なら該当箇所の独立再実装を検討するが、先に作業経緯と権利関係を確認する。
