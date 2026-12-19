@@ -1918,3 +1918,76 @@ GitHubコード検索で `RCFW` および `Ver2.0-000` を検索したが、Reco
 - Track Count 0は18/36/0の不一致が増えたため、G36実サンプル・MDPlayer/RCP.cs・各実装の履歴を優先して追跡する。
 - RCFW footerは公開コード検索で説明資料を発見できず、実サンプル横断比較とRecomposer関連ソフトの配布物・ドキュメント調査を継続する。
 - 今回もS-MU2000のソース変更、コード移植、ライセンス判断は行っていない。BSD-3-Clause維持可能性とGPL参照コードの来歴評価は未解決のまま維持する。
+
+
+## 40. MDPlayer/RCP.cs原典によるTrack Count 0のRCP2・G36区別
+
+### 調査対象・取得根拠
+
+- kuma4649/MDPlayer `MDPlayer/MDPlayerx64/Driver/RCP/RCP.cs`
+  - branch: `stable`
+  - blob SHA: `89dff3d41074931baae2d58c0fa12b6cc2d93794`
+- ValleyBell/MidiPlayer `RCPLoader.cpp`
+  - blob SHA: `deddcb1dd3475f1d6026ed81a3ed6c8fd67ea963`
+- Electric-ray/E-rayMIDI内 gearmulator由来 `rcpDecoder.cpp`
+  - blob SHA: `d18119567d70deff5cda1f57ff52ed82b1ed8b02`
+- 今回は公開ソースの静的読解。実ファイル変換・実機再生・ビルドは未実施。
+
+### 40.1 MDPlayer RCP.csの実際の処理
+
+MDPlayerの原典 `RCP.cs` を取得し、ヘッダー読込処理を確認した。
+
+**G36 / RCP3:**
+- `Header_G36()` はTrack Countを1 byte読み込む。
+- 値が18または36以外なら18へ置き換える。
+- したがってG36のTrack Count 0は18として扱われる。
+
+**RCP2:**
+- `Header_RCP()` はTrack Countを1 byte読み込む。
+- 値0の場合は36へ置き換え、`rcpVer = 0`。
+- 値18の場合は`rcpVer = 1`、値36の場合は`rcpVer = 2`。
+- 18/36/0以外の値にはswitch defaultがなく、明示的なfallback処理はない。
+
+これはValleyBell/MidiPlayerのコメントにある「RCPでは0を許容し36 tracksと仮定」「G36の不正値は18へfallback」という説明を、MDPlayer原典の実コードが裏付ける。
+
+### 40.2 ValleyBell/MidiPlayerの0→36処理の適用範囲
+
+ValleyBell/MidiPlayerはRCP2ではTrack Countを1 byte、G36ではLE16で読み込む。その後の共通処理に次のコメントとコードがある。
+
+- コメント: RCPでは0を許容し36 tracksと仮定。G36の不正値は18へfallback。
+- コード: `if (rcpInf.trkCnt == 0) rcpInf.trkCnt = 36;`
+
+この0→36処理自体にはfileVer分岐がないため、G36のLE16値が0の場合にも36へ置き換わる。これは直前コメントの「G36 invalid values fallback to 18」およびMDPlayerのG36実装と一致しない。
+
+したがって、ValleyBell/MidiPlayerの0→36コードをG36の仕様根拠として扱うのは不適切。コメントの意図はRCP2の0値処理を指していると読むのが、MDPlayer原典との整合上もっとも自然。ただし、ValleyBell側の実コードはG36にも0→36を適用するため、実装上の差異として残す。
+
+### 40.3 追加比較と評価
+
+| 実装 | RCP2 Track Count 0 | G36 Track Count 0 |
+|---|---:|---:|
+| MDPlayer RCP.cs | 36 | 18へfallback |
+| ValleyBell/MidiPlayer | 36 | 共通処理により36 |
+| ValleyBell/MidiConverters | 18へfallback | 18へfallback |
+| QB64 | 18へ置換 | 18へ置換 |
+| S-MU2000 | 対象外/別parserで確認要 | 18へfallback |
+| rcm2smf | 0のまま | 0のまま |
+| gearmulator由来decoder | 18へfallback相当のRCP2処理 | 0は不正として拒否 |
+
+gearmulatorのコードではRCP2について0を18-track形式として扱うコメント・処理があり、G36については0または最大36超をinvalidとして拒否する。これはMDPlayerのG36 fallback18とは異なる。さらに同ファイルはG36 decodingをrcm2smfからadaptedしたと明記しているため、独立した一次仕様根拠には数えない。
+
+**重要な結論:**
+- 「Track Count 0」の意味はRCP2とG36で同一ではない。
+- MDPlayer原典ではRCP2の0は36、G36の0は18へfallback。
+- ValleyBell/MidiPlayerの0→36はRCP2の意図と合うが、共通コードのためG36にも適用されてしまう。
+- これまでのG36中心の比較でRCP2とG36の0値処理を一括して扱った点を修正する。
+- S-MU2000のG36 0→18はMDPlayerのG36実装と一致する。現時点で変更する根拠はない。
+- RCP2側のTrack Count 0については、S-MU2000のRCP2 parser実装と仕様・サンプルを別途照合する必要がある。
+
+### 40.4 今後の調査
+
+1. S-MU2000のRCP2 parserにおけるTrack Count 0の読み取り位置・fallback・track走査数を確認する。
+2. RCP2のTrack Count 0を含む実ファイルまたは信頼できるfixtureを探し、36 track分の実データが存在するかを確認する。
+3. G36ではMDPlayerの「0/不正値→18」とS-MU2000の動作一致を保持し、実サンプルまたは一次資料で追加確認する。
+4. ValleyBell/MidiPlayerの共通0→36処理は、コメントとfileVer別の入力幅の不整合として記録し、G36仕様の根拠に使わない。
+5. 今回の結果は公開ソースの静的読解であり、実行結果・実機挙動の確認ではない。
+6. 今回もRCP実装のコード変更・移植・ライセンス変更は行っていない。BSD-3-Clause維持可能性とGPL参照コードの来歴評価は未解決のまま維持する。
