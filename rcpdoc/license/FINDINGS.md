@@ -2543,11 +2543,9 @@ S-MU2000-private-dataの `RCPCV/` に、RCPCV 1.12の配布資料、API説明、
 - `history.txt` はversion 1.7および1.9で「SysExに余計なデータ F7 がくっつく」問題を修正したと記録し、version 1.9ではG36の場合と明記する。
 - 保存されているのはDLLバイナリとAPI/wrapper資料であり、RCPCV変換本体のソースコードは今回確認できていない。wrapper sourceはDLL APIを呼び出す薄いラッパーであり、変換アルゴリズム本体とは区別する。
 
-### 50.2 RCP3初回実装との時系列
+### 50.2 時系列について（section 51で訂正済み）
 
-private-dataのGit履歴では、G36入力 `G36_DATA/85SO018A/85SO018A.G36` が2026-10-30に追加され、RCPCV用の出力 `G36_DATA/85SO018A/RCPCVC/85SO018A.mid` とRCPCV資料 `RCPCV/history.txt` が2026-11-01に追加されている。S-MU2000のRCP3 parser初回追加commitは2026-11-06である。
-
-したがって、RCPCVの実行ファイル・資料と、RCPCVで変換したとみられるG36サンプル出力は、RCP3 parser初回実装より前にprivate-dataリポジトリに存在していた。これはRCPCVの挙動を参照できる環境があったことを示すが、S-MU2000のF7 trim実装時に実際に参照したことまでは証明しない。
+本節の旧記述はRCP3 parser初回commitを2026-11-06と誤認していたため撤回する。正確な履歴はsection 51を参照。RCP3 parser初回追加は2026-10-31、User SysEx F7 trim追加は2026-11-01 04:41:53 UTC、RCPCV資料追加は同日12:39:43 UTC、RCPCV MIDI出力追加は同日12:54:41 UTCである。したがってGit履歴上、RCPCV資料・出力はF7 trim実装後である。
 
 ### 50.3 ライセンス・由来評価への影響
 
@@ -2557,9 +2555,9 @@ private-dataのGit履歴では、G36入力 `G36_DATA/85SO018A/85SO018A.G36` が2
 - RCPCV資料の「API利用自由」はAPI利用に関する記述であり、変換DLLのコード・内部アルゴリズム・バイナリの自由な複製や再配布を許す一般的なオープンソースライセンスではない。BSD-3-Clauseでのコード再利用許諾と同一視しない。
 - RCPCV本体のコード取り込み・翻訳・逆コンパイルを示す証拠は今回得ていない。バイナリを実行・解析したり、コードを逆アセンブルしたりはしていない。
 
-### 50.4 現時点の結論
+### 50.4 現時点の結論（section 51で更新）
 
-RCPCVは、RCP3初回実装前にprivate-data内で利用可能だったG36対応変換器であり、G36 SysExの余分なF7を修正した履歴も持つ。したがってUser SysEx trimの由来調査で無視できない候補に加える。ただし、ValleyBellと同様、機能上の先行例・利用可能性は直接参照やコード由来の証明ではない。F7 trimの由来は未確定のままとする。
+RCPCVはG36 SysExの余分なF7を修正した履歴を持つため、機能上の先行例としては関連する。ただしprivate-dataへの資料・出力追加はS-MU2000のF7 trim実装後であり、Git記録上は実装前の参照可能性を示さない。ローカルでの先行入手は未確認。ValleyBellとのアルゴリズム一致についてはsection 51を参照。
 
 
 ## 51. RCP3 parser・User SysEx F7 trim・RCPCV資料の正確なコミット時系列（section 50訂正）
