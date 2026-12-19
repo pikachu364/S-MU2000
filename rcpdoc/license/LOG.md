@@ -349,3 +349,30 @@
 - 現行処理とValleyBell処理のアルゴリズム・境界結果の一致は、単なるF7 padding仕様の一致より強い類似点である。一方、短い汎用的な末尾trim処理であり、コードの逐語コピー・翻訳・GPL派生物該当性をそれだけで立証するものではない。
 - 直接の実装経緯（当時のChatGPT会話、参照した資料・コード、実装前のメモ）は未確認。次はcommit graphと開発時の参照履歴を固定し、コード表現の一致範囲をさらに比較する。
 - 今回はGitHub上の静的読解のみ。ソースコード変更、ビルド、テスト実行なし。
+
+
+## 2026-12-19 — Git親子関係とRCP2/RCP3 User SysEx実装の再確認
+
+### 確認済み事実
+- GitHub REST commit metadataで各commitの親を確認した。
+  - RCP3初回parser `1f42eecc`（2026-10-31）parent: `f42c4bd3`
+  - User SysEx追加 `e160c5e`（2026-11-01）parent: `63ccbe75`
+  - 全F7境界修正 `60e0652`（2026-11-01）parent: `a28b0b82`
+  - G36 parser追加 `9f902903`（2026-11-06）parent: `047db63d`
+- `e160c5e` と `9f902903` のGitHub compare結果は `diverged`（ahead_by 101 / behind_by 792）。したがって、この2 commitを単純な同一直線上の連続変更として扱うことはできない。以前のLOGの「初回実装→F7 trim→境界修正→後日のparser追加」という時系列記述は、公開日時順の説明に限り、同一branchの親子関係を示すものではない。
+- 現行 `src/rcp3.cpp` は0x18-byte User SysEx payloadを後方からF7 trimし、trimされた場合は1 byteを戻す。全byteがF7なら1 byteを残す。
+- 現行 `src/rcp.cpp` のRCP2 User SysEx処理は末尾F7 paddingをすべて除去し、コメント上は後段SysEx processorが終端F7を出力するとしている。RCP2とRCP3で実装方針が異なる。
+- RCP3初回追加diff `e160c5e` は `length > 0` の場合だけ1 byte戻す条件であり、`60e0652` は全F7ケースにも1 byte残すよう条件を変更した。
+
+### 暫定評価
+- F7 trimについて、RCP3側はValleyBellの `GetTrimmedLength(..., 0xF7, 1)` とアルゴリズム・境界結果が一致する。一方RCP2側は別の後段終端処理を採用している。この違いはS-MU2000内でもフォーマット別の設計があることを示す。
+- commit日時だけから実装由来や参照順序を確定できない。特に `e160c5e` と `9f902903` はcompare上で分岐しているため、各commitの親をたどり、対象branchの祖先関係を確定する必要がある。
+- GitHub connectorのcommit要約レスポンスはparentsを省略することがあるため、今回の親情報はREST commit metadataから取得した。
+
+### 未解決
+1. `1f42eecc`、`e160c5e`、`60e0652`、`9f902903` の全祖先関係と、それぞれのbranch/ref。
+2. F7 trimを追加した時点の開発者メモ・ChatGPT会話・参照資料。
+3. ValleyBell初回公開commit時点のLICENSEファイル内容と、`rcp2mid.c` に適用されるGPL versionの厳密な固定。
+4. RCP3 User SysEx処理のコード表現全体の比較（単なるアルゴリズム一致を超える変数名・制御構造・コメント・周辺処理）。
+
+今回はGitHubのソース・履歴を読むだけで、コード変更、ビルド、テストは実施していない。
