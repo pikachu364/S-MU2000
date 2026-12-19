@@ -280,3 +280,11 @@ GitHubのcommit diffを確認し、rcm2smfへの謝意が追加されたcommit�
 - RCP3/G36 User SysEx playback fixture: approximately lines 2645–2715.
 - The file contains synthetic regression inputs. These fixtures are not real Recomposer files and do not establish historical file-format behavior.
 
+
+
+### RCP3 User SysEx末尾F7 trim — 初回公開コードと比較資料
+
+- ValleyBell/MidiConverters `rcp2mid.c`: https://github.com/ValleyBell/MidiConverters/commit/a4a3fcc14c5e5d1f3584b0d5ab94869fd5e25b0e; 2019-05-28; initial blob SHA `6b37fc623c97598c3d1102e5dece2c6382c01f42`; contains `GetTrimmedLength(..., 0xF7, 0x01)` and generic helper.
+- ValleyBell/MidiConverters `RCPFormat.txt`: same initial commit; initial blob SHA `44bfe658e491f5d4f445d312f598b4afd7e76578`; describes RCP3.0 User SysEx at offset `0xB18`, with 0x18-byte payload padded by F7.
+- S-MU2000 `src/rcp3.cpp`: first added in https://github.com/pikachu364/S-MU2000/commit/9f90290347b96f7b5c02b96127b2fd6b12ffc436; 2026-11-06; blob SHA `728d7beffd423aca83833864e65017f6320e2513`; implements backward F7 trimming and retains one F7 when trimming occurred.
+- rcm2smf `rcm_converter.js`: retrieved public master during this investigation. Header parsing stores User SysEx bytes as slices; later `convertSysEx` stops at F7 and appends one F7. This differs from header-time trim-length calculation. Historical blob SHA previously recorded in this document was not a valid commit ref for raw retrieval; this comparison is scoped to the retrieved master snapshot.
