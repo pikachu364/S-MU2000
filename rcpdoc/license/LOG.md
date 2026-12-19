@@ -37,3 +37,10 @@
 - rcm2smf LICENSEのblob SHAを記録。
 
 - ValleyBellの`midi_utils.h`も確認し、running-noteのNote Off velocity 0x80がNote On velocity 0として出力されることを確認。S-MU2000との出力表現は一致するが、running-note管理構造は異なることを追記。
+
+
+## 2026-12-19 — rcm2smf初期commitの確認
+
+- `rcm_converter.js`の初期commit（2019-04-02）を取得。初期時点ですでにRCP parser、FC Same Measure、F8/F9 loop処理が含まれることを確認。
+- 初期版にもValleyBell/MidiConverters/rcp2midの明示的参照表記は見つからなかった。
+- 履歴上の事実は記録するが、独立実装の証明とは扱わない。
