@@ -218,3 +218,44 @@ GitHubのcommit diffを確認し、rcm2smfへの謝意が追加されたcommit�
 - 逆方向は同じ意味ではない。GPLv2コードをS-MU2000の一体的な派生作品へ取り込む場合、GPLv2 §2(b)の「作品全体」への条件が問題となる。BSD 3-Clauseのみを全体ライセンスとして維持できるとは扱わない。
 - 独立・分離可能な部分や単なる集合物の扱いは事実関係・法的評価に依存するため、ファイル配置やリンク形態だけで結論を出さない。
 - この互換性説明はライセンス本文とFSFの一般説明に基づく整理であり、S-MU2000がGPL派生作品に該当するかという個別判断ではない。
+
+
+## 2026-12-19 — feature/rcp2-g36-integration third_party構成の確認
+
+### 調査対象
+- Repository: pikachu364/S-MU2000
+- Branch: feature/rcp2-g36-integration
+- third_party directory: https://github.com/pikachu364/S-MU2000/tree/feature/rcp2-g36-integration/third_party
+- ルートNOTICE: https://github.com/pikachu364/S-MU2000/blob/feature/rcp2-g36-integration/NOTICE.txt
+- CMakeLists: https://github.com/pikachu364/S-MU2000/blob/feature/rcp2-g36-integration/CMakeLists.txt
+
+### third_party内の確認結果
+| 依存物 | リポジトリ内の表示・ライセンス | 利用範囲（README/NOTICE等の記載） |
+|---|---|---|
+| clap | MIT。third_party/clap/LICENSE.txt | CLAPプラグイン用ヘッダー。READMEはv1.2.10、commit 195b42a0、未変更と記載 |
+| earcut.hpp | ISC。third_party/earcut.hpp/LICENSE.txt | SVG塗りつぶし用のheader-only polygon triangulation。NOTICEはcommit 177bd66b53、ヘッダー未変更と記載 |
+| imgui | MIT。third_party/imgui/LICENSE.txt | GUIのPC editor window用。NOTICEはv1.92.9b、commit f1cc2ae1、coreとWin32/D3D11 backendを未変更で使用と記載 |
+| PortAudio | PortAudio独自のMIT型許諾文。third_party/portaudio/LICENSE.txt | Windows standalone DirectSound/ASIO adapter用の一部ソース。S-MU2000.mdはcommit d71746635dae088c5d7c808d5f29f0b939458739とローカル変更を記録 |
+| VST3 pluginterfaces | MIT。third_party/vst3/LICENSE.txt | インターフェース定義のみ。READMEはSteinbergのvst3_pluginterfaces由来と記載。public.sdkは使用しない |
+
+### PortAudioとASIO SDKの区別
+- PortAudio自体のLICENSE.txtは、著作権表示と許諾条件を含むMIT型の許諾文である。
+- Steinberg ASIO SDKはthird_partyへ同梱されていない。third_party/portaudio/S-MU2000.mdおよびNOTICE.txtによると、ASIOを有効にしたビルド時に別途ダウンロードされる。
+- 同資料は、ASIO SDKがGPLv3または別途合意するプロプライエタリライセンスの選択肢を持ち、別途合意なしにASIO対応standalone binaryを配布する場合はGPLv3 buildとなる旨を記録する。通常ビルドおよび公式CI/releaseはASIOを無効にする設計と記載。
+- したがって、third_party/portaudioのPortAudioライセンスと、条件付きで取得するSteinberg ASIO SDKのライセンスを混同しない。
+
+### RCP参照調査との違い
+- third_partyは外部ライブラリのコード／ヘッダーを実際に取り込んで使う依存物管理。由来、版、ライセンス、著作権表示を保持し、NOTICEと個別LICENSEで利用者に知らせる。
+- RCPFormat.txtはフォーマット仕様資料であり、仕様上の事実を参照して独自実装することと、GPLのrcp2mid.cのコードをコピー・翻案することは別問題。
+- 既存コンバーターを動作比較・参照に使った事実は、コードを取り込んだことと同義ではない。一方、実際にコードをコピー・翻案していれば、コメントの有無にかかわらず、そのコードの出典・許諾条件が問題となる。
+- 「参考にした」コメントを削除しても、コードの由来やライセンス上の義務は変わらない。出典記録は消さず、実態に即して正確に維持する。
+
+### 確認したblob SHA（third_party）
+- clap/LICENSE.txt: 370e60c51af6a80bf1282bf6e61b31b52100c9db
+- earcut.hpp/LICENSE.txt: 8bafb577305e2ade52a4f75a7c589f9db8a4e5eb
+- imgui/LICENSE.txt: d5ba3155f0f438ba765551a5e2419bf3eaa8be64
+- portaudio/LICENSE.txt: e0ac4e8a0c0188cece03c15e956b800f34e1c449
+- portaudio/S-MU2000.md: fa1bdf194d47dd88c22a1f55ea6838c8bbcf57b2
+- portaudio/ASIO-GPL-3.0.txt: a6b9a5450f29fbee61e57c1832fdd9564247970b
+- vst3/LICENSE.txt: abfd1b721d2c9f3b8065ddff01b565a6be21cc73
+- NOTICE.txt: 31ed971af3801a8ca15eddf469732f6e36cb74ef
