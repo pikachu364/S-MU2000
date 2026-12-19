@@ -105,3 +105,15 @@
 - S-MU2000-private-dataをGitHub code searchでRCP3/G36/sample語句検索したが、結果は0件。検索インデックスの対象範囲やバイナリファイルの有無が不明なため、サンプルが存在しないとは結論しない。
 - 実データ確認は未完了。次にprivate-data内のサンプル配置・ファイル名を別手段で確認し、RCP3サンプルがあればF6/F7/98の実例を抽出する。
 
+
+
+## 2026-12-19 — private-data解析ブランチの確認とG36 loop model調査
+
+- ユーザー指定の実解析ブランチを `pikachu364/S-MU2000-private-data:analysis/recomposer95-disasm` として確認。従来のdefault branch/code-search中心の確認は不十分であり、過去の0件結果はサンプル不存在の根拠にならないと訂正。
+- 同ブランチの `RC30GS.static-hits.txt`、`RC30GS.unpacked.meta.txt`、unpacked disassemblyの存在、`rc30gs_g36_loop_model.py`、対応unit testsを確認。
+- modelのblob SHAは `7e668123a0b9fd94b28cb570231da55a840fa3a2`、test SHAは `0dd94642b07356b870a31fb8283b44c7e6fcb834`。
+- modelコメント上、F9 handlerは `20B4:8076`（load offset `0x28BB6`）、F8 handlerは `20B4:804E`（load offset `0x28B8E`）。loop slotは14 byte、counterは16-bit、frame上限は5。
+- modelはF9でframeを作成し、F8でtop frame counterをincrementしてF8 P0と比較。一致でframe close、不一致でloop startへのstate restoreを要求する。
+- testにはP0=0の16-bit wrap、nested loops、depth 5/6境界、frameなしF8が含まれる。
+- ただしmodel自身が8086 emulator/実行traceではないと明記。P0=0のwrap動作、6段目F9の実バイナリ挙動、保存stateの各wordの意味は未確定。
+- disassembly全体の該当命令列と呼出元/復帰先の独立照合は継続課題。次はF8/F9 handler本体・参照元・state restore先を命令列から追跡し、RC30PLとの相違も確認する。
