@@ -72,3 +72,13 @@
 - 未知の高bit値の扱いに差があることを記録（ValleyBell/S-MU2000の98はskip、rcm2smfは拒否、S-MU2000の90..97はエラー）。
 - RCPFormat.txtにC0..CF/D0..D3/DC..DFの意味論がある一方、S-MU2000の今回の該当範囲で確認できたメーカー固有短縮コマンドはDD/DE/DFであり、未実装範囲の棚卸しを課題化。
 - COMPARISON.md、FINDINGS.mdへ比較結果を追記。
+
+## 2026-12-19 — RCP2メーカー固有コマンド/RCP3構造解析の調査
+
+- S-MU2000対象ブランチのrcp.cpp/rcp3.cpp/rcp.h/rcp3.hを再取得しblob SHAを固定。
+- RCP2 timeline expanderを確認。DD/DE/DFはGS SysEx状態・生成処理。D0/D2/D3は汎用MIDIチャンネルイベントとして処理され、RCPFormat.txtのYamaha固有意味論とは一致しない。
+- C0..CF、D1、DCは今回確認したRCP2 timeline expander内では処理を確認できなかった。ファイル全体・別経路の完全な不存在までは断定しない。
+- RCP3 parserはヘッダー/トラック/6-byteイベントの構造解析とUser SysEx slot読込を行う。RCP3コマンド意味論の展開処理はrcp3.cpp/.h内で確認できなかった。
+- ValleyBell RCPFormat.txtのYamaha/Rolandコマンド定義とRCP3構造、rcp2mid.cのRCP2/RCP3別処理を比較対象として取得。
+- 今回の範囲で具体的なGPLコードの逐語コピーを示す証拠は確認していない。実装範囲の不足とコード由来の法的評価は別問題として記録。
+- SOURCES.md、COMPARISON.md、FINDINGS.md、LOG.mdを更新。
