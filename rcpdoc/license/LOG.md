@@ -280,3 +280,14 @@
 - 過去文書での「参照コンバーター」という呼称はValleyBellを指す可能性を高めるため、前回の「MDPlayerが最有力候補」という評価を修正。ValleyBellがプロジェクト内の参照コンバーター候補、MDPlayerは18-track fallbackの実装根拠・間接参照候補と整理した。
 - private-dataのREADME、引き継ぎ文書2026-10-27〜11-01、RCPCV/history.txt、RCP2 research README/PROGRESS、報告書#11、既存実装調査報告、途中経過引き継ぎ報告を確認。MDPlayerをS-MU2000が直接参照したと明記する記録は今回の範囲では未発見。
 - FINDINGS.md section 49、LOG.md、SOURCES.md、HANDOFF.mdに追記。コード変更・ビルド・テストなし。
+
+
+## 2026-12-19 — RCPCVのG36 SysEx修正履歴・初回実装前の利用可能性
+
+- S-MU2000-private-dataの `RCPCV/` を確認。RCPCV 1.12の説明書、API文書、header、C++ wrapper、DLL/EXE、history.txtが存在する。変換本体のソースコードは確認できない。
+- `rcpcv.txt` はRCP/R36/G36→SMF変換器と説明し、著作権・配布条件を記載。API利用自由の記載はあるが、ソフト本体の配布はオリジナルアーカイブのまま、DLL単独配布不可、営利利用は許可制等の条件がある。
+- `RCPCV/history.txt` はversion 1.7および1.9でSysExに余分なF7が付く問題を修正し、version 1.9はG36の場合と明記。
+- private-dataのGit履歴でG36入力は2026-10-30、RCPCV用とみられる変換済みMIDIとhistory.txtは2026-11-01に追加。S-MU2000 RCP3 parser初回commit 9f90290347b96f7b5c02b96127b2fd6b12ffc436は2026-11-06。
+- RCPCVをRCP3 parser実装前に挙動参照できた可能性があるが、S-MU2000のF7 trim時に直接参照した記録は未発見。RCPCV historyは修正内容のみで、具体的trimアルゴリズムを説明しない。
+- RCPCVのAPI利用許諾と、コード/アルゴリズムの複製・改変・再配布許諾は区別する。今回、DLLの実行・逆アセンブル・ソース抽出は行っていない。
+- FINDINGS.md section 50、SOURCES.md、HANDOFF.mdに証拠範囲と未確定点を追記。
