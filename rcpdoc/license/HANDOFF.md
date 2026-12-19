@@ -256,3 +256,11 @@ sample-03のevent-compare.txtは74,366対23,745、mismatch_count 67,870。本文
 
 次: 比較元MIDIの生成元/バージョン/設定、比較スクリプト、後続修正後の結果を確認。コード変更・build・testなし。
 
+## 16. sample-03参照コンバーターの版特定（2026-12-19）
+
+sample-03/info.txtにreference converter commit `a73c748960d57bd194fb64931ce07d2c1fa1bd01` が記録されている。ValleyBell/MidiConvertersの2026-01-23 commitであり、その時点のrcp2mid.c（blob `09f84edd986cbb9765230d63e54af1906a79ade7`）を確認した。この版にもUser SysEx F7 trimとRCP2 FC/FD parentPos処理がある。reference-conversion.txtはRCP2 file version 2の変換完了を記録。
+
+これによりsample-03の比較基準版は特定できた。sample-01/02のreference commitは未確認。再変換・再比較は行っていない。
+
+次: sample-01/02のinfo.txtを確認し、3サンプルの参照ビルドが同一か確認する。必要なら、許可を得たうえで後続修正状態の比較を計画する。コード変更・build・testなし。
+
