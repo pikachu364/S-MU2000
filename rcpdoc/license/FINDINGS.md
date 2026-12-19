@@ -657,3 +657,45 @@ ValleyBellはRCP3のtrack/event処理を既存のRCP変換ループと共通化�
 - RCP3実サンプルに含まれるUser SysEx slotの実データを確認し、末尾F7 paddingの実例とtrim結果を照合する。
 - RCP3初回追加時の作業記録が残っている範囲で、reference converterの参照箇所を特定する。
 - 以降はRCP2 parserの同tickイベント順序・Note Gateなど、既存のライセンス調査項目に戻り、特有の処理選択とコード表現の一致を引き続き確認する。
+
+
+## 2026-12-19 追加調査 — 保存済みG36実サンプルの所在とバイナリ検証上の制約
+
+### 1. private-data repository内のG36サンプルを確認
+
+pikachu364/S-MU2000-private-dataのmain branchを確認し、次の実G36ファイルが保存されていることを確認した。
+
+- G36_DATA/85SO018A/85SO018A.G36（59,396 bytes）
+- G36_DATA/EVA3_22D/EVA3_22D.G36（19,650 bytes）
+- G36_DATA/SAKURA/SAKURA.G36（37,110 bytes）
+- G36_DATA/TAKARAJI/TAKARAJI.G36（105,638 bytes）
+
+85SO018AにはRCPCVC、rcm2smf、ValleyBell各converterの出力MIDIも保存されている。TAKARAJIにもValleyBell変換出力と変換状況メモがある。
+
+### 2. 既存の変換状況メモから確認できること
+
+- 85SO018Aのrcm2smf変換メモには、無限loopを検出してloop回数を2に設定したというログが複数記録されている。
+- TAKARAJIのValleyBell変換メモには、入力をRCP file version 3として認識し、複数trackのRhythm Modeを表示した後、変換完了したログが記録されている。
+
+これらはRCP3実データとconverter出力が存在すること、および変換時のloop処理・track metadataの参考情報である。ただし、User SysEx slotのF7 padding byte列を直接示すものではない。
+
+### 3. バイナリ内容の直接検査について
+
+今回利用できるGitHub取得経路では、G36ファイル本体のbinary responseがUTF-8 textとして受け付けられず、バイナリbyte列を取得・解析できなかった。GitHubのファイル一覧からサイズ・配置は確認できたが、0xB18以降の8 slotを直接読み取ったとは扱わない。
+
+したがって、今回の調査では次の事項を未確認のままとする。
+
+- 各G36サンプルのUser SysEx slotに実際に何byteのF7 paddingがあるか。
+- 末尾F7が0個、1個、複数個のどのパターンか。
+- S-MU2000の「末尾F7をtrimして1 byte残す」処理が、これらの実データに対してどの長さを返すか。
+
+### 4. ライセンス調査上の扱い
+
+実サンプルの存在やconverterが正常にRCP3として認識したログは、形式・互換性の検証には有用だが、S-MU2000のUser SysEx trimコードの由来を証明しない。バイナリ内容を確認できていない以上、実データのpadding傾向を根拠に独立実装だったと結論づけることも避ける。
+
+User SysEx trimの類似は引き続き由来確認対象として残す。次回は、G36データをローカル環境でbyte-level inspectionできる場合に限り、各slotのoffset 0xB18 + i*0x30、data開始位置+0x18、data長0x18を記録し、ValleyBell/S-MU2000双方のtrim結果を比較する。
+
+### 次の調査対象
+
+- ローカルで取得可能なG36サンプルのUser SysEx slotをbyte単位で確認する方法を確保する。
+- その間はRCP2 parserの同tickイベント順序・Note Gateの比較に戻り、実コードの類似と仕様上の共通性を分けて記録する。
