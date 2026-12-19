@@ -150,3 +150,16 @@
 - このテスト範囲の確認は、User SysEx trimのコード由来や独立性を証明しない。既存のValleyBellとの具体的類似に関する留保を維持する。
 - 今回は静的読解のみ。ビルド・テスト実行・実ファイル解析・ソース変更は行っていない。
 - `FINDINGS.md` section 42、`SOURCES.md` の回帰fixture出典情報を更新。
+
+
+## 2026-12-19 — RCP3 User SysEx末尾F7 trimのValleyBell初回公開コードとの照合
+
+- ValleyBell/MidiConvertersの初回公開commit `a4a3fcc14c5e5d1f3584b0d5ab94869fd5e25b0e`（2019-05-28）を取得。初回追加の `rcp2mid.c` に、User SysEx payloadの長さを `GetTrimmedLength(0x18, data, 0xF7, 0x01)` で決める処理と、その汎用helperがすでに存在することを確認。
+- 同じ初回commitのRCPFormat.txtはRCP3.0 User SysEx領域をoffset B18、payloadを18h bytes、F7 paddingと記述。仕様書はpaddingを示すが、末尾F7を1 byte残すtrim-lengthアルゴリズムまでは明記しない。
+- ValleyBellのUser SysEx slot読込はRCP2/RCP3 header別解析の後に共通処理として配置され、RCP3側も同じ処理を通る構造であることを確認。
+- S-MU2000 `src/rcp3.cpp` の初回追加commit `9f90290347b96f7b5c02b96127b2fd6b12ffc436`（2026-11-06）のdiffに、末尾F7列を後ろからtrimし、trim発生時に1 byte戻す処理がすでに含まれていることを確認。ValleyBellのhelper callと境界条件を含めて同じ動作。
+- rcm2smfの取得masterではheader parserはUser SysEx bytesをsliceとして保持し、後段 `convertSysEx` が最初のF7で停止して末尾F7を追加する。ValleyBell/S-MU2000のheader時点のtrim-length計算とは異なる。
+- 評価を更新。本件は単なるF7 paddingの仕様一致ではなく、具体的なアルゴリズム一致として優先調査対象にする。ただし短い機能的処理であり、仕様から独立に導かれた可能性も残るため、コピー・翻訳・GPL派生物と断定しない。
+- 開発時の直接出典・会話・作業記録が未確認。公開履歴上の先行とアルゴリズム一致のみでは実際の参照関係を立証できない。
+- COMPARISON.md section追加、FINDINGS.md section 43、SOURCES.md出典を更新。
+- 今回は静的読解のみ。ソースコード変更・ビルド・テスト実行なし。
