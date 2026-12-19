@@ -245,3 +245,39 @@ RCPFormat.txtはC0..CFのYamaha機種別コマンド、D0..D3のYamaha/XG状態�
 - 似ている挙動の多くは明示された仕様に沿うため、挙動一致だけではコードコピーの根拠にならない。
 - ValleyBellがrcm2smfのソースコードとコマンド一覧を参考にしたと明記しているため、rcm2smfを完全に独立した第三者実装として扱うことはできない。
 - 今回の範囲では、S-MU2000がValleyBellの具体的な関数本体を逐語的・構造的に移植したと断定できる一致は確認していない。一方、S-MU2000のコメント自体がreference converterを参照したと記載している箇所があるため、由来の説明・レビューは継続する。
+
+## 2026-12-19 追加調査 — メーカー固有コマンド・RCP3対応範囲
+
+### RCP2: S-MU2000側で確認できた処理
+対象: `src/rcp.cpp` の `expand_note_key_signature_tempo_timeline`（概ね826–1140行）および `decode_midi_channel_event`（概ね420–480行）。
+
+- DD: Roland GS parameterのアドレス上位・中位バイトを状態変数へ保存。
+- DF: Roland device/model値を状態変数へ保存。
+- DE: 保存済みのアドレス/device/modelとDEの値からRoland GS SysExを生成。
+- D0: Pitch Bendとして処理。
+- D2: Control Changeとして処理。
+- D3: Program Changeとして処理。
+- C0..CF、D1、DC: 今回確認したRCP2イベント展開switch/専用処理では対応を確認できなかった。
+
+重要: RCPFormat.txt上の定義ではD0/D1/D2/D3はYamahaの状態・parameter系コマンドであり、S-MU2000のD0/D2/D3を汎用MIDIメッセージとして扱う実装とは意味が異なる。したがって「D0/D2/D3が何らかの形で処理される」ことを「Yamahaメーカー固有コマンドに対応」と数えてはいけない。
+
+### RCP3: 現在のコード構造
+- `src/rcp3.cpp` はRCP3ヘッダー、トラックヘッダー、6-byte sequence recordを読み取る構造パーサー。
+- `src/rcp3.h` はRCP3専用の`sequence_event`（code, p2, u16 p0, u16 p1）を定義。
+- RCP2側の`rcp::sequence_event`（4-byte record）およびRCP2用timeline expanderとは型・namespaceが分かれている。
+- RCP3側に対応するコマンド意味論の展開処理は、今回確認した`rcp3.cpp/.h`には存在しない。
+- RCP3のUser SysEx header slot読み取りは実装されているが、イベント90..97/98やC0..DFの意味論展開まで実装されたことを意味しない。
+
+### ValleyBellとの比較上の注意
+RCPFormat.txtはRCP2とRCP3の両方を定義し、RCP3ではイベントが6 bytes、FCのoffset式もRCP2と異なる。ValleyBell rcp2mid.cもRCP2/RCP3を分岐して読み取り、RCP3用イベント処理を別経路で持つ。よってRCP2の処理差だけでRCP3の実装状況を推定してはならない。
+
+### 暫定評価
+- 実装範囲の観点では、RCP2のメーカー固有コマンド対応は限定的で、Yamaha C0..CF/D0..D3とRoland DCの意味論は未確認。
+- RCP3は現時点で構造解析段階と評価するのが正確。RCP3のコマンド対応済みとは扱わない。
+- 今回の範囲で、S-MU2000にValleyBellのC0..DF処理関数本体がコピーされたと判断できる証拠は得ていない。DD/DE/DFは同じ仕様を実現するが、S-MU2000側の状態変数・生成処理は短い独自ブロックである。ただしコメントにreference converterを合わせた旨があるため、参照した事実は明示する。
+
+### 次に確認する項目
+1. RCPFormat.txtのC0..CF/D0..D3/DC..DF定義とValleyBellの実際のRCP2/RCP3 switchを、コマンド単位で対応づける。
+2. RCP3イベントの6-byte値の展開規則を調査し、RCP2の4-byte処理との差を表にする。
+3. RCP3のSysEx continuation（F7）と90..98テンプレート、DD/DE/DFを調べる。
+4. S-MU2000のRCP3 parserが呼び出される上位経路・テストを確認し、構造解析結果が実際の再生/変換経路に接続されているか確認する。
