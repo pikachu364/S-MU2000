@@ -750,3 +750,38 @@ ValleyBell側では、MIDIイベント出力に伴うdelay処理中にもNote Of
 - 同一tickのNote Off/controller/Note On組み合わせについて、S-MU fixtureとValleyBell出力をケース別に照合する。
 - ValleyBellの `CheckRunningNotes` とrunning-note補助関数の定義・呼出条件を追跡し、S-MUの再発音処理と差分表を完成させる。
 - RCP2のNote Gate以外のMIDIチャンネルイベント（EA/EB/EC/ED/EE、D0/D2/D3）について、ValleyBellのdelay処理・出力処理とS-MUの絶対tick方式を比較する。
+
+
+### 7. Running-note helperの定義まで確認した追加差分
+
+今回、ValleyBell/MidiConvertersの `midi_utils.h` と `midi_funcs.h` まで追跡し、前回は未確認だったhelper本体を確認した。
+
+- `RUN_NOTE` は `midChn`、`note`、`velOff`、`remLen` を保持する。
+- `AddRunningNote` は固定配列に1件追加し、上限に達するとNULLを返す。
+- `CheckRunningNotes` は現在のdelay内で最も早く期限切れになるノートを探し、delayをその位置まで進め、Note OffをMIDIデータへ直接書き込む。複数ノートが同じ時点で期限切れになる場合は配列順に出力し、終了要素をmemmoveで詰める。
+- `MidiDelayCallback` は `WriteMidiDelay` から呼ばれ、callbackが非0を返すと通常のdelay出力をスキップする。ValleyBellの `MidiDelayHandler` はrunning noteの期限切れ処理後、残存noteのremLenをdelay分だけ減らす。
+- RCP変換ループではノートイベント処理前にも `CheckRunningNotes` を呼び、同じpitchが既にrunning中ならそのノートのremLenを `MTS->curDly + cmdDurat` に更新し、新しいNote Onを出さない。
+
+### 8. S-MUとの条件比較に関する補足・訂正
+
+ValleyBellのRCPループ内の再発音検索は `RunNotes[curRN].note == curNote`（pitch比較）である。running-note helper自体は出力用にMIDI channelを保持するが、このRCPループの再発音検索条件にはchannel/port比較が明示されていない。S-MUの `expand_note_gates` はpitchに加えてroute.channel、route.port、route.enabledを照合する。
+
+ただし、ValleyBell側の処理はトラック単位の変換状態・MIDI channelと結び付いているため、この条件式だけを取り出して「異なるMIDI channelのノートを誤って統合する」と断定してはならない。確認できた事実は、検索式の表現が異なること、およびS-MU側がroute情報を比較条件に含めていることまでである。
+
+### 9. 同一tick処理モデルのより具体的な差
+
+ValleyBell `CheckRunningNotes` はdelayを消費しながら期限切れNote Offをその場で出力する。Note Offのdeltaを最初の期限切れノートに設定し、同時刻に期限切れになる後続ノートはdelta 0で続けて出力する。このため、期限が現在のdelay範囲内にある場合、次のchannel event等を書き出す前にNote Offが挿入される場合がある。
+
+S-MUはNote Onを含むsource timelineから絶対tickのNote Offを生成し、stable sortでtick順に整列する。同一tickはstable sort前の順序を維持する。したがって、同じtickに見えるNote Offとcontrollerの順序を比較する際は、単純にイベント種別だけで比較せず、ValleyBell側でNote Offがdelay callbackにより出力された時点と、S-MU側で元イベント列へ挿入された位置を照合する必要がある。
+
+### 10. コード由来評価の更新
+
+helper本体まで確認した結果、ValleyBell側は固定配列・remLen・delay callback・MIDI byte列への直接出力という具体的な構成である。S-MU側は絶対tick・vector・Note Offイベントオブジェクト・stable sortという構成であり、今回確認した範囲でhelper本体の移植を示すコード表現の一致は見つからなかった。
+
+一方、同音程再発音時のノート長更新という挙動は共通し、S-MUのコメントにもreference converterの同一tick挙動への言及がある。したがって、挙動参照の事実は明示しつつ、コードコピーを立証したわけではないという区別を維持する。
+
+### 次の調査対象（更新）
+
+- ValleyBellのRCPトラック処理でRunNoteCnt/RunNotesがトラック開始時・終了時にどう初期化/flushされるかを確認し、pitchだけの再発音検索が実際に作用する範囲を確定する。
+- RCP2の同一tick fixtureについて、元イベント順、note gate expiry、controllerの順番をケース単位で確認する。
+- S-MUのroute change（E6）をまたぐ同一pitchノートのfixtureを確認し、route固定の意味論を検証する。
