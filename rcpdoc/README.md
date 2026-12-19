@@ -9,8 +9,9 @@
 3. [FACTS.md](FACTS.md) — 根拠が確認できている事実と、その根拠
 4. [HYPOTHESES.md](HYPOTHESES.md) — 未確認事項・仮説・検証方法
 5. [LOG.md](LOG.md) — 日付順の作業履歴
-6. [参考資料：JMPlayer RCP ノート](references/jmplayer-rcp-notes.md) — 外部資料の要点と出典
-7. [過去レポート](reports/README.md) — 既存レポートと当時の状況
+6. [ライセンス調査](license/README.md) — ValleyBell・rcm2smfとの出典／コード類似性／ライセンス確認
+7. [参考資料：JMPlayer RCP ノート](references/jmplayer-rcp-notes.md) — 外部資料の要点と出典
+8. [過去レポート](reports/README.md) — 既存レポートと当時の状況
 
 ## 現在の対象
 
