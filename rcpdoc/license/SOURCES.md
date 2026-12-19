@@ -116,3 +116,30 @@ GitHubのcommit diffを確認し、rcm2smfへの謝意が追加されたcommit�
   - rcp2mid.cの冒頭に、rcm2smfを「more exotic commands」の参考として謝意を示す2行を追加。
 
 したがって、前項の「現行コメントがいつ追加されたかは未特定」という記述は、このcommit履歴確認により解決した。現行rcp2mid.cの謝意コメントは2020-09-24のcommitで追加されたことを確認した。
+
+
+
+## 2026-12-19 — メーカー固有コマンドとRCP3構造解析の実装範囲
+
+### S-MU2000固定対象
+- Branch: `feature/rcp2-parser-skeleton`
+- `src/rcp.cpp` blob SHA: `eefbb927f86cbfecabaeb4edd7e6aa30fae90dce`
+- `src/rcp3.cpp` blob SHA: `728d7beffd423aca83833864e65017f6320e2513`
+- `src/rcp.h` blob SHA: `796cc773bb117cc6c009d1fafb4a51b83bfc70e5`
+- `src/rcp3.h` blob SHA: `e2fa05bbd5bb98c550d5f09fb7d2a1ebd73f23a1`
+
+### 外部比較対象
+- ValleyBell `RCPFormat.txt` blob SHA: `be56c5f7953e8529ccd583d34c12ba47f6cd4ed8`
+  - Header v2/v3: lines 4–51
+  - User SysEx: lines 54–66
+  - Yamaha/Roland command definitions: lines 125–174
+  - RCP3 FC offset formula: lines 194–210
+  - rcm2smf reference note: lines 307–309
+- ValleyBell `rcp2mid.c` blob SHA: `09f84edd986cbb9765230d63e54af1906a79ade7`
+  - RCP2/RCP3 format branching and header parsing: approximately lines 404–486
+  - Main command handling: approximately lines 900–1440
+  - RCP3 command handling: approximately lines 1470–1665
+  - Multi-record continuation reader: lines 1671–1780
+  - SysEx template processor: lines 1832–1880
+
+上記は今回比較した時点のblob SHAで固定。行番号は取得時点の目安であり、後日のファイル変更で移動する可能性がある。
