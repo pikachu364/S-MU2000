@@ -132,3 +132,23 @@ RCP2 パーサーの不一致、再生時の不一致、同一 tick のイベン
 4. 既存結論を維持し、直接証拠が増えた場合のみ更新する。
 
 今回も静的資料確認のみ。ソースコード変更、ビルド、テスト実行は行っていない。
+
+
+## 9. 直近の追加調査（2026-12-19）
+
+ValleyBellとS-MU2000のRCP3初回実装差分、およびValleyBellリポジトリのLICENSE追加履歴を照合した。
+
+- ValleyBell初回RCP実装（2019-05-28）の `rcp2mid.c` はUser SysExの0x18-byte領域に `GetTrimmedLength(..., 0xF7, 1)` を適用する。
+- S-MU2000初回RCP3 parser（2026-11-06）は同じ境界動作を、0x18固定のinline処理で実装している。汎用helperの逐語的な複製ではないが、trimの順序と境界動作は一致。
+- S-MU2000初回コードのtrack_count 0→18行には「legacy default used by the reference converter」というコメントがある。ただしconverter名は不明。ValleyBellのRCP2MIDコードは0→36を設定しており、G36 invalid fallback 18というコメントと実装に食い違いもある。したがって、このコメントだけでValleyBell参照とは断定しない。
+- ValleyBellの初回RCP実装commit（2019-05-28）時点ではroot LICENSEを確認できず、GPLv2 LICENSEは2019-11-09のcommit `6426a6b6f997fa832561b94e0cdece5674c7007c` で追加された。commit messageは「using GPL v2, with the consent of superctr」。S-MU2000 RCP3初回実装時点ではGPLv2 LICENSEが存在した。
+- 初回公開時点の別途許諾や、後日のLICENSE追加が過去のコードにどう適用される意図だったかは公開履歴だけでは確定しない。
+
+記録先: `FINDINGS.md` section 47、`LOG.md`、`SOURCES.md`。
+直近コミット:
+- FINDINGS.md: 後述の更新コミット
+- LOG.md: 後述の更新コミット
+- SOURCES.md: 後述の更新コミット
+- HANDOFF.md: 後述の更新コミット
+
+次は「reference converter」の具体的な名称を既存記録から特定し、MDPlayer等の候補とtrack_count 0→18挙動を照合する。その後、User SysEx trimの実装時の直接参照記録を探す。結論は未確定のまま保持する。
