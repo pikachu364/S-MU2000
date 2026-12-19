@@ -414,3 +414,8 @@ third_partyにGPLv3のASIO-GPL-3.0.txtがある点にも注意。これはライ
 2. RCPFormat.txtのF7 padding記述だけから「末尾F7列をtrimして1 byte残す」挙動が必然的に導けるか、仕様・実ファイル挙動を別に確認する。
 3. 実G36サンプルで、slot末尾のF7 paddingがどのように現れるかを調べる。ただし実データは処理の必要性を示す資料であって、コードの出自を直接証明するものではない。
 4. 法的評価は、当該アルゴリズムの短さ・機能性・表現の選択肢・開発経緯を含めて専門家確認が必要となりうる。
+
+
+### 追加留保 — RCPFormat.txtは独立した公式仕様書ではない
+
+ValleyBell/MidiConvertersの初回公開commit `a4a3fcc14c5e5d1f3584b0d5ab94869fd5e25b0e` では、`rcp2mid.c` と `RCPFormat.txt` が同じcommitで追加されている。今回確認した範囲でRCPFormat.txtがCOME ON MUSIC公式資料である根拠は得ていない。したがって、F7 paddingの記述は形式解析の参考資料として扱い、ValleyBell実装とは独立した公式仕様の裏付けとしては数えない。
