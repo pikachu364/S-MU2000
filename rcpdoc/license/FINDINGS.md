@@ -283,3 +283,49 @@ S-MU2000のコメント「Reference converters gather its following F7 records a
 ### 共同実装に関するスコープの明記
 
 本調査の対象は、S-MU2000にユーザーとChatGPTが共同で追加したRCP対応機能である。既存のS-MU2000作者が作成した既存コードの出自調査ではない。Git commitのauthor/committer metadataはGitHub上のアカウント表記を示すものであり、AI支援を含む実際の共同作業過程を完全に表すものではない。
+
+
+## 2026-12-19 追加調査 — FC/FD・E5・ダミーチャンネル比較
+
+### 1. FC/FD（小節参照・復帰）
+
+#### 確認した実装
+- S-MU2000は、RCP2のFC引数をトラック先頭からのbyte offsetとして解釈し、ヘッダー長0x2Cを差し引いて4-byteイベントindexへ変換する。範囲外・ヘッダー内・4-byte境界外・FE参照を拒否する。参照チェーンはvisited indexで循環検出し、展開レコード数と処理step数にも上限を設ける。
+- S-MU2000はFC参照中にFDへ到達するとFDを出力し、参照を開始したFCの次の位置へ戻る。
+- ValleyBellのRCP2処理は、FCのbyte offsetから実データ位置へ移動し、parentPosで呼び出し位置を保持する。FC連鎖はdo/whileで追跡し、FDでparentPosへ戻り、小節位置を記録する。再帰防止や小節数上限も別途持つ。
+- rcm2smfはFCをSame Measureとして処理し、offsetからイベントindexへ移動する。lastIndexで参照開始位置を保持し、次のSame MeasureまたはFD/FEで元の位置へ復帰する。無限参照に対して100回の上限を設ける。
+
+#### 比較評価
+- 3実装はFCのoffsetを参照先として扱い、参照先の小節データを再利用するという意味論を共有する。
+- S-MU2000とValleyBellはbyte offsetを基準にするが、S-MU2000はvector index・visited set・明示的な境界検査・展開予算を使い、ValleyBellはファイル位置・measurePos・parentPosを使う。具体的なデータ構造と制御構造は異なる。
+- rcm2smfはevent index・lastIndexを使う点でS-MU2000に近い抽象化だが、参照の入れ子や復帰の扱いは独自のループ構造である。
+- S-MU2000のコメントはValleyBellの参照動作を明示しているため、ValleyBellを挙動確認に用いた事実は隠さない。一方、今回比較したコードから逐語的なコードコピーは確認できなかった。
+- FC/FDは単純な算術式よりも制御フローの意味論が重要な箇所である。構造が異なることは独立性の判断材料になるが、それだけで法的な独立性を確定しない。
+
+### 2. E5 Key Scan
+
+- S-MU2000はE5を警告対象の非MIDIイベントとして扱い、p0をtickへ加算して次へ進む。
+- ValleyBellはE5で警告を表示し、MIDIイベントを書き出さず、共通イベントループ末尾でcmdP0DelayをcurDlyへ加算する。
+- 両者の観測可能な処理は「警告・MIDIイベントなし・p0 delayを保持」という点で一致する。
+- これはRCPコマンドの意味論・互換動作の一致を示すが、該当処理は短い分岐と共通delay処理であり、今回の比較では著作権上問題となる具体的なコード表現の複製は確認できない。
+- S-MU2000のコメントはValleyBellの挙動を参照したと明記している。参照事実はそのまま記録する。
+
+### 3. ダミーチャンネル（トラックヘッダー）
+
+- ValleyBellはトラックヘッダーのMIDI channel byteのhigh bitが立っている場合、KeepDummyCh設定に応じてdummy扱いにし、通常設定ではmidiDev=0xFFとしてイベント出力を抑止する。
+- S-MU2000もhigh-bit track MIDI channelをdummy channelとして扱い、そのトラックのMIDIイベントを出力対象から除外する。
+- これは同じRCP形式上のchannel flagを処理するための共通動作である。今回確認した範囲では、S-MU2000がValleyBellの具体的なコード片を移植したと判断できる表現上の一致は見つからなかった。
+- ValleyBellにはKeepDummyChというユーザー設定があるため、設定によりdummy channelを保持する経路がある。S-MU2000の現行仕様・UIに同等設定があるかは別の機能差として扱い、ライセンス由来の問題とは混同しない。
+
+### 今回のライセンス上の暫定評価
+
+- FC/FD：ValleyBellの挙動を参照したことは明白。具体的なデータ構造・制御フローは異なり、逐語コピーは確認できていない。法的独立性は未確定。
+- E5：挙動は一致するが、仕様上の意味論を短い分岐で表したもの。GPLコードの具体的表現のコピーを示す証拠は見つかっていない。
+- ダミーチャンネル：RCPのchannel flagの共通意味論に基づく動作一致。具体的なコード移植の証拠は見つかっていない。
+- これら3項目について、今回の比較からBSD 3-Clause表記を変更すべきだと判断する根拠は得られていない。ただし、RCP全体のライセンスクリアランスを確定するものではない。
+
+### 次の比較対象
+- F5 key signatureのbit変換とp0/delay処理。
+- E7 tempoの計算式と端数・境界処理。
+- Note gate / Note Offのタイミング管理と同tick順序。
+- RCP2/RCP3で共通化された処理と、ValleyBell側のコード構造の対応関係。
