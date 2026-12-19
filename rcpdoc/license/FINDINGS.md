@@ -464,3 +464,79 @@ RCP3 FCの特殊なoffset式はValleyBell実装に存在するが、今回確認
 - RCP3 parserの初回追加commitと、User SysEx slot読込・track count互換処理の追加履歴を確認し、各実装判断がいつ導入されたかを記録する。
 - RCP3のF6/F7/98、FC/FD、F8/F9を、S-MU2000に未実装の部分も含めてValleyBell/rcm2smf/RCPFormatと比較する。
 - RCP2/RCP3の共通化が必要になった場合、仕様上共通なfield decodeと、形式固有のrecord semanticsを分離する設計方針を記録する。
+
+
+## 2026-12-19 追加調査 — RCP3初回追加履歴とF6/F7/98・User SysExの実装比較
+
+### 1. RCP3 parserの初回追加履歴
+
+GitHubのsrc/rcp3.cppファイル履歴とcommit diffを確認した。
+
+- 初回追加commit: 9f90290347b96f7b5c02b96127b2fd6b12ffc436
+- commit日時: 2026-11-06 05:09:21 UTC
+- message: Add G36 structural parser without player integration
+- 同じcommitでsrc/rcp3.cpp（109行）とsrc/rcp3.h（62行）が新規追加され、CMakeLists.txt、Makefile、verify.cpp、tests/verify.txtにも登録された。
+- src/rcp3.cppの初回追加時点で、固定ヘッダー解析、8個のUser SysEx slot読込、track count 0を18に補正する互換処理、36超の拒否、6-byte eventの構造解析が一度に導入されている。
+- 今回取得したファイル履歴では、その後のe9843e38d4796e38515070a76a17192a1aa1b54c（2026-11-06 08:07:41 UTC）にRevert temporary G36 integration after CodeQL validationというcommitも存在する。これは別の統合状態を戻した履歴であり、今回調査しているparser追加commitの内容・由来を変更するものではない。
+- 現在の調査対象branch上でもrcp3.cppとrcp3.hを再取得でき、同parserの内容を確認した。
+
+### 2. User SysEx slotの末尾F7処理 — 今回見つかった重要な類似点
+
+RCPFormat.txtはG36 headerのUser SysEx領域について、各slotのデータが0x18 byteであり、先頭F0を含まず、残りをF7でpaddingすると記載している。
+
+ValleyBellのRCP3 header処理は、User SysEx data長を次の汎用helperで求める。
+
+- GetTrimmedLength(0x18, data, 0xF7, 1)
+- helperは末尾のF7をすべてtrimし、trimが発生した場合は最後のF7を1 byteだけ残す。
+- その後のUser SysEx処理では、templateを展開し、F7終端がなければ追加する。
+
+S-MU2000のRCP3初回追加コードは、同じ目的に対して次の処理を直接記述している。
+
+- 末尾のF7をwhile loopで取り除く。
+- 取り除いた場合はlengthを1増やし、終端F7を1 byte残す。
+
+両者は、対象データ・trim対象・最終F7を1 byte残す結果が一致し、処理手順もかなり近い。単に「User SysExはF7でpaddingされる」という仕様共通性より一段踏み込んだ類似として記録する。
+
+ただし、S-MU2000はValleyBellの汎用helperを呼び出しておらず、コード表現も同一ではない。仕様から同じ処理を導ける可能性もあるため、この一致だけでコピー・翻案を確定しない。初回commit時点から存在するため、開発時にreference converterのどの箇所を見ていたか、実装経緯の確認対象とする。
+
+なお、S-MU2000のRCP2 header parserはUser SysEx slotの末尾F7をすべて取り除き、後段のSysEx処理で終端F7を付ける方式である。今回のRCP3方式はRCP2側の現在の実装とは異なり、ValleyBellのRCP3側helperの結果に近い。この差も記録しておく。
+
+### 3. RCP3 F6/F7/98の仕様とValleyBell実装
+
+RCPFormat.txtのG36定義では、イベントは6 byteで、command code以外にp2 1 byte、p0 2 byte、p1 2 byteを持つ。したがってF7 continuationは各レコードにつき5 parameter byteを運ぶ。
+
+ValleyBellのGetMultiCmdDataSize / ReadMultiCmdDataは、RCP2とRCP3で処理を明確に分ける。
+
+- RCP2: 4-byte recordを4 byte間隔で走査し、各F7からp1/p2の2 byteを収集。
+- RCP3: 6-byte recordを6 byte間隔で走査し、各F7からcode以外の5 byteを収集。
+- RCP3 F6 comment: 初回イベントの5 parameter byteも含め、後続F7の5 byteずつを連結する。
+- RCP3 98: 初回98のパラメータはSysEx templateへの置換値として渡し、後続F7から5 byteずつを収集してtemplateを展開する。RCPFormat.txtはRCPとG98で初期p1/p2の扱いが異なる旨を記載しているため、RCP2の2-byte処理をそのまま流用できない。
+
+一方、S-MU2000の現在のsrc/rcp3.cppは、6-byte recordをraw eventとして保持する構造parserであり、F6 comment抽出、F7連結、98 SysEx展開、90..97 User SysEx command処理を実装していない。よって、これらの意味論についてS-MU2000とValleyBellの実装コードを直接比較して「同じ処理」と評価する段階にはない。
+
+rcm2smfの現行parseRcpはRCP2 signatureを検査するRCP2 parserであり、今回確認した範囲ではG36/RCP3 parserではない。したがってrcm2smfをRCP3のF6/F7/98実装比較対象として扱わない。以前の比較でrcm2smfのRCP2 F7連結を説明した箇所は、RCP3の5-byte continuation仕様の根拠にはならない。
+
+### 4. FC/FD・F8/F9の現状
+
+- RCPFormat.txtはG36のFCでp1をmeasure内の先頭command IDとして扱い、最初のcommand IDが0x30であること、offset式が0x2E + (p1 - 0x30) * 6となることを説明している。
+- ValleyBellはRCP3時に6-byte recordを読み、FCのp1から上記offsetを計算し、measure jump/FC chain/FD復帰を共通変換ループ内で処理する。
+- ValleyBellはF8/F9について、入れ子loop stack、loop count、無限loop相当値、最大8段のnestingを扱う。
+- S-MU2000 RCP3 parserはFC/FD/F8/F9の意味論を展開せず、raw eventとして保持する。RCP2用のFC/FD・F8/F9展開コードは4-byte eventを前提としており、RCP3側で共有されていない。
+
+このため、現段階でこれらのRCP3制御フロー処理に関してS-MU2000がValleyBellのコードを移植したとする証拠はない。将来実装する場合は、RCP3の6-byte recordとcommand ID基準を別途扱う必要がある。
+
+### 今回のライセンス上の暫定評価
+
+1. RCP3 parserの初回追加commitと、User SysEx slot読込・track count互換処理の導入時期を特定できた。
+2. User SysExの末尾F7処理には、ValleyBellのRCP3 helperと結果・処理手順が近い類似が見つかった。これまでの「構造が異なる」という評価だけでは見落とすため、今後の由来確認対象として明示する。
+3. ただし、仕様上のpadding処理として同じ結果に至る可能性があり、現時点でコードコピーや翻案を確定できない。実装経緯・初回commit前の作業記録が追加で必要。
+4. RCP3 F6/F7/98/FC/FD/F8/F9の意味論はS-MU2000側に未実装であり、現在の構造parserとのコード類似を評価できる対象ではない。
+5. rcm2smfの現行parserはRCP2用であり、RCP3の独立した実装根拠として扱わない。
+6. 今回の調査だけでBSD 3-Clause表記を変更すべきかは判断できない。特にUser SysEx trimの類似については、BSD維持を前提に結論を誘導せず、参照事実とコード表現の近さを作者に説明できる形で残す。
+
+### 次の調査対象
+
+- User SysEx trim処理のS-MU2000初回commit以前の作業履歴・RCP2側実装履歴・コメント追加履歴を追い、ValleyBell helperとの関係を確認する。
+- RCP3 headerのUser SysEx slotに関して、ValleyBellが実際にどの順序でslotを読み込み、どの値を保持するかを初期commitと現行commitで比較する。
+- RCP3の実サンプルが利用可能なら、User SysEx slotのF7 paddingパターン（全F7、末尾1個、途中F7、F7なし）を調べ、仕様とparserの境界条件を確認する。
+- RCP3 F6/F7/98/FC/FD/F8/F9は、S-MU2000側の意味論実装が追加された段階で、コード比較を再開する。
