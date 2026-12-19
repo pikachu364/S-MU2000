@@ -170,3 +170,14 @@
 - ValleyBell/MidiConvertersの初回公開commit `a4a3fcc14c5e5d1f3584b0d5ab94869fd5e25b0e` のcommit metadataとfile listを確認し、`rcp2mid.c` と `RCPFormat.txt` が同じcommitで追加されたことを記録。
 - 今回確認した範囲でRCPFormat.txtがCOME ON MUSIC公式資料である根拠は得ていないため、第三者の形式解析資料として扱う。ValleyBellコードから独立した公式仕様の裏付けとは数えない。
 - F7 paddingの形式根拠と、末尾F7を1 byte残す具体的アルゴリズムの由来を、独立した一次資料なしに確定しない。
+
+
+## 2026-12-19 — TiMidity++のUser SysEx終端処理を比較
+
+- Debian SourcesのTiMidity++ `timidity/rcp.c`（package snapshot `2.10.4-2.2`）を静的読解。
+- User SysEx slotの24 bytesをそのまま読み込み、0x90..0x97処理でF7を追加して後段へ渡し、`preprocess_sysex` が最初のF7で終了した後、出力にF7を1 byte追加する方式を確認。
+- ValleyBell/S-MU2000のheader時点のtrim-length計算とは異なる段階の実装で、同じ終端正規化の目的を別の方法で達成している。
+- これは機能目的が複数の方法で実現可能であることを示す補助材料。ただしTiMidity++処理の導入時期・独立性・S-MU2000との参照関係・ライセンス本文は未確認。
+- ValleyBell/S-MU2000の具体的アルゴリズム一致という観察は撤回せず、コピー・派生物の断定もしない。
+- FINDINGS.md section 44、COMPARISON.md、SOURCES.mdに記録。
+- 今回は静的読解のみ。コード変更・ビルド・テスト実行なし。
