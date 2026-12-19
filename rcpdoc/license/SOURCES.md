@@ -425,3 +425,12 @@ ValleyBell:
 - Current source: [src/rcp.cpp](https://github.com/pikachu364/S-MU2000/blob/feature/rcp2-parser-skeleton/src/rcp.cpp), current fetched blob SHA `eefbb927f86cbfecabaeb4edd7e6aa30fae90dce`, contains the FD branch.
 - Scope: report compares MIDI event sequences/counts, not rendered PCM sample values. Post-fix comparison output was not found in this pass.
 
+### MIDI event comparison files and later normalization commits
+
+- [sample-01 event comparison](https://github.com/pikachu364/S-MU2000-private-data/blob/main/Sample%20report%20files/rcp2-sample-report/sample-14/reference-comparisons/sample-01/event-compare.txt) — blob `7fd3c56f51808aff791370ae249e3d99d5f8c115`; 27,974 events, exact match.
+- [sample-02 event comparison](https://github.com/pikachu364/S-MU2000-private-data/blob/main/Sample%20report%20files/rcp2-sample-report/sample-14/reference-comparisons/sample-02/event-compare.txt) — blob `ef97316c31f59036fbe5cea0c8ccbe2d77e642fa`; four mismatches are two same-tick pairs in track 6: Note Off status vs Note On velocity 0 and CC11 ordering.
+- [sample-03 event comparison](https://github.com/pikachu364/S-MU2000-private-data/blob/main/Sample%20report%20files/rcp2-sample-report/sample-14/reference-comparisons/sample-03/event-compare.txt) — blob `db40d87015fadcd5b4aa7e57e93a5531bd438c11`; 74,366 vs 23,745 events, mismatch_count 67,870. This file's per-track values supersede the inconsistent table in the narrative report.
+- [744a181](https://github.com/pikachu364/S-MU2000/commit/744a181bcff222c2ca813dd9dcda0b0b0422fff8) changes note termination encoding to Note On velocity 0, explicitly to match the reference converter.
+- [3bfb37c](https://github.com/pikachu364/S-MU2000/commit/3bfb37c655c416763bb195959116644da09aa53d) and [c513cd4](https://github.com/pikachu364/S-MU2000/commit/c513cd491633192d2f406f96cd76c22efbeeac6c) adjust same-tick event ordering; c513cd4 narrows sorting to the relevant collision case.
+- These commits postdate the sample-02 comparison snapshot. Post-fix event comparison has not been confirmed.
+
