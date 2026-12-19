@@ -346,3 +346,5 @@ GitHubのcommit diffを確認し、rcm2smfへの謝意が追加されたcommit�
 - GitHub Docs — ライセンスがない場合の著作権・再利用許諾の説明: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository
 
 **注意:** ValleyBellの2019-05-28初回commitでroot LICENSEが見つからず、2019-11-09にGPLv2 LICENSEが追加されたという公開履歴を記録する。初回commit時の別途許諾や後日のLICENSEが過去のコードにどう適用される意図だったかは、公開commitだけでは確定しない。
+
+- ValleyBell/MidiPlayer `RCPLoader.cpp`（track countコメントと実装の差を確認）: https://github.com/ValleyBell/MidiPlayer/blob/f878ba19cbf0a7bf332822c53f023a1c657873ea/RCPLoader.cpp
