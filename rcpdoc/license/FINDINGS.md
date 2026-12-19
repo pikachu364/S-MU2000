@@ -2171,3 +2171,39 @@ GitHub公開履歴上、S-MU2000の `src/rcp3.cpp` はcommit `9f90290347b96f7b5c
 - `RCPFormat.txt` はValleyBell/MidiConvertersリポジトリにある第三者の形式解析資料であり、今回確認した範囲ではCOME ON MUSIC公式の仕様書であることを示す根拠はない。
 - したがって、同資料の「F7 padding」記述を、ValleyBell実装とは独立した公式仕様の裏付けとして数えない。形式理解の参考資料ではあるが、独立した一次資料とは扱わない。
 - この点により、F7 paddingの一般的な形式根拠と、末尾F7を1 byte残す具体的アルゴリズムの由来は、いずれも追加の独立資料がない限り未確定である。
+
+
+## 44. TiMidity++のUser SysEx処理 — 同じ出力目的を別の方法で実現する実装例
+
+### 取得資料
+
+- TiMidity++ Debian Sources `timidity/rcp.c`
+- Package snapshot: `timidity 2.10.4-2.2`
+- Source URL: https://sources.debian.org/src/timidity/2.10.4-2.2/timidity/rcp.c
+- 該当箇所: User SysEx header読込（概ね1715–1727行）、0x90..0x97イベント（2028–2045行）、`preprocess_sysex`（2785–2824行）。
+- 今回はソースコードの静的読解のみ。TiMidity++のライセンス本文・当該処理の開発履歴・S-MU2000との参照関係は調査していない。
+
+### 44.1 処理方式
+
+TiMidity++は各User SysEx slotの24 bytesをそのまま配列へ読み込む。0x90..0x97イベントでは24 bytesを一時バッファへコピーし、その直後にF7を追加して `preprocess_sysex` へ渡す。
+
+`preprocess_sysex` はpayloadを先頭から走査し、最初のF7で終了する。その後、出力へF7を1 byte追加する。
+
+したがって、header parse段階で末尾F7 paddingをtrimして格納長を短縮するValleyBell/S-MU2000方式とは異なる。最終的にはF7終端を持つSysExを生成するが、入力slotのpaddingは後段で無視される。
+
+### 44.2 ライセンス調査上の意味
+
+- F7 paddingを含む固定長User SysEx slotから、最終的に終端F7を1 byteだけ持つSysExを生成する方法は、header時点でtrimする方式だけではない。
+- TiMidity++の実装は、同じ機能目的を別の段階・別の処理で実現する具体例となる。これにより「末尾F7を1 byte残す」結果が機能要件から独立に導かれうることを示す補助材料にはなる。
+- ただしTiMidity++の実装がS-MU2000より独立した開発であること、またS-MU2000の開発時に参照されたかは今回未確認。独立性や由来の証明には使わない。
+- 本資料は挙動比較のための参照であり、TiMidity++のコードをS-MU2000へ取り込んだり、ライセンス適合性を判断したりしたものではない。
+
+### 44.3 暫定評価
+
+ValleyBellとS-MU2000の具体的なtrim-lengthアルゴリズム一致は引き続き記録する。一方で、F7 paddingを除外してSysEx終端を1 byteに正規化するという機能目的自体は、別の実装方式でも達成できる。したがってアルゴリズム一致の重要性は維持しつつも、それだけで派生物やコピーと判断することはできない。
+
+### 44.4 次の確認事項
+
+1. TiMidity++の当該処理がいつ導入されたか、公開履歴で確認できる場合は確認する。
+2. S-MU2000のRCP3 parser開発時にTiMidity++を参照した記録があるかは、直接資料が得られない限り未確認のままとする。
+3. 今回は静的読解のみ。コード変更・ビルド・テスト実行は行っていない。
