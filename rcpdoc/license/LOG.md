@@ -163,3 +163,10 @@
 - 開発時の直接出典・会話・作業記録が未確認。公開履歴上の先行とアルゴリズム一致のみでは実際の参照関係を立証できない。
 - COMPARISON.md section追加、FINDINGS.md section 43、SOURCES.md出典を更新。
 - 今回は静的読解のみ。ソースコード変更・ビルド・テスト実行なし。
+
+
+## 2026-12-19 — RCPFormat.txtの資料性を明確化
+
+- ValleyBell/MidiConvertersの初回公開commit `a4a3fcc14c5e5d1f3584b0d5ab94869fd5e25b0e` のcommit metadataとfile listを確認し、`rcp2mid.c` と `RCPFormat.txt` が同じcommitで追加されたことを記録。
+- 今回確認した範囲でRCPFormat.txtがCOME ON MUSIC公式資料である根拠は得ていないため、第三者の形式解析資料として扱う。ValleyBellコードから独立した公式仕様の裏付けとは数えない。
+- F7 paddingの形式根拠と、末尾F7を1 byte残す具体的アルゴリズムの由来を、独立した一次資料なしに確定しない。
