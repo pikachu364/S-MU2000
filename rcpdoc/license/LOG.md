@@ -674,3 +674,44 @@ S-MU2000初回追加commit `8ac4292698338f29a6629f4d4c9a8e1480eaf56f` のdiffに
 **追加確認が必要で現時点では判断不能（変更なし）。** 初回コミットのBSDヘッダーはライセンス宣言の証拠だが、コードの独立性・権利関係を裏付けるものではない。現状ではBSD 3-Clause単独での維持可能性を確定できない。
 
 今回はGit commit metadata/diffと既存ソースコメントの確認、および本ログへの追記のみ。ソースコード変更、ビルド、テスト実行は行っていない。
+
+
+## 2026-12-19 — 対象ブランチのRCP2実装初期履歴を再特定（8ac429の適用範囲を訂正）
+
+### 重要な訂正
+- 先行記録「RCP2実装の初回Git追加単位と由来追跡の限界」で、commit `8ac4292698338f29a6629f4d4c9a8e1480eaf56f` を対象ブランチの初回RCP2 parser追加commitとして扱ったが、これは対象ブランチの履歴ではない。
+- 対象ブランチのupstream sync前バックアップ `backup/feature-rcp2-parser-skeleton-before-upstream-sync-20261112` の先端は `c09af6ea1029b34d559993d2b49f562a6c72eb4c`。現対象ブランチ先端 `729e3ac8a5164996c381689765fda0ee1418f6b7` は、このバックアップ先端から295 commit先行し、behind 0であることをcompare APIで確認した。
+- 一方、`8ac4292698338f29a6629f4d4c9a8e1480eaf56f` と上記バックアップ先端は履歴が分岐しており、merge baseは `5d9a87d31bfdeecb5b4648c1d19fd46d0b1240bb`。したがって8ac429は別の履歴上のcommitであり、対象ブランチの初回追加履歴の根拠として使用しない。
+- 8ac429の1,660行一括追加という観察自体はそのcommitについての事実だが、対象ブランチの実装経緯を説明する証拠ではない。先行記録はこの適用範囲の誤りを訂正するために残し、本追記を優先する。
+
+### 対象ブランチ側で確認した実際の初期履歴
+upstream sync前バックアップを基点に `src/rcp.cpp` のpath historyを取得し、次のcommitとdiffを確認した。
+
+| Commit | 日時 (UTC) | 内容 |
+|---|---|---|
+| `2286dca655dcebaceddbc8f1562adbfa14d9c833` | 2026-10-14 12:11 | `src/rcp.cpp` を42行で新規追加。RCP2形式識別の最小scaffold |
+| `167e4e1bcbeb1a67c3b4e2a67e7814b51c06fd45` | 2026-10-14 12:16 | 固定ヘッダーの読み取りを追加。RCPFormat.txtをレイアウト参照元と明記 |
+| `de8b4e1ec89c1894830e5b2a90f0e9385981dd14` | 2026-10-14 12:27 | 4-byte sequence recordの境界付き解析を追加 |
+| `3ecc743f883c097f9e6ff7469b83e7e244c5e2fb` | 2026-10-14 23:45 | F6 comment-data collectorを追加 |
+| `6f336595b89f128fe5c8aff9b8a36fc48bdf802b` | 2026-10-15 00:13 | F5 key signature decoderを追加 |
+| `a2483f4da8b40e22f8eb5a8e1f5b85ca70a3f282` | 2026-10-15 00:32 | E7 tempo event decoderを追加 |
+| `44414a4d72d3a7b305f84ac162e078a3227df0ea` | 2026-10-15 00:26 | guarded tempo conversion helperを追加（path history上の関連commit） |
+
+※時刻はGitHub commit metadata。上表は初期履歴の主要例であり、全commitの列挙ではない。
+
+### 由来調査に関係するコードコメント
+- F6 collector追加commit `3ecc743f...` のdiffでは、関数コメントに「based on ValleyBell/MidiConverters' RCP2 handler」と明記されている。
+- F5 decoder追加commit `6f336595...` のdiffでは、コメントに「based on ValleyBell/MidiConverters' RCP2 handler」と明記され、bit mappingとp0をdelayとして扱わない点をreference converterに対応させる旨が記載されている。
+- ヘッダー拡張commit `167e4e1...` は、固定ヘッダーレイアウトの参照元をValleyBellのRCPFormat.txtと明記している。
+- これらは対象ブランチの実際の履歴に存在する明示的な参照関係を示す。ただし、コメントだけでは具体的なコード表現の翻案・複製の有無までは決まらない。
+
+### 評価
+- 対象ブランチでは、RCP2実装は2026-10-14に42行の形式識別scaffoldとして始まり、少なくとも10月15日にはヘッダー・レコード解析、F6/F5/E7等の機能を段階的commitで追加していた。したがって「対象ブランチのparser全体が10月27日に一括追加された」という先行記録の読み方は誤り。
+- 段階的なGit履歴は、機能ごとの変更時期やコメントの導入時点を追える点で、由来調査に有用。ただし、各commitの前にChatGPTがどの入力を受け取り、どの出力を返し、その後どのように編集されたかはGit履歴だけでは分からない。
+- 特にF6/F5は、初期commit時点でValleyBell handlerをbased onとするコメントが存在する。これは単なる後日の説明ではなく、実装時点のソースに記録された参照関係である。一方、それが仕様・挙動の参照を意味するのか、コード表現の入力・翻案を意味するのかは未確定。
+- 今後は対象ブランチまたはその祖先であるバックアップブランチに限定してcommit履歴を扱う。別系統のcommitを対象ブランチの証拠に混在させない。
+
+### 暫定結論
+**追加確認が必要で現時点では判断不能（変更なし）。** 対象ブランチの初期履歴を正しく特定できたが、プロンプト・入力ソース・生成回答・生成後修正履歴は未確認であり、BSD 3-Clause単独で維持可能かはまだ判断できない。
+
+今回はGitHub上のbranch ancestry、path history、commit diffの確認と本ログへの追記のみ。ソースコード変更、ビルド、テスト実行は行っていない。
