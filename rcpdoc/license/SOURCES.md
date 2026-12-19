@@ -303,3 +303,15 @@ GitHubのcommit diffを確認し、rcm2smfへの謝意が追加されたcommit�
 - Package snapshot: `timidity 2.10.4-2.2`
 - Relevant areas: User SysEx slot read (around lines 1715–1727), 0x90..0x97 processing (around lines 2028–2045), `preprocess_sysex` (around lines 2785–2824).
 - Used only for static behavior comparison. The source license, historical origin of this logic, and any relationship to S-MU2000 were not investigated in this pass.
+
+
+### TiMidity++のライセンス・履歴補足
+
+- Project information: https://timidity.sourceforge.net/ （TiMidity++をGNU GPL配布と説明）
+- Debian Sources `timidity/rcp.c`: https://sources.debian.org/src/timidity/2.10.4-2.2/timidity/rcp.c （ファイルヘッダーにGPLv2-or-later）
+- GitHub mirror `geofft/timidity` `timidity/rcp.c`: https://github.com/geofft/timidity/blob/cvs/timidity/rcp.c
+  - retrieved blob SHA: `bbc1a0a3179e0f4521c92717b077ae2d7e1439ed`
+  - branch: `cvs`
+- Commit `25ae1e7ec13435d2f90c455c64e14ba4913c6fe0` (2003-12-24): https://github.com/geofft/timidity/commit/25ae1e7ec13435d2f90c455c64e14ba4913c6fe0
+- Commit `7c3d920916266a87cae0c8ae5b41ee7f40823440` (2003-10-11): https://github.com/geofft/timidity/commit/7c3d920916266a87cae0c8ae5b41ee7f40823440
+- Historical search did not identify the first commit introducing the current User SysEx slot termination behavior. These sources were used only for behavior and license identification, not as code imported into S-MU2000.
