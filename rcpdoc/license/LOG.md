@@ -19,3 +19,12 @@
 2. E7テンポ処理、FC/FD、F8/F9ループ処理を比較する。
 3. rcm2smfの対応処理と比較し、仕様由来の共通点と実装固有の共通点を区別する。
 4. 比較対象のcommit SHAを固定し、後日の更新で参照先が動かないようにする。
+
+
+## 2026-12-19 — 機能別比較の追加
+
+- F5/F6/F7/E7/FC/FD/F8/F9/Note gateについて、S-MU2000、ValleyBell、rcm2smfの対応処理を追加確認。
+- FC/FDはS-MU2000とValleyBellで動作上の対応が強い一方、vector index方式とbyte offset方式で実装構造が異なることを記録。
+- F8/F9とNote gateについて、S-MU2000・ValleyBell・rcm2smfのデータ構造および境界方針の差を記録。
+- `COMPARISON.md`と`FINDINGS.md`を更新。
+- 現時点の結論は未確定。参照実装の具体的な動作を参考にした箇所があることと、コード表現の移植・派生物該当性を分けて扱う。
