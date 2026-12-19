@@ -191,7 +191,7 @@ commit diffを確認した結果、ValleyBell側の参照表記は次の2段階�
 
 ### 比較対象と固定箇所
 
-- S-MU2000: `src/rcp.cpp`（blob SHA `eefbb927f86cbb9765230d63e54af1906a79ade7`）、特に850–920行、918–1055行。
+- S-MU2000: `src/rcp.cpp`（blob SHA `eefbb927f86cbfecabaeb4edd7e6aa30fae90dce`）、特に850–920行、918–1055行。
 - ValleyBell: `rcp2mid.c`（blob SHA `09f84edd986cbb9765230d63e54af1906a79ade7`）、特に941–1104行、1832–1880行。
 - ValleyBell仕様資料: `RCPFormat.txt`（blob SHA `be56c5f7953e8529ccd583d34c12ba47f6cd4ed8`）、特に90..98、C0..DFのコマンド定義。
 - rcm2smf: `rcm_converter.js`（調査時点のblob SHA `66ff9d5f378c52d641ac39d467afcf50762e3d12`）、特に805–825行、1460–1580行、SysEx helperは固定commit `e7970973908ae2e49a64754a61fb1c395279f586` の1859行以降。
