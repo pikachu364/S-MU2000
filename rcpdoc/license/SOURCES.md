@@ -59,3 +59,21 @@
 `RCPFormat.txt` はフォーマット情報を記述する資料であり、`rcp2mid.c` は具体的な変換プログラムのソースコードである。両者は同じ「参考元」と一括りにせず、どちらに依拠したかを機能ごとに記録する。
 
 rcm2smfはMITライセンスで公開されているが、利用する場合は著作権表示・許諾表示を保持する必要がある。また、MITというライセンス表示だけでは、各コードの由来や第三者権利の有無までは確定しない。
+
+
+### 追加確認（rcm2smf）
+
+確認した各JavaScriptファイルのblob SHA:
+
+| ファイル | Blob SHA |
+|---|---|
+| `rcm_converter.js` | `66ff9d5f378c52d641ac39d467afcf50762e3d12` |
+| `rcm2smf.js` | `9a63526983d870159fe03d448c7cc2597bab58c6` |
+| `rcm_ctrl_converter.js` | `2f63c7db568fb490a6c3b76f112afafb42935c8f` |
+| `ctrl2smf.js` | `0710a9641cd7c8dd0d5fe959843a0baf67b22dbd` |
+| `ctrl2syx.js` | `8107be13b4f7b3dff52a3c81668a2a4a8e92e8ee` |
+| `nec932_decoder.js` | `cfad885c598cf769652f3050423acad6e3061aeb` |
+
+上記6ファイルを文字列検索し、`ValleyBell`、`MidiConverters`、`rcp2mid`、GPL-2の明示的な記載は見つからなかった。これはソース内の明示的表記の確認に限られ、コードの由来を証明するものではない。
+
+- rcm2smf LICENSE blob SHA: `22ed459495580fc2feef322865c4807e19d9ae53`
