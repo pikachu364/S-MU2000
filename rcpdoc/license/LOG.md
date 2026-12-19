@@ -312,3 +312,12 @@
 - 修正後の比較結果、sample-02残り4件、sample-03差分数の定義、参照MIDIの生成バージョンは未確認。
 - 静的確認のみ。コード変更・build・testなし。
 
+## 2026-12-19 — sample-02/03イベント比較ファイルの直接確認
+
+- sample-02のevent-compare.txtを直接取得。4 mismatchはtrack 6のtick 5135/5263に集中し、parser側はNote Off `86 3C 00`→CC11、reference側はCC11→Note On velocity 0 `96 3C 00`。ノート終了のMIDI表現と同tick順序の差。
+- Note On velocity 0はNote Off相当として扱われるため、音楽的結果が近くてもイベントbyte列は異なる。PCM比較ではない。
+- 後続commit `744a181`（2026-10-26 23:02 UTC）がNote Off表現をNote On velocity 0へ変更。`3bfb37c`（10-27 02:50 UTC）が同tick順序を調整し、`c513cd4`（10-27 03:36 UTC）が並べ替え範囲を限定した。いずれも比較記録より後。修正後の再比較は未確認。
+- sample-03のevent-compare.txtの実per-track値はtrack0..8が8755,11465,4705,7051,10260,3475,2423,22654,3578、track9..17は0。報告書本文のtrack2以降の表はsample-01の値と混同しているため不採用。総数74,366対23,745とmismatch_count 67,870は比較ファイルと一致。
+- sample-01は27,974、mismatch_count 0、exact_match true。
+- 参照MIDIの生成ツール・バージョン、修正後再比較、比較スクリプトの定義は未確認。
+
