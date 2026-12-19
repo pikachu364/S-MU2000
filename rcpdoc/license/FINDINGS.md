@@ -1688,3 +1688,66 @@ Private data repository `pikachu364/S-MU2000-private-data` branch `main` の次�
 4. rcm2smfは比較対象として参照しただけであり、S-MU2000へのコード移植・コピーを推奨するものではない。
 5. この追加調査もGPL-2.0参照コード由来かBSD-3-Clause維持可否の法的判断を解決しない。既存のライセンス評価は変更しない。
 
+
+
+## 37. rcm2smf後段のFE処理と実サンプルRCFW footer照合
+
+### 調査対象・取得根拠
+
+- shingo45endo/rcm2smf `rcm_converter.js`
+  - branch: `master`
+  - blob SHA: `66ff9d5f378c52d641ac39d467afcf50762e3d12`
+- private sample repository:
+  - `G36_DATA/EVA3_22D/EVA3_22D.G36` blob SHA `1af5ca8b7ef99393f8ac214884bae5f75ee2798c`
+  - `G36_DATA/SAKURA/SAKURA.G36` blob SHA `cb2ee8384fe87755a65be332253b56fff6fccdb6`
+- 今回はソース静的読解と、上記2ファイルの末尾34 bytesのraw binary照合。アプリ実行・SMF出力比較は未実施。
+
+### 37.1 rcm2smfのFE後イベント処理
+
+確認できた事実:
+
+- `parseG36()` は各trackのbodyを `buf.slice(index + HEADER_LENGTH, index + size)` で取得し、6-byte単位でevents配列へ格納する。FEを見つけてここで打ち切る処理はない。
+- `parseRcm()` の後処理は各trackの `track.events` を `extractEvents()` に渡す。
+- `extractEvents()` は `index < events.length` の間処理するループで、`EVENT.TrackEnd`（0xFE）を処理した際、ループを終了せず次のイベントへ進む。
+- TrackEnd caseでは未終了loopを警告し、note-off待ち時間を考慮するためのTrackEndイベントを `extractedEvents` に追加する。
+- 後段の `convertRcmToSeq()` にもTrackEnd caseがあり、現在のstep timeをnote-off待ち時間まで拡張する処理を行う。TrackEndを検出した時点で後続イベント全体を破棄する分岐ではない。
+
+評価:
+
+- rcm2smfでは、track length内のFE後イベントはraw parseだけでなく、少なくともextractEvents段階でも処理対象になり得る。
+- したがってsection 36の「raw parseで保持」より一段進み、FE後のレコードが後段イベント処理へ渡される構造を確認した。
+- ただし、FE後の任意レコードが最終SMFに必ず出力されるとは断定しない。イベント種別・時刻・変換条件に依存し、実行比較も未実施。
+- これはS-MU2000/ValleyBellの「FEでsequence走査を終了する」実装との差異である。仕様上どちらが正しいかは未解決。
+
+### 37.2 実サンプルの34-byte footerとRCFW signature
+
+raw binary末尾34 bytesを確認:
+
+- EVA3_22D:
+  - file size: 19,650 bytes
+  - footer hex:
+    `52 43 46 57 20 56 65 72 32 2e 30 2d 30 30 30 20 53 65 72 69 61 6c 3a 31 30 2d 39 30 31 32 35 35 00 80`
+- SAKURA:
+  - file size: 37,110 bytes
+  - footer hex:
+    `52 43 46 57 20 56 65 72 32 2e 30 2d 30 30 30 20 53 65 72 69 61 6c 3a 31 30 2d 39 30 31 38 30 39 00 80`
+- 両方とも先頭4 bytesはASCII `RCFW`（hex `52 43 46 57`）。
+- rcm2smf `parseG36()` はtrack loopの現在位置で先頭4 bytesが `RCFW` で始まる場合、track解析を止め、残りを `rcm.trailer` として保持する。
+
+評価:
+
+- section 34でtrack areaの直後に確認した34-byte領域は、今回raw binaryでも `RCFW` signatureと一致した。
+- rcm2smfのfooter判定は、少なくともこの2実サンプルのfooterを認識できる形式である。
+- S-MU2000はtrack_countとencoded_lengthでtrackを進めるため、ファイルEOFとの一致を要求しない。現状のサンプルではfooterをtrack bodyへ誤って含めていない。
+- footerの全フィールドの意味・version/serialの仕様は未調査。末尾2 bytesの `00 80` の意味も未確定。
+
+### 37.3 現時点の判断・次の確認
+
+1. rcm2smfはFE後イベントを解析対象として残し、extractEventsもFEで終了しない。S-MU2000のFE後バイト無視とは挙動差がある。
+2. 既存4 G36実サンプル126 tracksではFEがtrack length末尾と一致するため、この差による実サンプル上の影響は未観測（section 34）。
+3. RCFW footerはEVA3_22D/SAKURA両方で実データのsignatureを確認。34-byte footerとrcm2smfのRCFW判定が一致した。
+4. 次は、FE後レコードを持つ実ファイルまたは信頼できるfixtureを探す。見つからない場合、合成fixtureで parser/extract/SMF出力の各段階を分離して比較する案を検討する。ただし現段階で仕様を決め打ちしない。
+5. footerの末尾2 bytesおよびversion/serialフィールドの意味は未解決として残す。
+6. この互換性調査はGPL-2.0参照コード由来かBSD-3-Clause維持可否を解決しない。section 1以降のライセンス評価は変更しない。
+7. 今回もソース静的読解とraw byte確認であり、rcm2smf実行・S-MU2000ビルド・SMF出力の実行比較は行っていない。
+
