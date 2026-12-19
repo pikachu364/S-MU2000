@@ -84,3 +84,12 @@ rcm2smfはMITライセンスで公開されているが、利用する場合は�
 - File: https://github.com/ValleyBell/MidiConverters/blob/af54e53696698c2f49f205fc9ed9068f1a82306d/midi_utils.h
 - Blob SHA: `a469dc3019951af57f32909ab9de55224102aec5`
 - The helper documents and implements running-note expiration through `AddRunningNote` / `CheckRunningNotes`. It states that `velOff = 0x80` emits Note On with velocity zero.
+
+
+### rcm2smfの初期履歴
+
+- `rcm_converter.js`のパス履歴にある最初のcommit: `a6cda2e0fb8b808fd1d4656733c6b5aea481697d`（2019-04-02）。
+- この初期commit時点ですでにRCP parser、Same Measure（FC）処理、F8/F9 loop処理が含まれている。
+- 初期commitの`rcm_converter.js` blob SHA: `b0d14ced517ec267588d3e992d80d9d0e54afcb6`
+- 初期commitのソース内でも`ValleyBell`、`MidiConverters`、`rcp2mid`の明示的記載は確認できなかった。
+- これはrcm2smfに長い独自の開発履歴があることを示す材料だが、ValleyBellコードとの独立性を法的に証明するものではない。
