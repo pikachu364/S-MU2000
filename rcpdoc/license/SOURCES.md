@@ -396,3 +396,23 @@ ValleyBell:
 - S-MU2000 RCP3 parser initial commit: https://github.com/pikachu364/S-MU2000/commit/9f90290347b96f7b5c02b96127b2fd6b12ffc436 (2026-11-06).
 
 Interpretation boundary: RCPCV history establishes a G36 SysEx extra-F7 bug fix, and repository history establishes that its materials/output were available before the S-MU2000 RCP3 parser commit. Neither proves that S-MU2000 directly used RCPCV as a reference or copied its implementation. The converter DLL is binary; no implementation source was found or analyzed.
+
+
+## RCP3 parser / User SysEx trim / RCPCV chronology (section 51)
+
+S-MU2000:
+- Initial RCP3 parser, track-count fallback only: https://github.com/pikachu364/S-MU2000/commit/1f42eecc1d65ed5b222f5da5530f034182e981d5 — 2026-10-31 07:12:31 UTC.
+- Track length boundary correction: https://github.com/pikachu364/S-MU2000/commit/cc50c1e26ec74ffa8b82c46724dff20e6745f5e2 — 2026-10-31 07:13:09 UTC.
+- Add User SysEx slot parsing and F7 trim: https://github.com/pikachu364/S-MU2000/commit/e160c5e43aa73b4ecd261ac8e18ce67729aa0d5f — 2026-11-01 04:41:53 UTC.
+- Empty/all-F7 payload boundary correction: https://github.com/pikachu364/S-MU2000/commit/60e0652d2ed568f22975983b559a253fd59c0755 — 2026-11-01 04:42:30 UTC.
+- Later parser addition, not the initial introduction: https://github.com/pikachu364/S-MU2000/commit/9f90290347b96f7b5c02b96127b2fd6b12ffc436 — 2026-11-06 05:09:21 UTC.
+
+Private data:
+- G36 input added: https://github.com/pikachu364/S-MU2000-private-data/commit/b5f5acb20fae69cd5b2242fb111914ac32a3d700 — 2026-10-30 11:36:12 UTC.
+- RCPCV docs/history/binaries/header added: https://github.com/pikachu364/S-MU2000-private-data/commit/5915fb764ec7a7bf650c22fa3b8e0666e2f3f1e9 — 2026-11-01 12:39:43 UTC.
+- RCPCV MIDI output added: https://github.com/pikachu364/S-MU2000-private-data/commit/e3dcfce74dceffa2b7035517628dbcb725f7fa95 — 2026-11-01 12:54:41 UTC.
+
+ValleyBell:
+- `rcp2mid.c` in MidiConverters: https://github.com/ValleyBell/MidiConverters/blob/master/rcp2mid.c
+- Function `GetTrimmedLength` removes trailing trimChar bytes, then restores one byte if leaveLast is set and trimming occurred; RCP User SysEx header calls it with length 0x18, trim char F7, leaveLast 1.
+- This behavior is algorithmically close to S-MU2000's 2026-11-01 F7 trim addition. Similarity is not proof of copying or derivative-work status.
