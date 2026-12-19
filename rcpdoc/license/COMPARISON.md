@@ -314,3 +314,25 @@ ValleyBellの共通switchは、RCP3の6-byte値を読み込んだ後、RCP2と�
 
 ### 暫定結論
 RCP3の6-byteレコードを構造として保持するところまでは実装済み。ValleyBellのようなコマンド意味論、FC参照・ループ展開、SysEx/F6 continuationの展開は未実装。RCP3対応を「パーサー完成」と表現するのは不正確で、現状は構造読取段階である。
+
+## 2026-12-19 — RCP3 SysEx / F7継続データ比較
+
+| 観点 | RCP2 | RCP3 / G36 |
+|---|---|---|
+| イベントレコード | 4 byte | 6 byte |
+| F7継続レコードのデータ部 | p1/p2相当の2 byte | command byte後の全5 byte |
+| ValleyBellの走査間隔 | 4 byte | 6 byte |
+| ValleyBellの収集幅 | 2 byte/record | 5 byte/record |
+
+- RCPFormat.txtは98 [RCP]と98 [G36]を区別する。RCP2はF7ごとに2 byte、G36はF7ごとに5 byteを使用する。
+- G36のF6コメントも全5 parameter byteを使用する。したがって、SysExだけでなくコメント継続処理もRCP2 helperの単純流用では不十分。
+- ValleyBellのGetMultiCmdDataSize/ReadMultiCmdDataはfileVer==2/3で走査間隔と収集幅を明示的に分ける。RCP3初期データは直前5 byte、F7継続データは各レコードのcommand byte後ろ5 byteを収集する。
+- S-MU2000のRCP3 sequence_eventは5-byte parameter領域を保持できる一方、現在のrcp3.cpp/.hにはF7連結・SysEx template expansion・F6 G36コメント抽出がない。
+- したがって現状は「生データを保持できる」段階であり、「RCP3 SysEx/F6意味論に対応済み」ではない。
+
+### 実装上の注意
+- RCP2用の2-byte continuation collectorをRCP3にそのまま使うと、各F7レコードの3 byteが失われる。
+- RCP3ではp1がu16であるため、単一byteだけを参照する通常イベント処理と、F7 continuationでp2+p0(2)+p1(2)の計5 byteを扱う処理を区別する必要がある。
+- F6 G36は同じ5-byte収集規則を使う。F6 RCPの2-byte文字抽出をそのまま適用してはならない。
+- 仕様とValleyBellの実装は一致するが、S-MU2000に同等処理を追加する際は既存RCP2コードを盲目的にコピーせず、RCP3のデータモデルに合わせて独立に設計・テストする。
+
