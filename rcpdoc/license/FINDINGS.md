@@ -2673,3 +2673,16 @@ private-dataの `sample-02/event-compare.txt`（blob `ef97316c31f59036fbe5cea0c8
 
 未確認: sample-02/03の比較に使われたreference.midの生成ツール・正確なバージョン・設定、後続修正後の再比較結果、比較スクリプトのイベント同一性定義。静的確認のみでbuild/testは行っていない。
 
+## 2026-12-19 追加照合 — 比較に使われたValleyBell版の特定
+
+sample-03の `info.txt` に、参照コンバーターcommitが `a73c748960d57bd194fb64931ce07d2c1fa1bd01` と記録されている。ValleyBell/MidiConvertersの当該commitは2026-01-23 15:23:22 UTC、message `update cdmd2mid`。当該commitの `rcp2mid.c` を取得し、blob SHA `09f84edd986cbb9765230d63e54af1906a79ade7` を確認した。
+
+このバージョンの `rcp2mid.c` にも以下が存在する:
+- User SysExの0x18-byte領域に `GetTrimmedLength(..., 0xF7, 0x01)` を適用（line 698）。
+- RCP2 FC/FD処理で `parentPos` を使用し、FC/FDの制御フローを管理（lines 1296–1378）。
+- RCP3側にも別のイベントループでFC/FD処理がある（lines 1574–1629）。
+
+sample-03の `reference-conversion.txt` はRCP file version 2の変換完了を記録。従って少なくともsample-03比較の参照対象は、上記2026-01-23のValleyBell commitと特定できる。sample-01/02の `info.txt` は今回未取得のため、同一参照commitかは未確認。
+
+比較元MIDIの版が特定できたことで、修正後の比較を行う場合の基準版が明確になった。ただし修正後のMIDI再生成・再比較は実行していない。
+
