@@ -361,3 +361,24 @@ GitHubのcommit diffを確認し、rcm2smfへの謝意が追加されたcommit�
 - ValleyBell RCPFormat update mentioning MDPlayer and rcm2smf as command-list references: https://github.com/ValleyBell/MidiConverters/commit/6886ec17b9586d477d86737a77ad133add967dad
 
 Interpretation boundary: MDPlayer is a strong candidate for the unnamed "reference converter" because its RCP3 header parser uses offset 0x208 and maps 0/invalid track counts to 18. This does not prove that the comment refers to MDPlayer or that S-MU2000 copied MDPlayer code.
+
+
+## 既存開発メモ・reference converterの呼称（section 49）
+
+S-MU2000-private-data:
+- 2026-10-29 RCP2開発引き継ぎ: https://github.com/pikachu364/S-MU2000-private-data/blob/main/%E5%BC%95%E3%81%8D%E7%B6%99%E3%81%8E%E6%96%87%E6%9B%B8/S-MU2000_RCP2_%E9%96%8B%E7%99%BA%E5%BC%95%E3%81%8D%E7%B6%99%E3%81%8E_2026-10-29.md
+- 2026-10-30 RCP2開発引き継ぎ: https://github.com/pikachu364/S-MU2000-private-data/blob/main/%E5%BC%95%E3%81%8D%E7%B6%99%E3%81%8E%E6%96%87%E6%9B%B8/S-MU2000_RCP2_%E9%96%8B%E7%99%BA%E5%BC%95%E3%81%8D%E7%B6%99%E3%81%8E_2026-10-30.md
+- 2026-10-31 RCP2開発引き継ぎ: https://github.com/pikachu364/S-MU2000-private-data/blob/main/%E5%BC%95%E3%81%8D%E7%B6%99%E3%81%8E%E6%96%87%E6%9B%B8/S-MU2000_RCP2_%E9%96%8B%E7%99%BA%E5%BC%95%E3%81%8D%E7%B6%99%E3%81%8E_2026-10-31.md
+- README: https://github.com/pikachu364/S-MU2000-private-data/blob/main/README.md
+- RCPCV/history.txt: https://github.com/pikachu364/S-MU2000-private-data/blob/main/RCPCV/history.txt
+
+S-MU2000-RCP2-research:
+- README: https://github.com/pikachu364/S-MU2000-RCP2-research/blob/main/README.md
+- PROGRESS: https://github.com/pikachu364/S-MU2000-RCP2-research/blob/main/PROGRESS.md
+- Report #11: https://github.com/pikachu364/S-MU2000-RCP2-research/blob/main/reports/%E8%AA%BF%E6%9F%BB%E5%A0%B1%E5%91%8A%E6%9B%B8%20%2311.md
+- Existing implementations report: https://github.com/pikachu364/S-MU2000-RCP2-research/blob/main/reports/RCP2%E4%BB%95%E6%A7%98%E3%83%BB%E6%97%A2%E5%AD%98%E5%AE%9F%E8%A3%85%20%E8%AA%BF%E6%9F%BB%E5%A0%B1%E5%91%8A%E6%9B%B8.md
+- Interim handoff report: https://github.com/pikachu364/S-MU2000-RCP2-research/blob/main/reports/%23%20S-MU2000%20RCP2%E5%86%8D%E7%94%9F%E5%AF%BE%E5%BF%9C%20%E8%AA%BF%E6%9F%BB%E9%80%94%E4%B8%AD%E7%B5%8C%E9%81%8E%E3%83%BB%E5%BC%95%E3%81%8D%E7%B6%99%E3%81%8E%E5%A0%B1%E5%91%8A%E6%9B%B8.txt
+
+ValleyBell:
+- Initial rcp2mid.c at 2019-05-28: https://github.com/ValleyBell/MidiConverters/blob/a4a3fcc14c5e5d1f3584b0d5ab94869fd5e25b0e/rcp2mid.c
+- This source reads RCP3 track count with ReadLE16 at offset 0x0208, mentions MDPlayer/RCP.cs in a comment, and contains a comment/implementation discrepancy around G36 invalid values and zero count.
