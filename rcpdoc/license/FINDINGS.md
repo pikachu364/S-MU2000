@@ -2053,3 +2053,68 @@ RCPFormat.txtの「0 = RCP v0」は版の識別を示すが、トラック数を
 4. 次はRCP v0を明示的に扱うRecomposer旧版資料・サンプル・ソフトウェア挙動を探す。特に0値ファイルに実際に18本を超えるtrack領域が存在するかを確認する。
 5. RCP2とG36のTrack Count 0は別々に扱う。G36ではMDPlayerの18 fallbackが確認済みであり、RCP2の36説をG36へ転用しない。
 6. 今回も静的読解のみ。実行・再生・変換テストは未実施。コード変更・移植・ライセンス変更も行っていない。
+
+
+## 42. 既存回帰fixtureの確認 — RCP2 Track Count 0とRCP3 User SysEx末尾F7
+
+### 調査対象・取得根拠
+
+- S-MU2000 `src/verify.cpp`
+  - branch: `feature/rcp2-parser-skeleton`
+  - blob SHA: `58792f729835e5eb0ab16da4d082fed2a8117ffb`
+  - RCP2 parser fixture: 225–274行付近
+  - RCP3/G36 player・User SysEx fixture: 2645–2715行付近
+- S-MU2000 `src/rcp.cpp`
+  - blob SHA: `eefbb927f86cbfecabaeb4edd7e6aa30fae90dce`
+  - RCP2 Track Count読込: 91行付近
+- S-MU2000 `src/rcp3.cpp`
+  - blob SHA: `728d7beffd423aca83833864e65017f6320e2513`
+  - RCP3 User SysEx slot読込・末尾F7 trim: 31–45行付近
+- 今回はソースと既存fixtureの静的読解のみ。ビルド、テスト実行、実RCP/RCP3ファイルによる再現は未実施。
+
+### 42.1 RCP2 Track Count 0のfixture範囲
+
+`src/verify.cpp` のRCP2 parser fixtureでは、次を確認した。
+
+- 合成ヘッダーのoffset `0x1e6` に0を設定する。
+- `parse_header()` の結果が `track_count == 18` になることを検査する。
+- 別の合成バッファに18個のtrack headerとFE終端recordを構築する。
+- `parse_tracks()` が18 tracksを返し、各trackのsequenceがFE record 1件であることを検査する。
+
+これはS-MU2000の0→18処理が、ヘッダー値の補正だけでなく18 track分の走査にも接続していることを示す回帰fixtureである。
+
+ただし、入力はテストコードが生成した合成データであり、実際のRCP v0ファイルではない。18 trackを超える実データを含むRCP v0サンプル、Recomposer本体の動作、公式仕様による18/36の確定を示すものではない。section 41の未解決事項は維持する。
+
+### 42.2 RCP3 User SysEx末尾F7のfixture範囲
+
+`src/verify.cpp` の `check_rcp3_player()` は、合成G36ヘッダーのUser SysEx slotへ次のテンプレートを設定する。
+
+`41 10 82 80 81 83 01 02 84 F7`
+
+その後、イベント0x90からslot 0を呼び出し、期待するSysEx出力byte列との完全一致を検査する。
+
+一方、`src/rcp3.cpp` のslot読込は、0x18-byte領域の末尾F7をすべて後退走査で除き、trimが発生した場合は長さを1 byte戻す。結果として末尾F7を最大1 byte保持する。
+
+今回確認したfixtureには末尾F7が1 byteだけ存在する。そのため、次の境界条件を区別するテストにはなっていない。
+
+- 末尾F7が複数byte連続する場合
+- 0x18 byte全体がF7の場合
+- 末尾F7が存在しない場合
+- F7が途中にあり、その後に非F7 byteがある場合
+
+したがって、既存fixtureは通常の終端F7を含むテンプレートがSysExへ展開されることを検査するが、ValleyBellの `GetTrimmedLength(..., 0xF7, 1)` と同じ境界動作を検証したとはいえない。
+
+### 42.3 ライセンス調査上の評価
+
+- User SysEx trimの具体的な類似は、ValleyBell側に先行実装が存在し、仕様書のpadding説明だけでは「末尾を1 byte残す」という選択まで直接規定されていないため、引き続き注意を要する。
+- S-MU2000側のfixtureは単一終端F7の通常ケースのみであり、複数padding F7に対する独立した設計判断・実データ上の必要性を裏付けていない。
+- 今回のfixture確認は、コードの由来やコピーの有無を証明しない。テストが通ることと、アルゴリズムの独立性・BSD-3-Clause適合性は別問題である。
+- RCP2 Track Count 0のfixtureも合成データであり、RCP v0の実仕様を確定する根拠にはしない。
+
+### 42.4 次の確認事項
+
+1. RCP3 User SysExの末尾F7について、0個・1個・複数個・全領域F7の合成fixtureが既存テストにないことを記録し、必要なら今後のテスト追加候補とする。今回、ソース変更は行わない。
+2. 実G36サンプルのUser SysEx slotを直接byte-levelで取得できる場合に限り、実データのpadding形態を確認する。
+3. RCP2 Track Count 0は、実RCP v0ファイルまたは信頼できるRecomposer挙動資料が得られるまで18/36の最終判断を保留する。
+4. User SysEx trimの由来については、実装時の作業記録・会話ログなど直接の開発経緯資料が得られない限り、類似の確認と由来の立証を混同しない。
+5. 今回は静的読解のみ。実行テスト・コード変更・ライセンス変更は行っていない。
