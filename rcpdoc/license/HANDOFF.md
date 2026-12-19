@@ -202,3 +202,16 @@ private-dataのGit履歴では、G36入力が2026-10-30、RCPCV資料とRCPCV用
 ただし、RCPCV historyは修正アルゴリズムやtrim境界を説明せず、S-MU2000が直接参照した記録も見つかっていない。RCPCV本体はDLLバイナリで、変換実装のソースコードは確認できない。説明書のAPI利用自由という記述を、コードや内部アルゴリズムの複製・再配布許諾と同一視しない。
 
 このため、User SysEx末尾F7処理の由来候補にRCPCVを追加するが、ValleyBell/RCPCV/独立実装のいずれかは未確定とする。DLLの実行・逆アセンブル・ソース抽出は行っていない。
+
+
+## 13. RCP3初回実装とF7 trimの時系列訂正（2026-12-19）
+
+前項section 12のRCPCV時系列評価を訂正する。S-MU2000のRCP3 parser初回導入は2026-10-31の `1f42eecc` で、この時点ではtrack_count 0→18 fallbackのみがあり、User SysEx trimは未実装。User SysEx slotとF7 trimは2026-11-01 04:41:53 UTCの `e160c5e` で追加された。全F7 payloadでも1個を残す修正は04:42:30 UTCの `60e0652`。
+
+RCPCV資料/historyのprivate-data追加は同日12:39:43 UTC、RCPCV変換MIDI出力の追加は12:54:41 UTC。よってGitHubの履歴上、RCPCV資料・出力はS-MU2000のF7 trim追加より後である。section 12の「RCPCV資料・変換結果がRCP3初回実装前に存在した」という記述は採用しない。RCPCVがローカルにそれ以前から存在した可能性は残るが、記録では確認できない。
+
+ValleyBellの `GetTrimmedLength(..., F7, leaveLast=1)` は末尾F7をtrimし、trimが起きた場合は1つ戻す。S-MU2000のF7 trim処理はこれとアルゴリズム上よく一致する。10月末の開発記録が「参照コンバーター」としてValleyBell/MidiConvertersを明記している点も踏まえ、ValleyBellを有力な参考挙動候補とする。ただしコードのコピー・翻訳・派生を示す直接証拠はなく、独立実装の可能性も残る。
+
+track_count 0→18 fallbackは10月31日の初回parser commitから存在するため、11月1日のRCPCV資料追加より前。ここもValleyBellを有力候補とするが、コメントだけで直接の参照元を断定しない。
+
+BSD-3-Clauseの維持可否は未確定のまま。ソースコード変更・ビルド・テストは行っていない。
