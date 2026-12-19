@@ -187,3 +187,24 @@ GitHubのcommit diffを確認し、rcm2smfへの謝意が追加されたcommit�
 - 5-byte継続データの境界・終端・不正レコードの期待動作。
 - RCP3のSysEx出力が現在の再生/変換パイプラインへ接続される経路。
 
+
+
+## 2026-12-19 — Recomposer 98 Ver.3.0 G36 F8/F9ループ実装の一次資料確認
+
+### 解析対象
+- Private repository: `pikachu364/S-MU2000-private-data`
+- Branch: `analysis/recomposer95-disasm`
+- `tools/rc30gs_g36_loop_model.py` blob SHA `7e668123a0b9fd94b28cb570231da55a840fa3a2`
+- `tools/rc30gs_g36_loop_model_tests.py` blob SHA `0dd94642b07356b870a31fb8283b44c7e6fcb834`
+- `analysis-output/RC30GS.static-hits.txt` blob SHA `585ad070bb9b3a4c444968bc3dd828305018626d`
+- `disasm-output/RC30GS.unpacked.meta.txt` blob SHA `3991f2ea49d409f9e4d01f4065b513890be6f2df`
+- `disasm-output/RC30GS.unpacked.ndisasm.txt`（directory listingで存在を確認。該当命令列の全範囲照合は継続中）
+
+### モデル記載の命令位置・データ構造
+- F9 handler: `20B4:8076`、load offset `0x28BB6`
+- F8 handler: `20B4:804E`、load offset `0x28B8E`
+- loop slot size: 14 bytes。counter word +0、saved BP +2、parser state 5 words +4..+13。
+- modelはF9で最大5段のloop frameを作成し、F8でtop frameの16-bit counterをincrementしてF8 P0と比較する。
+
+### 注意
+これらのアドレス・slot layoutは既存の解析メモ/モデルに明記された値。今回の追跡ではdisassembly全体の命令境界・呼出元・復帰先を独立に再構成しきれていないため、一次命令列との完全照合は未完了。modelは8086 emulatorではなくbehavioral modelであり、model test合格を実行ファイルの実動作証明とは扱わない。
