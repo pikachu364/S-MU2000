@@ -213,3 +213,22 @@ ValleyBell `rcp2mid.c`のRCP3処理は、独立した「RCP3 command switch」�
 - S-MU2000のRCP関連ファイルのcommit履歴を確認し、各処理の初出・作者・コメント追加時期を確定する。
 - 「reference converter」コメントごとに対応するValleyBellコードの具体的な表現を再比較し、仕様由来の共通性と独自表現の一致を切り分ける。
 - ValleyBellのGPL実装から実際にコードを移した可能性がある箇所が見つかった場合は、その範囲・由来・著作権者・許諾状況を特定する。作者の確認や専門家レビューなしにライセンス変更を行わない。
+
+
+## 2026-12-19 — third_party確認から得られるRCPライセンス調査上の整理
+
+### 確認済み
+- feature/rcp2-g36-integrationのthird_partyには、CLAP（MIT）、earcut.hpp（ISC）、Dear ImGui（MIT）、PortAudio（PortAudio独自のMIT型許諾文）、VST3 pluginterfaces（MIT）が置かれている。
+- ルートNOTICE.txtは各依存物の出典・ライセンス・利用範囲を列挙し、各third_partyディレクトリにもLICENSE.txtやREADMEが置かれている。
+- PortAudioのS-MU2000.mdは、PortAudioをWindows DirectSound/ASIO adapter向けに一部取り込み、commitとローカル変更を記録している。
+- Steinberg ASIO SDKはソースツリーに同梱されず、ASIO有効ビルド時に取得される条件付き依存。別途プロプライエタリ許諾がないASIO対応standalone binaryはGPLv3 buildになるとの説明がNOTICE/S-MU2000.mdにある。
+
+### RCP調査との区別
+- third_partyは、外部コードを実際に同梱・利用する依存物であり、ライセンス表示・著作権表示・出典情報を明確に残している。
+- RCPFormat.txtの仕様情報を参照して独自にコードを書くことは、GPLのrcp2mid.cを同梱・コピーすることとは異なる。
+- reference converterを見て期待動作を確認したことだけでは、GPLコードの複製とは断定できない。しかし、実際にコード表現をコピー・翻案していれば、コメントを消しても由来・ライセンス上の問題は消えない。
+- third_partyの適切な表示は、RCPコードの由来が自動的にクリアであることを保証しない。逆に、RCPソースに参照コメントがあるだけでGPLコードの取り込みが確定するわけでもない。
+
+### 判断
+- RCP関連コメントは削除しない。参照した対象（仕様書か変換プログラムか）、参照目的（レイアウト・挙動確認等）を正確に書き分ける。
+- 今後もValleyBellのGPL実装とS-MU2000のコードを具体的に比較し、仕様に由来する共通性、一般的なMIDI表現、短い算術式と、著作権上問題になり得る具体的なコード表現の一致を区別する。
