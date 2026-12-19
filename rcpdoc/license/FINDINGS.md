@@ -163,3 +163,27 @@ D0/D2/D3を「対応済み」と単純に数えると誤解を招く。仕様上
 
 ### 以前の資料の修正
 ValleyBell `rcp2mid.c`のRCP3処理は、独立した「RCP3 command switch」ではなく、共通イベントループ内の6-byte読み込み分岐とコマンドswitchの組み合わせである。SOURCES.mdに記載した約1470–1665行はPreparseRcpTrack側の処理であり、RCP3専用コマンドswitchという意味ではない。行範囲の説明を今回修正する。
+
+## 2026-12-19 — RCP3 F7継続データ幅の確定
+
+### 確認済み
+1. RCP3/G36のF7 continuationは、1レコードあたり5 byteのparameter dataを運ぶ。RCP2の2 byteとは異なる。
+2. RCP3/G36のF6 commentも全5 parameter byteを文字データとして扱う。
+3. ValleyBell実装はRCP2/RCP3でF7レコード走査間隔（4/6 byte）と収集幅（2/5 byte）を分岐する。
+4. S-MU2000のRCP3 raw event構造は5 byteのparameter領域を保持できる。
+5. ただし、S-MU2000の現在のRCP3 parserにはF7連結、98 SysEx展開、G36 F6 comment extractionは確認できない。
+
+### 実装への影響
+- RCP3 SysEx/F6を実装する際は、RCP2の2-byte継続処理と分離した5-byte collectorが必要。
+- RCP3の各F7レコードはcode byteを除く5 byteすべてを連結対象にする。
+- 98の初期イベントの引数処理と、F7継続レコードの5-byte処理を混同しない。
+- User SysEx 90..97も98と同じtemplate preprocessing規則を使うため、RCP3イベント引数の取り出し方を含めて検証する。
+- F6 G36も5-byte continuationを使うため、SysExだけを先行実装してコメント継続を見落とさないこと。
+
+### 未解決
+- 実RCP3/G36ファイルにおけるF6/F7/98連鎖の実例と期待出力。
+- F7連鎖がtrack末尾・FE直前に達した場合の妥当性。
+- 不正な途中切れF7連鎖のエラー方針。
+- 既存のRCP2抽出helperを共通化するか、RCP3専用APIを設けるか。
+- RCP3のイベント意味論をどの段階で再生/変換系へ接続するか。
+
