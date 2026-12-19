@@ -329,3 +329,61 @@ S-MU2000のコメント「Reference converters gather its following F7 records a
 - E7 tempoの計算式と端数・境界処理。
 - Note gate / Note Offのタイミング管理と同tick順序。
 - RCP2/RCP3で共通化された処理と、ValleyBell側のコード構造の対応関係。
+
+
+## 2026-12-19 追加調査 — F5・E7・Note Gate / Note Off の比較
+
+### 1. F5 Key Signature
+
+#### 確認した実装
+- S-MU2000 `src/rcp.cpp` の `decode_key_signature_event` は、p0 bit 3でフラット／シャープを選び、下位3 bitを個数として符号付き値に変換し、bit 4を短調フラグとして扱う。F5イベントのdelay advanceは0。
+- S-MU2000のtimeline展開では、F5を現在tickに置き、p0をdelayへ加算せず次のレコードへ進む。
+- ValleyBell `RcpKeySig2Mid` はbit 3と下位3 bitから符号付きの調号値を作り、bit 4をmajor/minorに変換する。RCPイベント処理ではp0をキー情報として使用した後、cmdP0Delayを0にしている。
+- rcm2smf `convertKeySignature` は下位nibbleを0..7なら正、8..15なら0..-7へ変換し、bit 4をminorとしてSMF Key Signature Meta Eventにする。これはValleyBell/S-MU2000と同じ値を生成する。
+
+#### 比較評価
+- 3実装の変換結果・bit意味論は一致する。
+- S-MU2000の式・処理構造はValleyBellの短いbit変換と意味論上同じだが、RCP仕様で定義されたbit fieldの直接的なデコードであり、この短い算術・bit操作の一致だけでは具体的なコード複製を示さない。
+- S-MU2000のコメントはValleyBellの参照実装のmappingおよびp0処理を参照したことを明示している。参照事実は維持する。
+- 今回の比較では、F5についてGPLコードの逐語コピーを立証する表現上の一致は確認できなかった。
+
+### 2. E7 Tempo
+
+#### 確認した実装
+- S-MU2000 `rcp2_tempo_us_per_quarter` は、BPMまたはscaleが0ならエラーにし、64-bit unsigned numeratorを使って `(60000000 * 64) / (BPM * scale)` を整数除算する。
+- ValleyBell `Tempo2Mid` は同じ整数式を使い、丸めを行わず切り捨てるとコメントしている。BPM・scaleが0の場合の明示的な検査はこの関数内にはない。
+- rcm2smfはRCPのtempoイベントをtimestampに対応付けてSMF tempo eventへ変換するが、今回確認した該当コード範囲では、S-MU/ValleyBellと同じRCP2初期BPM×scale式を実行する関数は確認していない。
+
+#### 比較評価
+- S-MU2000とValleyBellの整数式・切り捨て結果は一致する。S-MU2000は入力0値を事前拒否し、64-bit型で積を計算する。
+- 乗算定数と除算式はRCPのテンポ意味論を実装するための短い算術式であり、式の一致だけでコードのコピー・翻案を示すものではない。
+- 今回の比較では、E7計算式についてGPLコードの具体的な表現の複製を立証できる一致は確認できなかった。
+- S-MU2000のコメントはValleyBellの整数式に合わせたことを明記しているため、動作参照の事実は記録する。
+
+### 3. Note Gate / Note Off
+
+#### 確認した実装
+- S-MU2000はノートイベントを絶対tickへ展開した後、`expand_note_gates` でrunning noteを管理する。管理情報はpitch、MIDI route、Note Off event index、end tick。durationから絶対Note Off tickを計算し、同じpitch・channel・port・enabled状態のノートが継続する場合は既存Note Offを移動する。
+- S-MU2000はNote Offをtimeline eventとして明示的に追加し、tickでstable sortする。現行コードのコメントでは、同tickイベントのsource orderを保持し、controllerとgate Note Offの順序について参照実装比較を行った旨を記載している。
+- ValleyBellは `RUN_NOTE` 配列にMIDI channel、pitch、Note Off velocity、残りtickを保持する。`CheckRunningNotes` は次のイベントまでのdelay内に期限が来るノートを検出し、delayを減らしながらNote Offを書き出す。`AddRunningNote` と `CheckRunningNotes` はRCP2固有ではなく、共通の `midi_utils.h` helperとして実装されている。
+- ValleyBellのRCP2処理では、ノート開始前に `CheckRunningNotes` を呼び、同じpitchのrunning noteがある場合は残り時間を更新してノート長を延長する。新規ノートはNote Onを書き、`AddRunningNote` でNote Offを予約する。Note Off velocity 0x80は、helper内でNote On velocity 0として出力される。
+- rcm2smfは各pitchについて残りgate timeを保持する配列を使う。Note Onまたはtieを処理し、既に同じpitchが継続中なら重複Note Onを出さずgate timeを更新する。各イベントの経過時間に応じてNote Offを生成し、track end時にも残存ノートを終了させる。
+
+#### 比較評価
+- 3実装はノート長を管理し、必要なtickでNote Offを出すという意味論を共有する。ノート継続・tieや同一pitchの扱いにも共通点がある。
+- S-MU2000は絶対tick・event index・routeを持つvector方式、ValleyBellは相対残りtickを持つ固定配列とdelay handler方式、rcm2smfはpitch別gate time配列とtimestamp方式であり、データ構造・処理の流れは異なる。
+- ValleyBellのrunning-note helperは汎用MIDI変換用の共通部品であり、RCP固有コードだけを比較するときはhelperの汎用性を考慮する必要がある。
+- Note OffをMIDI Note Off statusで出すかNote On velocity 0で出すかは一般的なSMF/MIDI表現の選択であり、その一致だけではコードコピーを示さない。
+- 同tickの順序は演奏結果に影響するため、機能的な一致だけでなくイベント順序を比較する必要がある。S-MU2000のstable sort・source order保持とValleyBellのdelay消費方式は同一の実装ではない。rcm2smfもtimestampに基づくイベント生成である。
+- 今回確認した範囲では、S-MU2000のNote Gate実装がValleyBellの `RUN_NOTE` / `CheckRunningNotes` の具体的なコード表現・データ構造をコピーしたと判断できる一致は見つかっていない。ただし、参照コメントと動作比較の事実は明白であり、法的独立性を確定するものではない。
+
+### 今回のライセンス上の暫定評価
+- F5：仕様上のbit意味論と短い変換処理が一致。具体的コードコピーの証拠は見つかっていない。
+- E7：整数式と切り捨て結果が一致。S-MUには0値検査と型の違いがある。式の一致だけではコピーの証拠にならない。
+- Note Gate / Note Off：機能上の意味論は共通するが、中心となるデータ構造・時間管理方式は異なる。今回の比較では具体的なコード移植を立証できていない。
+- 3項目について、今回の比較だけからBSD 3-Clause表記を変更すべき根拠は得られていない。ただし、RCP全体のライセンスクリアランスを確定するものではない。
+
+### 次の比較対象
+- F5/E7/Note Gateの参照コメントが初回commit時点から存在することを踏まえ、コメントが示す「reference converter」の範囲を他のイベント処理についても再点検する。
+- RCP2/RCP3共通化部分の具体的なコード構造・データ表現を比較する。
+- Note Gateの同tick順序について、テストケースと各実装の出力イベント列を突き合わせ、挙動一致とコード表現の一致をさらに分離して記録する。
