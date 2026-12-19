@@ -989,3 +989,60 @@ upstream sync前バックアップを基点に `src/rcp.cpp` のpath historyを�
 - The inventory did not reveal another RCP-specific source file that would materially change the previously recorded comparison scope.
 - No new concrete code-copy indicator was identified in this pass.
 - The existing assessment remains unchanged: reviewed RCP implementation shows deliberate reference-based behavior and several short algorithmic correspondences, but no identified verbatim substantial block or long distinctive control-flow transplant from ValleyBell. The available evidence continues to support BSD-3-Clause maintenance as a reasonable conclusion, without establishing complete independent provenance or providing a legal guarantee.
+
+
+## 2026-12-19 — Initial RCP2 implementation diffs compared against ValleyBell
+
+### Scope and method
+- Inspected the initial target-branch implementation diffs for:
+  - F6 comment collector: `3ecc743f883c097f9e6ff7469b83e7e244c5e2fb`
+  - F5 key-signature decoder: `6f336595b89f128fe5c8aff9b8a36fc48bdf802b`
+  - E7 tempo helper: `44414a4d72d3a7b305f84ac162e078a3227df0ea`
+  - RCP2 User SysEx 90..97: `67258717d1aeefd4068f8b65e7fa0fcac6d4bb6e`
+  - FC repeat expansion: `3ed9ef3ab1657f2923b4219ee93257d94e6fbed1`
+  - Unknown high-bit User SysEx token handling follow-up: `0491baa8cf8bbb9d0bc27474ebf7de5b3d00bb26`
+- Compared against ValleyBell/MidiConverters `rcp2mid.c` at fixed commit `a73c748960d57bd194fb64931ce07d2c1fa1bd01`, blob `09f84edd986cbb9765230d63e54af1906a79ade7`.
+- Static diff/source comparison only. No source changes, build, or tests.
+
+### 0x90..0x97 User SysEx — strongest procedural correspondence
+- ValleyBell dispatches 0x90..0x97 to generic `ProcessRcpSysEx()`. That helper scans the template and handles:
+  - 0x80 -> parameter 1
+  - 0x81 -> parameter 2
+  - 0x82 -> MIDI channel
+  - 0x83 -> checksum reset
+  - 0x84 -> Roland checksum byte
+  - F7 -> append terminator and stop
+  - ordinary 7-bit bytes -> append and add to checksum
+- S-MU2000's initial 0x90..0x97 implementation in commit `6725871...` scans the selected slot inline and handles the same token meanings in the same general order. It likewise updates the checksum for ordinary data and stops on F7.
+- This is a clear procedural/algorithmic correspondence, not merely a shared output result. It should remain explicitly identified as one of the closest correspondences in the project.
+- Differences observed:
+  - ValleyBell uses a reusable generic helper with a switch statement and caller-owned output buffer.
+  - S-MU2000 implements the scan inline with if/else branches and a per-event vector.
+  - S-MU2000 adds missing-template checks, parameter 7-bit checks, template-length checks, route-enabled gating, and an explicit error for unknown high-bit template tokens in its initial implementation.
+  - ValleyBell warns and skips unknown high-bit tokens; S-MU2000's later commit `0491baa...` changes this case to skip them too. This is a deliberate compatibility adjustment, but the change is a short branch behavior rather than transplantation of the helper.
+  - S-MU2000 appends F0 in the later MIDI-encoding stage and ensures a final F7 if the template did not end; ValleyBell's caller writes the SysEx event and similarly appends F7 when needed.
+- `RCPFormat.txt` documents the 0x80..0x84 substitutions, checksum behavior, and F7 termination. This provides a functional specification explaining why independent implementations must perform substantially the same operations.
+- Assessment: retain as a meaningful residual provenance concern because of the detailed processing-order match. However, the compared source shows a different implementation structure and no copied function body, identifier, or long distinctive code block. The evidence does not currently establish copying of GPL-protected code expression.
+
+### F6 comment collector
+- Initial S-MU2000 implementation validates that the start record is F6, verifies an FE exists, then collects p1/p2 from the initial F6 and following F7 records.
+- ValleyBell instead uses its generic multi-command size/read helpers over the raw file buffer.
+- The record continuation semantics are format-defined; the implementations use different data access and validation structures.
+- No matching helper body or distinctive long code sequence was found in the initial diff.
+
+### F5 key signature and E7 tempo
+- F5 initial implementation extracts the low three-bit accidental count, uses bit 3 for flat/sharp sign, and bit 4 for minor/major; it also treats the command's p0 as key data rather than delay.
+- ValleyBell's `RcpKeySig2Mid` performs the same short mapping. The RCP format documentation specifies these bits, so the match is strongly constrained by the file format. No distinctive copied block was found.
+- E7 initial helper uses the same integer tempo formula as ValleyBell's `Tempo2Mid`: `60000000 * 64 / (BPM * scale)`. The formula is a short arithmetic rule; S-MU2000 adds zero-input rejection. The initial S-MU2000 code used a 32-bit numerator, which is sufficient for the fixed numerator 3,840,000,000; the later implementation uses a 64-bit numerator. No copied helper structure was found.
+
+### FC repeat expansion
+- Initial S-MU2000 `expand_fc_repeats` uses sequence-vector indices, an explicit return position, a target index, a visited-FC list, and record/step limits.
+- ValleyBell's FC handling uses raw file offsets, `parentPos`, `inPos`, and a measure-position lookup/chain traversal.
+- Both implement the format's FC/FD repeat behavior, but the control-flow and state representation differ materially. The RCP format documentation describes the FC reference/return behavior.
+- No long distinctive control-flow transplant was found in the compared initial diff.
+
+### Updated assessment
+- This pass strengthens the documentation that 0x90..0x97 User SysEx processing is algorithmically close to ValleyBell's helper. It should not be described as having no meaningful similarity.
+- The functional specification explains the token meanings and required processing. The S-MU2000 implementation is inline and structurally different, with additional validation and a separate output pipeline.
+- F6, F5, E7, and FC initial diffs did not reveal a substantial copied code block or long distinctive control-flow structure.
+- Overall conclusion remains unchanged: the reviewed evidence does not establish a GPL-derived code copy or a demonstrated BSD-3-Clause licensing violation. Maintaining BSD-3-Clause remains a reasonable practical assessment, while the 0x90..0x97 algorithm correspondence and missing ChatGPT generation history remain disclosed residual uncertainties.
