@@ -44,3 +44,13 @@
 - `rcm_converter.js`の初期commit（2019-04-02）を取得。初期時点ですでにRCP parser、FC Same Measure、F8/F9 loop処理が含まれることを確認。
 - 初期版にもValleyBell/MidiConverters/rcp2midの明示的参照表記は見つからなかった。
 - 履歴上の事実は記録するが、独立実装の証明とは扱わない。
+
+
+## 2026-12-19 — ValleyBellとrcm2smfの参照関係を追加確認
+
+- 現行ValleyBell rcp2mid.c 冒頭に、rcm2smfを「より特殊なコマンド」の参考として謝意を示すコメントがあることを確認。
+- GitHubのパス履歴で、rcm2smf rcm_converter.js の初期commitが2019-04-02、ValleyBell rcp2mid.c の初期commitが2019-05-28であることを確認。
+- ValleyBellの初期公開版の先頭にはrcm2smfへの謝意コメントがなく、現行版には存在する。コメントが追加されたcommitは未特定。
+- rcm2smfをValleyBellと単純に独立した代替実装とする従来の整理を修正。少なくとも特殊コマンド領域ではValleyBellからrcm2smfへの明示的な参照関係がある。
+- コードコピー・翻訳の有無、対象コマンド、MITライセンス表示の完全性は未確認として扱う。
+- SOURCES.md、COMPARISON.md、FINDINGS.mdに参照関係と時系列を追記。
