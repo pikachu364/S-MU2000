@@ -699,3 +699,54 @@ User SysEx trimの類似は引き続き由来確認対象として残す。次�
 
 - ローカルで取得可能なG36サンプルのUser SysEx slotをbyte単位で確認する方法を確保する。
 - その間はRCP2 parserの同tickイベント順序・Note Gateの比較に戻り、実コードの類似と仕様上の共通性を分けて記録する。
+
+
+## 2026-12-19 追加調査 — RCP2 Note Gateと同一tickイベント順序の実装比較
+
+### 1. 比較対象と確認したソース
+
+- S-MU2000: `src/rcp.cpp`、対象ブランチ `feature/rcp2-parser-skeleton`。取得時blob SHA: `eefbb927f86cbfecabaeb4edd7e6aa30fae90dce`。
+- ValleyBell/MidiConverters: `rcp2mid.c`、master branchの公開ソース。
+- ValleyBell側のRCP2/RCP3共通変換ループとNote Gate処理を確認した。
+
+### 2. ValleyBell側のNote Gate処理
+
+ValleyBellのトラック変換ループでは、ノートレコードの処理前に `CheckRunningNotes(fInf, &MTS->curDly, ...)` を呼び、同じ音程の再発音があれば既存のrunning noteの残り長を更新して新規Note Onを抑止する。新規ノートはNote Onを出力し、`AddRunningNote`でrunning note管理へ登録する。
+
+また、MIDI delay処理のcallback `MidiDelayHandler` でも `CheckRunningNotes` を呼び、delay中に期限が到来したNote Offを処理した後、残存ノートの長さをdelay分だけ減算する。つまり、Note Off生成は単純な「全ノートを先に絶対tickへ変換して後でsort」だけではなく、変換ループとMIDI delay処理に結び付いた状態管理である。
+
+ValleyBell側は `MAX_RUN_NOTES = 0x20` の固定配列 `RunNotes` を使用する。S-MU側のvector方式とはデータ構造が異なる。
+
+### 3. S-MU側のNote Gate処理
+
+S-MU `expand_note_gates` は、入力timelineを走査してrunning note vectorを管理し、ノートの終了tickを `event.tick + duration` で算出する。同一pitchかつchannel/port/enabledが一致するactive noteを探し、再発音時には既存Note Offのtickを更新する。duration=0の場合は既存Note Offを移動させ、該当するNote Onを新たに作らない。新規ノートではNote Onの直後に絶対tickのNote Offを追加する。
+
+最後に `std::stable_sort` でtick順に並べ、同一tick内は生成前の相対順序を維持する。Note OffはMIDI出力時にNote On velocity 0として符号化される。
+
+### 4. 実装類似性の評価
+
+- 共通する機能意味論：同一pitchの再発音時に既存ノート長を更新し、重複Note Onを抑止すること、ノート長からNote Offを生成すること。
+- 異なる実装構造：ValleyBellはMIDI出力時のdelay callbackと固定長running-note配列を使う。S-MUは絶対tick、vector、イベント列へのNote Off挿入、stable sortを使う。
+- 今回確認した範囲では、ValleyBellの関数本体やデータ構造をS-MUへ逐語的に移したと判断できる一致は確認できない。
+- ただし、同じ音程の再発音処理やNote Offタイミングの意味論はValleyBellと一致する。S-MUソースにはreference converterとの一致を意識したコメントがあるため、「ValleyBellを参照せず独立に設計した」と説明するのは不正確。
+- 実装構造が異なることだけで著作権上の独立性が確定するわけではない。
+
+### 5. 同一tickイベント順序に関する重要な観察
+
+S-MUの `expand_note_gates` は、stable sort後に同一tick範囲を走査するが、現行コードではその範囲に対する並べ替え処理を行わない。コメントでは、Note Offをcontrollerより常に優先させる固定priorityはreference converterと一致しないため、source timelineの安定順序を保持すると説明している。
+
+ValleyBell側では、MIDIイベント出力に伴うdelay処理中にもNote Off判定が行われる。そのため、controllerとNote Offの同一tick順序は、単純なイベント種別priorityではなく、実際のdelay callbackとコマンド出力順序に依存する。
+
+この点は両実装の処理モデルが異なる重要な差である。S-MU側のコメントは参照コンバーターの挙動を意識している証拠だが、コメントだけでは実際の全ケースで出力順が一致することを証明しない。特に、Note Off期限とcontrollerの発生tickが一致するケース、同一tickに複数Note On/Offがあるケースをfixtureで個別検証する必要がある。
+
+### 6. ライセンス上の暫定評価
+
+今回のNote Gate比較では、ValleyBellのGPL実装と機能意味論の共通性・参照関係は確認できた。一方、固定配列・delay callback方式と、絶対tick/vector/stable-sort方式には明確な構造差があり、具体的なコードコピーを示す一致は今回確認できなかった。
+
+したがって、現時点でGPLコードのコピーを立証したとはいえない。ただし、参照コンバーターの挙動を意識して互換動作を実装した事実は透明に扱う必要がある。BSD 3-Clause維持の最終判断には、開発時の実際の参照範囲・作業経緯と、他のコマンド処理を含む全体確認が引き続き必要である。
+
+### 次の調査対象
+
+- 同一tickのNote Off/controller/Note On組み合わせについて、S-MU fixtureとValleyBell出力をケース別に照合する。
+- ValleyBellの `CheckRunningNotes` とrunning-note補助関数の定義・呼出条件を追跡し、S-MUの再発音処理と差分表を完成させる。
+- RCP2のNote Gate以外のMIDIチャンネルイベント（EA/EB/EC/ED/EE、D0/D2/D3）について、ValleyBellのdelay処理・出力処理とS-MUの絶対tick方式を比較する。
