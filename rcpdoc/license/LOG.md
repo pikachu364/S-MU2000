@@ -35,3 +35,5 @@
 - rcm2smfの主要JavaScript 6ファイルを検索し、ValleyBell/MidiConverters/rcp2mid/GPL-2の明示的文字列がないことを確認。
 - 文字列がないことを独立実装の証明として扱わない旨を記録。
 - rcm2smf LICENSEのblob SHAを記録。
+
+- ValleyBellの`midi_utils.h`も確認し、running-noteのNote Off velocity 0x80がNote On velocity 0として出力されることを確認。S-MU2000との出力表現は一致するが、running-note管理構造は異なることを追記。
