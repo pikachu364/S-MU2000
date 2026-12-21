@@ -1303,3 +1303,19 @@ ValleyBell uses a remaining-duration running-note array, CheckRunningNotes() tim
 This is stronger provenance evidence than behavioral similarity alone: GPL source was presented in a ChatGPT conversation, and a later ChatGPT conversation reports implementing the same reference-compatible Note Gate behavior in the feature branch. It increases the concern that the implementation may be a reference-derived adaptation. It does not, by itself, establish that copyright-protected expression was copied or that the resulting work is legally a GPL derivative.
 
 The previous practical conclusion that BSD-3-Clause maintenance remains reasonable is superseded for this issue. Note Gate is now a high-provenance-risk area; BSD-3-Clause clearance has not been established. This is not a legal conclusion that infringement occurred. Independent provenance review or legal review is needed before treating the BSD-only distribution as cleared.
+
+
+## 2026-12-21 — GPT-assisted F8/F9 and FC implementation provenance
+
+The private transcript conversation “s-mu2000 rcp対応2” (ID 6ad9fca1-76bc-83ec-a79f-9c567bda9b9a) records assistant messages reporting that it implemented the following features using the reference/design investigation:
+
+- F8/F9 finite counted-loop expansion: commit 5ed603c220a131ad0fa2e39db308e668ec3a55ec, 2026-10-24 00:15:04 UTC.
+- FC reference expansion: commit 3ed9ef3ab1657f2923b4219ee93257d94e6fbed1, 2026-10-24 02:51:30 UTC. The assistant explicitly cited JMPlayer's RCP notes and ValleyBell's reference converter.
+
+The earlier transcript paste of ValleyBell rcp2mid.c lines 1390–1455 contains FE track-end and WOLFTEAM_LOOP handling, but does not include the FC handler around lines 1280–1390 or the F8/F9 handler body. Therefore the assistant's reference-based implementation report is confirmed, but direct pasting of those exact handler bodies is not.
+
+The implementations are structurally distinct:
+- ValleyBell F8/F9 uses fixed loop arrays and rewinds the input cursor; S-MU2000 uses a counted_loop_frame stack and a separate vector-expansion pass, rejecting infinite forms.
+- ValleyBell FC uses byte positions, parentPos, and measurePos; S-MU2000 uses record indices, pc/return_pc/target_index, and a visited-index vector.
+
+Assessment: F8/F9 and FC are GPT-assisted, reference-derived behavior with moderate provenance concern. Unlike Note Gate, direct exposure of the exact corresponding handler bodies is not established, and no long verbatim or identical helper body was found. This distinction does not establish BSD-3-Clause clearance.
