@@ -2764,3 +2764,23 @@ S-MU2000 0a4d132:
 2. 0a4d132以前のローカルファイル、別ブランチ、stash、エディター履歴を確認する。
 3. 必要なら、既存のGPLコードや生成コードを見ていない担当者が、形式要件とテストだけを用いて独立に再実装するclean-room reviewを検討する。単なる書き換えはclean-roomとは扱わない。
 4. 配布判断には、比較表・会話記録・Git履歴をそろえてOSSライセンスに詳しい弁護士の確認を検討する。
+
+
+## 2026-12-21 追加調査 — F8/F9・FCのGPT支援実装来歴
+
+private ChatGPT transcriptの会話「s-mu2000 rcp対応2」（ID: 6ad9fca1-76bc-83ec-a79f-9c567bda9b9a）で、assistantは参照資料・設計調査を使って次の実装をfeature branchへ追加したと報告している。
+
+- F8/F9有限ループ: commit 5ed603c220a131ad0fa2e39db308e668ec3a55ec（2026-10-24 00:15:04 UTC）。assistantは1〜126回を対象とし、0および0x7f以上は未確定として拒否すると説明。
+- FC参照展開: commit 3ed9ef3ab1657f2923b4219ee93257d94e6fbed1（2026-10-24 02:51:30 UTC）。assistantはJMPlayerのRCP調査ノートとValleyBell参照コンバーターを出典として挙げ、実装・合成テストを追加したと説明。
+
+先行するGPLコード貼り付け会話では、rcp2mid.cの1390–1455行も貼られているが、この範囲は主にFE track-endとWOLFTEAM_LOOP処理である。今回確認したValleyBellのFC handler（1280–1390行）とF8/F9 handler本体は、記録された貼り付け範囲には含まれていない。従って、F8/F9・FCについてはGPTが参照資料を用いて実装したとの会話記録はあるが、対応するGPL handler本文が直接貼られたとは確認できない。
+
+コード構造:
+- ValleyBell F8/F9は固定配列と入力位置の巻き戻しを使う。S-MU2000はcounted_loop_frame stackと解析済みsequence vectorの別パス展開を使い、無限ループ形式を拒否する。
+- ValleyBell FCはbyte cursor、parentPos、measurePosを使う。S-MU2000はrecord index、pc、return_pc、target_index、visited_fc vectorを使う。
+- 比較範囲で長い逐語的一致、同一helper本体、同一の制御構造は確認していない。
+
+評価:
+- Note Gateは対応するGPL note-handler本文の貼り付けとGPT実装報告があるため高い来歴懸念。
+- F8/F9・FCはGPT支援のreference-derived implementationであることは確認できるが、該当handler本文の直接貼り付けは未確認で、コード構造も異なるため中程度の来歴懸念として区別する。
+- これらはGPL派生物と法的に確定する証拠ではないが、BSD-3-Clauseのクリアランスが得られたことを意味しない。
