@@ -476,3 +476,14 @@ The source paste and implementation report are provenance evidence, not by thems
 - Comparison: S-MU2000 uses a stack/vector expansion pass for F8/F9 and record-index/visited-vector control for FC; ValleyBell uses fixed loop arrays/input cursor and byte-position/parentPos logic. No long verbatim block or identical helper body found in reviewed ranges.
 
 These records establish GPT-assisted reference-derived behavior, not a legal determination of copying or derivative-work status.
+
+
+## Independent-implementation policy — 2026-12-21
+
+- [S-MU2000-RCP2-research README](https://github.com/pikachu364/S-MU2000-RCP2-research/blob/main/README.md)
+- [S-MU2000-RCP2-research PROGRESS](https://github.com/pikachu364/S-MU2000-RCP2-research/blob/main/PROGRESS.md)
+- [RCP2 format notes](https://github.com/pikachu364/S-MU2000-RCP2-research/blob/main/doc/RCP2_FORMAT_NOTES.md)
+- First commit for all three files: [63f40ef](https://github.com/pikachu364/S-MU2000-RCP2-research/commit/63f40ef3e5bdbfe4b17a8c33899f4a9108dbf38e), 2026-10-14 05:11:10 UTC, before Note Gate commit 0a4d132.
+- User's Discussion #150 states that ValleyBell is to be used for behavioral reference only and code must not be copied. In the ChatGPT transcript conversation 6ad04633-ee08-83ee-8528-971955bbea08, the assistant says it reviewed the discussion and research repository.
+
+This is mitigating evidence of an explicit pre-existing independent-implementation policy, not proof that the resulting code is legally independent.
