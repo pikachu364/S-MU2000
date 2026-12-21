@@ -465,3 +465,14 @@ ValleyBell:
 - Separate implementation conversation: s-mu2000 rcp対応, ID 6ad04633-ee08-83ee-8528-971955bbea08; assistant describes reference-compatible Note Gate behavior and links commit 0a4d132. The transcript archive is keyword-extracted and does not contain the complete raw tool trace or generated patch.
 
 The source paste and implementation report are provenance evidence, not by themselves a legal determination of derivative-work status.
+
+
+## GPT-assisted loop implementation provenance — 2026-12-21
+
+- F8/F9 finite-loop implementation: S-MU2000 commit 5ed603c (2026-10-24 00:15:04 UTC).
+- FC reference expansion: S-MU2000 commit 3ed9ef3 (2026-10-24 02:51:30 UTC).
+- Private transcript: conversations-000-RCP-only.txt, conversation s-mu2000 rcp対応2, ID 6ad9fca1-76bc-83ec-a79f-9c567bda9b9a. Assistant reports both implementations and cites reference/design research.
+- Earlier pasted ValleyBell rcp2mid.c range 1390–1455 does not include the FC handler at lines 1280–1390 or the F8/F9 handler body. Direct source exposure for those exact handlers is not confirmed.
+- Comparison: S-MU2000 uses a stack/vector expansion pass for F8/F9 and record-index/visited-vector control for FC; ValleyBell uses fixed loop arrays/input cursor and byte-position/parentPos logic. No long verbatim block or identical helper body found in reviewed ranges.
+
+These records establish GPT-assisted reference-derived behavior, not a legal determination of copying or derivative-work status.
