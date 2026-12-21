@@ -1319,3 +1319,12 @@ The implementations are structurally distinct:
 - ValleyBell FC uses byte positions, parentPos, and measurePos; S-MU2000 uses record indices, pc/return_pc/target_index, and a visited-index vector.
 
 Assessment: F8/F9 and FC are GPT-assisted, reference-derived behavior with moderate provenance concern. Unlike Note Gate, direct exposure of the exact corresponding handler bodies is not established, and no long verbatim or identical helper body was found. This distinction does not establish BSD-3-Clause clearance.
+
+
+## 2026-12-21 — Pre-existing independent-implementation policy
+
+The S-MU2000-RCP2-research repository's README.md, PROGRESS.md, and doc/RCP2_FORMAT_NOTES.md were first committed together in commit 63f40ef3e5bdbfe4b17a8c33899f4a9108dbf38e (2026-10-14 05:11:10 UTC), before the Note Gate implementation commit 0a4d132 (2026-10-22 11:46:46 UTC).
+
+These documents explicitly state that existing converters are behavioral references, code should not be copied, and any implementation should be independently written after checking licenses. The user's Discussion #150 also says to use ValleyBell for behavior reference only and not copy code. In conversation 6ad04633-ee08-83ee-8528-971955bbea08, ChatGPT says it reviewed Discussion #150 and the research repository before the later Note Gate implementation.
+
+This is significant mitigating provenance evidence: the no-copy / independent-implementation rule predated the relevant implementation and was communicated to ChatGPT. The S-MU2000 implementations also use materially different data structures and processing stages. However, a stated policy and structural differences do not prove that the final code is legally independent. The complete generated patch and tool trace are unavailable. The updated assessment remains: Note Gate has higher provenance concern, F8/F9 and FC lower concern, no legal copying/derivative conclusion is established, and BSD-3-Clause clearance remains unresolved.
