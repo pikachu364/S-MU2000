@@ -1277,3 +1277,29 @@ A separate functional discrepancy remains worth tracking, not as a licensing ind
 
 ### Licensing assessment
 This pass adds clear evidence of reference-derived loop semantics, especially FC chain/FD return behavior and counted-loop handling. It does not establish copying of GPL-protected code expression. No change to the practical conclusion: BSD-3-Clause maintenance remains reasonable on the reviewed evidence, while the unavailable ChatGPT prompt/output/edit history and the intentional behavioral correspondence remain provenance limitations. This is not a legal guarantee or a certification of complete independent provenance.
+
+
+## 2026-12-21 — Note Gate provenance update and Git-history correction
+
+### Correction to the earlier initial-commit attribution
+The earlier note that treated 8ac4292698338f29a6629f4d4c9a8e1480eaf56f as the initial RCP2 commit for the current parser branch was incorrect. That commit has parent d474b279dd750dbf5ca4377dadbfa4400ea15205 and belongs to a divergent history. The current feature/rcp2-parser-skeleton lineage instead begins with 2286dca655dcebaceddbc8f1562adbfa14d9c833 (2026-10-14 12:11:25 UTC). Commit 0a4d132 is in the current branch ancestry.
+
+### Note Gate first introduction
+- 0a4d13239484e9e95ceb767aed7c86c78947e527 — 2026-10-22 11:46:46 UTC, feat: expand RCP2 note gates to note-off events.
+- Parent: 9b4769d099083b871aaed1f24114f4bbac330774; parent src/rcp.cpp does not contain expand_note_gates().
+- The commit adds expand_note_gates(), the note_off timeline kind, the integration point, and synthetic tests.
+- The commit's FACTS.md/LOG.md changes explicitly identify ValleyBell's AddRunningNote / CheckRunningNotes behavior as the reference for same-channel/pitch extension.
+
+### ChatGPT transcript provenance
+The private transcript archive analysis/recomposer95-disasm/ChatGPTの履歴/conversations-000-RCP-only.txt records:
+- In conversation RCP対応コミット調査 (6ac2fc8e-c784-83ee-8633-2e278cedd88e), ValleyBell rcp2mid.c lines 900–940 were requested and pasted. The snippet includes CheckRunningNotes(), same-pitch lookup, update of remLen, suppression of a new Note On, and duration-zero suppression.
+- In a separate conversation s-mu2000 rcp対応 (6ad04633-ee08-83ee-8528-971955bbea08), ChatGPT described the reference-compatible Note Gate behavior and then stated that it had reflected the implementation in the feature branch, linking 0a4d132.
+- The archive does not preserve the full raw conversation JSON, tool trace, or complete generated patch. The two items are separate conversations; whether the original GPL snippet was in the active context of the later implementation conversation is not established.
+
+### Code comparison
+ValleyBell uses a remaining-duration running-note array, CheckRunningNotes() timing helper, and immediate MIDI writes. S-MU2000 uses a vector of {pitch, note_off_index, end_tick}, absolute ticks, updates an already-generated Note Off event, and later stable-sorts the timeline. The core behavior (same-pitch active note extension, suppressing a new Note On, duration-zero suppression) corresponds closely, but no long verbatim block, identical helper body, or identical data structure was identified.
+
+### Updated assessment
+This is stronger provenance evidence than behavioral similarity alone: GPL source was presented in a ChatGPT conversation, and a later ChatGPT conversation reports implementing the same reference-compatible Note Gate behavior in the feature branch. It increases the concern that the implementation may be a reference-derived adaptation. It does not, by itself, establish that copyright-protected expression was copied or that the resulting work is legally a GPL derivative.
+
+The previous practical conclusion that BSD-3-Clause maintenance remains reasonable is superseded for this issue. Note Gate is now a high-provenance-risk area; BSD-3-Clause clearance has not been established. This is not a legal conclusion that infringement occurred. Independent provenance review or legal review is needed before treating the BSD-only distribution as cleared.
