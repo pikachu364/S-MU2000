@@ -2698,3 +2698,69 @@ sample-01/info.txt（blob `68e33936b4dd687dd5fde9bddc6c9210a688f68e`）および
 
 この履歴は、同tickイベント順序が単純な固定優先順位ではなく、reference converterのdelay処理順を踏まえて調整されたことを示す。修正commitのコメントは参照動作の調査・適合を示すが、ValleyBellコードの複製を示すものではない。
 
+
+
+## 2026-12-21 追加調査 — Note Gateの実装来歴と過去記録の訂正
+
+### 1. 現行feature branchのGit履歴を訂正
+
+2026-12-19節で8ac4292をRCP2実装の初出として扱ったが、これは現行feature/rcp2-parser-skeletonの履歴ではなかった。
+
+- 現行feature branchのsrc/rcp.cpp path historyを確認すると、最初の導入は2286dca655dcebaceddbc8f1562adbfa14d9c833（2026-10-14 12:11:25 UTC、feat: add RCP2 header inspection scaffold）。
+- Note Gateの初回導入は0a4d13239484e9e95ceb767aed7c86c78947e527（2026-10-22 11:46:46 UTC）。親9b4769d099083b871aaed1f24114f4bbac330774のsrc/rcp.cppにはexpand_note_gates()がなく、当該diffで初めて追加されている。
+- 0a4d132は3ed9ef3の祖先であり、3ed9ef3は現行feature branch HEAD（確認時6345798c67348f326fe97200a8dd11cbdf9ccaf3）の祖先である。
+- 8ac4292698338f29a6629f4d4c9a8e1480eaf56fは親d474b279dd750dbf5ca4377dadbfa4400ea15205を持つ別履歴のコミット。現行feature branchとは分岐しており、現行branchの初出として扱わない。
+
+従って、現行feature branchのNote Gate来歴は0a4d132を基準に評価する。以前の8ac4292を「root commit」「現行branchの初回RCP実装」とした記述は訂正する。
+
+### 2. GPLソースの会話提示とNote Gate実装の会話記録
+
+private-dataの会話アーカイブanalysis/recomposer95-disasm/ChatGPTの履歴/conversations-000-RCP-only.txtで次を確認した。
+
+ValleyBellコードの提示:
+- 会話title: RCP対応コミット調査
+- conversation ID: 6ac2fc8e-c784-83ee-8633-2e278cedd88e
+- ChatGPTが/tmp/rcp2mid.cの900–940行を含む範囲の表示を依頼し、ユーザーが出力を貼り付けた。
+- 貼り付け範囲にはCheckRunningNotes()、移調後pitchの検索、同pitchの場合のremLen更新、cmdDurat=0による新規Note On抑止、duration 0の抑止が含まれる。
+
+Note Gate実装の会話記録:
+- 会話title: s-mu2000 rcp対応
+- conversation ID: 6ad04633-ee08-83ee-8528-971955bbea08
+- ChatGPTはValleyBell参照実装に合わせるとして、duration 0抑止、Note Off生成、同トラック・同音高の再指定時に既存Note Offを延長する動作を説明。
+- 続けて「実装をfeatureブランチに反映しました」と述べ、commit 0a4d132を提示した。
+
+会話アーカイブはキーワード抽出テキストで、完全な元JSON、tool trace、生成patch全文を保持していない。このため、実際のGitHub書き込み操作や生成過程の全詳細は復元できない。また、GPLコード提示会話とNote Gate実装会話は別会話であり、同一のモデルコンテキスト内で生コードを直接参照していたかは未確認。
+
+### 3. Note Gateコードの具体的比較
+
+ValleyBell rcp2mid.c:
+- CheckRunningNotes()でremaining durationを進める。
+- running-note配列をpitchで検索する。
+- 同pitchなら既存remLenを現在delay + 新durationに更新し、新しいNote Onを抑止する。
+- 新規ノートはMIDIへ書き出し、running-note管理へ登録する。
+
+S-MU2000 0a4d132:
+- running_note { pitch, note_off_index, end_tick }のvectorを使う。
+- 次のノート時点で期限切れentryをabsolute tickで削除する。
+- 同pitchがあれば、生成済みイベントvectorのNote Off tickを新しい終了tickへ更新する。
+- 同pitchがなければNote On timeline eventとNote Off eventを追加する。
+- 後段でabsolute tickによりstable sortする。
+
+一致: 同pitchの進行中ノートを延長し、新規Note Onを抑止する主要動作、duration 0の扱い。
+
+相違: ValleyBellはremaining-duration countdown、helper呼び出し、即時MIDI出力。S-MUはabsolute tick、vector、Note Off event index更新、後段timeline sort。長い逐語的一致や同一helper本体は確認していない。
+
+### 4. 評価の更新
+
+この証拠は、単に「仕様が同じ」というだけではなく、GPLコードの具体的なノート処理がChatGPT会話に提示され、その後ChatGPTがreference-compatibleなNote Gate実装をfeature branchへ反映したと報告していることを示す。Note Gateについては、これまでの評価より来歴上の懸念が強い。
+
+ただし、機能的・アルゴリズム的対応だけで著作権上保護される具体的表現の複製・翻案を確定することはできない。コード構造は異なり、生成patch全文もアーカイブに残っていない。
+
+結論: Note Gateは「GPL由来の来歴懸念が高い箇所」。GPL派生物と法的に確定はできないが、BSD-3-Clauseでの配布についてクリアランス済みとは扱えない。2026-12-19のLOGにある「BSD-3-Clause maintenance remains reasonable」という実務評価は、この追加来歴証拠を踏まえて撤回し、独立性の追加確認または法的レビューが必要とする。
+
+### 5. 次の確認
+
+1. 0a4d132前後の元ChatGPT conversation JSON、tool trace、生成patchを取得できるか確認する。
+2. 0a4d132以前のローカルファイル、別ブランチ、stash、エディター履歴を確認する。
+3. 必要なら、既存のGPLコードや生成コードを見ていない担当者が、形式要件とテストだけを用いて独立に再実装するclean-room reviewを検討する。単なる書き換えはclean-roomとは扱わない。
+4. 配布判断には、比較表・会話記録・Git履歴をそろえてOSSライセンスに詳しい弁護士の確認を検討する。
