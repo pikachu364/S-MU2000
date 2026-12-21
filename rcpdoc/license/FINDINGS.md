@@ -2784,3 +2784,20 @@ private ChatGPT transcriptの会話「s-mu2000 rcp対応2」（ID: 6ad9fca1-76bc
 - Note Gateは対応するGPL note-handler本文の貼り付けとGPT実装報告があるため高い来歴懸念。
 - F8/F9・FCはGPT支援のreference-derived implementationであることは確認できるが、該当handler本文の直接貼り付けは未確認で、コード構造も異なるため中程度の来歴懸念として区別する。
 - これらはGPL派生物と法的に確定する証拠ではないが、BSD-3-Clauseのクリアランスが得られたことを意味しない。
+
+
+## 2026-12-21 追加調査 — 独立実装方針の事前記録
+
+ユーザーが提示したS-MU2000-RCP2-researchリポジトリのREADME.md、PROGRESS.md、doc/RCP2_FORMAT_NOTES.mdを確認した。3ファイルの初回コミットは共通で、2026-10-14 05:11:10 UTCのcommit 63f40ef3e5bdbfe4b17a8c33899f4a9108dbf38eである。これはNote Gate実装commit 0a4d132（2026-10-22 11:46:46 UTC）より前に記録されている。
+
+同リポジトリの方針:
+- 既存ツールは挙動比較の参考資料として扱う。
+- 既存コードをコピーする前提にはしない。
+- 利用する場合はライセンスを確認し、実装を独立して行う。
+- 挙動を参考にする場合も入力・出力を記録し、未確認の推測を仕様として断定しない。
+
+Discussion #150でユーザーが示した文章にも「コードは写さず、挙動を知るための参考にとどめる」と明記されている。会話「s-mu2000 rcp対応」（ID: 6ad04633-ee08-83ee-8528-971955bbea08）でChatGPTはDiscussion #150と調査リポジトリを確認したと述べ、独立実装方針を認識している。
+
+これはNote Gate実装より前に存在した明確な緩和材料である。また、S-MU2000のNote Gateはabsolute tick・vector・Note Off event indexを用い、ValleyBellのremaining-duration処理とは構造が異なる。
+
+ただし、方針の存在は最終コードの独立性を証明しない。完全な生成patch・tool traceがないため、実際の生成過程は未確定である。現時点の評価は、Note Gateの来歴懸念は高いが事前方針と構造的差異が緩和材料、F8/F9・FCはNote Gateより低い懸念、いずれも複製・翻案の法的確定には至らない、というもの。BSD-3-Clause clearanceも未確定のままとする。
