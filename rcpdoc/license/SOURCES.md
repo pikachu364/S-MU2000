@@ -487,3 +487,6 @@ These records establish GPT-assisted reference-derived behavior, not a legal det
 - User's Discussion #150 states that ValleyBell is to be used for behavioral reference only and code must not be copied. In the ChatGPT transcript conversation 6ad04633-ee08-83ee-8528-971955bbea08, the assistant says it reviewed the discussion and research repository.
 
 This is mitigating evidence of an explicit pre-existing independent-implementation policy, not proof that the resulting code is legally independent.
+
+
+- ValleyBell repository license at the same pinned commit: [LICENSE — GNU GPL v2](https://github.com/ValleyBell/MidiConverters/blob/af54e53696698c2f49f205fc9ed9068f1a82306d/LICENSE). The file begins with “GNU GENERAL PUBLIC LICENSE, Version 2, June 1991”.
