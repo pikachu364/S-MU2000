@@ -448,3 +448,20 @@ ValleyBell:
 - [4783607](https://github.com/pikachu364/S-MU2000/commit/478360780f8a6cb411cfb465cbb070ceefcfa226) removes fixed Note Off priority and preserves stable source timeline order (2026-10-29 11:32 UTC), explaining that fixed priority can differ from reference-converter timing behavior.
 - Current `src/rcp.cpp` retains stable same-tick source order after sorting by tick and emits Note On velocity 0 for note termination. No post-change sample comparison has been run.
 
+
+
+## Note Gate provenance — 2026-12-21
+
+### S-MU2000 current feature-branch history
+- First src/rcp.cpp introduction in the current parser history: 2286dca (2026-10-14 12:11:25 UTC).
+- First Note Gate implementation: 0a4d132 (2026-10-22 11:46:46 UTC); parent 9b4769d lacks expand_note_gates().
+- Later current-branch descendant: 3ed9ef3. The current parser branch descends from this history.
+- Separate divergent implementation commit, not the current branch's initial parser: 8ac4292, parent d474b27.
+
+### ValleyBell source shown in ChatGPT conversation
+- ValleyBell rcp2mid.c at af54e536, ordinary note handler around lines 915–950.
+- ValleyBell midi_utils.h at af54e536.
+- Private ChatGPT transcript archive: analysis/recomposer95-disasm/ChatGPTの履歴/conversations-000-RCP-only.txt, conversation RCP対応コミット調査, ID 6ac2fc8e-c784-83ee-8633-2e278cedd88e; includes the requested/pasted sed -n '900,940p' /tmp/rcp2mid.c output.
+- Separate implementation conversation: s-mu2000 rcp対応, ID 6ad04633-ee08-83ee-8528-971955bbea08; assistant describes reference-compatible Note Gate behavior and links commit 0a4d132. The transcript archive is keyword-extracted and does not contain the complete raw tool trace or generated patch.
+
+The source paste and implementation report are provenance evidence, not by themselves a legal determination of derivative-work status.
