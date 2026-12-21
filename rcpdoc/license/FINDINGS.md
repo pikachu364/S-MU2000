@@ -2801,3 +2801,12 @@ Discussion #150でユーザーが示した文章にも「コードは写さず�
 これはNote Gate実装より前に存在した明確な緩和材料である。また、S-MU2000のNote Gateはabsolute tick・vector・Note Off event indexを用い、ValleyBellのremaining-duration処理とは構造が異なる。
 
 ただし、方針の存在は最終コードの独立性を証明しない。完全な生成patch・tool traceがないため、実際の生成過程は未確定である。現時点の評価は、Note Gateの来歴懸念は高いが事前方針と構造的差異が緩和材料、F8/F9・FCはNote Gateより低い懸念、いずれも複製・翻案の法的確定には至らない、というもの。BSD-3-Clause clearanceも未確定のままとする。
+
+
+## 2026-12-21 追記 — Note Gate実装会話におけるno-copy方針
+
+Note Gate実装を報告した会話（s-mu2000 rcp対応、ID 6ad04633-ee08-83ee-8528-971955bbea08）の冒頭で、ユーザーはDiscussion #150と調査リポジトリを提示し、ValleyBellは挙動確認の参考に限定し、コードを写さず独立実装するよう明示している。同じ会話内でChatGPTはDiscussion #150とREADME/PROGRESS/RCP2_FORMAT_NOTESを確認したと応答し、その後F-015のノートduration/gate挙動を整理してNote Gate実装commit 0a4d132を報告している。
+
+GPLコードの具体的な貼り付けが記録された会話（RCP対応コミット調査、ID 6ac2fc8e-c784-83ee-8633-2e278cedd88e）は別会話である。Note Gate実装会話の確認範囲には、その生コード本文は再掲されていない。元の全conversation JSONやmemory/context状態は残っていないため、実装時に別会話の生コードが参照可能だったかは確定できない。
+
+これは重要な緩和材料である。no-copy方針は実装前から存在し、同じ実装会話内で共有され、S-MU実装のデータ構造・時間管理もValleyBellとは異なる。従って「高い来歴懸念」は優先的に確認すべきという意味であり、侵害可能性が高いとの断定ではない。現時点で逐語コピーや著作権上の翻案を示す直接証拠は確認されていない。BSD-3-Clauseの法的クリアランスも取得済みとは言えないが、これはGPL違反の証拠があるという意味ではない。
