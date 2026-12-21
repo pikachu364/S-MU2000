@@ -477,3 +477,16 @@ The private ChatGPT transcript records that the ValleyBell note-handler range wa
 
 ### Assessment
 This is a high-priority provenance concern, stronger than a simple format-specification match. It establishes reference-derived behavior and a GPT-assisted implementation report after the GPL source had been shown in the broader project conversation history. It does not alone establish copying of protected code expression or a legal derivative-work conclusion. BSD-only distribution is not cleared on this evidence.
+
+
+## 2026-12-21 — GPT-assisted provenance for F8/F9 and FC
+
+The transcript conversation “s-mu2000 rcp対応2” (ID 6ad9fca1-76bc-83ec-a79f-9c567bda9b9a) records the assistant reporting that it implemented F8/F9 finite loops in commit 5ed603c and FC reference expansion in commit 3ed9ef3, citing reference/design research. The FC explanation explicitly names JMPlayer's RCP format notes and ValleyBell's converter.
+
+The source excerpt pasted earlier from ValleyBell rcp2mid.c lines 1390–1455 does not include the FC handler at lines 1280–1390 or the F8/F9 handler body. Direct exposure of those exact handler bodies in the transcript is therefore not established.
+
+The code remains structurally different:
+- F8/F9: fixed arrays and input-cursor rewinds in ValleyBell versus a stack of counted_loop_frame records and a separate sequence-vector expansion pass in S-MU2000.
+- FC: byte cursor and parentPos/measurePos in ValleyBell versus record indices, return_pc, target_index, and visited_fc in S-MU2000.
+
+This is GPT-assisted reference-derived behavior, with moderate provenance concern. It is not evidence by itself of copied GPL-protected expression or legal derivative-work status. Note Gate remains the stronger concern because its corresponding ValleyBell note-handler code was directly pasted into a ChatGPT conversation.
