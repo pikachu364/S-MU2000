@@ -437,3 +437,43 @@ TiMidity++公式サイトはGPL配布と説明し、Debian Sources版およびGi
 GitHub公開ミラーの履歴では、2003-10-11のRCP tempo gradation対応commit、および2003-12-24のsystem exclusive関連変更を確認した。ただし後者のdiffから、現在確認できるUser SysEx slot読込・最初のF7で終了する処理の初出時期までは確定できなかった。履歴検索だけでは当該処理の導入commitを特定できていない。
 
 TiMidity++はheader段階の末尾F7 trimとは異なる後段処理を行う。これは同じ機能目的に別方式があることを示す補助例であり、ValleyBell/S-MU2000の具体的trimアルゴリズム一致の出典や独立性を証明しない。S-MU2000との参照関係も未確認。
+
+
+## 2026-12-21 — Note Gate: code and provenance comparison
+
+### ValleyBell reference
+Source: ValleyBell/MidiConverters rcp2mid.c at af54e536, ordinary note handler around lines 915–950; helper: midi_utils.h at the same commit.
+
+- Calls CheckRunningNotes() before handling a note.
+- Computes the transposed pitch.
+- Searches the running-note array for the same pitch.
+- On a match, updates the existing remaining duration to current delay plus the new duration and sets the new duration to zero to suppress another Note On.
+- A zero-duration note does not create a new sounding note.
+- New notes are written immediately and registered in the running-note manager.
+
+### S-MU2000 implementation
+Source: S-MU2000 commit 0a4d132, src/rcp.cpp expand_note_gates().
+
+- Uses running_note { pitch, note_off_index, end_tick } in a vector.
+- Expires notes by comparing absolute end ticks against the next note tick.
+- Finds an active note by pitch.
+- On a match, moves the already-created Note Off event to the new end tick and suppresses the new Note On.
+- Otherwise creates a note event and a corresponding Note Off event, then stable-sorts the timeline.
+
+### Similarity and differences
+| Aspect | ValleyBell | S-MU2000 |
+|---|---|---|
+| Active-note identity | Pitch in a running-note array; track channel held in surrounding converter state | Pitch in a per-track timeline expansion |
+| Time model | Remaining-duration countdown advanced by CheckRunningNotes() | Absolute tick and end_tick |
+| Note Off management | Helper emits expired Note Off during stream processing | Updates a generated Note Off event by vector index |
+| Output stage | Immediate MIDI event writes | Intermediate timeline, then later encoding/merge |
+| Same-pitch re-trigger | Extend existing note and suppress new Note On | Same behavior |
+| Duration zero | Suppress new note | Suppress new note; if same pitch is active, its end tick is moved to current tick |
+
+The core behavior is closely aligned and was intentionally described in the commit documentation as matching ValleyBell. The code architecture and data representation differ. No long verbatim source block or identical helper implementation was found in the compared ranges.
+
+### Provenance evidence
+The private ChatGPT transcript records that the ValleyBell note-handler range was pasted into a ChatGPT conversation. A later separate ChatGPT conversation says it implemented the reference-compatible Note Gate behavior and links commit 0a4d132. The archive does not preserve the complete generated patch or raw tool trace, and does not prove that the original GPL snippet was present in the active context of the later implementation conversation.
+
+### Assessment
+This is a high-priority provenance concern, stronger than a simple format-specification match. It establishes reference-derived behavior and a GPT-assisted implementation report after the GPL source had been shown in the broader project conversation history. It does not alone establish copying of protected code expression or a legal derivative-work conclusion. BSD-only distribution is not cleared on this evidence.
