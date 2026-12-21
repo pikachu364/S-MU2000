@@ -1337,3 +1337,13 @@ Note Gate実装を報告した会話（s-mu2000 rcp対応、ID 6ad04633-ee08-83e
 GPLコードの具体的な貼り付けが記録された会話（RCP対応コミット調査、ID 6ac2fc8e-c784-83ee-8633-2e278cedd88e）は別会話である。Note Gate実装会話の確認範囲には、その生コード本文は再掲されていない。元の全conversation JSONやmemory/context状態は残っていないため、実装時に別会話の生コードが参照可能だったかは確定できない。
 
 これは重要な緩和材料である。no-copy方針は実装前から存在し、同じ実装会話内で共有され、S-MU実装のデータ構造・時間管理もValleyBellとは異なる。従って「高い来歴懸念」は優先的に確認すべきという意味であり、侵害可能性が高いとの断定ではない。現時点で逐語コピーや著作権上の翻案を示す直接証拠は確認されていない。BSD-3-Clauseの法的クリアランスも取得済みとは言えないが、これはGPL違反の証拠があるという意味ではない。
+
+## 2026-12-21 追加比較 — Note Gateの型名と状態管理
+
+固定commit af54e53696698c2f49f205fc9ed9068f1a82306d のValleyBell midi_utils.hは typedef struct running_note を定義する。S-MU2000のNote Gate導入commit 0a4d132も関数内ローカル型を struct running_note と命名している。この型タグ名の一致は具体的なコード上の類似点として記録する。
+
+ただし、フィールド構成は異なる。ValleyBellは midChn/note/velOff/remLen、S-MU2000は pitch/note_off_index/end_tick。ValleyBellは CheckRunningNotes と AddRunningNote でremaining-durationを逐次処理し、S-MU2000はabsolute tickとNote Off event indexをvectorで管理して最後にstable sortする。helper名・シグネチャ・長い逐語的一致は確認していない。
+
+共通するのはactive pitchの検索、既存Note Off時刻の更新、新規Note Onの抑止という状態遷移である。running_noteは一般的な機能説明名であり、単独では保護表現の複製を示す強い根拠ではないが、単なる挙動一致より具体的な類似として来歴記録に残す。現時点でGPLコードの複製・派生物とは断定しない。
+
+未確認点: 実装前のS-MU全履歴・他ファイルに同じ型名が存在したか、生成時に別会話のhelper名が参照可能だったかは確定していない。また、ValleyBellのrunning-note要素が保持するchannelに対し、初回S-MU構造体はchannel/portを保持しない。この点は互換性の別課題として調査する。
