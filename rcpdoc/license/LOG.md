@@ -1328,3 +1328,12 @@ The S-MU2000-RCP2-research repository's README.md, PROGRESS.md, and doc/RCP2_FOR
 These documents explicitly state that existing converters are behavioral references, code should not be copied, and any implementation should be independently written after checking licenses. The user's Discussion #150 also says to use ValleyBell for behavior reference only and not copy code. In conversation 6ad04633-ee08-83ee-8528-971955bbea08, ChatGPT says it reviewed Discussion #150 and the research repository before the later Note Gate implementation.
 
 This is significant mitigating provenance evidence: the no-copy / independent-implementation rule predated the relevant implementation and was communicated to ChatGPT. The S-MU2000 implementations also use materially different data structures and processing stages. However, a stated policy and structural differences do not prove that the final code is legally independent. The complete generated patch and tool trace are unavailable. The updated assessment remains: Note Gate has higher provenance concern, F8/F9 and FC lower concern, no legal copying/derivative conclusion is established, and BSD-3-Clause clearance remains unresolved.
+
+
+## 2026-12-21 追記 — Note Gate実装会話におけるno-copy方針
+
+Note Gate実装を報告した会話（s-mu2000 rcp対応、ID 6ad04633-ee08-83ee-8528-971955bbea08）の冒頭で、ユーザーはDiscussion #150と調査リポジトリを提示し、ValleyBellは挙動確認の参考に限定し、コードを写さず独立実装するよう明示している。同じ会話内でChatGPTはDiscussion #150とREADME/PROGRESS/RCP2_FORMAT_NOTESを確認したと応答し、その後F-015のノートduration/gate挙動を整理してNote Gate実装commit 0a4d132を報告している。
+
+GPLコードの具体的な貼り付けが記録された会話（RCP対応コミット調査、ID 6ac2fc8e-c784-83ee-8633-2e278cedd88e）は別会話である。Note Gate実装会話の確認範囲には、その生コード本文は再掲されていない。元の全conversation JSONやmemory/context状態は残っていないため、実装時に別会話の生コードが参照可能だったかは確定できない。
+
+これは重要な緩和材料である。no-copy方針は実装前から存在し、同じ実装会話内で共有され、S-MU実装のデータ構造・時間管理もValleyBellとは異なる。従って「高い来歴懸念」は優先的に確認すべきという意味であり、侵害可能性が高いとの断定ではない。現時点で逐語コピーや著作権上の翻案を示す直接証拠は確認されていない。BSD-3-Clauseの法的クリアランスも取得済みとは言えないが、これはGPL違反の証拠があるという意味ではない。
