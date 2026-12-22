@@ -1674,3 +1674,31 @@ GPLコードの具体的な貼り付けが記録された会話（RCP対応コ�
 ### 作業範囲
 - private-dataのG36_DATA内4ファイルをbase64取得し、header slotsとtrack command recordを静的byte-level解析。
 - 製品ソース、サンプルファイル、build、tests、PR comment/stateは変更していない。
+
+
+## 2026-12-22 — 実G36 User SysEx 4イベントの生成byte列を参照実装と照合
+
+### 生成byte列の静的再構成
+- 前節で特定した実イベント4件について、各slotのtemplate、track headerのMIDI channel、イベントp1/p2、0x83 checksum reset、0x84 checksum emissionを順に適用し、MIDI SysEx出力を再構成した。
+- 今回の4イベントはすべてtrack headerのMIDI channel fieldが0で、該当commandより前にchannelを変更するE6 recordもなかった。各templateに0x82 channel substitutionは含まれない。
+- 再構成結果:
+  - EVA3_22D track 0 / record 20 / command 0x93 / slot 3: `F0 10 42 12 40 00 7F 00 41 F7`
+  - EVA3_22D track 0 / record 33 / command 0x90 / slot 0: `F0 10 42 12 40 00 04 7F 3D F7`
+  - EVA3_22D track 0 / record 46 / command 0x92 / slot 2: `F0 10 42 12 40 00 06 40 7A F7`
+  - TAKARAJI track 10 / record 24 / command 0x90 / slot 0: `F0 10 42 12 40 00 7F 00 41 F7`
+- 各値は、S-MU現行 `src/ui/player.cpp` のUser SysEx処理を静的に追った結果と一致する。
+
+### ValleyBellとの照合
+- 固定ValleyBell commit `af54e53696698c2f49f205fc9ed9068f1a82306d` の `rcp2mid.c` / `ProcessRcpSysEx()` を再取得し、該当token処理を確認した。
+- 0x80/0x81/0x82置換、0x83 checksum reset、0x84 checksum生成、F7での終了、およびchecksum生成byteを通常data byteとして出力・checksum加算する流れは、今回のtemplateと7-bit以内の置換値ではS-MUの処理と同じ結果になる。
+- 今回の実イベント4件ではp1/p2がすべて7-bit内であり、前節で記録したbit7-set置換値の差は発生しない。実際の出力byte列は上記4件すべて同じになると静的に再構成できた。
+- ただし、ValleyBell converterとS-MUを実行してMIDIファイルを生成し、出力ファイルをbyte-for-byte比較したわけではない。これはソースコードとサンプルbytesに基づく独立した静的再構成であり、実行時の全経路や他ファイルでの一致を証明しない。
+
+### 証拠上の意味と限界
+- 実サンプルのUser SysEx commandに対して、互換動作の具体的な出力例を4件追加できた。これにより、単なるtoken仕様の類似だけでなく、実際の呼び出し値・slot内容から得られるpayloadも一致することを確認した。
+- 一方、同じ出力を生むことは参照実装を見ていた事実や互換性意図と整合するが、直接のソースコードコピー/翻案を立証するものではない。また、独立実装だったことを証明するものでもない。
+- provenanceの結論は変更しない。参照動作の確認・互換性意図は確認済み、直接GPLコードのコピー/翻案は未立証、BSD-3-Clauseでのライセンスクリアランスは未解決。
+
+### 作業範囲
+- private-data内の実G36サンプル4件と、S-MU `src/ui/player.cpp`、ValleyBell固定commitの `rcp2mid.c` を静的に照合。
+- 製品ソース、サンプルファイル、build、tests、PR comment/stateは変更していない。
