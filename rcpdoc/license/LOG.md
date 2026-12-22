@@ -1384,3 +1384,33 @@ GPLコードの具体的な貼り付けが記録された会話（RCP対応コ�
 ### 今回の作業範囲
 - Note Gate導入commit、親commit、S-MU2000実装、固定commitのValleyBell実装を比較し、本ログを更新。
 - 製品ソース変更、ビルド、テスト実行、PRコメント投稿、PR状態変更は行っていない。
+
+## 2026-12-22 — G36 playback / c1bb09d provenance review
+
+### Scope
+- G36 note playback before and at commit `c1bb09d3dbfc1af93d0d67ae812e3037a8e38fd0`.
+- Parent source read through ref `c1bb09d^`; changed file: `src/ui/player.cpp`.
+- Commit date: 2026-10-31 22:19:05 UTC.
+- Commit message: `G36: extend active notes on repeated pitches`.
+
+### Confirmed source facts
+- The parent of c1bb09d already contains G36 playback parsing and event generation in `load_events_from_memory()`. It emits a Note On and a corresponding Note Off for a valid nonzero-duration note.
+- Commit c1bb09d modifies only the G36 note-emission block in `src/ui/player.cpp` in the retrieved diff. It adds local `active_note { note, off_event, end_tick }`, a vector of active notes, a same-pitch active-note search, updates the previously emitted Note Off event time, suppresses a repeated Note On, and removes an active entry when the repeated note has zero duration.
+- The commit therefore adds repeated-pitch gate extension to an existing G36 playback implementation; it is not the initial G36 playback implementation.
+- ValleyBell's `rcp2mid.c` V2/V3 note handling previously reviewed has analogous behavior: running notes are checked, a matching pitch has its remaining length replaced, and the new note duration is zeroed to suppress another Note On. The ValleyBell implementation uses `CheckRunningNotes`, `RunNotes`, `remLen`, `cmdDurat`, `WriteEvent`, and `AddRunningNote`; S-MU uses absolute end times and an index into its event vector.
+- The observable behavior is strongly analogous, but the state representation, control flow, and event-output model differ. No distinctive long identical code expression has been established from this comparison.
+
+### Conversation evidence status
+- The private ChatGPT-history repository paths previously referenced in the investigation could not be fetched in this pass (GitHub connector returned 404 for the attempted paths/ref). Searches in that repository also returned no matching files.
+- Consequently, this pass cannot establish whether the October 31 G36 implementation prompt instructed ChatGPT to consult existing RCP2 code, whether a ChatGPT-generated draft contained ValleyBell-specific expression, or what exact edits were made between draft and final commit.
+- This is an access/evidence limitation, not evidence that such a conversation or instruction did not exist.
+
+### Assessment
+- Confirmed: the c1bb09d source change is a G36 repeated-pitch note-gate extension and has behavior corresponding to ValleyBell's RCP2/RCP3 handling.
+- Not established: that the G36 code was copied or adapted from ValleyBell; that RCP2 source was supplied as prompt context; or that a generated code draft contained protected expression.
+- Keep the overall licensing conclusion unchanged: no direct copying is proven, and BSD-3-Clause clearance remains unresolved.
+
+### Work performed
+- Compared `src/ui/player.cpp` at `c1bb09d^` with the c1bb09d commit diff.
+- Rechecked the previously retrieved ValleyBell `rcp2mid.c` V2/V3 note handling.
+- No product source, build, test, PR comment, or PR state was changed.
