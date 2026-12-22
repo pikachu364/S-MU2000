@@ -2318,3 +2318,74 @@ ValleyBell固定commit `af54e53696698c2f49f205fc9ed9068f1a82306` の `RCPFormat.
 
 - RCPFormat.txt、ValleyBell固定commitのE2/E6/EA〜EE処理、S-MU G36 player、G36回帰テストを静的照合。
 - 今回の変更はLOG.md追記のみ。製品ソース、tests、build、samples、PR comment/stateは変更していない。
+
+
+## 2026-12-22 — G36 C0〜DFメーカー固有コマンドの未実装範囲を照合
+
+### 仕様
+
+ValleyBell固定commit `af54e53696698c2f49f205fc9ed9068f1a82306` の `RCPFormat.txt` に記載されたG36コマンド定義を確認。
+
+- C0：DX7 Function
+- C1：DX Parameter
+- C2：DX RERF
+- C3：TX Function
+- C5：FB-01 P Parameter
+- C6：FB-01 S System
+- C7〜C9：TX81Z VCED/ACED/PCED
+- CA〜CB：TX81Z System/Effect
+- CC〜CF：DX7-2 Remote SW/ACED/PCED、TX802 PCED
+- D0〜D3：Yamaha base address、device/model data、address/parameter、XG address/parameter
+- DC：MKS-7
+- DD〜DF：Roland base address、parameter、device/model data
+
+C4、D4〜DB等はこのコマンド一覧に定義されていない。ここでは未定義値の意味を推測しない。
+
+### ValleyBell参照実装
+
+固定commitの `rcp2mid.c` 約930〜1110行を確認。
+
+- C0〜C3、C5、C7〜C9、CC〜CFはYamaha SysExを生成する共通処理にまとめられ、command IDからYamaha parameter番号を選択する。
+- C6はFB-01向けのYamaha SysExを個別生成する。
+- CA/CBはTX81Z向けのSystem/Effect parameterを生成する。
+- D0/D1はYamaha address/device/model情報を状態配列へ保存し、D2/D3でaddress/parameter情報を補完してSysExを生成する。
+- DCはMKS-7向けRoland SysExを生成する。
+- DD/DFはRoland device/address情報を状態配列へ保存し、DEでaddress/parameter、checksum、F7を含むSysExを生成する。
+- 出力先がdummy channel（midiDev==0xFF）の場合、メーカー固有SysExの出力を抑止する。
+- D0〜D3およびDD〜DFは複数レコードにまたがる状態を使うため、単独コマンドの変換ではない。
+
+### S-MU G36プレイヤー
+
+対象：`src/ui/player.cpp`（branch `feature/rcp2-parser-skeleton`、blob `94b4782cd0957e04bb863aec8fedfb08772b9d7a`）。
+
+- G36 event switchにC0〜DFの個別caseは存在しない。
+- 90〜97、E2、E6、E7、EA〜EE、FC〜FE等は個別処理されるが、それ以外はdefault分岐へ進む。
+- default分岐のコメントは「SysEx and vendor-specific commands require dedicated stateful handling; never guess their meaning」とし、推測で処理せず無視する方針。
+- よって、仕様で定義されたC0〜C3、C5〜CF、D0〜D3、DC〜DFのメーカー固有イベントは、現行G36 playerではSysEx出力されない。
+- D0〜D3/DD〜DFのような状態を保持するコマンドも未実装であり、単なる出力行の不足ではなく状態管理を含む機能ギャップである。
+
+### テスト範囲
+
+今回確認した `src/verify.cpp` のG36 player fixture（`check_rcp3_player()`）とtick-order fixtureには、C0〜DFのメーカー固有コマンドを入力し、期待SysEx列や状態連鎖を検証するテストは見つからなかった。RCP2側のDD/DE/DF処理テストやSysExテストが存在しても、G36 playerの未実装を補うものではない。
+
+必要なG36専用fixtureの候補：
+- C0/C6/CA等の単独メーカー固有SysEx生成。
+- D0→D1→D2、D0→D3の状態連鎖。
+- DF→DD→DEのRoland状態連鎖とchecksum。
+- E6によるport/channel切替後のSysEx channel field。
+- mute/null device時の出力抑止。
+- 同tickで複数の状態設定・生成コマンドが並ぶ場合の順序。
+
+### Provenance評価
+
+- RCPFormat.txtにコマンド名とSysExの概略byte構成が記載されているため、基本的なbyte配列は仕様から導ける。
+- ValleyBell実装にはコマンドIDからYamaha parameterを選択する表、状態配列、Roland checksum生成などの具体的な実装がある。
+- S-MU G36はこの領域を実装しておらず、今回の比較では対応するコード片、helper、状態配列の移植・翻訳を確認する対象自体が存在しない。
+- これは当該コマンド群の現行実装が参照実装のコード移植であるとの主張を支持しないが、他のRCP機能の由来や開発時の参照履歴を証明するものではない。
+- RCPFormat.txt自体がValleyBellリポジトリ内の第三者解析資料であり、公式仕様と独立した一次資料であるとは扱わない。
+- 実装前のprivate historyおよび実装時のモデル入力コンテキストは今回確認していない。clean-room independenceは未証明。BSD-3-Clauseでのライセンスクリアランスは未解決。
+
+### 作業範囲
+
+- RCPFormat.txtのC0〜DF定義、ValleyBell固定commitの該当処理、S-MU G36 player switch、G36 regression fixtureを静的照合。
+- 今回の変更はLOG.md追記のみ。製品ソース、tests、build、samples、PR comment/stateは変更していない。
