@@ -1477,3 +1477,32 @@ GPLコードの具体的な貼り付けが記録された会話（RCP対応コ�
 - branch-scoped GitHub commit historyでrcp3.h/cppの初回追加と修正を確認。
 - ValleyBell固定commitのrcp2mid.cとRCPFormat.txtを取得し、G36 header/track/sequence parsingの構造を比較。
 - 調査ログのみ更新。製品コード、ビルド、テスト、PRコメント、PR状態は変更していない。
+
+## 2026-12-22 — G36/RCP3 parser implementation conversation recovered
+
+### Primary-source conversation evidence
+- Retrieved the private-history archive on branch `analysis/recomposer95-disasm`, file `analysis/recomposer95-disasm/ChatGPTの履歴/conversations-000-RCP-only.txt`.
+- Relevant conversation title: `S-mu2000 rcp対応9`; conversation ID: `6ae58a16-e034-83e8-8cf1-3efcfd2e49a0`.
+- Relevant transcript region: approximately lines 132197–132305.
+- The user explicitly supplied the ValleyBell/MidiConverters repository and named both `RCPFormat.txt` and `rcp2mid.c` as references.
+- The assistant then described the G36/RCP3.0 header, 0x2E-byte track header, 6-byte sequence records, and differences from RCP2. It explicitly noted the reference repository's GPL-2.0 status and stated that `rcp2mid.c` should not be copied into the BSD-licensed S-MU2000; the implementation should be independently written from the format/reference behavior.
+- The user then directed source changes to `feature/rcp2-parser-skeleton` and asked the assistant to proceed.
+- The transcript subsequently reports addition of `src/rcp3.h` and `src/rcp3.cpp`, consistent with the public commits `f42c4bd3f5ac81a0fb1cc7964e7791e97f0f58ec` (07:12:28 UTC) and `1f42eecc1d65ed5b222f5da5530f034182e981d5` (07:12:31 UTC), 2026-10-31.
+
+### What this establishes — and what it does not
+- Confirmed: both ValleyBell reference files were explicitly named and linked in the implementation conversation before the parser was added.
+- Confirmed: the assistant explicitly articulated a no-copy / independent-implementation constraint after identifying the GPL-2.0 issue.
+- Not shown in the retrieved visible transcript: pasted source text from `rcp2mid.c`, a generated parser draft copied from it, or a line-by-line translation instruction.
+- The user-provided links establish source awareness and likely availability as reference material; they do not, by themselves, establish that the full C source was loaded into the model context or that protected expression was copied. The available transcript does not preserve complete tool traces or model context.
+- The parser's `track_count == 0 -> 18` fallback is consistent with ValleyBell's `Rcp2Mid()` behavior. The RCPFormat.txt header table itself says G36 track count should be 0x12 or 0x24 and does not document the zero fallback. This makes the fallback a specific reference-converter compatibility choice, not merely a value directly specified in that table.
+- The structural parser's implementation representation remains materially different from ValleyBell's converter: typed C++ structures, separate parse functions, vector-backed records, and explicit bounds/errors versus ValleyBell's integrated C conversion pipeline and cursor-based parsing. No long verbatim match or copied helper body was established in the comparison performed so far.
+
+### Updated provenance assessment
+- This changes the evidence status from “implementation conversation unavailable” to “implementation conversation recovered; both reference files explicitly supplied; independent implementation/no-copy direction explicitly stated.”
+- This is meaningful mitigating provenance evidence, but not conclusive proof of clean-room implementation. The missing raw tool trace, full model context, generated draft, and edit history still prevent a definitive statement about what source text was actually ingested or whether any protected expression entered an intermediate draft.
+- Current conclusion remains: reference use is confirmed; direct GPL code copying/adaptation is not established by the evidence reviewed; BSD-3-Clause clearance remains unresolved pending stronger source-expression and generation-history evidence.
+
+### Work performed
+- Retrieved and searched both private RCP-only transcript files on the specified archive branch; extracted the exact G36 implementation conversation and surrounding messages.
+- Rechecked the public parser commits and fixed ValleyBell reference commit.
+- This is documentation/provenance work only. No product source, build, test, PR comment, or PR state was changed.
