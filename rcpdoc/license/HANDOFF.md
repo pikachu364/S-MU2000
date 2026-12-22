@@ -274,3 +274,44 @@ sample-01/02のinfo.txtも取得し、sample-01/02/03すべてがValleyBell comm
 
 次: 3サンプルの比較スクリプトとreference.mid生成記録を確認。修正後の再比較を行う場合は明示的な許可を得る。コード変更・build・testなし。
 
+
+
+## 18. 2026-12-22時点の調査状況と次の優先事項
+
+### 18.1 記録の正本
+
+- ライセンス調査の正本は、このリポジトリの `feature/rcp2-parser-skeleton/rcpdoc/license/` 以下に置く。
+- 機能別のコード比較は `COMPARISON.md`、時系列・調査手順・判断変更は `LOG.md`、総合評価は `FINDINGS.md`、参照元固定情報は `SOURCES.md` に記録する。
+- 前回の別リポジトリへの追記は誤った場所だったため、当該追記を取り消した。以後はこのディレクトリを更新先とする。
+- 今回あらためて確認したところ、F5/F6/E7、ノート移調、E1/E2、E6、DD/DE/DF、SysEx、FC/F8/F9、Note Gateの比較は既にLOG.md / COMPARISON.md / FINDINGS.mdに相当量記録されている。重複節を新設せず、既存記録を前提に追加調査を進める。
+
+### 18.2 現在の重要な確認事項
+
+- S-MU2000のRCP2実装には、ValleyBellの参照動作を明示的に採用・照合した箇所が複数ある。これは単なる偶然の挙動一致として扱わない。
+- 具体的な対応は、User SysExのtoken処理、Note Gate/running-note、FC/FD、F8/F9、F5/F6/E7、ノート移調、E1/E2、E6、DD/DE/DF、同tickイベント順序などに及ぶ。
+- ただし、参照動作の採用とGPLソースコード表現の複製は別の論点である。比較済みの多くの箇所では、S-MUの中間timeline/vector方式とValleyBellの直接MIDI出力・入力buffer走査方式に構造差があり、長い逐語的一致は確認されていない。
+- Note Gateは、対応するValleyBell note-handler本文がChatGPT会話に提示された記録、後続のGPT支援実装報告、`running_note`型名の一致があるため、他の短い仕様処理より来歴確認の優先度が高い。一方、事前のno-copy方針、異なる状態表現・時間管理、helper本体の不一致も緩和材料として併記する。
+- F8/F9・FCはGPT支援でreference-derived behaviorを実装した記録があるが、対応handler本文の直接提示は確認されておらず、コード構造も異なる。Note Gateと同じ懸念度にまとめない。
+- RCP2 DD/DE/DFはValleyBellと同じGS状態遷移・Roland SysEx構成を実装し、実RCP2サンプルでも頻出する。一方、S-MU側でE6 mute/dummy後のGS SysEx抑止が不足している可能性があり、これはライセンスとは別の互換性課題。
+- D0〜D3はValleyBell RCPFormat.txt/rcp2mid.cおよびTiMidity++の確認済み実装ではYamaha関連コマンド群として扱われる。S-MUのD0/D2/D3 MIDI aliasはこれらと意味が異なる。13曲の実RCP2サンプルではD0〜D3が未検出で、aliasを実データから裏付ける材料はまだ得られていない。legacy aliasの根拠文書・実例は未特定であり、誤りと断定せず未解決として扱う。
+
+### 18.3 ライセンス評価の現在地
+
+- 現時点で、GPLコードの逐語的な大規模コピーや、GPL関数本体のそのままの移植を確定した証拠は確認されていない。
+- 一方、ValleyBellの実装を具体的に参照した来歴は複数箇所で確認されており、完全なclean-room実装であることも立証されていない。
+- したがって「GPL違反確定」でも「BSD-3-Clauseで問題なく配布できると確認済み」でもない。BSD-3-Clauseの法的クリアランスは未解決として維持する。
+- 2026-12-19の初期LOGにある「BSD-3-Clause maintenance remains reasonable」という実務評価は、後続のNote Gate来歴調査で既に撤回・留保されている。古い評価だけを抜き出して現状の結論にしない。
+
+### 18.4 次の調査優先順位
+
+1. **Note Gateの生成来歴をさらに特定する。** 元ChatGPT conversation JSON、tool trace、生成patch、実装前のローカル履歴が取得できるかを調べ、GPL本文が実装時コンテキストに存在したか、実際の出力にどの表現が反映されたかを確認する。
+2. **User SysEx 0x90..0x97の表現比較を深める。** 同じtoken処理順だけでなく、異常値、未知token、F7欠落、checksum resetの条件分岐や初回diffを固定版同士で比較する。
+3. **DD/DE/DFの互換性差を独立して確認する。** E6 mute/dummy状態でのSysEx出力抑止、状態初期化境界、track間のstate leakage、checksum境界を確認する。これはライセンス由来評価と混同しない。
+4. **D0〜D3 aliasの根拠を探す。** Recomposer世代別の一次資料、legacy形式の実ファイル、作成元・年代の異なるサンプルを調べる。既存13曲で未検出という結果を全RCP2へ一般化しない。
+5. **比較対象の固定を維持する。** ValleyBellはcommit `a73c748960d57bd194fb64931ce07d2c1fa1bd01`、S-MUは対象branchの確認時点blob SHAを記録し、masterの変動による比較ずれを避ける。
+
+### 18.5 作業制約
+
+- ライセンス調査のために製品ソースを書き換えない。修正案が必要な場合は、まず調査結果と影響範囲を報告する。
+- build/test/sample再生成は、既存記録にある許可条件・手順を確認してから行う。
+- 調査文書の追記は、該当する既存ファイルに時系列で行い、既存の結論を黙って書き換えない。評価を訂正する場合は訂正履歴と根拠を残す。
