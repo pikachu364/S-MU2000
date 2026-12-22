@@ -1629,3 +1629,48 @@ GPLコードの具体的な貼り付けが記録された会話（RCP対応コ�
 ### 作業範囲
 - S-MU G36 player、RCP3 parser、verify.cppのG36 fixture、tests/verify.txt、RCPFormat.txt、および固定ValleyBell rcp2mid.cの該当処理を静的比較。
 - 今回は資料のみ更新。製品ソース、build、tests、PR comment/stateは変更していない。
+
+
+## 2026-12-22 — private-data内の実G36サンプル4件をbyte-level確認
+
+### サンプルの所在と対象
+- これまで未取得としていたG36実サンプルを、`pikachu364/S-MU2000-private-data` の `analysis/recomposer95-disasm` ブランチ直下 `G36_DATA/` から確認した。
+- 対象ファイルとblob SHA:
+  - `G36_DATA/EVA3_22D/EVA3_22D.G36` — `1af5ca8b7ef99393f8ac214884bae5f75ee2798c`（19,650 bytes）
+  - `G36_DATA/85SO018A/85SO018A.G36` — `3a3e9de58c547d0ca221aebc6940d3a55350f700`（59,396 bytes）
+  - `G36_DATA/SAKURA/SAKURA.G36` — `cb2ee8384fe87755a65be332253b56fff6fccdb6`（37,110 bytes）
+  - `G36_DATA/TAKARAJI/TAKARAJI.G36` — `02f11e2a286759515a027f7a468811ac839803d9`（105,638 bytes）
+- GitHub Contents APIから各ファイルをbase64として取得し、RCP3 headerのUser SysEx領域（0xB18、8 slots、各0x30 bytesのname+template）と、fixed header end 0xC98以降のtrack record（6 bytes）を静的に解析した。ファイル本体は変更していない。
+
+### 実際のUser SysEx commandとp1/p2
+- `EVA3_22D.G36` では3件:
+  - track 0 / command 0x93 / slot 3 / p1=0x00 / p2=0x00
+  - track 0 / command 0x90 / slot 0 / p1=0x00 / p2=0x7F
+  - track 0 / command 0x92 / slot 2 / p1=0x00 / p2=0x40
+- `TAKARAJI.G36` では1件:
+  - track 10 / command 0x90 / slot 0 / p1=0x00 / p2=0x00
+- `85SO018A.G36` と `SAKURA.G36` では、全trackを走査した範囲で0x90..0x97 command recordを確認しなかった。
+- 4ファイルで検出したUser SysEx commandは合計4件。全件でp1/p2は0x00..0x7F内、p1の16-bit fieldも全件0x0000だった。したがって前項の「置換値が0x80以上の場合のS-MU/ValleyBell差」は、この4ファイルの実際に呼び出されたUser SysEx commandでは発生しない。
+- ただし4サンプルという限定された集合の観測であり、全G36ファイル一般の入力制約・分布を証明しない。
+
+### 実テンプレートのpadding・空slot
+- 4ファイルの8 slotすべての24-byte templateを確認。通常の有効slotはF7終端後にF7 paddingが続く。
+- 全F7のslotは以下のとおり確認:
+  - EVA3_22D: slot 6
+  - 85SO018A: slot 7
+  - SAKURA: slot 0..7（全8 slot）
+  - TAKARAJI: slot 3..6
+- これにより、全F7/空User SysEx slotは単なる合成境界ケースではなく、実サンプルにも実在することが確認できた。ただし今回の4ファイルでは、全F7 slotを呼び出す0x90..0x97 commandは検出されなかった。
+- EVA3_22D slot 7は `F7` が先頭にあり、byte 22に `00`、byte 23に `F7` がある特殊な24-byte列だったが、slot 7を参照するUser SysEx commandは見つからなかった。したがって実際の出力動作を示す例ではなく、未使用slotの格納状態としてのみ記録する。
+- 実際に呼び出されたEVA3_22D slot 0/2/3、TAKARAJI slot 0のテンプレートはいずれもF7 padding形式で、各テンプレート内の0x84 tokenは1回。今回の実サンプルでは連続0x84によるchecksum再計算ケースは確認できなかった。
+- 今回確認したtemplate内の有効な高位tokenは0x81/0x83/0x84等の定義済みtokenであり、未知の高位制御値の実例は見つからなかった。
+
+### 評価の更新
+- 7-bit境界差については、4件の実User SysEx commandのp1/p2がすべて7-bit内だったため、今回の実データでは影響なし。未確認の他ファイルまで一般化しない。
+- 全F7 slotは実データに存在するため、空slotの回帰テスト優先度は上がる。一方、今回のサンプルではそのslotを呼び出すイベントがなく、空slot抑止の実イベント挙動までは検証できていない。
+- 連続0x84、未知high-bit control、p1/p2 high-bitの実例は今回の4サンプルでは確認できなかった。これらは引き続き境界テスト候補であり、実データ上の必須ケースとは言えない。
+- 参照動作の確認・互換性意図は確認済み。今回の実サンプル解析は入力分布と境界条件の現実性を補足するものであり、コードの由来やGPLコードコピーの有無を証明するものではない。BSD-3-Clauseでのライセンスクリアランスは未解決のまま。
+
+### 作業範囲
+- private-dataのG36_DATA内4ファイルをbase64取得し、header slotsとtrack command recordを静的byte-level解析。
+- 製品ソース、サンプルファイル、build、tests、PR comment/stateは変更していない。
