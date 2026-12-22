@@ -1983,3 +1983,39 @@ Private history `analysis/recomposer95-disasm/ChatGPTの履歴/conversations-000
 ### 作業範囲
 - Private historyのRCP2 SysEx調査区間、G36着手時の会話、User SysEx関連コミット時系列を照合。
 - 今回はこのLOG追記のみ。製品ソース、tests、build、samples、PR comment/stateは変更していない。
+
+
+## 2026-12-22 — 実装前履歴に残るrcp2mid.c呼び出し側ソース断片を確認
+
+### 追加で確認した会話記録
+
+Private history `analysis/recomposer95-disasm/ChatGPTの履歴/conversations-000-RCP-only.txt` の約28,891〜29,283行（G36 User SysEx実装より前）を再確認した。
+
+- 先行するassistant発言で、`/tmp/rcp2mid.c` の `sed -n '840,1010p'` と `sed -n '1530,1640p'` を実行して出力を貼るよう依頼している。
+- その直後のuser発言に、実際のソース断片が貼られている。
+- 840〜1010行の断片には、ValleyBellのトラックイベント処理中の `0x90..0x97` 分岐が含まれ、`ProcessRcpSysEx(usrSyx->dataLen, usrSyx->data, tempArr, cmdP1, cmdP2, midChn)` の呼び出し、F7補完、空イベント抑止が見える。
+- 同じ断片には `0x98` SysExの処理でも `ProcessRcpSysEx()` を呼び出す箇所が含まれる。
+- 1530〜1640行の別断片には、イベントレコードの読み取りやF8/F9等の処理が含まれる。
+
+### 重要な区別
+
+この記録により、G36 User SysEx実装より前に、`rcp2mid.c` の実ソース断片（少なくとも関数呼び出し側と周辺処理）が会話へ貼られていたことは確認できる。単にURLや関数名、動作説明だけが共有されていたという前回の記述より、参照ソースへの具体的な接触を示す証拠が一段強くなった。
+
+ただし、今回確認した貼付範囲は `ProcessRcpSysEx()` の**呼び出し側**であり、関数定義・関数本体ではない。置換処理やチェックサム計算の内部実装がこの断片に含まれていたとは言えない。
+
+また、この履歴が示すのは当該ソース断片が会話に現れたことまでであり、2026-11-01のG36 User SysExコード生成時にモデル入力へ含まれたコンテキスト全体や、別の取得経路の有無までは復元できない。
+
+### Provenance評価への影響
+
+- 実装前にValleyBellの呼び出し側コードとF7補完・空イベント抑止の具体的な実装を見ていたことは確認済み。
+- 実装前に `ProcessRcpSysEx()` の呼び出し契約（引数、戻り値、呼び出し箇所）を見ていたことも確認済み。
+- 関数本体の直接提示・コピーを示す証拠は、この該当履歴断片からは確認できない。
+- 以前から確認済みの関数動作の説明・固定commit参照と合わせると、ValleyBellの具体的なUser SysEx挙動を知った状態で実装に進んだことは、より明確になった。
+- これは参照・挙動依存の証拠であり、GPLコードの直接コピーまたは実質的翻案を単独で立証するものではない。no-copy方針の存在も、実装の独立性を自動的に証明しない。
+
+結論：参照ソースの具体的な呼び出し側コードを実装前に閲覧していたことを追加確認。関数本体の貼付・直接コピーは未立証。clean-room independenceは未証明。BSD-3-Clauseでのライセンスクリアランスは引き続き未解決。
+
+### 作業範囲
+
+- Private historyの約28,891〜29,283行を読み、ソース断片の内容とUser SysEx実装との時系列を照合。
+- 今回の変更はこのLOG追記のみ。製品ソース、tests、build、samples、PR comment/stateは変更していない。
