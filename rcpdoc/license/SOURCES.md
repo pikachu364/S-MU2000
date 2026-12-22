@@ -522,3 +522,29 @@ The archived caller excerpt is evidence of source exposure, not proof that helpe
 - The output reaches rcp2mid.c lines 1671–1680: GetMultiCmdDataSize declaration, local variables, cmdCount initialization, RCP2 branch, and the beginning of the loop header that checks for F7 at 4-byte record strides.
 - The loop body and rest of the helper are not present in that pasted output. ReadMultiCmdData and ProcessRcpSysEx bodies were not found in the archive search.
 - Individual message timestamps are unavailable, so the timing of this partial helper exposure relative to S-MU 0x98 implementation commit 52591cef is unknown. Do not classify it as pre-implementation exposure.
+
+
+## DINA.RCP 0x98 continuation sample and artifact attribution — 2026-12-22
+
+### Raw RCP input and report
+- [DINA.RCP](https://github.com/pikachu364/S-MU2000-private-data/blob/main/RCP_DATA/DINA/DINA.RCP) — blob SHA 835eb433e953c8b30fc902c27d1dda740bf5aabc; 137,650 bytes.
+- [sample-10 report](https://github.com/pikachu364/S-MU2000-private-data/blob/main/Sample%20report%20files/rcp2-sample-report/sample-10/rcp2-sample-report.txt) — blob SHA 2252ea9cf2ee7e74e2bb6d7a7d166493172005f3; records DINA track 0's 0x98/F7 chain at record index 993 with 14 records including owner.
+- Direct Base64 scan: 18 tracks, all FE-terminated, track columns end at file size. Single 0x98: Track 0 record 993 / file offset 5430; 13 F7 continuations; continuation bytes 26; next record index 1007 is 0x95.
+- Exact raw chain:
+  - owner: 98 5E 00 00
+  - continuation payload: 41 10 42 12 40 01 10 00 00 00 06 00 03 06 00 02 00 00 02 00 03 00 02 17 F7 F7
+  - all continuation p0 values are 00.
+
+### Artifact attribution: event dump/reference MIDI are BUTTFLY
+- [rcp2-event-dump-info.txt](https://github.com/pikachu364/S-MU2000-private-data/blob/main/Sample%20report%20files/rcp2-sample-report/sample-10/rcp2-event-dump-info.txt), blob SHA f32de82bdccc1ba8acf68206daf5bd39d55f02db: Selected sample is BUTTFLY.RCP.
+- [rcp2-event-dump.txt](https://github.com/pikachu364/S-MU2000-private-data/blob/main/Sample%20report%20files/rcp2-sample-report/sample-10/rcp2-event-dump.txt), blob SHA 2e2838782bee083e06419819736ea10ffd0b7ec0: first line identifies BUTTFLY.RCP (86,078 bytes).
+- [rcp2-reference-midi-info.txt](https://github.com/pikachu364/S-MU2000-private-data/blob/main/Sample%20report%20files/rcp2-sample-report/sample-10/rcp2-reference-midi-info.txt), blob SHA b558d90f834f12afb935a4ac4a010ef70563d8ab: Selected sample is BUTTFLY.RCP; reference converter commit a73c748960d57bd194fb64931ce07d2c1fa1bd01.
+- Therefore these event/MIDI artifacts cannot be used as DINA output evidence. No DINA-specific reference MIDI was found in this sample-10 directory.
+
+### Fixed source locations
+- [ValleyBell rcp2mid.c 0x98 caller](https://github.com/ValleyBell/MidiConverters/blob/a73c748960d57bd194fb64931ce07d2c1fa1bd01/rcp2mid.c#L962-L979).
+- [ValleyBell GetMultiCmdDataSize / ReadMultiCmdData](https://github.com/ValleyBell/MidiConverters/blob/a73c748960d57bd194fb64931ce07d2c1fa1bd01/rcp2mid.c#L1671-L1742).
+- [ValleyBell ProcessRcpSysEx](https://github.com/ValleyBell/MidiConverters/blob/a73c748960d57bd194fb64931ce07d2c1fa1bd01/rcp2mid.c#L1832-L1882).
+- [ValleyBell RcpTrk2MidTrk track length decode](https://github.com/ValleyBell/MidiConverters/blob/a73c748960d57bd194fb64931ce07d2c1fa1bd01/rcp2mid.c#L747-L827), including 16/17-bit length reconstruction and track-local main-loop boundary.
+- [ValleyBell RCPFormat.txt](https://github.com/ValleyBell/MidiConverters/blob/a73c748960d57bd194fb64931ce07d2c1fa1bd01/RCPFormat.txt) — fixed format reference; User SysEx slot padding at lines 62–66, 0x90..0x98 token/continuation descriptions at lines 117–131.
+- S-MU source blob for this comparison: src/rcp.cpp eefbb927f86cbfecabaeb4edd7e6aa30fae90dce; parse_sequence, F8/F9 owner grouping, 0x98 collection, and track-local parse_tracks.
