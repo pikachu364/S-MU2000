@@ -368,3 +368,14 @@ GPLコード提示会話と実装会話が別であるため、「GPL handler本
 - ValleyBell 0x98 callerはfile-wide rcpLenをcontinuation helpersに渡す一方、S-MUはtrack-local sequenceをparseしてFEを要求する。FE欠落のmalformed trackではtrack境界処理にも差がある。正常なDINA fileでこの差は発生していない。
 - 詳細: LOGの「DINA.RCPの0x98実レコード再確認・continuation長の上限差」、FINDINGS section 28.3–28.6、COMPARISON末尾のDINA追加比較、SOURCES末尾のsample source一覧。
 - 評価: reference callerへの実装前接触は既存確認のまま。DINA実例では論理出力が一致する。UINT16上限とtrack boundaryはhelper構造の差。GPL直接コピー/翻案は未立証、BSD-3-Clause clearanceは未解決。
+
+
+## 23. 13件のRCP2サンプル横断走査とL_WING88の0x98（2026-12-22）
+
+- private-data repoのRCP_DATA配下13件のRCP2 sampleをraw binaryで走査。track countはheader offset 0x1E6（0なら18）、track開始0x586、track length拡張、0x2C-byte header、4-byte record、FEで検証。全13ファイルで全宣言trackのFEを確認。
+- 0x98はDINA 1件、L_WING88 122件、他11件は未検出。DINAの1 chainは13 F7 records / 26 bytes / 末尾F7×2。
+- L_WING88はTrack 0に122 chain、合計779 continuation records / 1,558 bytes。chain長分布は3×1、4×1、5×117、7×1、47×1、133×1。末尾F7は全chainにあり、1個が117件、2個が5件。内部F7と0x80..0x84 tokenはなし。0xFFは3 byteで、ValleyBell/S-MU双方ともskip。
+- 固定ValleyBellの最初のF7で終端する処理と、S-MUの末尾F7列trim後に1個再付加する処理を静的比較し、L_WING88は122/122 chainでF0を含む出力byte列が一致。DINAのchainも一致。これはruntimeでMIDIを生成して比較した結果ではない。
+- L_WING88.RCP blob SHA c32e1ad8eeddd308d0da028d991586ce0d660f9b。header track count 36、全36 tracksでFE、track列終端offset 64642の後に34-byte trailer "RCFW Ver1.2-000 Serial:81-702634" + NUL×2。
+- 実サンプルは0x98 continuation収集・F7 padding・unknown 0xFF skipを検証するが、0x80..0x84のparameter/checksum tokenは未検証。実データの出力一致はGPLコード表現の複製を意味しない。caller source exposureは維持し、直接コピー/翻案未立証、BSD-3-Clause clearance未解決。
+- 詳細はLOGの「公開RCPサンプル13曲の0x98 chain横断走査（L_WING88.RCP）」、FINDINGS 28.7、COMPARISONの0x98実サンプル横断比較、SOURCESのcorpus表。
