@@ -1414,3 +1414,33 @@ GPLコードの具体的な貼り付けが記録された会話（RCP対応コ�
 - Compared `src/ui/player.cpp` at `c1bb09d^` with the c1bb09d commit diff.
 - Rechecked the previously retrieved ValleyBell `rcp2mid.c` V2/V3 note handling.
 - No product source, build, test, PR comment, or PR state was changed.
+
+
+## 2026-12-22 — G36初期再生コミットの特定と10月31日の変更系列
+
+### 初期再生実装の特定
+- G36再生経路を最初に src/ui/player.cpp に追加したコミットは 82a53bbf1a4f14d96f3287158454ca9798da1563（2026-10-31 07:49:44 UTC、Add initial RCP3/G36 note playback path）。
+- このコミットは rcp3.h をincludeし、load_events_from_memory() 内でRCP3.0ヘッダー・トラックを解析し、初期テンポ、mute、MIDI channel/port、transpose、Note On/Off、tick→seconds変換、安定ソートを追加した。
+- 初期版のノート処理は、各G36 note recordからNote OnとNote Offをイベントvectorへ追加する単純な方式。active-note検索、同音高の延長、既存Note Off indexの更新は含まれない。
+- この初期差分で確認した範囲には、ValleyBellの CheckRunningNotes() / AddRunningNote()、remLen / cmdDurat、WriteEvent() といった固有helper・変数・即時書き込み構造は現れない。これは当該差分に限定した観察であり、プロンプトや生成前後の会話内容を証明しない。
+
+### 10月31日の後続変更系列（確認できた主要コミット）
+- cffd9df27e0f05f1d0557590e8ceb1d82fb5e1be — 08:06:39 UTC: E2/E6/EA–EE等のMIDI channel/controller command処理を追加。
+- 388401532c018fe27f426769e1479ce47eed97e6 — 08:06:54 UTC: G36のp0 delayを次イベントへ加算する位置を修正。
+- ac8d019166e4efd19bde84a927854a715d19b780 — 08:32:55 UTC: F8/F9 finite loop展開を追加。
+- dcb61aabe7fcc0de24818c4662b956e4d631f84b — 08:50:51 UTC: FC/FD measure-repeat処理を追加。
+- e631edfc98b79fed3effe5ff733029bd36866f44 — 09:45:32 UTC: E7 tempo changeをtick→seconds変換へ反映。
+- a2edc92bbfe3bc8152b2f82e1f503a07ab11118f — 10:07:18 UTC: tempo tickの型変換修正。
+- 5207b30fa5ea6dfd741238e40fe52d2d687a4fce — 10:24:34 UTC: G36 player経路の合成回帰テストを追加。
+- その後、Tick順序テスト、実サンプル診断、ループ予算検査、重複track ID検査などのテスト・診断コミットが続く。
+- c1bb09d3dbfc1af93d0d67ae812e3037a8e38fd0 — 22:19:05 UTC: 既存G36再生経路にsame-pitch active-note extensionを追加。直前の親commitは 90504080e14a7cb3ad0128274f55eacc26182fb3（21:57:06 UTC）であり、その時点ですでにG36再生処理が存在する。
+
+### 来歴評価
+- これにより、10月31日のG36初期再生実装は 82a53bb と特定でき、c1bb09d は初期実装ではなく、約14時間半後のNote Gate追加であることが確定した。
+- 初期再生コミットの差分には、ValleyBellのNote Gate固有helper・状態表現の痕跡は見つからない。後日の c1bb09d のNote Gate処理は別途記録済みのとおり、ValleyBellと動作上の対応があるが、データ構造と処理段階は異なる。
+- 未確認: 10月31日の初期再生実装promptがRCP2コード参照を指示したか、ChatGPT生成案にValleyBell由来の表現が含まれたか、生成案から 82a53bb までの手修正履歴。private transcriptの原文・raw JSON・tool trace・生成patchは今回も取得できていない。
+- 結論は変更しない。G36初期再生差分にValleyBell固有コード表現は確認できず、直接コピーは立証されていない。一方、会話原文との照合ができないためBSD-3-Clauseの法的クリアランスは未確定。
+
+### 作業範囲
+- c1bb09d から親commitを遡り、G36初期再生commitと主要な後続変更のdiff・日時を確認した。
+- 調査ログのみ更新。製品ソース変更、ビルド、テスト実行、PRコメント投稿、PR状態変更は行っていない。
