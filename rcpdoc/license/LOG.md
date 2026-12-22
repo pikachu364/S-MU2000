@@ -1845,3 +1845,20 @@ GPLコードの具体的な貼り付けが記録された会話（RCP対応コ�
 - 4実ファイルでのUser SysEx parameterはすべて7-bit範囲内という既知結果を、全record走査でも再確認した。前節のS-MU/ValleyBell境界差の評価は変更しない。
 - 調査対象は上記4 sample、S-MUのG36 record parser、固定ValleyBell RCPFormat.txt。ファイルは読み取りのみ。製品ソース、tests、build、sample files、PR comment/stateは変更していない。
 - provenance評価は変更しない。参照動作の確認・互換性意図は確認済み、直接GPLコードのコピー/翻案は未立証、BSD-3-Clauseでのライセンスクリアランスは未解決。
+
+
+## 2026-12-22 — G36全record集計のTrack End除外に関する訂正
+
+### 前回集計の訂正
+- 前節で「F6/F7以外のcommand recordsでp1上位byteが0以外のものは18件」と記載したが、個別レコードを再抽出したところ、この18件はすべてcommand byte 0xFE（Track End）だった。
+- 走査集計ではFE recordを集計へ加算した後にtrack走査を終了していたため、Track Endの終端markerが通常commandの集計に混入していた。
+- よって「F6/F7以外の実コマンドにp1上位byteが0以外のものが18件」という前回記述は誤り。Track Endを除外すると、この4ファイルでは該当する実コマンドrecordは0件。
+- 4ファイルのUser SysEx 0x90..0x97が4件で、p1上位byte非zero / p2 bit7-setがいずれも0件という結果には影響しない。
+
+### 修正後の評価
+- note eventのp1上位byte非zeroは16-bit note durationとして現れる。
+- F6/F7の高bit parameter領域はcomment text/continuationとして現れる。
+- User SysExを含むF6/F7以外の実commandでは、今回の4ファイルにp1上位byte非zeroの例は確認されなかった。
+- これは4ファイルの実データに限定した観測であり、G36仕様全体の制約を証明するものではない。
+- 前回の集計誤りを訂正するもので、provenance評価（参照動作の確認・互換性意図は確認済み、直接GPLコードのコピー/翻案は未立証、BSD-3-Clauseでのライセンスクリアランスは未解決）は変更しない。
+- private sample filesを読み取り再走査し、個別のFE record 18件を確認。製品ソース、tests、build、sample files、PR comment/stateは変更していない。
