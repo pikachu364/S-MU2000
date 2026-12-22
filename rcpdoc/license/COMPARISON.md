@@ -638,3 +638,16 @@ RCP側の213件の0x91 eventから導いたSysEx byte列は、保存済みValley
 固定ValleyBell RCPFormat.txt lines 119–131は、0x90..0x97が0x98と同じ前処理を使うこと、p1/p2、0x80..0x84の意味を明記する。User SysEx slot layoutとF7 paddingはlines 62–66。形式ノートはメーカー一次仕様書とは確認できない。repository metadataとroot LICENSEはGPL-2.0で、ファイル個別license statementは確認できない。意味論が文書化されていたことは機能情報の由来を説明するが、GPLコードの表現を複製したことやBSD-3-Clause clearanceを証明しない。
 
 S-MU初回実装 67258717 は置換値/0x84 checksum値をchecksum accumulatorに加算しない初期形だった。d6e63feでappend_dataを導入して全出力byteをchecksumに加算、9d8b1cadでF0 prefixを追加。現行コードは置換値・checksum出力値を含めてchecksumを更新する。これはsemantics修正のcommit履歴であり、helper本文の逐語移植を示すdiffではない。
+
+## 補助 corpus — RCP2 signatureのR36 sample 4件（2026-12-22）
+
+R36_DATA配下の4ファイルは拡張子こそ.R36だが、RCM-PC98V2.0 signatureを持ち、RCP2と同じtrack layoutで解析できる。全4件で36 tracks、全track FE、track列終端=file sizeを確認した。
+
+| Sample | 0x80..0x84 in User SysEx header | 0x90..0x97 calls | 評価 |
+|---|---|---:|---|
+| BLUEOP88.R36 | なし | 0 | tokenなし |
+| EVAN88.R36 | なし | 0 | tokenなし |
+| MIND55.R36 | なし | 0 | tokenなし |
+| RUSTY_GS.R36 | slot 1に0x81が1個 | 0x92 × 1（slot 2） | token-bearing slot 1は未使用 |
+
+RUSTY_GSの唯一のUser SysEx eventはTrack 0 record 13の0x92でslot index 2を選択する。0x81を含むslot index 1は呼び出されない。したがって、これは実際にtokenを展開した証拠ではない。4ファイル全体で0x82は未検出。13件の.RCP sampleで見つかった0x80/0x81/0x83/0x84の実使用例とは分けて扱う。
