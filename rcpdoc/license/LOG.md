@@ -1570,3 +1570,37 @@ GPLコードの具体的な貼り付けが記録された会話（RCP対応コ�
 - Retrieved the full private transcript archive and located the G36 User SysEx implementation discussion around lines 134837–134868.
 - Retrieved the 2026-10-24 RCP2 checksum commit diff and timestamp, the 2026-11-01 G36 SysEx commit diffs, current RCP2 User SysEx implementation, and the fixed ValleyBell `ProcessRcpSysEx()` source.
 - Documentation/provenance work only; no product source, build, tests, PR comments, or PR state changed.
+
+
+## 2026-12-22 — G36 User SysEx F7 padding semantics and regression-test coverage
+
+### F7 padding behavior confirmed from code and fixed-source reference
+- G36 User SysEx templates are fixed at 0x18 bytes and the format document describes unused/padding bytes as F7.
+- In S-MU commit `e160c5e43aa73b4ecd261ac8e18ce67729aa0d5f`, the initial parser stripped trailing F7 bytes but only restored one terminator when the stripped length was both below 0x18 and greater than zero. An all-F7 slot therefore became an empty vector.
+- Commit `60e0652d2ed568f22975983b559a253fd59c0755` removed the `length > 0` condition. The current parser now retains exactly one F7 even when all 0x18 template bytes are F7.
+- For a template containing data followed by F7 padding, the parser keeps the meaningful prefix and one F7 terminator. For a full 0x18-byte template with no F7, it keeps all bytes; the G36 player appends F7 after processing if the template did not contain one.
+- S-MU's player stops processing at the first F7 and only emits a SysEx event when the resulting payload contains more than the terminator. Therefore an all-F7/empty slot is suppressed as an empty SysEx.
+- In the fixed ValleyBell source, `ProcessRcpSysEx()` also stops at the first F7 and returns it in the output. Its G36 User SysEx caller appends F7 when missing and writes an event only when `syxLen > 1`; otherwise it prints an empty-User-SysEx warning. The observable empty/nonempty and missing-terminator behavior is therefore aligned.
+- The exact parser normalization is not identical in implementation form: S-MU strips trailing padding during header parsing, while ValleyBell processes bytes until the first F7 at conversion time. Given the format's F7 padding rule, both produce the same meaningful prefix and one terminator for ordinary padded templates.
+
+### Existing G36 regression test scope
+- The current `src/verify.cpp` has one synthetic end-to-end G36 User SysEx case in `check_rcp3_player()`.
+- It constructs a synthetic template `41 10 82 80 81 83 01 02 84 F7`, invokes User SysEx command `0x90` with p1=22 and p2=33, and checks the emitted event equals `F0 41 10 00 16 21 01 02 7D F7`.
+- This verifies slot selection, p1/p2 substitution, channel substitution, checksum reset, literal-byte accumulation, checksum emission, F7 termination, and player event output for that one valid 7-bit example.
+- It does not currently establish coverage for: an all-F7 slot; a template with no F7 in all 0x18 bytes; repeated F7 padding; embedded F7 followed by non-padding bytes; p1/p2 values above 0x7F; unknown high-bit controls; or a second checksum token after an emitted 0x84 value. In particular, the last case would directly exercise whether the emitted checksum byte is included in the subsequent running checksum.
+- `tests/verify.txt` reports the synthetic G36 User SysEx check as passing. This is not evidence that the private real-world G36 sample files were tested for these edge cases.
+
+### Real-sample evidence boundary
+- The recovered transcript records that `EVA3_22D.G36` contains commands `0x90`, `0x92`, and `0x93`, but the material retrieved in this pass does not expose the actual binary header slots or the corresponding event p1/p2 values.
+- Searches of the connected repository index for the sample filename and G36 SysEx sample data returned no matching indexed files. The private sample bytes therefore remain unavailable for direct byte-level inspection in this pass.
+- Consequently, it remains unverified whether real G36 samples contain high-bit p1/p2 values, empty/all-F7 templates, templates without a terminator, or any of the other boundary cases above.
+
+### Updated assessment
+- F7 handling is behaviorally consistent with the fixed ValleyBell converter and is also a natural implementation of the documented F7-padded template format. The source-level algorithm differs in where padding is normalized (header parse versus stream conversion); no protected-expression copying is established by this similarity.
+- The added regression test is useful but narrow: it verifies one synthetic valid case, not the full edge-case matrix and not the private real-world sample set.
+- Provenance conclusion remains: reference-behavior use is confirmed; direct GPL source copying/adaptation is not established by the evidence reviewed; BSD-3-Clause clearance remains unresolved.
+
+### Work performed
+- Compared the initial and corrective G36 header-slot parser commits, current `src/rcp3.cpp`, the G36 player path, the fixed ValleyBell `ProcessRcpSysEx()` and its caller, `src/verify.cpp`, and `tests/verify.txt`.
+- Attempted to locate the private real-sample bytes through the connected repository search; no indexed sample file was returned. No binary sample contents were inspected.
+- Documentation/provenance work only; no product source, build, tests, PR comments, or PR state changed.
