@@ -2252,3 +2252,69 @@ S-MUのBPM式は仕様の倍率方向と逆。正しくは `base_bpm * p1 / 64`�
 
 - RCPFormat.txt E7仕様、ValleyBell Tempo2Mid/E7処理、S-MU G36 E7、RCP2テンポ計算関数、G36 E7回帰テストを照合。
 - 今回の変更はLOG.md追記のみ。製品ソース、テスト、ビルド、サンプル、PR comment/stateは変更していない。
+
+
+## 2026-12-22 — G36 E2/E6/EA〜EEのMIDI変換と拡張音色処理を照合
+
+### 仕様・参照実装
+
+ValleyBell固定commit `af54e53696698c2f49f205fc9ed9068f1a82306` の `RCPFormat.txt` と `rcp2mid.c` を照合した。
+
+- E2：Bank MSBはp2、Instrument/Programはp1。
+- E6：0はmute、1..16はport A channel 0..15、17..32はport B channel 0..15。
+- EA：Channel Aftertouch。
+- EB：Control Change（p1=controller、p2=value）。
+- EC：Instrument。
+- ED：Note Aftertouch（Polyphonic Key Pressure）。
+- EE：Pitch Bend（14-bit、p1=low 7 bits、p2=high 7 bits）。
+- 参照実装の `rcp2mid.c` 約1100〜1200行では、E2をCC0→Program Change、E6をport/channel変更、EA/EB/EC/ED/EEをそれぞれ対応するMIDI eventへ変換する。
+
+### S-MU G36実装
+
+対象：`src/ui/player.cpp`（branch `feature/rcp2-parser-skeleton`、blob `94b4782cd0957e04bb863aec8fedfb08772b9d7a`）。
+
+- E2：CC0（p2）を出力後、Program Change（p1）を出力。
+- E6：p1=0でchannel_muted=true。1..32は1-based値を0-based port/channelへ変換し、以降のイベントに適用。33以上は状態を変更しない。
+- EA：Channel Aftertouch。
+- EB：Control Change。
+- EC：Program Changeとしてp1の下位7bitを出力。
+- ED：Polyphonic Key Pressure。
+- EE：p2/p1を14-bit値として組み立て、LSB/MSBの7bitに分けてPitch Bendを出力。
+- emit lambdaはchannel_muted時にイベントを抑制し、各イベントに現在のportを付与する。
+
+### 互換性差・境界
+
+**標準範囲**
+- E2、EA、EB、ED、EEは、仕様で定義された通常の値の範囲では参照実装と同じMIDIメッセージ意味論になる。
+- E6の0..32も、muteまたはport/channel変更という意味で一致する。
+- E6はS-MUがイベントごとにportを保持する一方、参照実装はMIDI Port Prefix/Channel Prefix meta eventと内部状態を更新する。表現方法は異なるが、後続イベントの宛先という意味は対応する。
+
+**ECの拡張値**
+- 参照実装はp1<0x80なら通常のProgram Changeを出力する。
+- p1が0x80..0xBFで、MIDI channelが1..8の場合は、MT-32 user-bank instrument変更用のRoland SysExを生成する。参照コードには「Granada X68000由来のRCPファイルで使用」とするコメントがある。
+- S-MUはECを常にProgram Changeとして扱い、p1の下位7bitを出力するため、この拡張値では参照実装と互換にならない。
+- RCPFormat.txtのEC説明は単にInstrument p1であり、このMT-32 user-bank拡張条件は記載されていない。したがって標準仕様との差ではなく、参照実装固有の追加対応として扱う。
+
+**E6の範囲外値**
+- 参照実装はp1を1減算後、bit7が立っている場合にmute相当として扱う。
+- S-MUはp1=0または1..32だけを処理し、その他の値は無視する。
+- 仕様上の有効値は0..32であるため、0x80以上の値の差は現段階では範囲外入力の互換性差とする。通常入力での不一致とは扱わない。
+
+### テスト範囲
+
+`src/verify.cpp` の `check_rcp3_tick_order()`（約2760〜2840行）では、G36合成fixtureにE2を置き、同tickでCC→Bank MSB→Program Changeの順序を検査する。これはE2の出力と同tick順序を検査する具体的なG36テストである。
+
+今回確認した範囲では、E6のport/channel切替、EA/EB/EC/ED/EEの個別変換、およびECのMT-32拡張値を検証するG36専用fixtureは見つからなかった。テスト不足は実装の誤りやコード由来を直接示すものではない。
+
+### Provenance評価
+
+- コマンドの意味とMIDIメッセージ対応はRCPFormat.txtに明記され、短い変換処理は仕様から直接導ける。
+- S-MUと参照実装には同じコマンド→MIDIメッセージ対応があるが、S-MUはemit lambda・event vector・port付きイベントを使用し、参照側はWriteEventとMIDI Port/Channel Prefixを使用する。今回の比較で長い逐語一致やhelper本体の複製は確認していない。
+- ECのMT-32 user-bank拡張は参照実装に固有の追加動作であり、S-MUがその挙動を実装していないことは、参照コードをそのまま移植したとの説明とは整合しない。ただし、これだけで独立実装を証明するものではない。
+- Private historyによる各コマンドの実装前ソース閲覧範囲は今回確認していない。実装時のモデル入力コンテキストも復元できない。
+- clean-room independenceは未証明。BSD-3-Clauseでのライセンスクリアランスは未解決。
+
+### 作業範囲
+
+- RCPFormat.txt、ValleyBell固定commitのE2/E6/EA〜EE処理、S-MU G36 player、G36回帰テストを静的照合。
+- 今回の変更はLOG.md追記のみ。製品ソース、tests、build、samples、PR comment/stateは変更していない。
