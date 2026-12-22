@@ -2635,3 +2635,56 @@ ValleyBellの固定commit `rcp2mid.c` はRCPFormat.txtの定義どおり、D0/D1
 
 - `geofft/timidity` の `timidity/rcp.c` のGit履歴・root commit・当該コードを確認。
 - 今回の変更はLOG.md追記のみ。製品ソース、tests、build、samples、PR comment/stateは変更していない。
+
+
+## 2026-12-22 — Note Gate会話アーカイブのコンテキスト分離確認
+
+### 確認対象と方法
+
+private-data branch `analysis/recomposer95-disasm` の会話アーカイブを再取得し、会話境界（TITLE / conversation ID）を基準にNote Gate実装前後の記録を分けて確認した。
+
+- `analysis/recomposer95-disasm/ChatGPTの履歴/conversations-000-RCP-only.txt`
+  - blob: `c48316b42cfe758500d9ec20a0ea1005a2df1442`
+- `analysis/recomposer95-disasm/ChatGPTの履歴/conversations-001-RCP-only.txt`
+  - blob: `485ea211324d034ece681cef2333662fb6f9cafb`
+
+### GPL側ノート処理コードが貼られた会話
+
+- title: `RCP対応コミット調査`
+- conversation ID: `6ac2fc8e-c784-83ee-8633-2e278cedd88e`
+- ユーザーが貼った `rcp2mid.c` の通常ノート処理抜粋には、`CheckRunningNotes()`、pitch一致検索、`remLen`更新、`cmdDurat = 0`による新規Note On抑止、duration=0の抑止が含まれる。
+- この抜粋はValleyBellのNote Gate動作を具体的に示す。ただし、`CheckRunningNotes()` helper本体の実装全体を貼ったこととは区別する。
+
+### S-MU Note Gate実装を報告した会話
+
+- title: `s-mu2000 rcp対応`
+- conversation ID: `6ad04633-ee08-83ee-8528-971955bbea08`
+- この会話で、ChatGPTはduration=0抑止、同一トラック・同音高の再指定による既存Note Off延長を説明し、commit `0a4d13239484e9e95ceb767aed7c86c78947e527` の実装を報告した。
+- 同会話のアーカイブ本文を検索した範囲では、`CheckRunningNotes`、`AddRunningNote`、`RUN_NOTE`、`remLen`、`running_note`、`ValleyBell note-handler` の文字列・コード断片は見つからなかった。
+- 実装会話の冒頭には、ValleyBellを挙動確認の参考に限定し、コードを写さず独立実装するという事前のno-copy方針がユーザーから提示されている。ChatGPTも同会話内でその方針を確認している。
+
+### 会話境界から言えること／言えないこと
+
+**確認できた事実**
+- GPL側のNote Gate handler抜粋が貼られた会話と、S-MU Note Gate実装を報告した会話は別のconversation IDである。
+- S-MU実装会話の保存テキストには、GPL側handler本文の直接貼り付けは確認できない。
+- 実装会話には事前のno-copy指示が存在する。
+- 実装commit `0a4d132` はValleyBellと対応する挙動を意図的に実装したと会話上で説明されている。
+
+**未確認**
+- アーカイブは抽出テキストであり、完全な元conversation JSON、tool trace、添付ファイル、モデルに渡された全コンテキストを保持していない。
+- ChatGPT Project等の共有ファイル・別途アップロード・会話間でユーザーが渡した要約が、実装時の入力に含まれたかはこのアーカイブだけでは確定できない。
+- 生成された中間コード、最初のpatch、生成後の編集履歴は残っていない。
+
+### 評価への影響
+
+前の記録にある「GPLノート処理コードがChatGPT会話に提示され、その後GPT支援でNote Gateが実装された」という時系列自体は維持する。ただし、**GPLコード提示会話と実装会話が別であり、実装会話の保存テキストにはhandler本文が存在しない**点を明示する必要がある。
+
+この確認は、GPLコードがNote Gate実装時の直接のプロンプト文脈に含まれていたとする根拠を弱める。一方、別会話の内容が共有コンテキスト等を通じて利用可能だったかは不明であり、コード表現の独立性を証明するものではない。従ってNote Gateを優先的な来歴確認対象に残すが、「GPL本文が実装会話に直接貼られていた」とは記述しない。
+
+従来どおり、ValleyBellとS-MUの状態表現・時間管理・出力段階には明確な差があり、長い逐語的一致や同一helper本体は確認していない。GPL派生物と法的に確定する証拠はない一方、BSD-3-Clauseの法的クリアランスも取得済みとは扱わない。
+
+### 作業範囲
+
+- 2つのRCP-only transcript archiveを会話ID単位で照合し、Note Gate関連の記録を再確認。
+- 今回の変更はライセンス調査ログのみ。製品ソース、build、test、sample、PRは変更していない。
