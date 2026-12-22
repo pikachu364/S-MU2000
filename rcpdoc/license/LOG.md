@@ -1347,3 +1347,15 @@ GPLコードの具体的な貼り付けが記録された会話（RCP対応コ�
 共通するのはactive pitchの検索、既存Note Off時刻の更新、新規Note Onの抑止という状態遷移である。running_noteは一般的な機能説明名であり、単独では保護表現の複製を示す強い根拠ではないが、単なる挙動一致より具体的な類似として来歴記録に残す。現時点でGPLコードの複製・派生物とは断定しない。
 
 未確認点: 実装前のS-MU全履歴・他ファイルに同じ型名が存在したか、生成時に別会話のhelper名が参照可能だったかは確定していない。また、ValleyBellのrunning-note要素が保持するchannelに対し、初回S-MU構造体はchannel/portを保持しない。この点は互換性の別課題として調査する。
+
+
+## 2026-12-22 — PR #244・現行ソース・履歴アーカイブの再確認
+
+- `tarboh/S-MU2000#244` を再取得。open / draft のまま。2026-12-19のtarboh氏による来歴確認要求と、pikachu364による回答を確認。レビュー提出・inline review threadは取得結果上なし。
+- PR作成者の回答は、ValleyBell/MidiConvertersの`rcp2mid.c`を参照・互換性検証に使ったこと、GPL-2.0であることを認識していたこと、直接コピー・まとまった移植はまだ確認できていないこと、ChatGPT履歴の照合が残っていることを説明している。
+- S-MU2000 `feature/rcp2-parser-skeleton/src/rcp.cpp` を再取得。blob SHAは `eefbb927f86cbfecabaeb4edd7e6aa30fae90dce`。ValleyBell `rcp2mid.c` は固定commit `af54e53696698c2f49f205fc9ed9068f1a82306d`、blob SHA `09f84edd986cbb9765230d63e54af1906a79ade7` を比較基準として確認。ValleyBellのLICENSEはGPL Version 2, June 1991。
+- F5のbit解釈、E7の整数式、SysExテンプレートの80..84置換について、ソース上の参照コメントと対応する処理を再確認。これらは参照実装との動作・数式上の対応を示すが、この再確認だけでコード表現の複製・翻案を確定しない。
+- SysExの80..84置換はValleyBell側の`ProcessRcpSysEx()`とS-MU側の`0x98`処理で意味上対応する。ループ、状態管理、エラー処理等には実装差がある。完全な派生物判定には、生成時のプロンプト・出力・編集履歴と、仕様由来でない表現上の一致を追加確認する必要がある。
+- private-dataの履歴ディレクトリには、来歴調査メモ2件、RCP抽出会話ファイル2件（`conversations-000-RCP-only.txt`、`conversations-001-RCP-only.txt`）が存在することを確認。既存メモのとおり、GPLコードの貼り付け会話とNote Gate実装会話は別会話であり、完全なraw JSON・tool trace・生成patchは現アーカイブから確認できない。
+- 既存のFINDINGS/追補に記録済みの評価を維持する。Note Gateは来歴確認の優先度が高い。F8/F9・FC/FDはGPT支援の参照動作実装として別区分。いずれもGPL派生物と法的に確定していない一方、BSD-3-Clauseの法的クリアランスも未取得。
+- 今回は公開ソース・PR・履歴の再確認と調査ログの追記のみ。製品ソース変更、ビルド、テスト実行、PRコメント投稿、PR状態変更は行っていない。
