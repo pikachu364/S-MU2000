@@ -2062,3 +2062,41 @@ Private history `analysis/recomposer95-disasm/ChatGPTの履歴/conversations-000
 - ValleyBell固定commitの関数出現位置と定義本文を確認。
 - Private historyの `sed -n` コマンド312件および `ProcessRcpSysEx` 出現箇所を再検索し、関数定義行との範囲照合を実施。
 - 今回の変更はこのLOG追記のみ。製品ソース、tests、build、samples、PR comment/stateは変更していない。
+
+
+## 2026-12-22 — G36 F8/F9ループ回数の参照仕様とプレイヤー実装を照合
+
+### 参照仕様・実装
+
+ValleyBell固定commit `af54e53696698c2f49f205fc9ed9068f1a82306` の `RCPFormat.txt` と `rcp2mid.c` を照合した。
+
+- `RCPFormat.txt` 196〜197行：F8は `p0` がループ回数（0は無限）、F9の `p0` は常に1。ループは入れ子可能。
+- 同仕様書212行：F0〜FFコマンドの `p0` は遅延時間としては無視。
+- `rcp2mid.c` 1541〜1570行：G36を含むRCP3形式のトラック処理で、F9時にループ開始位置・tick・カウンタを保存し、F8時にF8自身の `cmdP0Delay` を判定に使う。有限回数なら開始位置へ戻り、`cmdP0Delay == 0` ならループ位置/tickを記録してトラック走査を終了する。
+
+### S-MU G36プレイヤー実装
+
+対象：`src/ui/player.cpp`（branch `feature/rcp2-parser-skeleton`、blob `94b4782cd0957e04bb863aec8fedfb08772b9d7a`）
+
+- `rcp3.cpp` 75〜76行で、各6バイトレコードの `p0` はレコード自身のオフセット+2から16bitで読み取られる。
+- `player.cpp` 280〜283行のF9処理は、F9レコード自身の `e.p0` を `loop_frame.limit` に格納する。
+- `player.cpp` 269〜278行のF8処理は、F8自身の `e.p0` を読まず、F9で保存した `frame.limit` と完了回数を比較する。
+
+仕様どおりF9の `p0=1` であれば、F8に指定されたループ回数にかかわらず、最初のF8で `completed == limit == 1` となり、ループを終了する。このため、F8の `p0=2` などの有限ループを複数回展開できない可能性が高い。さらにF8の `p0=0`（無限ループ）も、参照実装のようなループ位置記録・走査終了ではなく、保存済みlimitに従う処理となる。
+
+### テスト範囲の区別
+
+- `src/verify.cpp` の `check_rcp_counted_loops()`（約1785〜1910行）にはF8/F9の有限ループテストがあるが、これはRCP2側の `rcp::sequence_event` / `expand_note_key_signature_tempo_timeline()` を対象とする。
+- G36側の `check_rcp3_player()`（約2646行以降）は通常ノート・User SysExを確認するが、F8/F9のループ展開を検証していない。
+- よって、RCP2側のループテスト成功をG36プレイヤーのF8/F9動作の裏付けとして扱ってはならない。
+
+### Provenance評価
+
+今回確認したのは、G36のループ処理に関する仕様・参照実装とS-MU実装の対応および互換性差である。S-MUのループ処理は、F9開始位置を保存しF8で戻るという大枠の構造は参照実装と共通するが、ループ回数を取得するレコードが仕様・参照実装と異なる。これは動作上の不一致を示すものであり、コードのコピー/翻案を示す証拠ではない。
+
+実装前の会話履歴にF8/F9参照関数本体が貼られていたか、実装時のモデル入力に含まれていたかは、今回確認できていない。clean-room independenceの判断材料にはしない。
+
+### 作業範囲
+
+- RCPFormat.txtのF8/F9仕様、ValleyBell rcp2mid.cのG36トラック処理、S-MU G36 parser/player、verify.cppのRCP2/G36テスト境界を照合。
+- LOG.md以外の製品ソース、tests、build、samples、PR comment/stateは変更していない。
