@@ -2794,3 +2794,14 @@ private-dataの会話アーカイブ `analysis/recomposer95-disasm/ChatGPTの履
 
 - 会話アーカイブの実際の貼付出力、ValleyBell固定版の0x98 caller/helper定義位置、S-MU 0x98導入・loop境界修正commit、現行0x98処理を静的照合。
 - 今回は調査文書のみ。製品ソース、test、build、sample、PRは変更していない。
+
+
+### 追加確認 — ValleyBell WriteLongEventのlength 0/1出力（2026-12-22）
+
+前記の0x98空continuation差について、固定commit af54e53696698c2f49f205fc9ed9068f1a82306d のmidi_funcs.hにあるWriteLongEvent本体（142–155行）を確認した。関数はdelay、event status、variable-length dataLenを出力し、その後memcpyでdataLen byteをコピーする。従って0x98 callerからlength 0が渡された場合はF0 status + length 0のイベント、F7だけでlength 1が渡された場合はF0 status + length 1 + F7 byteのイベントをMIDI track bufferへ書く。先の「MIDI writerがどう扱うか未確認」という記述をこの確認で更新する。なおlength 0時のdata pointerはNULLとなり得るため、memcpyの0-byte呼出しに関するC規格上の適否までは今回評価しない。
+
+S-MUの現行0x98処理はpayload末尾F7をtrimし、payloadが空ならsysex event自体を追加しない。よって空continuationとF7-only continuationについては、writer出力段階でも差がある。これはコード上の境界差であり、実サンプルでの発生を示すものではない。
+
+実サンプル確認済みのDINA.RCPの0x98は、直後に13件のF7 continuation record（26 byte）があり、末尾2 byteがF7 F7、残る24 byteがtemplate payloadだった。従って、この実例は空/F7-onlyではなく、今回確認したwriter差の実例ではない。
+
+参照: ValleyBell/MidiConverters midi_funcs.h commit af54e53696698c2f49f205fc9ed9068f1a82306d, WriteLongEvent around lines 142–155; rcp2mid.c 0x98 caller around lines 962–979.
