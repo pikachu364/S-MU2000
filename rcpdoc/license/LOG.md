@@ -1918,3 +1918,39 @@ Private history `analysis/recomposer95-disasm/ChatGPTの履歴/conversations-000
 ### 作業範囲
 - Private historyの該当会話区間を読み、発言順序と記載内容を確認。
 - 公開repoの製品コード・テスト・ビルド・サンプル・PR状態は変更していない。今回の変更はこのLOG追記のみ。
+
+
+## 2026-12-22 — G36全体の事前no-copy方針とUser SysEx差分の再評価
+
+### 追加で確認した会話履歴
+Private history `conversations-000-RCP-only.txt` のG36パーサー着手時（132202–132250行付近）に、ユーザーがValleyBell/MidiConverters、`RCPFormat.txt`、`rcp2mid.c` を参考資料として提示している。その後のassistant記録には、MidiConvertersがGPL-2.0であることを認識し、`rcp2mid.c` のコードをBSDライセンスのS-MU2000へそのままコピーせず、仕様を参考に独立実装する方針が明記されている。
+
+この方針はUser SysExの個別実装より前に示されたG36作業全体の方針である。したがって、User SysExの履歴に同じ宣言が繰り返されていないことだけをもって、独立実装方針が適用されなかったと解釈するのは適切でない。一方、この宣言だけで後続コードが実際に独立実装されたと証明されるわけでもない。
+
+### 初期User SysEx実装とValleyBell関数の差分を再確認
+S-MU commit `a28b0b829c1527a15ef998216b204db3b016e3f4` の初期実装と、ValleyBell固定commit `af54e53696698c2f49f205fc9ed9068f1a82306` の `ProcessRcpSysEx()` をソース本文で比較した。
+
+共通する意味論・処理単位：
+- token `0x80` / `0x81` / `0x82` をp1/p2/MIDI channelへ置換。
+- `0x83` でchecksumを0に戻す。
+- `0x84` で `(0x100 - checksum) & 0x7f` を生成。
+- `0xF7` で終端し、生成データにF7を含める。
+- literal/置換値をSysEx payloadへ出力し、checksumへ反映する（初期S-MU実装では置換値のchecksum加算が欠け、後続commitで修正）。
+
+構造上の差異：
+- ValleyBellは `UINT16 inPos/outPos` と `UINT8 data` を用いたfor-loopで、bit7判定の内側にswitchを置き、7-bit dataだけを出力・checksum加算する。
+- S-MUはrange-forでtemplateを走査し、F7をswitch外で先に処理し、token switchとvectorへのpushを用いる。
+- S-MUは `0x83` と未知high-bit tokenで `continue` する共通value処理へ後続修正した。ValleyBellは `0x83` の後も共通のbit7判定へ進み、未知high-bit tokenは警告後に出力されない。
+- S-MUはplayer側でF7欠落時にF7を補う。ValleyBell側は関数return後のcallerがF7を補う。
+- 初期S-MU実装の未知high-bit tokenコメントは「matching the reference converter」と明示し、参照挙動を意識している。
+
+### Provenance評価の更新
+- G36着手時にGPL-2.0を認識し、no-copy・独立実装方針を事前に明示していたという緩和材料が追加された。これはUser SysExにもプロジェクト方針として関係するが、実際のコード生成過程を証明するものではない。
+- ソース比較では、トークン対応とchecksum演算は仕様上必須の意味論として一致する。初期S-MU実装にはchecksum加算の欠落があり、後続commitで独自のC++構造により修正された履歴がある。現時点で長い逐語的一致、同じ関数本体、同じ変数配置・制御フローは確認していない。
+- ただし、S-MU実装者がValleyBellの具体的な関数挙動を確認し、未知tokenの扱いまで参照converterに合わせようとしたことは明白である。参照ソースへのアクセス・知識の独立性（clean-room）は主張できない。
+
+結論の精度を更新：G36全体に事前no-copy方針があったことは確認済み。User SysExはValleyBellの具体的な動作を参照して実装された。直接コピー・実質的翻案を示す証拠は現時点で確認していないが、clean-room独立性は未証明。BSD-3-Clauseでのライセンスクリアランスは、法的評価なしには確定できない。
+
+### 作業範囲
+- Private historyのG36着手時記録、S-MU User SysEx関連4 commitのdiff、ValleyBell固定commitの `ProcessRcpSysEx()` 本文を静的比較。
+- 製品ソース・テスト・build・sample・PR状態は変更していない。今回の変更はLOG追記のみ。
