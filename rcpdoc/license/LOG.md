@@ -2433,3 +2433,40 @@ C4、D4〜DB等はこのコマンド一覧に定義されていない。ここ�
 
 - RCP2 D0〜D3/DD〜DFの仕様、ValleyBell固定commit、S-MU timeline expander、verify.cppを静的照合。
 - 今回の変更はLOG.md追記のみ。製品ソース、tests、build、samples、PR comment/stateは変更していない。
+
+
+## 2026-12-22 — RCP2 D0/D2/D3 aliasの導入履歴・根拠記録を追跡
+
+### 確認した公開commit
+
+- `002c796f6099dad901c9b52e29b70ce79827d8fe`（2026-10-24 09:45:16Z、message: Support RCP2 D0 D2 D3 MIDI command aliases）は `src/rcp.cpp` のみを変更。D2をEB(Control Change)、D3をEC(Program Change)、D0をEE(Pitch Bend)と同じdecode pathへ追加した。差分は5 additions / 5 deletions。
+- `a546112f311e2331324ed1c6688ae5cf68aeabe5`（2026-10-24 09:45:34Z、message: Test RCP2 D0 D2 D3 MIDI aliases）は `src/verify.cpp` のみを変更。テストコメントに「D0/D2/D3 are documented legacy aliases」と記載し、decodeとtimeline tickを合成fixtureで検査する。
+- 上記テスト差分には、当該「documented」の出典URL、文書名、版、引用箇所は含まれない。
+- これらのcommitの親は5131a780...であり、feature/rcp2-parser-skeletonの初回parser commit `8ac4292698338f29a6629f4d4c9a8e1480eaf56f`（2026-10-27）とは異なる履歴線。両者の比較結果はdivergedで、共通祖先は5d9a87d31bfdeecb5b4648c1d19fd46d0b1240bb。したがって002c796を8ac429の祖先commitとは扱わない。
+- ただし、8ac429の初回追加 `src/rcp.cpp` にも同じD0/D2/D3 alias decodeが含まれ、同時追加の `src/verify.cpp` にも同じ「documented legacy aliases」コメントと合成テストがある。feature branchの初回公開状態ですでにaliasが存在したことは確認できる。
+
+### Private conversation historyの照合
+
+対象は `pikachu364/S-MU2000-private-data:analysis/recomposer95-disasm` の以下2ファイル。正しいpathは `analysis/recomposer95-disasm/ChatGPTの履歴/` 以下である。
+
+- conversations-000-RCP-only.txt、blob `c48316b42cfe758500d9ec20a0ea1005a2df1442`（165,756 lines）
+- conversations-001-RCP-only.txt、blob `485ea211324d034ece681cef2333662fb6f9cafb`（42,752 lines）
+
+conversations-000内の `S-mu2000 rcp対応3`（line 91088〜92871）には、上記002c796/a546112のcommit linkと、D0=Pitch Bend、D2=Control Change、D3=Program Changeの実装報告がある。該当conversation範囲を検索したところ、alias追加前にその割当の根拠文書を特定する記述は見つからず、「documented legacy aliases」という表現はテストコードのコメントとして現れる。これは当該conversation範囲に限った結果であり、他の会話・資料・開発者の外部知識に根拠がなかったことまでは示さない。
+ 
+conversations-000内の別conversation「RCP対応コミット調査」では、D0〜D3をYamaha系SysEx関連と分類する記述が複数ある（例：line 3877、37914、43689）。ただし、そのconversationが対象とする `rcpTrack.cpp` 等の別実装と、S-MU RCP2のイベント定義が同一であることは確認していないため、これをS-MUのD0 alias根拠とは扱わない。
+
+conversations-001内のRecomposer 98 V3調査では、ValleyBell RCPFormat.txtとrcp2mid.cがD0〜D3をYamaha系として定義し、D1/D2の割当についてrcm2smf等と不一致があると記録している。また、その調査範囲では公式マニュアル・公式Recomposer由来と確認できる実ファイルを見つけられなかったと記録している。これはRecomposer 98の内部イベント調査とRCP2ファイルイベントの意味を混同しないための留保であり、S-MUのlegacy aliasの存在を否定する一次資料ではない。
+
+### 評価
+
+- D0/D2/D3 aliasは、少なくとも2026-10-24の先行commitと2026-10-27のfeature branch初回parser実装の両方に現れる。後日の偶発的な変更ではない。
+- 一方、「documented legacy aliases」というテストコメントを裏付ける具体的な文書・出典は、今回確認した2つのconversation全文とcommit差分からは特定できなかった。
+- ValleyBell固定commitのRCPFormat.txt/rcp2mid.cはD0〜D3をYamaha SysEx構築コマンドとして扱うため、S-MU aliasと意味論が異なる。仕様資料の記述だけでaliasを誤りと断定せず、legacyとされる別形式・実ファイル・一次資料が未特定であることを記録する。
+- 現在のaliasテストは合成入力のみ。実RCP2サンプルにD0/D2/D3が存在するか、そのイベントが実際にalias動作を意図しているかは今回検証していない。
+- この差異はValleyBellコードの移植を示す証拠ではない。clean-room independenceは未証明、BSD-3-Clauseでのライセンスクリアランスは未解決。
+
+### 作業範囲
+
+- 公開commit差分・親commit・履歴分岐、private conversation 2ファイルの該当範囲、ValleyBell固定commitのRCPFormat.txtを静的照合。
+- 今回の変更はLOG.md追記のみ。製品ソース、tests、build、samples、PR comment/stateは変更していない。
