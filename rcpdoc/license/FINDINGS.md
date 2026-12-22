@@ -2909,3 +2909,16 @@ GPLコードの具体的な貼り付けが記録された会話（RCP対応コ�
 共通するのはactive pitchの検索、既存Note Off時刻の更新、新規Note Onの抑止という状態遷移である。running_noteは一般的な機能説明名であり、単独では保護表現の複製を示す強い根拠ではないが、単なる挙動一致より具体的な類似として来歴記録に残す。現時点でGPLコードの複製・派生物とは断定しない。
 
 未確認点: 実装前のS-MU全履歴・他ファイルに同じ型名が存在したか、生成時に別会話のhelper名が参照可能だったかは確定していない。また、ValleyBellのrunning-note要素が保持するchannelに対し、初回S-MU構造体はchannel/portを保持しない。この点は互換性の別課題として調査する。
+
+
+## 28.7 2026-12-22 — 13件のRCP2実サンプルにおける0x98分布とL_WING88検証
+
+13件の公開RCP2サンプルをraw binaryから走査した。header track count（offset 0x1E6、0は18 track扱い）、track data開始0x586、RCP2 track length拡張、0x2C-byte track header、4-byte record境界、FE terminatorを使い、track境界を越えない形で0x98とF7 continuation recordsを数えた。全13ファイルで宣言track数のtrackを走査し、全trackでFEを確認した。12ファイルはtrack列がfile末尾に一致し、L_WING88のみtrack列後に34-byte trailer（ASCII "RCFW Ver1.2-000 Serial:81-702634" + NUL×2）が残る。
+
+0x98が存在したのはDINA.RCP（1件）とL_WING88.RCP（122件）の2ファイルで、残り11ファイルでは未検出。L_WING88の122件はすべてTrack 0にあり、F7 continuationは合計779 records / 1,558 payload bytes。chain長は3、4、5、7、47、133 recordsで、分布はそれぞれ1、1、117、1、1、1件。全chainに末尾F7があり、117件は1個、5件は2個。内部F7はなく、0x80..0x84 tokenもない。0xFFは3 byteあり、未知high-bit tokenとしてValleyBell/S-MU双方でskipされる。
+
+固定ValleyBell sourceでは0x98 callerがF7 recordのp1/p2を収集し、ProcessRcpSysExが最初のF7で終了する。S-MUでは末尾F7列をtrimしF7を1つ再付加する。L_WING88の122 chainをこの2処理で静的比較すると、F0を含む出力byte列は122/122で一致した。二重F7の5 chainでも、最初のF7以降を捨てるValleyBellと、末尾F7列を一旦除去して1個戻すS-MUは同じ論理列となる。実MIDIファイルを生成して比較した結果ではない。
+
+DINAとL_WING88を合わせた実サンプル範囲では、0x98の連続payload収集とF7終端/padding、未知0xFF skipの実例が得られた。一方、0x80..0x84の置換/checksum tokenは13ファイルすべてで未検出のため、token展開の実データ検証は未実施である。出力挙動の一致はコード表現の複製を示さない。既存の実装前caller exposureは来歴懸念として維持するが、GPLコードの直接コピー/翻案は未立証、BSD-3-Clause clearanceは未解決。
+
+対象L_WING88.RCP: private-data blob SHA c32e1ad8eeddd308d0da028d991586ce0d660f9b（64,676 bytes、track count 36、track列終端offset 64642）。対象13ファイルとblob SHAはSOURCES.mdに記録。
