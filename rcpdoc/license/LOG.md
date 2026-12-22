@@ -2510,3 +2510,53 @@ private-data branch `analysis/recomposer95-disasm` の `RCP_DATA` にある実RC
 
 - private-dataのsample-30 raw-record dump 4件を読み取り、record codeの件数を集計。
 - 今回の変更はLOG.md追記のみ。製品ソース、tests、build、samples、PR comment/stateは変更していない。
+
+
+## 2026-12-22 — RCP2 D0〜D3 aliasの実ファイル13曲スキャンを拡張
+
+### 追加調査の方法
+
+- private-data branch `analysis/recomposer95-disasm` の `RCP_DATA` にある13個の実RCP2ファイルを対象とした。
+- 前回確認済みの4曲（BUTTFLY、FC、WINGS_55、L_WING88）は既存raw-record dumpのrecord code欄を集計した結果を引き継いだ。
+- 今回は残る9曲（CHISA140、DAISEI92、DINA、D_TO_D、JUPITER、MIND、RFANKAMX、SEKIJITU、SOLID_GS）について、RCPファイル本体をbase64で取得し、RCP2ヘッダーの後から18トラックを走査した。
+- 各トラックの長さは先頭2 byteの通常長とbits 0-1を上位長bitへ移す拡張規則で解釈し、44-byte track headerの後を4-byte record単位で走査した。ファイル署名は `RCM-PC98V2.0(C)COME ON MUSIC\r\n\0\0` と一致し、9ファイルすべてで18トラックの境界を読み取れた。
+- 集計対象はrecord先頭byteのcode値。p0/p1/p2やfile offset内に偶然現れる同じ値は数えていない。
+
+### 追加9曲の出現数
+
+| File | D0 | D1 | D2 | D3 | DD | DE | DF |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| CHISA140.RCP | 0 | 0 | 0 | 0 | 2 | 16 | 1 |
+| DAISEI92.RCP | 0 | 0 | 0 | 0 | 6 | 7 | 1 |
+| DINA.RCP | 0 | 0 | 0 | 0 | 15 | 97 | 5 |
+| D_TO_D.RCP | 0 | 0 | 0 | 0 | 21 | 115 | 1 |
+| JUPITER.RCP | 0 | 0 | 0 | 0 | 21 | 36 | 1 |
+| MIND.RCP | 0 | 0 | 0 | 0 | 6 | 38 | 2 |
+| RFANKAMX.RCP | 0 | 0 | 0 | 0 | 11 | 150 | 3 |
+| SEKIJITU.RCP | 0 | 0 | 0 | 0 | 16 | 58 | 6 |
+| SOLID_GS.RCP | 0 | 0 | 0 | 0 | 48 | 60 | 43 |
+
+### 結果と評価
+
+- 追加9曲でもD0/D1/D2/D3はすべて0件。前回の4曲と合わせ、`RCP_DATA` の実RCP2ファイル13曲すべてでD0〜D3は未検出となった。
+- 追加9曲ではDD=146、DE=577、DF=63。Roland系のDD/DE/DFは複数の実ファイルで繰り返し使われており、少なくともこのサンプル集合では実用されるコマンド群であることが強く裏付けられる。
+- 13曲全体ではD0〜D3は未検出。ただし、サンプル集合の網羅性や出所・年代の偏りは別問題であり、RCP2全体でD0〜D3が使われない、またはlegacy aliasが存在しないとは結論しない。
+- 今回の走査は実ファイルのバイト列を直接読む静的解析であり、S-MUのparser/playerを実行したものではない。D0〜D3の一次資料・legacy形式の実例は引き続き未特定。
+- 既存4曲のraw-record dump集計と今回の9曲の本体直接走査は方法が異なるため、全13曲のDD/DE/DF合算値は本節では提示しない。
+
+### 追加9曲のGit blob
+
+- CHISA140.RCP: `1bb21682454928f481430658e2f1df475f2085bb`
+- DAISEI92.RCP: `da509b7c981e1db413ddd0dd9afdfe9deed827f3`
+- DINA.RCP: `835eb433e953c8b30fc902c27d1dda740bf5aabc`
+- D_TO_D.RCP: `cbcd7aa4f5e7d74b8d8f91ecf0fc2adb3072e8b8`
+- JUPITER.RCP: `639003027b196b7639f011056b720907dd9f3929`
+- MIND.RCP: `1fe210cef3982cdb87ecd0a8564d629ed38a6441`
+- RFANKAMX.RCP: `040cfd52eac496301bc3111d5ac4dd3ea61ffaf4`
+- SEKIJITU.RCP: `c8f18814f5b5cbec516a8832fd1b828d8c76ec83`
+- SOLID_GS.RCP: `a3a124696f7998e7e503a98f39e31000a8d6d2ee`
+
+### 作業範囲
+
+- private-dataの実RCP2ファイル9件をbase64取得し、ヘッダー・トラック境界・4-byte record codeを静的走査。
+- 今回の変更はLOG.md追記のみ。製品ソース、tests、build、samples、PR comment/stateは変更していない。
