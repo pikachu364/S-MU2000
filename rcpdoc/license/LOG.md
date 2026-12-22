@@ -1888,3 +1888,33 @@ GPLコードの具体的な貼り付けが記録された会話（RCP対応コ�
 ### 作業範囲
 - S-MU上記4 commitのmetadata/diffと、ValleyBell固定commitの `ProcessRcpSysEx()` を静的比較した。
 - 製品ソース、tests、build、sample files、PR comment/stateは変更していない。今回の変更はこのLOG追記のみ。
+
+
+## 2026-12-22 — G36 User SysEx実装直前の会話履歴確認
+
+### 履歴上の実装判断
+Private history `analysis/recomposer95-disasm/ChatGPTの履歴/conversations-000-RCP-only.txt` のG36実サンプル診断からUser SysEx実装に移る箇所（当該ファイルの134831行付近）を確認した。
+
+記録されている順序：
+1. 4つのG36実データをコマンド単位で調査。
+2. `EVA3_22D.G36` に `0x90`、`0x92`、`0x93` が各1件あり、headerに8個のUser SysEx slotがあると報告。
+3. slot 0/2/3の名称（GS MASTER VOLUME / GS MASTER PANPOT / GS SYSTEM RESET）を確認したと記録。
+4. ValleyBell reference converterも `0x90..0x97` をheader-defined SysExとして扱うと記録。
+5. 次の作業として8 slot parsing、p1/p2 replacement、Roland checksum、実データ回帰テストを列挙。
+6. 続くassistant記録では、reference converterの処理を確認し、p1/p2/channel置換および `0x83`/`0x84` checksum tokenを実装方針に含めたと説明。
+7. その後、実装と回帰テストをbranchへ反映したと記録し、CI #729へ進んでいる。
+
+### 会話履歴から確認できること／できないこと
+- 確認できる：User SysEx実装前に、実サンプルに現れるコマンドとheader slotを調べ、ValleyBellの動作を参照して実装範囲を決めたという作業経緯。
+- 確認できる：会話記録のこの実装直前区間には、ValleyBellの `ProcessRcpSysEx()` のソース本文をそのまま貼り付けた発言は見当たらない。また、この区間にはUser SysEx実装について明示的に「コードをコピーせず独立実装する」と再確認した発言も見当たらない。
+- 確認できない：この会話区間に表示されていないツール取得・別会話・モデルに渡されたソースコンテキストの全範囲。したがって、履歴にコード貼付が見えないことを、参照ソースを見ていない証拠として扱わない。
+- 確認できない：実装コードを生成する際に、参照ソースの本文がモデル入力に含まれていたか、どの程度逐語的な内容がモデルに提示されていたか。
+
+### Provenance評価への影響
+この履歴は、G36 User SysExが単なる一般仕様だけでなく、ValleyBell converterの具体的な処理動作を調査・参照したうえで実装されたことを補強する。一方、コード本文の直接提示・コピー・翻案を裏付ける証拠はこの履歴区間からは得られない。実装時点の明示的な独立実装宣言も確認できないため、G36 parser初期会話にあったno-copy方針をUser SysEx実装へ自動的に拡張してはならない。
+
+従来の結論を維持：reference behaviorの利用・互換性意図は確認済み。直接GPLコードのコピー/翻案は未立証。clean-room independenceも未証明。BSD-3-Clauseでのライセンスクリアランスは未解決。
+
+### 作業範囲
+- Private historyの該当会話区間を読み、発言順序と記載内容を確認。
+- 公開repoの製品コード・テスト・ビルド・サンプル・PR状態は変更していない。今回の変更はこのLOG追記のみ。
