@@ -377,5 +377,17 @@ GPLコード提示会話と実装会話が別であるため、「GPL handler本
 - L_WING88はTrack 0に122 chain、合計779 continuation records / 1,558 bytes。chain長分布は3×1、4×1、5×117、7×1、47×1、133×1。末尾F7は全chainにあり、1個が117件、2個が5件。内部F7と0x80..0x84 tokenはなし。0xFFは3 byteで、ValleyBell/S-MU双方ともskip。
 - 固定ValleyBellの最初のF7で終端する処理と、S-MUの末尾F7列trim後に1個再付加する処理を静的比較し、L_WING88は122/122 chainでF0を含む出力byte列が一致。DINAのchainも一致。これはruntimeでMIDIを生成して比較した結果ではない。
 - L_WING88.RCP blob SHA c32e1ad8eeddd308d0da028d991586ce0d660f9b。header track count 36、全36 tracksでFE、track列終端offset 64642の後に34-byte trailer "RCFW Ver1.2-000 Serial:81-702634" + NUL×2。
-- 実サンプルは0x98 continuation収集・F7 padding・unknown 0xFF skipを検証するが、0x80..0x84のparameter/checksum tokenは未検証。実データの出力一致はGPLコード表現の複製を意味しない。caller source exposureは維持し、直接コピー/翻案未立証、BSD-3-Clause clearance未解決。
+- 0x98 continuation payloadには0x80..0x84 tokenがないが、header User SysEx slotにはRFANKAMX/SOLID_GS/WINGS_55でtoken-bearing templateがある（section 24）。0x98 payloadとUser SysEx headerを混同しない。
 - 詳細はLOGの「公開RCPサンプル13曲の0x98 chain横断走査（L_WING88.RCP）」、FINDINGS 28.7、COMPARISONの0x98実サンプル横断比較、SOURCESのcorpus表。
+
+
+## 24. RCP2 User SysEx header token実サンプルとWINGS_55 MIDI照合（2026-12-22）
+
+- section 23の「0x80..0x84 tokenなし」は0x98 continuation payloadだけの結果。RCP2 header User SysEx slotsを別走査したところ、RFANKAMX / SOLID_GS / WINGS_55のslot 1にtoken-bearing templateを確認。13 sample全体で0x80/0x81/0x83/0x84あり、0x82は未検出。
+- RFANKAMX slot1: 41 10 42 12 83 40 80 16 81 84 F7 + trailing F7×13。0x91×8、p1=18/19/22/25/27、p2=52/64。
+- SOLID_GS slot1: 41 10 42 12 83 40 00 04 81 84 F7 + trailing F7×13。0x91×1、p2=100。
+- WINGS_55 slot1: SOLID_GSと同じtemplate。0x91×213、p1=0、p2は0..100の一部値。保存済みValleyBell MIDIとrcm2smf MIDIの両方に、RCP側213呼び出しから導いたSysEx byte列が213/213件存在。exact converter commit不明、S-MU runtime比較ではない。
+- checksum例: WINGS_55は F0 41 10 42 12 40 00 04 p2 checksum F7、checksum=(0x100-(0x44+p2))&0x7f。RFANKAMXは0x80 p1と0x81 p2を両方使用。
+- RCPFormat.txt lines 62–66 / 119–131にslot layoutとtoken意味論が記載。ただし同ファイルはValleyBell/MidiConverters GPL-2.0 repository内にあり、別個のlicense statementなし。メーカー一次仕様書とは未確認。
+- S-MU初回User SysEx commit 67258717、checksum fix d6e63fe、F0追加 9d8b1cad。現行sourceは置換値/0x84 checksum byteもchecksum accumulatorへ加算する。
+- 詳細はLOG「RCP2 User SysExヘッダーに0x80..0x84 tokenを含む実サンプルを確認」、FINDINGS 28.8、COMPARISONのRCP2 User SysEx節、SOURCESのUser SysEx sources。
