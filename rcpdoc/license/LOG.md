@@ -2887,3 +2887,33 @@ private-dataの実ファイル RCP_DATA/DINA/DINA.RCP をGitHub Contents APIのb
 
 - DINA.RCP、sample-10 report/event-dump-info/reference-midi-info、ValleyBell固定source、S-MU現行sourceを再取得して静的照合。
 - 今回は調査文書のみ。製品ソース、tests、build、sample生成、PRは変更していない。
+
+
+## 2026-12-22 追加調査 — 公開RCPサンプル13曲の0x98 chain横断走査（L_WING88.RCP）
+
+### 対象と走査方法
+
+- private-data repo mainのRCP_DATA配下にある13件のRCP2サンプル（BUTTFLY、CHISA140、DAISEI92、DINA、D_TO_D、FC、JUPITER、L_WING88、MIND、RFANKAMX、SEKIJITU、SOLID_GS、WINGS_55）をBase64取得し、RCP2 headerのtrack count（offset 0x1E6、0なら18）、track開始0x586、track length拡張、0x2C-byte track header、4-byte record境界、FE terminatorを使って走査した。
+- 13ファイルすべてで宣言track数分のtrack header/lengthを読み、全trackでFEを確認。12ファイルはtrack列終端がfile sizeと一致。L_WING88は36 tracksを読み終えたoffset 64642の後に34-byte trailerが残る。
+- L_WING88.RCPはblob SHA c32e1ad8eeddd308d0da028d991586ce0d660f9b、size 64,676 bytes、header track count 36。34-byte trailerはASCII "RCFW Ver1.2-000 Serial:81-702634" と末尾2個のNUL。track列内の欠落・FE欠落とは別に記録し、現時点で不正ファイルとは判定しない。
+
+### 0x98の実サンプル分布
+
+- 13ファイル中、0x98が存在したのはDINA.RCPとL_WING88.RCPの2ファイル。残る11ファイルでは0x98を検出しなかった。
+- DINAは既報の通りTrack 0に1件（record 993 / offset 5430）、13 F7 continuation records、26 payload bytes。末尾はF7 F7。
+- L_WING88はTrack 0だけに122件。各ownerの直後に3〜133件のF7 continuation recordsが連続し、合計779 continuation records / 1,558 payload bytes。continuation countの分布は3件×1、4件×1、5件×117、7件×1、47件×1、133件×1。
+- L_WING88の122 chainはすべて末尾F7を含む。117件は末尾F7が1個、5件は末尾F7が2個。payload途中のF7はなし。0x80..0x84の置換/checksum tokenもなし。0xFFが3 byteあり、いずれも未知のhigh-bit tokenとしてValleyBell/S-MU双方の処理では出力対象外となる。
+- したがって、実サンプルは0x98の連続データ収集、F7終端/padding、未知high-bit byteのskipを検証するが、0x80..0x84のパラメータ置換・checksum処理を実データで検証するものではない。
+
+### ValleyBell / S-MUの静的出力照合
+
+- 固定ValleyBell commit a73c748960d57bd194fb64931ce07d2c1fa1bd01の0x98 callerはGetMultiCmdDataSize/ReadMultiCmdDataでF7 recordsのp1/p2を収集し、ProcessRcpSysExは最初のF7で終了する。後続のF7 paddingは読まない。
+- S-MU現行src/rcp.cppはcontinuation p1/p2をvectorへ収集し、末尾F7列を除去してからF7を1つ追加する。両者とも未知high-bit byte（0xFF）をskipする。
+- L_WING88の122 chainすべてについて、raw payloadを上記2処理へ静的に通した結果、出力byte列（F0を含む）は122/122で一致した。末尾F7が2個の5 chainでも、ValleyBellは最初のF7で止まり、S-MUは2個ともtrim後に1個追加するため、論理出力は一致する。
+- これはraw sampleと固定sourceに基づく静的照合であり、L_WING88専用の実変換MIDIファイルを生成して比較したものではない。
+
+### 来歴・ライセンス評価
+
+- L_WING88の大量実例は、0x98のcontinuation処理が実サンプルで使われていることを示す。一方、実データ出力の一致は仕様/挙動の一致を示すもので、GPLコードの表現を複製した証拠ではない。
+- S-MUのvector収集・末尾F7 trim/再付加とValleyBellの2-pass helper・UINT16 buffer長という構造差は従来比較の通り。0x98 caller codeへの実装前接触というprovenance事実も変わらない。
+- 13サンプルで0x80..0x84 tokenを確認できなかったため、token展開やchecksum処理について実データでの同等性は未確認。GPL直接コピー/翻案は未立証、BSD-3-Clause clearanceは未解決。
