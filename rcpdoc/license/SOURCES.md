@@ -601,3 +601,16 @@ RCP2 User SysEx slot layout is at 0x406 + slotIndex*0x30; each slot has 0x18-byt
 - d6e63fe1756756affaa072e4127308d2db32c7b6 — checksum update fix via append_data (21:06:54 UTC).
 - 9d8b1cad6ec0d6786889d958e0da2cd26ac087f9 — add F0 prefix (21:07:39 UTC).
 - Current product source blob remains eefbb927f86cbfecabaeb4edd7e6aa30fae90dce.
+
+### 2026-12-22 — supplementary RCP2-signature R36 samples
+
+These files have .R36 extensions but carry the RCM-PC98V2.0 signature and were parsed using the RCP2 header/track layout. Source branch: private-data repo analysis/recomposer95-disasm. All four have 36 declared tracks, FE in every track, and track end equal to file size.
+
+| Sample | Path | Size | Blob SHA | User SysEx token / use |
+|---|---|---:|---|---|
+| BLUEOP88.R36 | R36_DATA/BLUEOP88/BLUEOP88.R36 | 42,526 | 1229a6966b306bd7ffd251abb572f19487695f5f | none; no 0x90..0x97 |
+| EVAN88.R36 | R36_DATA/EVAN88/EVAN88.R36 | 60,314 | 7c1a6343f7a5287b2bd866411979ce6907289e45 | none; no 0x90..0x97 |
+| MIND55.R36 | R36_DATA/MIND55/MIND55.R36 | 23,438 | 7f47e6d684f1a61445c2760c7565df0f1d8dc7aa | none; no 0x90..0x97 |
+| RUSTY_GS.R36 | R36_DATA/RUSTY_GS/RUSTY_GS.R36 | 25,150 | e6252a7fecdcd378c05d7c6ed1f522d5b2cb331c | slot 1 has 0x81, but only event is 0x92 selecting slot 2 |
+
+RUSTY_GS slot 1 data: 7F 7F 04 01 7F 81 followed by F7 padding. The sole User SysEx invocation is Track 0, record 13, command 0x92, p1=0, p2=0; it selects slot index 2, not the token-bearing slot 1. No 0x82 was found in any of the four header slot sets.
