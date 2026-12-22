@@ -588,3 +588,22 @@ RCP2 track length decodeはValleyBell RcpTrk2MidTrkの下位2bit拡張後最大0
 ### Provenance評価
 
 DINA実例ではF7 terminator/padding処理の出力目的は一致するが、ValleyBellの2-pass buffer/helperとS-MUのloop-expanded vector処理は構造的に異なる。16-bit長さ制約とfile/track boundaryの違いもhelper実装固有の差である。これらはコード由来を否定する法的証明ではないが、確認した範囲でhelper本体をそのまま移植したという説明とは一致しない。実装前の0x98 caller code提示というprovenance証拠は維持し、GPLコードの直接コピー/翻案は未立証、BSD-3-Clause clearanceは未解決とする。
+
+
+## 0x98 — L_WING88.RCPを含む実サンプル横断比較（2026-12-22）
+
+13件のRCP2 raw sampleのうち、0x98を含むのはDINA（1件）とL_WING88（122件）の2件。L_WING88の全122 chainはTrack 0にあり、合計779 F7 continuation records / 1,558 payload bytes。chain長は3/4/5/7/47/133 recordsで、各1/1/117/1/1/1件。末尾F7は全chainに存在し、117件が1個、5件が2個。内部F7と0x80..0x84 tokenはなく、0xFFが3 byteある。
+
+| 実データ条件 | ValleyBell固定版 | S-MU現行版 | 静的比較 |
+|---|---|---|---|
+| F7 continuationのp1/p2 | GetMultiCmdDataSize / ReadMultiCmdDataで2-pass収集 | loop展開後のsequenceからvector収集 | 122 chainすべて同じ入力byte列 |
+| 末尾F7が1個 | ProcessRcpSysExがF7を出力して終了 | 末尾F7をtrim後、1個追加 | 一致 |
+| 末尾F7が2個 | 最初のF7で終了し2個目は読まない | 2個ともtrimし1個再付加 | 一致 |
+| 未知high-bit 0xFF | ProcessRcpSysExのdefaultでskip | 0x80..0x84以外のhigh-bitをskip | 3 byteとも一致 |
+| 0x80..0x84 token | 実サンプル内に該当byteなし | 実サンプル内に該当byteなし | 未検証 |
+
+L_WING88の122 chainは、raw payloadを各実装の処理規則に静的に通したbyte列が122/122で一致した。これは変換済みMIDIの実行比較ではない。DINAの1 chainも同様に論理出力が一致する（F7 F7の末尾padding）。従って実サンプルで確認した123 chainでは出力目的が一致するが、置換token/checksumの実データ検証は未確認。
+
+L_WING88はheader track count 36、全36 trackでFEを確認。track列終端はoffset 64642で、file size 64676との差34 bytesは "RCFW Ver1.2-000 Serial:81-702634" とNUL×2のtrailer。track data外のこの末尾領域をsequenceとして走査していない。
+
+**Provenance:** 同じ入力から同じSysEx byte列が得られることは仕様/挙動の一致を示すが、GPLの保護対象となるコード表現の複製を示さない。既存のcaller source exposureは来歴上の懸念として維持する。直接コピー/翻案は未立証、BSD-3-Clause clearanceは未解決。
