@@ -2746,3 +2746,51 @@ private-dataの会話アーカイブ `analysis/recomposer95-disasm/ChatGPTの履
 
 - private transcriptの初期RCP2調査区間、ValleyBell固定commitの呼出側とhelper定義位置、S-MUの初回User SysEx commitと後続修正commit、E6 route分岐を静的照合。
 - 今回はLOG追記のみ。製品ソース、tests、build、sample、PR comment/stateは変更していない。
+
+ 
+## 2026-12-22 — RCP2 0x98 caller code exposureの確認とcontinuation処理構造の比較
+
+### 会話アーカイブの貼付範囲を再確認した結果
+
+前節「RCP2 User SysEx実装前の呼び出し側コード露出」では、貼付範囲の説明を90..97中心に記載していた。会話アーカイブの実際の出力を再読したところ、同じ sed -n '840,1010p' /tmp/rcp2mid.c の出力には、**0x98 case（rcp2mid.c 962–979行付近）の呼び出し側処理も含まれていた**。前節の範囲説明をここで補正する。
+
+提示されていた0x98 callerの内容:
+
+1. GetMultiCmdDataSize(..., inPos, MCMD_INI_EXCLUDE | MCMD_RET_DATASIZE) で後続F7レコードのデータbyte数を先に算出。
+2. 必要なら txtBuffer を16-byte境界へround-upして realloc。
+3. ReadMultiCmdData(..., &inPos, txtBufSize, txtBuffer, MCMD_INI_EXCLUDE) で継続データをbufferへ収集し、入力位置を進める。
+4. 収集後に midiDev == 0xFF を確認して出力をskip。
+5. ProcessRcpSysEx(syxLen, txtBuffer, txtBuffer, cmdP1, cmdP2, midChn) でtemplateを展開し、WriteLongEvent(..., 0xF0, syxLen, txtBuffer) で出力する。
+
+この貼付範囲はhelperの宣言・呼び出し側を含むが、GetMultiCmdDataSize（定義1671行付近）、ReadMultiCmdData（1695行付近）、ProcessRcpSysEx（1832行付近）の**関数本体は含まない**。従って、size/readの走査実装、token loop、checksum accumulatorの内部実装が会話に提示されたとは記載しない。
+
+この会話区間はS-MUの0x98実装commit 52591cef7debbd183a3505c790ec058896fae363（2026-10-24 21:28:04 UTC）より前に位置する。アーカイブには個々のmessage timestampがないため、正確な貼付時刻は確定しないが、初期parser調査会話でcaller codeに事前接触した事実は確認できる。
+
+### ValleyBellとS-MUの実装構造の差
+
+固定ValleyBell commit a73c748960d57bd194fb64931ce07d2c1fa1bd01 とS-MU現行 src/rcp.cpp blob eefbb927f86cbfecabaeb4edd7e6aa30fae90dce、および関連commitを比較した。
+
+- ValleyBellは、継続レコード数/byte数の算出と実データ読み込みを2関数に分け、可変bufferを確保してから共通 ProcessRcpSysEx に渡す。
+- S-MUのcommit 52591cef は、loop展開後の expanded_sequence を走査し、隣接するF7 recordのp1/p2を std::vector<u8> に直接追加する。その後同じtimeline処理ブロック内でtoken展開を行う。size計算pass、read pass、txtBuffer、ProcessRcpSysEx呼出しはない。
+- S-MUのcommit b9a3e37e2a100f912eaeaa7c7eafa80a6de2af2b は、0x98/F6と後続F7をloop展開時に一まとまりとして保持する処理を追加した。commit 1632352660a246bb4cb633b4daf970e8d0f1d7b4 はownerのない孤立F7をloop展開前に捨てる処理を追加した。これはloop境界をまたいでF7が別の0x98へ誤接続されるのを防ぐためのS-MU固有のsequence/vector設計である。
+- ValleyBell側はイベントループ中に0x98を処理し、その場でsize/read関数に入力cursorを進めさせる。S-MU側は先にloop展開したsequenceを後段で走査する。処理目的は共通するが、データ構造と処理段階が異なる。
+
+### 0x98の境界・出力動作差
+
+- ValleyBell callerはReadMultiCmdData後にdummy routeを検査する。S-MUもF7 continuation収集後にcurrent_route_enabledを検査するため、route無効時にも継続レコードを消費するという大枠の順序は対応する。
+- S-MUはF7 continuation収集前に初期recordのp1/p2を7-bit検査し、範囲外ならエラーにする。ValleyBell callerに同等の事前検査はなく、ProcessRcpSysExは置換値がhigh-bitならその値を出力せずchecksumにも加えず続行する。この差は既存FINDINGS section 28の評価を維持する。
+- S-MUはpayload末尾のF7 paddingをすべて取り除いた後、SysEx終端F7を1個だけ付加する。ValleyBellはProcessRcpSysExが最初のF7を検出するとそれを出力してreturnする。通常の末尾F7/F7 paddingでは最終出力は1個のF7となり、結果は一致する。
+- **空またはF7だけのcontinuation**では差がある。S-MUはtrim後payloadが空ならSysExを出力しない。ValleyBell callerは0x98 caseでsyxLenの空/終端のみチェックをせず、ProcessRcpSysExの戻り値をそのままWriteLongEventへ渡す。従って空入力ではlength 0、F7のみではlength 1の出力呼出しになる。MIDI writerがそれらをどう処理するかは今回未確認であり、実際のMIDI byte列差まで断定しない。
+- ValleyBellの0x98 callerは、90..97 callerと異なり、ProcessRcpSysEx後にF7を補完する処理を持たない。S-MUはpayloadにF7がなければ終端F7を追加する。RCPFormat.txt上の正常な0x98 templateが必ずF7を含むか、実サンプルで欠落例があるかは別途確認が必要。現時点で欠落入力時の差はコード上の条件付き差として記録し、通常ファイルで発生すると一般化しない。
+
+### Provenance評価への影響
+
+- **訂正後の確認事実:** 実装前の会話アーカイブには90..97だけでなく、0x98 callerのsize計算・buffer確保・continuation読込・route判定・helper呼出し・MIDI出力までが提示されていた。これは0x98実装前の具体的なGPLソース接触の証拠であり、従来記録より来歴上の懸念を強める。
+- **確認されていないこと:** helper本体、特にGetMultiCmdDataSize/ReadMultiCmdDataの実装とProcessRcpSysExのtoken/checksum loopは貼られていない。S-MUはcallerの二段階buffer方式を再現せず、loop展開後のvector収集とinline展開を採用している。長い逐語的一致やhelper本体の移植は確認していない。
+- caller codeへの事前接触と、後のreference-compatibleな機能実装は確認できるが、それだけで著作権上保護される表現の複製・翻案、GPL派生物該当性を法的に確定しない。clean-room independenceも証明しない。
+- 総合評価は変更しない。0x98の来歴懸念は従来より具体化したため追加確認対象として扱う。GPLコードの直接コピー/翻案は未立証、BSD-3-Clauseの法的クリアランスは未解決。
+
+### 作業範囲
+
+- 会話アーカイブの実際の貼付出力、ValleyBell固定版の0x98 caller/helper定義位置、S-MU 0x98導入・loop境界修正commit、現行0x98処理を静的照合。
+- 今回は調査文書のみ。製品ソース、test、build、sample、PRは変更していない。
