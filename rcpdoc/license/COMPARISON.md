@@ -540,3 +540,10 @@ helper本体はそれぞれ約1671行、1695行、1832行から始まる。実�
 ### Provenance評価
 
 会話アーカイブには0x98 callerの処理順とhelper名・引数・出力呼出しが実装前に提示されていた。これは0x98の来歴上、具体的なGPL caller codeへの事前接触を示す。一方、helper本体は提示されておらず、S-MUのvector/loop-expansion設計はValleyBellの二段階buffer/helper設計と異なる。現時点でhelper本体のコピー、長い逐語的一致、著作権上保護される表現の複製・翻案は確認していない。GPL派生物の法的確定にも、clean-room独立の証明にもならず、BSD-3-Clause clearanceは未解決。
+
+
+### 0x98 empty continuationのwriter出力を追加確認
+
+固定ValleyBell commit af54e53696698c2f49f205fc9ed9068f1a82306d のmidi_funcs.h WriteLongEvent（142–155行）は、event status、variable-length dataLen、dataLen byte分のdataをtrack bufferへ書く。従って0x98 callerからlength 0が渡される場合はF0 + length 0、F7だけでlength 1の場合はF0 + length 1 + F7 byteとなる。S-MUはtrim後payloadが空ならeventを生成しないため、空/F7-only continuationの差はwriter出力段階でも確認できた。
+
+ただし、DINA.RCPで確認済みの0x98実例は13件のF7 continuation（26 byte）を持ち、末尾F7 F7を除く24 byteがpayloadである。空/F7-only境界の実例ではない。length 0時のNULL data pointerに対する0-byte memcpyのC規格上の適否は評価していない。
