@@ -500,3 +500,43 @@ This is GPT-assisted reference-derived behavior, with moderate provenance concer
 共通するのはactive pitchの検索、既存Note Off時刻の更新、新規Note Onの抑止という状態遷移である。running_noteは一般的な機能説明名であり、単独では保護表現の複製を示す強い根拠ではないが、単なる挙動一致より具体的な類似として来歴記録に残す。現時点でGPLコードの複製・派生物とは断定しない。
 
 未確認点: 実装前のS-MU全履歴・他ファイルに同じ型名が存在したか、生成時に別会話のhelper名が参照可能だったかは確定していない。また、ValleyBellのrunning-note要素が保持するchannelに対し、初回S-MU構造体はchannel/portを保持しない。この点は互換性の別課題として調査する。
+
+
+## 2026-12-22 追加比較 — RCP2 0x98 callerとF7 continuation収集
+
+### ValleyBell/MidiConverters（固定commit a73c748960d57bd194fb64931ce07d2c1fa1bd01）
+
+rcp2mid.cの0x98 caller（約962–979行）は、次の順で処理する。
+
+1. GetMultiCmdDataSizeで後続F7 recordのデータ長を計算。
+2. 必要なtxtBufferを16-byte境界に丸めてrealloc。
+3. ReadMultiCmdDataでF7 recordごとのp1/p2を収集し、入力cursorを進める。
+4. midiDev == 0xFFなら出力をskip。
+5. ProcessRcpSysExで置換処理を行い、WriteLongEventでF0 SysExを出力。
+
+helper本体はそれぞれ約1671行、1695行、1832行から始まる。実装前会話に貼られた840–1010行の抜粋はcallerを含むが、これらhelper本体は含まない。
+
+### S-MU2000
+
+- 0x98導入commit: 52591cef7debbd183a3505c790ec058896fae363（2026-10-24 21:28:04 UTC）。
+- timeline処理はloop展開後のexpanded_sequenceを走査し、隣接F7 recordのp1/p2をvectorへ直接追加する。
+- そのvectorを同じ処理ブロック内でinline展開する。ValleyBellのsize算出pass/read pass/dynamic buffer/common helper callに相当する構成はない。
+- b9a3e37e2a100f912eaeaa7c7eafa80a6de2af2bで0x98/F6とF7 continuationをloop展開時にowner単位で保持し、1632352660a246bb4cb633b4daf970e8d0f1d7b4で孤立F7をloop展開前に除去する処理が追加された。
+
+### 境界動作
+
+| ケース | ValleyBell | S-MU2000 |
+|---|---|---|
+| 連続F7の収集 | F7 recordのp1/p2を2-byte単位でbufferへ収集 | parsed sequenceのF7 recordからp1/p2をvectorへ追加 |
+| route無効 | continuation収集後にmidiDevを確認 | continuation収集後にcurrent_route_enabledを確認 |
+| 初期p1/p2が7-bit外 | callerに事前拒否なし。helperはhigh-bit置換値を出力せず続行 | continuation収集前にエラー |
+| 末尾F7 padding | helperが最初のF7で終了 | 末尾F7をすべてtrim後、F7を1個付加 |
+| 空continuation | length 0でWriteLongEvent呼出し | SysEx eventを生成しない |
+| F7のみ | length 1でWriteLongEvent呼出し | trim後空となりeventを生成しない |
+| F7欠落 | 0x98 caller自身はF7を補完しない | 最後にF7を補完 |
+
+空/終端のみのWriteLongEvent呼出しがMIDI byte列としてどう扱われるかは未確認であり、出力結果の差はまだ確定していない。また、正常な0x98 templateでF7欠落が許容されるか、実サンプルで発生するかも未確認である。
+
+### Provenance評価
+
+会話アーカイブには0x98 callerの処理順とhelper名・引数・出力呼出しが実装前に提示されていた。これは0x98の来歴上、具体的なGPL caller codeへの事前接触を示す。一方、helper本体は提示されておらず、S-MUのvector/loop-expansion設計はValleyBellの二段階buffer/helper設計と異なる。現時点でhelper本体のコピー、長い逐語的一致、著作権上保護される表現の複製・翻案は確認していない。GPL派生物の法的確定にも、clean-room独立の証明にもならず、BSD-3-Clause clearanceは未解決。
