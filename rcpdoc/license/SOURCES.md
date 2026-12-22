@@ -573,3 +573,31 @@ The archived caller excerpt is evidence of source exposure, not proof that helpe
 全13 fileで宣言track数のtrackを走査し、各trackにFEを確認。L_WING88は36 tracksの終端offset 64642後に34-byte trailer（"RCFW Ver1.2-000 Serial:81-702634" + NUL×2）がある。RCP2 command定義は同じ固定版ValleyBell RCPFormat.txtのlines 117–131を参照: https://github.com/ValleyBell/MidiConverters/blob/a73c748960d57bd194fb64931ce07d2c1fa1bd01/RCPFormat.txt
 
 L_WING88の122 chainは合計779 F7 continuation records / 1,558 bytes。全chainに末尾F7があり、117件は1個、5件は2個。0x80..0x84 tokenなし、0xFFが3 byte。各chainのValleyBell/S-MU処理結果は静的比較で122/122一致（実MIDI出力のruntime比較ではない）。
+
+
+### 2026-12-22 — RCP2 User SysEx token-bearing header samples and output artifacts
+
+**RCP2 raw sample sources (private-data repo main):**
+- RCP_DATA/RFANKAMX/RFANKAMX.RCP — 122,766 bytes, blob 040cfd52eac496301bc3111d5ac4dd3ea61ffaf4; User SysEx slot 1 has 0x80/0x81/0x83/0x84; 0x91 invocations: 8.
+- RCP_DATA/SOLID_GS/SOLID_GS.RCP — 60,466 bytes, blob a3a124696f7998e7e503a98f39e31000a8d6d2ee; slot 1 has 0x81/0x83/0x84; 0x91 invocations: 1.
+- RCP_DATA/WINGS_55/WINGS_55.RCP — 57,794 bytes, blob 7664cb87b6760c7978f66ed1dd266d91724d1586; slot 1 has 0x81/0x83/0x84; 0x91 invocations: 213.
+
+RCP2 User SysEx slot layout is at 0x406 + slotIndex*0x30; each slot has 0x18-byte name and 0x18-byte SysEx data. The three token-bearing templates have 14 trailing F7 padding bytes. The 13-file corpus has 0x80/0x81/0x83/0x84 tokens in header User SysEx templates; 0x82 was not found. The previous no-token result applies only to 0x98 continuation payloads.
+
+**WINGS_55 output artifacts:**
+- RCP_DATA/WINGS_55/valleybell/WINGS_55.mid — 103,020 bytes, blob daafd84ad2d3674876144d92e5afed44795debfc.
+- RCP_DATA/WINGS_55/valleybell/コンバート状況.txt — blob 9bd8a00ad4694351b937c69b410ddeb4ff053878; command invokes rcp2mid.exe, log says RCP file version 2 / Done.
+- RCP_DATA/WINGS_55/rcm2smf/WINGS_55.mid — 84,594 bytes, blob c578f799b9167d43f1698db3c37cc6b458cf636f.
+- RCP_DATA/WINGS_55/rcm2smf/コンバート状況.txt — blob 5fe19e6e51e3ad4cbe2999718b992e50bd3c97be; command invokes node rcm2smf.js, log reports one-level unclosed loop skipped.
+- SMF parsing found all 213 SysEx messages derived from the 213 RCP 0x91 events in both MIDI outputs. Converter logs do not record exact binary/source commit, so this is not a reproducible pinned-build comparison.
+
+**ValleyBell format/source references:**
+- RCPFormat.txt at commit a73c748960d57bd194fb64931ce07d2c1fa1bd01, blob SHA be56c5f7953e8529ccd583d34c12ba47f6cd4ed8; User SysEx slot layout lines 62–66, 0x90..0x98 token rules lines 119–131.
+- Root LICENSE at same commit, blob SHA d159169169d1050894d3ea3b98e1c965c4058208fe1; repository metadata reports GPL-2.0. No separate RCPFormat.txt file-specific license statement was found.
+- ValleyBell rcp2mid.c at same commit, blob SHA 09f84edd986cbb9765230d63e54af1906a79ade7; ProcessRcpSysEx replaces 0x80/81/82, resets checksum on 0x83, outputs checksum on 0x84, adds emitted data bytes to checksum, and terminates on F7.
+
+**S-MU history:**
+- 67258717d1aeefd4068f8b65e7fa0fcac6d4bb6e — first RCP2 0x90..0x97 implementation (2026-10-24 21:06:41 UTC).
+- d6e63fe1756756affaa072e4127308d2db32c7b6 — checksum update fix via append_data (21:06:54 UTC).
+- 9d8b1cad6ec0d6786889d958e0da2cd26ac087f9 — add F0 prefix (21:07:39 UTC).
+- Current product source blob remains eefbb927f86cbfecabaeb4edd7e6aa30fae90dce.
