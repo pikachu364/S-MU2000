@@ -356,3 +356,15 @@ GPLコード提示会話と実装会話が別であるため、「GPL handler本
 - 空continuation/F7のみでは、ValleyBellのWriteLongEventがF0 + length 0/1 + dataをtrack bufferへ書き、S-MUはeventを生成しない。writer出力段階の差は確認済み。ただしDINA.RCPの実例は24-byte payload付きで、空/F7-onlyの実例ではない。F7欠落と初期p1/p2範囲検査にもコード上の条件付き差がある。
 - Provenance評価: 0x98 caller codeへの実装前接触は確認でき、来歴懸念は従来より具体化。ただしhelper本体の移植・長い逐語的一致・著作権上保護される表現の複製は未確認。GPL派生物ともclean-room独立とも確定せず、BSD-3-Clause clearanceは未解決。
 - 詳細はLOGの「RCP2 0x98 caller code exposureの確認とcontinuation処理構造の比較」、FINDINGS section 28.1を参照。
+
+
+## 22. DINA.RCP 0x98実サンプルとcontinuation長境界（2026-12-22）
+
+- DINA.RCP（blob 835eb433e953c8b30fc902c27d1dda740bf5aabc、137,650 bytes）をBase64取得して18 tracksを直接走査。全trackのFEとtrack列末尾を確認。0x98はTrack 0 record 993 / file offset 5430の1件のみ。
+- owner recordは98 5E 00 00。直後に13 F7 records（全p0=00）があり、payloadは26 byte。末尾F7 F7、次recordはindex1007の95 60 00 00。
+- payload先頭24 byteに置換token 0x80..0x84や内部F7はない。ValleyBellは最初の末尾F7で終了し、S-MUは末尾F7列をtrimしてF7を1つ追加するため、静的に導かれる論理SysEx列は一致する。ただしDINA専用の実MIDI出力を直接比較したものではない。
+- sample-10のevent dump/reference MIDIはDINA用ではない。event-dump-infoとreference-midi-infoにSelected sample=BUTTFLY.RCPと明記される。DINAの出力証拠として使用しない。
+- ValleyBell GetMultiCmdDataSize / ReadMultiCmdData / ProcessRcpSysExはUINT16長さを使う。32,768 continuation records（65,536 data bytes）以上ではlength計算が16-bitでwrapする。RCP2 track length最大0x3FFFCの理論範囲内だが、実サンプルで発生は未確認。
+- ValleyBell 0x98 callerはfile-wide rcpLenをcontinuation helpersに渡す一方、S-MUはtrack-local sequenceをparseしてFEを要求する。FE欠落のmalformed trackではtrack境界処理にも差がある。正常なDINA fileでこの差は発生していない。
+- 詳細: LOGの「DINA.RCPの0x98実レコード再確認・continuation長の上限差」、FINDINGS section 28.3–28.6、COMPARISON末尾のDINA追加比較、SOURCES末尾のsample source一覧。
+- 評価: reference callerへの実装前接触は既存確認のまま。DINA実例では論理出力が一致する。UINT16上限とtrack boundaryはhelper構造の差。GPL直接コピー/翻案は未立証、BSD-3-Clause clearanceは未解決。
