@@ -513,3 +513,12 @@ This is mitigating evidence of an explicit pre-existing independent-implementati
 - [16323526](https://github.com/pikachu364/S-MU2000/commit/1632352660a246bb4cb633b4daf970e8d0f1d7b4) — drop orphan F7 records before loop flattening (2026-10-24 22:41:06 UTC).
 
 The archived caller excerpt is evidence of source exposure, not proof that helper implementations were shown or copied.
+
+
+### Partial GetMultiCmdDataSize source exposure in transcript
+
+- Same private transcript archive and conversation: conversations-000-RCP-only.txt, RCP対応コミット調査, ID 6ac2fc8e-c784-83ee-8633-2e278cedd88e.
+- Pasted command: sed -n '1460,1680p' /tmp/rcp2mid.c.
+- The output reaches rcp2mid.c lines 1671–1680: GetMultiCmdDataSize declaration, local variables, cmdCount initialization, RCP2 branch, and the beginning of the loop header that checks for F7 at 4-byte record strides.
+- The loop body and rest of the helper are not present in that pasted output. ReadMultiCmdData and ProcessRcpSysEx bodies were not found in the archive search.
+- Individual message timestamps are unavailable, so the timing of this partial helper exposure relative to S-MU 0x98 implementation commit 52591cef is unknown. Do not classify it as pre-implementation exposure.
