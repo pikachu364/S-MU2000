@@ -1702,3 +1702,42 @@ GPLコードの具体的な貼り付けが記録された会話（RCP対応コ�
 ### 作業範囲
 - private-data内の実G36サンプル4件と、S-MU `src/ui/player.cpp`、ValleyBell固定commitの `rcp2mid.c` を静的に照合。
 - 製品ソース、サンプルファイル、build、tests、PR comment/stateは変更していない。
+
+
+## 2026-12-22 — G36 User SysExの空slot・F7境界処理を追加確認
+
+### S-MU側のheader normalization
+- 現行 `src/rcp3.cpp` のUser SysEx slot解析では、24-byte templateの末尾に連続するF7を後ろから取り除き、取り除いたbyteがあれば長さを1 byte戻して終端F7を保持する。
+- そのため、24 byte全体がF7のslotは空vectorにはならず、先頭のF7 1 byteを持つtemplateとして保持される。
+- 24 byte内にF7がない場合は24 byteすべてを保持する。末尾にF7を追加する処理はplayer側にある。
+
+### S-MU側のplayer動作
+- `src/ui/player.cpp` の0x90..0x97処理は、template tokenを先頭から処理し、最初のF7をpayloadへ追加した時点でloopを終了する。
+- loop終了後、payload末尾がF7でなければF7を追加し、payload sizeが1 byteより大きい場合に限り先頭へF0を挿入してMIDI eventを生成する。
+- よって:
+  - 全F7 slot: parserが保持したF7 1 byteで停止し、payload size=1のためイベントを生成しない。
+  - 先頭F7のslot: 直ちに停止し、イベントを生成しない。後続byteがあっても無視される。
+  - template途中のF7: そのF7までを出力対象とし、後続byteは無視される。
+  - 24 byteにF7がないtemplate: 24 byteを処理し、playerが末尾F7を追加してイベントを生成する（payloadが空でない場合）。
+- したがって、EVA3_22D slot 7で観測した「先頭F7、その後ろに00、末尾F7」という未使用templateは、呼び出された場合、S-MUでは最初のF7だけが残り、SysEx eventは生成されない。ただし実サンプルではslot 7を参照するcommandは確認されていないため、これは実装から導く条件付き評価であり、実データの再生結果ではない。
+
+### ValleyBell側との照合
+- 固定ValleyBell commitの `ProcessRcpSysEx()` は最初のF7を出力へ含めて即時returnする。User SysEx callerは、戻り値が1 byteで最後がF7なら追加F7を行わず、`syxLen > 1` の場合に限りMIDI eventを出力する。
+- このため、全F7 template、先頭F7 template、途中F7の後ろにデータが残るtemplateはいずれも、最初のF7までの出力長が1 byteならイベントを出力しない点でS-MUと整合する。
+- F7を含まない24-byte templateについては、ValleyBell callerが戻り値の末尾にF7を補い、S-MU playerも末尾にF7を補う。通常の7-bit data templateであれば両者の終端処理は整合する。
+- これはコードの静的比較であり、これらの境界templateを実ファイルから再生・変換して両プログラムの出力ファイルを比較した結果ではない。
+
+### 回帰テストの現状と不足
+- 現行 `src/verify.cpp` のG36 player回帰テストは、slot 0に通常のtemplate `41 10 82 80 81 83 01 02 84 F7` を設定し、0x90 commandで期待SysExを検査する。
+- このG36 player test自体には、全F7 slot、先頭F7＋後続data、途中F7＋後続data、F7なし24-byte templateを使う個別caseは確認できなかった。
+- RCP2側にはUser SysExのdummy抑止を含む別テストがあるが、それはG36 player経路の境界条件を直接検証するものではない。
+- 実データ4ファイルでは全F7 slotが存在する一方、そのslotを参照するcommandは見つからなかった。したがって、空slotの実データ存在は確認済み、呼び出し時の実サンプル挙動は未確認、実装から予測されるイベント抑止は静的に確認、という区別を維持する。
+
+### 評価
+- 今回確認した空slot/F7境界について、S-MUと固定ValleyBell実装の処理結果に明確な差は見つからなかった。
+- 実装上は空slotとF7終端の扱いが合理的に整合しているが、G36専用回帰テストが不足している。特に実データで存在を確認した全F7 slotを使ったplayer-level testは、低コストで追加価値のある候補。
+- provenance結論は変更しない。参照動作の確認・互換性意図は確認済み、直接GPLコードのコピー/翻案は未立証、BSD-3-Clauseでのライセンスクリアランスは未解決。
+
+### 作業範囲
+- S-MU `src/rcp3.cpp`, `src/ui/player.cpp`, `src/verify.cpp` と固定ValleyBell `rcp2mid.c`, `RCPFormat.txt` を静的に比較。
+- 製品ソース、build、tests、サンプルファイル、PR comment/stateは変更していない。
