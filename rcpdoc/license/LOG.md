@@ -1797,3 +1797,23 @@ GPLコードの具体的な貼り付けが記録された会話（RCP対応コ�
 - 新たに確認した具体的な動作差は、p1/p2のbit7-set置換値に対する7-bit filteringの有無。連続0x84と未知high-bit tokenの出力意味論は一致する。
 - これらは参照実装との挙動比較であり、ソースコードの直接コピー/翻案を示す証拠ではない。参照動作の確認・互換性意図は確認済み、直接GPLコードのコピー/翻案は未立証、BSD-3-Clauseでのライセンスクリアランスは未解決のまま。
 - S-MU `src/ui/player.cpp`、ValleyBell固定commitの `rcp2mid.c`、同commitの `RCPFormat.txt`、既存G36回帰テストを読み取り比較。製品ソース、tests、build、サンプルファイル、PR comment/stateは変更していない。
+
+
+## 2026-12-22 — G36 User SysEx p1の16-bit recordと8-bit command parameterを区別
+
+### G36 record layoutとS-MU parser
+- 固定ValleyBell commitの `RCPFormat.txt` はG36 sequence recordを6 byteとし、byte 0=command、byte 1=p2、byte 2..3=p0（16-bit delay）、byte 4..5=p1（16-bit note duration/param1）と記載する。
+- S-MU `src/rcp3.cpp` は同じ配置を読み、`sequence_event.p1` を `u16` として保持する。したがってparser段階ではp1の上位byteも保持され、7-bit validationは行わない。
+- S-MU `src/ui/player.cpp` のUser SysEx置換では `u8 value = token` に対して `value = e.p1` を行うため、C++の整数変換によりp1の下位8-bitだけが使われる。p2はrecord上も8-bitである。
+
+### ValleyBellとの厳密な比較
+- 固定ValleyBell `rcp2mid.c` はG36 record読み込み時に `cmdP1 = rcpData[inPos + 0x04]` とし、同時にnote duration用の `cmdDurat = ReadLE16(&rcpData[inPos + 0x04])` を別に保持する。
+- User SysExの `ProcessRcpSysEx()` は `UINT8 param1` を受け取る。つまりG36 p1の下位8-bitがSysEx parameterとして渡される。S-MUの `u16` から `u8` への変換と同じ下位8-bit semanticsであり、p1の上位byteをSysEx parameterとして使う差は確認されない。
+- よって、前節の7-bit境界差は「16-bit p1全体の扱い」の差ではなく、p1の下位byte（および8-bit p2）が0x80..0xFFの場合に、S-MUがbit7-set byteを出力・checksum加算し、ValleyBellがそれを除外する差である。
+- p1が例えば0x0180の場合、両実装ともUser SysEx parameterとしては0x80を受け取る一方、note durationとしては0x0180を保持する。これはG36 recordの同じ2-byte fieldをcommandごとに異なる幅で解釈する設計であり、両実装で一致する。
+- RCPFormat.txtのp1/p2説明はSysEx内で使用するdata bytesとしているが、G36のcommand parameter低位byteに対する明示的なvalidation ruleは確認できなかった。従って0x80..0xFFを「仕様上必ず不正」と断定せず、MIDI SysEx data byteの7-bit制約に照らした互換性/入力検証上の境界差として扱う。
+
+### 評価・作業範囲
+- G36 p1のrecord storage widthは16-bit、User SysEx parameter widthは8-bit。S-MUとValleyBellの切り出し方は一致し、差は切り出した8-bit値への7-bit filteringの有無に限定される。
+- 既存の実サンプル4件ではUser SysEx呼び出しのp1/p2はすべて7-bit内で、この差は発生していない。
+- S-MU `src/rcp3.cpp`, `src/rcp3.h`, `src/ui/player.cpp`、ValleyBell固定commitの `rcp2mid.c` / `RCPFormat.txt` を静的に比較。製品ソース、tests、build、サンプルファイル、PR comment/stateは変更していない。provenance評価は変更しない。
