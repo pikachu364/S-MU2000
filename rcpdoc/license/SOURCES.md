@@ -593,7 +593,7 @@ RCP2 User SysEx slot layout is at 0x406 + slotIndex*0x30; each slot has 0x18-byt
 
 **ValleyBell format/source references:**
 - RCPFormat.txt at commit a73c748960d57bd194fb64931ce07d2c1fa1bd01, blob SHA be56c5f7953e8529ccd583d34c12ba47f6cd4ed8; User SysEx slot layout lines 62–66, 0x90..0x98 token rules lines 119–131.
-- Root LICENSE at same commit, blob SHA d159169169d1050894d3ea3b98e1c965c4058208fe1; repository metadata reports GPL-2.0. No separate RCPFormat.txt file-specific license statement was found.
+- Root LICENSE at same commit, blob SHA d159169d1050894d3ea3b98e1c965c4058208fe1; repository metadata reports GPL-2.0. No separate RCPFormat.txt file-specific license statement was found.
 - ValleyBell rcp2mid.c at same commit, blob SHA 09f84edd986cbb9765230d63e54af1906a79ade7; ProcessRcpSysEx replaces 0x80/81/82, resets checksum on 0x83, outputs checksum on 0x84, adds emitted data bytes to checksum, and terminates on F7.
 
 **S-MU history:**
