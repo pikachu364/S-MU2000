@@ -2917,3 +2917,67 @@ private-dataの実ファイル RCP_DATA/DINA/DINA.RCP をGitHub Contents APIのb
 - L_WING88の大量実例は、0x98のcontinuation処理が実サンプルで使われていることを示す。一方、実データ出力の一致は仕様/挙動の一致を示すもので、GPLコードの表現を複製した証拠ではない。
 - S-MUのvector収集・末尾F7 trim/再付加とValleyBellの2-pass helper・UINT16 buffer長という構造差は従来比較の通り。0x98 caller codeへの実装前接触というprovenance事実も変わらない。
 - 13サンプルで0x80..0x84 tokenを確認できなかったため、token展開やchecksum処理について実データでの同等性は未確認。GPL直接コピー/翻案は未立証、BSD-3-Clause clearanceは未解決。
+
+
+## 2026-12-22 追加・訂正 — RCP2 User SysExヘッダーに0x80..0x84 tokenを含む実サンプルを確認
+
+### 重要なスコープ訂正
+
+直前の「13件のRCP2 sampleで0x80..0x84 token未検出」という記述は、**0x98コマンドに続くF7 continuation payloadだけ**を対象とした結果だった。RCP2固定ヘッダーの8個のUser SysEx slot（0x406 + slot×0x30、各slotのname 0x18 bytes + data 0x18 bytes）を同時に調べていなかったため、User SysEx slotに存在するtokenを見落としていた。0x98 payloadについての未検出結果は維持するが、13ファイル全体にtokenがないという意味ではない。FINDINGS 28.7およびCOMPARISONの0x98節の読み方もこの範囲に限定する。
+
+### RCP2 User SysEx slotの実データ
+
+13件のRCP2 sampleの全8 User SysEx slotをraw binaryから走査したところ、token-bearing templateは次の3ファイルで見つかった。いずれもslot index 1（コマンド0x91）で、24-byte data field末尾に14個のF7 paddingがある。
+
+- RFANKAMX.RCP（blob SHA 040cfd52eac496301bc3111d5ac4dd3ea61ffaf4）、slot 1 name PITCH KEY SHIFT。data: 41 10 42 12 83 40 80 16 81 84 F7×14。tokenは0x80/0x81/0x83/0x84が各1個。
+- SOLID_GS.RCP（blob SHA a3a124696f7998e7e503a98f39e31000a8d6d2ee）、slot 1。data: 41 10 42 12 83 40 00 04 81 84 F7×14。tokenは0x81/0x83/0x84が各1個。
+- WINGS_55.RCP（blob SHA 7664cb87b6760c7978f66ed1dd266d91724d1586）、slot 1。dataはSOLID_GSと同じ。tokenは0x81/0x83/0x84が各1個。
+
+13件のUser SysEx slot全体では0x80、0x81、0x83、0x84を実データで確認。0x82（current MIDI channel placeholder）は未検出。0x98 continuation payload側には引き続き0x80..0x84は未検出。
+
+### 実際の0x91イベント呼び出し
+
+- RFANKAMX: slot 1を呼ぶ0x91が8件。track 4/5/8/11/12、MIDI channel 1/2/5/8/11。p1は18/19/22/25/27、p2は52または64。0x80と0x81の両方が実データで使われる。
+- SOLID_GS: 0x91が1件。track 1、channel 0、p1=0、p2=100。
+- WINGS_55: 0x91が213件。track 1と4、channel 0と3、p1は全件0、p2は0..100の一部値。該当trackにE6 route変更はない。
+
+### WINGS_55の既存MIDI出力との照合
+
+WINGS_55のslot 1 templateは、末尾F7 paddingを除いた後、実際の0x91 eventごとに次の形へ展開される。
+
+F0 41 10 42 12 40 00 04 p2 checksum F7
+
+checksumは (0x100 - (0x44 + p2)) & 0x7F。例えばp2=0x0Fならchecksum=0x2D、p2=0x64ならchecksum=0x58。
+
+private-data repoに保存された次の2つの変換済みMIDIをSMFとして解析し、RCP側の213個の0x91呼び出しから導いたSysEx byte列をtrack対応で照合したところ、**両方の出力で213/213件が一致**した。
+
+- ValleyBell output: RCP_DATA/WINGS_55/valleybell/WINGS_55.mid、103,020 bytes、blob SHA daafd84ad2d3674876144d92e5afed44795debfc。同ディレクトリの変換ログはrcp2mid.exeを実行し、RCP file version 2 / Doneを記録。
+- rcm2smf output: RCP_DATA/WINGS_55/rcm2smf/WINGS_55.mid、84,594 bytes、blob SHA c578f799b9167d43f1698db3c37cc6b458cf636f。変換ログはnode rcm2smf.jsの実行を記録し、1-level unclosed loopをskipしたと記録。
+
+両ログにconverterの正確なGit commit/build IDはない。従って、これは保存済みconverter outputとの実データ照合であり、固定ValleyBell commit a73c748...から再ビルドしたbinaryのruntime比較ではない。またS-MU binaryのruntime比較でもない。S-MU側については現行sourceの処理を静的に追跡した。
+
+### RCPFormatとS-MUの実装履歴
+
+固定ValleyBell RCPFormat.txt（blob SHA be56c5f7953e8529ccd583d34c12ba47f6cd4ed8）のlines 119–131は、0x90..0x97 User SysExが0x98と同じ前処理を使い、p1/p2がtemplate parameterとなること、およびspecial byte 0x80..0x84の意味を明記する。lines 62–66はUser SysEx slotが0x18-byte name + 0x18-byte SysEx dataで、F7 paddingを使うと記載する。
+- 0x80: 0x98/0x90..0x97のp1
+- 0x81: p2
+- 0x82: current MIDI channel（portを含まない）
+- 0x83: Roland checksum初期化
+- 0x84: Roland checksum出力
+
+ただし、RCPFormat.txtはメーカー一次仕様書とは確認できていない。ValleyBell/MidiConverters repository metadataはGPL-2.0で、root LICENSE（blob SHA d159169169d1050894d3ea3b98e1c965c4058208fe1）もGPLv2。RCPFormat.txt自体に別個のlicense statementは確認できなかった。従って、この文書はtoken意味論が公開文書に明記されていた証拠ではあるが、独立した非GPLの一次仕様書が見つかったという意味ではない。機能・形式情報とコード表現の問題は分けて評価する。
+
+S-MU実装履歴:
+- 67258717d1aeefd4068f8b65e7fa0fcac6d4bb6e（2026-10-24 21:06:41 UTC）: RCP2 0x90..0x97 User SysEx実装。初期版は0x80/0x81/0x82で置換した値、および0x84で出力したchecksum byteをchecksum accumulatorへ加算していなかった。
+- d6e63fe1756756affaa072e4127308d2db32c7b6（21:06:54 UTC）: append_data lambdaを導入し、通常byte・p1/p2/channel置換値・0x84 checksum出力値をすべてchecksumへ加算するよう修正。commit messageはmatch SysEx checksum substitution semantics。
+- 9d8b1cad6ec0d6786889d958e0da2cd26ac087f9（21:07:39 UTC）: F0 prefix追加。
+- 0491baa8cf8bbb9d0bc27474ebf7de5b3d00bb26（2026-10-28）: 0x98経路の未知high-bit token処理をreferenceに合わせskipするよう変更。これは0x90..0x97の未知token処理とは別経路であり、現行User SysEx handlerは未知high-bit tokenをエラーにする。
+
+現行S-MU User SysEx handlerは、parse_headerで末尾F7 paddingを除去したtemplateを走査し、0x80/81/82をappend_data経由でchecksumに含め、0x83でchecksum reset、0x84でchecksum byteを出力し、templateに終端F7が残らなければ最後に1個追加する。ValleyBellはGetTrimmedLength(..., F7, 1)でF7を1個残し、ProcessRcpSysExが最初のF7でreturnする。今回の3 templateは14個のF7 paddingを持つため、両者の論理出力は同じになる。
+
+### 評価
+
+- 新しい実データで0x80、0x81、0x83、0x84の意味論とchecksum処理を検証できた。0x82だけは実サンプルで未検証。
+- WINGS_55の213件は2種類の保存済みconverter outputと一致。これは実データでの挙動一致を示すが、GPLコード表現の複製を示すものではない。
+- 0x90..0x97 caller codeへの実装前接触、checksum修正commitの明示的なsemantics alignmentはprovenance上の事実として維持する。一方、helper本体の逐語コピー・長い表現の移植は今回も確認されていない。
+- GPL直接コピー/翻案は未立証、BSD-3-Clause clearanceは未解決。RCPFormatがGPL-2.0 repository内にあることも含め、法的クリアランスを断定しない。
