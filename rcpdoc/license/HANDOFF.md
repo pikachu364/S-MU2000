@@ -351,7 +351,7 @@ GPLコード提示会話と実装会話が別であるため、「GPL handler本
 ## 21. RCP2 0x98 caller code事前提示の確認（2026-12-22）
 
 - 会話アーカイブの貼付出力 sed -n '840,1010p' /tmp/rcp2mid.c には、90..97だけでなく0x98 caller（962–979行付近）も含まれる。size算出、buffer確保、F7 continuation読込、dummy route判定、ProcessRcpSysEx呼出し、F0 MIDI SysEx出力までが提示されていた。
-- helper本体は貼付されていない。GetMultiCmdDataSize（約1671行）、ReadMultiCmdData（約1695行）、ProcessRcpSysEx（約1832行）の内部実装・token/checksum loopを直接見たとは扱わない。
+- GetMultiCmdDataSizeは別の貼付出力で関数冒頭（宣言・初期化・RCP2分岐・F7 recordを4 byte刻みで走査するfor文header）まで提示されているが、loop bodyや関数末尾は含まれない。ReadMultiCmdData / ProcessRcpSysExの関数本体は今回の全文検索では見つかっていない。この断片がS-MUの0x98実装commitより前か後かはtimestamp欠落により未確定。
 - ValleyBellはsize/readの二段階と動的buffer、共通helperを使用する。S-MUはloop展開後sequenceをvectorで走査し、inlineでtoken展開する。S-MUのloop境界対策はb9a3e37eおよび1632352660で追加された別構造。
 - 空continuation/F7のみでは、ValleyBellのWriteLongEventがF0 + length 0/1 + dataをtrack bufferへ書き、S-MUはeventを生成しない。writer出力段階の差は確認済み。ただしDINA.RCPの実例は24-byte payload付きで、空/F7-onlyの実例ではない。F7欠落と初期p1/p2範囲検査にもコード上の条件付き差がある。
 - Provenance評価: 0x98 caller codeへの実装前接触は確認でき、来歴懸念は従来より具体化。ただしhelper本体の移植・長い逐語的一致・著作権上保護される表現の複製は未確認。GPL派生物ともclean-room独立とも確定せず、BSD-3-Clause clearanceは未解決。
