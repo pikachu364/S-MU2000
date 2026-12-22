@@ -1233,6 +1233,14 @@ S-MU2000の90..97 User SysEx:
 
 
 
+#### E6 dummy route時の90..97検証順序（2026-12-22追加）
+
+固定ValleyBell commit `a73c748960d57bd194fb64931ce07d2c1fa1bd01` の `rcp2mid.c` 930–965行では、90..97分岐の最初に `midiDev == 0xFF` を検査し、該当すればslot参照や `ProcessRcpSysEx` 呼出しより前にskipする。E6 handler（約1126–1142行）はdummy routeで `midiDev = 0xFF` にする。
+
+S-MU2000現行 `src/rcp.cpp`（blob `eefbb927f86cbfecabaeb4edd7e6aa30fae90dce`）は、90..97分岐でp1/p2の7-bit検査を行ってから `current_route_enabled` を確認する。従ってE6で出力無効となった後の90..97でp1/p2が0x80以上なら、ValleyBellはコマンドをskipするが、S-MUは範囲エラーで変換を中止する。有効なp1/p2なら両者ともSysExを出力しない。
+
+これはE6後の無効route時における検証順序の互換性差であり、コードコピーの証拠ではない。通常のheader parseではslot長は0x18以下であるため、通常入力で意味のある差として確認できたのはp1/p2検査である。
+
 ### 28. RCP2 Channel Exclusive（0x98）p1/p2境界検査と90..97との差
 
 #### 確認したコード
