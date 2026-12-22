@@ -1274,6 +1274,34 @@ S-MU2000現行 `src/rcp.cpp`（blob `eefbb927f86cbfecabaeb4edd7e6aa30fae90dce`�
 
 
 
+
+#### 28.1 0x98 caller codeの実装前提示とcontinuation処理構造（2026-12-22追加）
+
+private-dataの会話アーカイブにある sed -n '840,1010p' /tmp/rcp2mid.c の貼付出力を再確認したところ、90..97 callerだけでなく、ValleyBell rcp2mid.cの0x98 caller（962–979行付近）も含まれていた。提示されていた処理は次のとおり。
+
+1. GetMultiCmdDataSizeで後続F7 recordのデータbyte数を算出。
+2. 必要なbufferを16-byte境界へround-upしてrealloc。
+3. ReadMultiCmdDataで各F7 recordのp1/p2をbufferへ集め、入力位置を進める。
+4. 収集後にmidiDev == 0xFFなら出力をskip。
+5. ProcessRcpSysExへp1/p2/current MIDI channelを渡し、WriteLongEventでF0 SysExとして出力。
+
+ただし、GetMultiCmdDataSize（1671行付近）、ReadMultiCmdData（1695行付近）、ProcessRcpSysEx（1832行付近）の関数本体は貼付範囲外である。helper内部の走査実装やtoken/checksum loopが会話に提示されたとは扱わない。この会話区間はS-MUの0x98実装commit 52591cef7debbd183a3505c790ec058896fae363（2026-10-24 21:28:04 UTC）より前に位置するが、アーカイブに個別message timestampは残っていない。
+
+実装構造は次のように異なる。
+
+- ValleyBell: GetMultiCmdDataSizeとReadMultiCmdDataの2段階処理、動的txtBuffer、共通ProcessRcpSysEx helperを使う。
+- S-MU: commit 52591cefでloop展開後のexpanded_sequenceから隣接F7 recordのp1/p2をvectorへ直接集め、同じtimeline処理内でinline展開する。二段階size/read、txtBuffer、ProcessRcpSysEx呼出しはない。
+- S-MU commit b9a3e37e2a100f912eaeaa7c7eafa80a6de2af2bは0x98/F6とF7をloop展開時にowner単位で保持し、commit 1632352660a246bb4cb633b4daf970e8d0f1d7b4は孤立F7をloop展開前に除去した。sequence/vector方式に固有のloop境界対策である。
+
+境界動作について、通常の末尾F7/F7 paddingはValleyBellが最初のF7で処理を終了し、S-MUが末尾F7をすべてtrimしてからF7を1個付加するため、最終的な終端byte数は一致する。一方、次の条件差がコード上で確認できる。
+
+- 空またはF7だけのcontinuation: S-MUはtrim後payloadが空ならSysEx eventを出さない。ValleyBell callerは0x98で戻り値の長さを検査せずWriteLongEventへ渡すため、空ならlength 0、F7のみならlength 1の出力呼出しとなる。MIDI writerの実際の出力結果は未確認。
+- F7が存在しないpayload: S-MUは最後にF7を補完する。ValleyBellの0x98 callerには90..97 callerと異なりF7補完がない。正常な0x98 templateでF7欠落が許容されるか、実サンプルに欠落例があるかは未確認。
+- 初期p1/p2の範囲: S-MUはcontinuation収集前に7-bit検査する。ValleyBell callerに同じ事前検査はなく、ProcessRcpSysExはhigh-bit置換値を出力せずchecksumにも加えず続行する。section 28の既存評価を維持する。
+
+**ライセンス評価:** 実装前の0x98 caller codeへの接触は確認済みとなり、0x98の来歴懸念は従来より具体化した。ただし、helper本体は提示されておらず、S-MUのデータ構造・処理段階・loop境界対策は異なる。現時点で長い逐語的一致、helper本体の移植、著作権上保護される表現の複製・翻案は確認していない。GPL派生物ともclean-room独立とも法的に確定せず、BSD-3-Clauseのクリアランスは未解決のままとする。
+
+
 ### 29. 実RCP2サンプル報告書における90..97 User SysEx出現確認
 
 #### 調査対象
