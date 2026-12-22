@@ -1954,3 +1954,32 @@ S-MU commit `a28b0b829c1527a15ef998216b204db3b016e3f4` の初期実装と、Vall
 ### 作業範囲
 - Private historyのG36着手時記録、S-MU User SysEx関連4 commitのdiff、ValleyBell固定commitの `ProcessRcpSysEx()` 本文を静的比較。
 - 製品ソース・テスト・build・sample・PR状態は変更していない。今回の変更はLOG追記のみ。
+
+
+## 2026-12-22 — G36 User SysEx実装前のProcessRcpSysEx調査履歴を追加確認
+
+### 実装前のRCP2調査履歴
+Private history `analysis/recomposer95-disasm/ChatGPTの履歴/conversations-000-RCP-only.txt` で、G36パーサー着手より前のRCP2 SysEx調査区間を再確認した。
+
+- `ProcessRcpSysEx()` がValleyBellの `rcp2mid.c` にある関数として明示されている。
+- 関数の動作として、`0x80`〜`0x84` と `0xF7` の処理、および未知のhigh-bit byteを警告してスキップする処理が説明されている。
+- この説明は参照ソースの確認結果として記録され、固定commit `a73c748960d57bd194fb64931ce07d2c1fa1bd01` のURLも示されている。
+- したがって、G36 User SysEx実装開始前から、同じ関数の具体的な動作を調査・把握していたことは確認できる。
+
+### 証拠の限界
+- 今回確認した会話履歴には、`ProcessRcpSysEx()` の関数本体全体を会話本文へ貼り付けた記録は見つからなかった。
+- ただし、本文の貼り付けがないことは、GitHub閲覧・ツール取得など別経路でソースを参照できなかったことを意味しない。
+- また、関数の動作を事前に知っていたことは確認できるが、2026-11-01のUser SysEx実装コミット生成時に関数本文がモデル入力コンテキストへ含まれていたかは確認できない。
+- 履歴のエクスポートには、当時のモデル入力全体・ツール呼び出しの完全なトレースが含まれていないため、入力コンテキストの厳密な再構成はできない。
+
+### Provenance評価
+- G36着手時のno-copy・独立実装方針は、User SysEx実装より前に明示されていた。
+- User SysEx実装前に、ValleyBellの `ProcessRcpSysEx()` の具体的な動作を調査していたことも確認できる。
+- これはreference behaviorへの意識的な依存を示す一方、ソースコードの直接コピー・実質的翻案を証明するものではない。
+- 逆に、関数本文が履歴に貼られていないことだけで、実装時に参照ソース本文を利用していないとも証明できない。
+
+結論：reference behaviorの利用・互換性意図は確認済み。G36作業全体のno-copy方針も確認済み。直接GPLコードのコピー/翻案は未立証。clean-room independenceは未証明。BSD-3-Clauseでのライセンスクリアランスは未解決。
+
+### 作業範囲
+- Private historyのRCP2 SysEx調査区間、G36着手時の会話、User SysEx関連コミット時系列を照合。
+- 今回はこのLOG追記のみ。製品ソース、tests、build、samples、PR comment/stateは変更していない。
