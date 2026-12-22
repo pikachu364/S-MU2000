@@ -338,3 +338,11 @@ GPLコード提示会話と実装会話が別であるため、「GPL handler本
 したがってNote Gateは優先的な来歴確認対象として残すが、GPL派生物と確定しない。コード構造・状態表現の差、事前no-copy方針、逐語的一致が未確認である点を緩和材料として併記する。BSD-3-Clauseの法的クリアランスも未取得のまま維持する。
 
 詳細は `LOG.md` の「2026-12-22 — Note Gate会話アーカイブのコンテキスト分離確認」を参照。
+
+
+## 20. RCP2 User SysEx呼び出し側履歴とE6無効route差（2026-12-22）
+
+- private transcriptの初期RCP2 parser調査区間には、ValleyBell `rcp2mid.c` の90..97呼び出し側（dummy route skip、header slot選択、`ProcessRcpSysEx`呼出し、F7補完、空出力抑止）が貼られている。これは対象branchの90..97実装commit `67258717d1aeefd4068f8b65e7fa0fcac6d4bb6e`（2026-10-24 21:06:41 UTC）より前の会話記録。ただしProcessRcpSysEx関数本体は貼付範囲に含まれず、個別message timestampも抽出アーカイブには残っていない。
+- RCP2初期実装は `67258717`。その後 `d6e63fe` で置換値/0x84 checksum値もchecksumへ加算するよう修正、`9d8b1ca` でF0 prefix追加、`0491baa` で未知high-bit tokenをreferenceに合わせskipするよう変更。
+- 新たに確認した互換性差: ValleyBellは90..97処理の冒頭で `midiDev == 0xFF` をskipし、E6 dummy route後のp1/p2検査をしない。S-MUはp1/p2の7-bit検査後に `current_route_enabled` を確認するため、E6で出力無効の後に範囲外p1/p2が来るとエラーになる。詳細は `LOG.md` の「RCP2 User SysEx実装前の呼び出し側コード露出とdummy-route境界差」と `FINDINGS.md` section 27.7を参照。
+- 評価: ValleyBell呼び出し側コードへの事前接触を補強するが、ProcessRcpSysEx本体のコピー・翻訳・実質的翻案は未立証。BSD-3-Clauseの法的クリアランスは未解決。route差は互換性上の分岐順の違いであり、ライセンス結論とは分ける。
