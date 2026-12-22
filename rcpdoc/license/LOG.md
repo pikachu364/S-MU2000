@@ -1604,3 +1604,28 @@ GPLコードの具体的な貼り付けが記録された会話（RCP対応コ�
 - Compared the initial and corrective G36 header-slot parser commits, current `src/rcp3.cpp`, the G36 player path, the fixed ValleyBell `ProcessRcpSysEx()` and its caller, `src/verify.cpp`, and `tests/verify.txt`.
 - Attempted to locate the private real-sample bytes through the connected repository search; no indexed sample file was returned. No binary sample contents were inspected.
 - Documentation/provenance work only; no product source, build, tests, PR comments, or PR state changed.
+
+
+## 2026-12-22 — G36 User SysExの7-bit境界とテスト実体を追加確認
+
+### 置換値の7-bit境界差
+- 固定したValleyBell commit `af54e53696698c2f49f205fc9ed9068f1a82306d` の `ProcessRcpSysEx()` を再確認。0x80/0x81/0x82/0x84で得た値は、共通処理でbit 7が0の場合に限り出力され、同時にchecksumへ加算される。bit 7が1の値は出力もchecksum加算もされない。
+- S-MU G36の現行 `src/ui/player.cpp` は、0x80/0x81で得た値をそのままpayloadへ追加し、checksumにも加算する。G36経路にはRCP2 User SysEx経路と同様のp1/p2 7-bit事前検証が見当たらない。
+- したがって、p1またはp2の下位byteが0x80..0xFFの場合、ValleyBellはその置換byteをSysEx payload/checksumから除外する一方、S-MU G36はbyteを出力・加算する。MIDI SysExのdata byteとしては7-bit制約に反する入力での境界動作差である。
+- G36 sequence recordのp1は16-bit fieldだが、ValleyBellは置換用cmdP1としてrecord内の下位byteを読み、S-MUも置換時にu8へ変換するため、今回の差は上位byteの扱いではなく、置換後byteのbit 7フィルタ有無にある。
+- RCPFormat.txtはp1/p2をSysEx streamに使うdata bytesと記述するが、今回確認した記述だけでは不正なhigh-bit値の実データ出現頻度は分からない。実サンプルのp1/p2値は未取得のため、有効ファイルでこの差が顕在化するかは未確認。
+
+### 0x84 checksumと回帰fixtureの確認
+- G36プレイヤーの回帰fixtureは、テンプレート `41 10 82 80 81 83 01 02 84 F7`、p1=22、p2=33を使い、出力 `F0 41 10 00 16 21 01 02 7D F7` を検査する。
+- このfixtureは0x84を1回だけ使用する。したがって、0x84で出力したchecksum byteを次の0x84の計算へ加算する性質は、現在のG36 fixture単体では直接検査していない。実装commit `00d6ea4661cf075c56a4f91854e1267ce464a0d9` の差分では、出力値を共通のappend/checksum経路に通すことを確認した。
+- `tests/verify.txt` の `RCP3/G36 User SysEx` 行は上記の単一合成例の成功を示す。別のG36 User SysEx専用caseや実サンプルのbyte-level検査がこの結果に含まれるとは確認できない。
+- 現時点で直接不足している回帰条件は、p1/p2の0x7F/0x80境界、連続した0x84、0x83によるchecksum再初期化、全F7 slot、F7なし24-byte slot、埋め込みF7後の無視、未知high-bit control、空SysEx抑止である。
+
+### 出典・評価
+- G36 User SysExのtoken定義とslot配置はRCPFormat.txtにも記載される。checksumの0x84出力値を次のchecksumへ含める処理はValleyBell実装で確認でき、S-MU側には先行するRCP2実装の内部precedentもある。
+- 今回の7-bitフィルタ差は境界入力での動作差であり、コードコピーの証拠ではない。未知high-bit controlをskipする設計と、通常の7-bit置換・checksum処理が参照実装に近いことは引き続き区別する。
+- 結論は変更しない。参照動作の確認・互換性意図は記録されているが、直接GPLコードのコピー/翻案は今回も立証されていない。BSD-3-Clauseでのライセンスクリアランスは未解決。
+
+### 作業範囲
+- S-MU G36 player、RCP3 parser、verify.cppのG36 fixture、tests/verify.txt、RCPFormat.txt、および固定ValleyBell rcp2mid.cの該当処理を静的比較。
+- 今回は資料のみ更新。製品ソース、build、tests、PR comment/stateは変更していない。
