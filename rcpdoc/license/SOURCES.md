@@ -548,3 +548,28 @@ The archived caller excerpt is evidence of source exposure, not proof that helpe
 - [ValleyBell RcpTrk2MidTrk track length decode](https://github.com/ValleyBell/MidiConverters/blob/a73c748960d57bd194fb64931ce07d2c1fa1bd01/rcp2mid.c#L747-L827), including 16/17-bit length reconstruction and track-local main-loop boundary.
 - [ValleyBell RCPFormat.txt](https://github.com/ValleyBell/MidiConverters/blob/a73c748960d57bd194fb64931ce07d2c1fa1bd01/RCPFormat.txt) — fixed format reference; User SysEx slot padding at lines 62–66, 0x90..0x98 token/continuation descriptions at lines 117–131.
 - S-MU source blob for this comparison: src/rcp.cpp eefbb927f86cbfecabaeb4edd7e6aa30fae90dce; parse_sequence, F8/F9 owner grouping, 0x98 collection, and track-local parse_tracks.
+
+
+### 2026-12-22 — RCP2 raw sample corpus（0x98横断走査）
+
+対象はprivate-data repo pikachu364/S-MU2000-private-dataのmain branch、各ディレクトリ内のRCP file。Git blob SHAは取得時点の識別子。
+
+| Sample | Path | Size | Blob SHA | 0x98 |
+|---|---|---:|---|---:|
+| BUTTFLY | RCP_DATA/BUTTFLY/BUTTFLY.RCP | 86,078 | 602dac27bfa8a4c79767e2edc3abcbcd417cee11 | 0 |
+| CHISA140 | RCP_DATA/CHISA140/CHISA140.RCP | 77,118 | 1bb21682454928f481430658e2f1df475f2085bb | 0 |
+| DAISEI92 | RCP_DATA/DAISEI92/DAISEI92.RCP | 41,586 | da509b7c981e1db413ddd0dd9afdfe9deed827f3 | 0 |
+| DINA | RCP_DATA/DINA/DINA.RCP | 137,650 | 835eb433e953c8b30fc902c27d1dda740bf5aabc | 1 |
+| D_TO_D | RCP_DATA/D_TO_D/D_TO_D.RCP | 135,314 | cbcd7aa4f5e7d74b8d8f91ecf0fc2adb3072e8b8 | 0 |
+| FC | RCP_DATA/FC/FC.RCP | 73,658 | 4a51c18131d238cac6453dc8618be0984ae3e628 | 0 |
+| JUPITER | RCP_DATA/JUPITER/JUPITER.RCP | 110,038 | 639003027b196b7639f011056b720907dd9f3929 | 0 |
+| L_WING88 | RCP_DATA/L_WING88/L_WING88.RCP | 64,676 | c32e1ad8eeddd308d0da028d991586ce0d660f9b | 122 |
+| MIND | RCP_DATA/MIND/MIND.RCP | 23,830 | 1fe210cef3982cdb87ecd0a8564d629ed38a6441 | 0 |
+| RFANKAMX | RCP_DATA/RFANKAMX/RFANKAMX.RCP | 122,766 | 040cfd52eac496301bc3111d5ac4dd3ea61ffaf4 | 0 |
+| SEKIJITU | RCP_DATA/SEKIJITU/SEKIJITU.RCP | 121,730 | c8f18814f5b5cbec516a8832fd1b828d8c76ec83 | 0 |
+| SOLID_GS | RCP_DATA/SOLID_GS/SOLID_GS.RCP | 60,466 | a3a124696f7998e7e503a98f39e31000a8d6d2ee | 0 |
+| WINGS_55 | RCP_DATA/WINGS_55/WINGS_55.RCP | 57,794 | 7664cb87b6760c7978f66ed1dd266d91724d1586 | 0 |
+
+全13 fileで宣言track数のtrackを走査し、各trackにFEを確認。L_WING88は36 tracksの終端offset 64642後に34-byte trailer（"RCFW Ver1.2-000 Serial:81-702634" + NUL×2）がある。RCP2 command定義は同じ固定版ValleyBell RCPFormat.txtのlines 117–131を参照: https://github.com/ValleyBell/MidiConverters/blob/a73c748960d57bd194fb64931ce07d2c1fa1bd01/RCPFormat.txt
+
+L_WING88の122 chainは合計779 F7 continuation records / 1,558 bytes。全chainに末尾F7があり、117件は1個、5件は2個。0x80..0x84 tokenなし、0xFFが3 byte。各chainのValleyBell/S-MU処理結果は静的比較で122/122一致（実MIDI出力のruntime比較ではない）。
