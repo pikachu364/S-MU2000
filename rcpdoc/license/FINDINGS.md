@@ -2947,3 +2947,14 @@ ValleyBell固定 RCPFormat.txt lines 62–66、119–131はUser SysEx slot layou
 S-MU初回実装commit 67258717の0x90..0x97処理では、0x80/81/82の置換値と0x84 checksum byteをchecksum accumulatorに加算していなかった。d6e63feがappend_dataを導入してこれらをchecksumに含めるよう修正し、9d8b1cadがF0 prefixを追加した。現行sourceでは置換値とchecksum byteもchecksumに含まれる。これは実装履歴上のsemantics修正を示すが、GPL helper本体のコピーを示すものではない。
 
 **評価:** 0x80/0x81/0x83/0x84は実サンプルで確認済み、0x82は未確認。出力挙動は実データと保存済みconverter outputで一致したが、コード表現の複製は未立証。実装前caller exposureと参照動作への明示的なsemantics alignmentはprovenance懸念として維持。GPL直接コピー/翻案未立証、BSD-3-Clause clearance未解決。
+
+## 28.9 2026-12-22 — RCP2 signatureを持つR36 sample 4件の補助走査
+
+.RCP拡張子の13 sampleに加え、R36_DATA配下の4ファイルも確認した。拡張子は.R36だが、全件がRCM-PC98V2.0 signatureを持ち、RCP2と同じ固定header/track layoutで36 tracksを解析できた。4件すべてで36 tracksのFE terminatorとfile boundaryを確認した。
+
+- BLUEOP88.R36: 42,526 bytes、blob 1229a6966b306bd7ffd251abb572f19487695f5f。User SysEx slotに0x80..0x84なし、0x90..0x97 commandなし。
+- EVAN88.R36: 60,314 bytes、blob 7c1a6343f7a5287b2bd866411979ce6907289e45。tokenなし、commandなし。
+- MIND55.R36: 23,438 bytes、blob 7f47e6d684f1a61445c2760c7565df0f1d8dc7aa。tokenなし、commandなし。
+- RUSTY_GS.R36: 25,150 bytes、blob e6252a7fecdcd378c05d7c6ed1f522d5b2cb331c。slot index 1に0x81が1個あるが、sequence内の唯一のUser SysEx commandはTrack 0 record 13の0x92（slot index 2）であり、slot 1は呼び出されない。
+
+従って、この補助4件で0x82は未検出。RUSTY_GSの0x81はheaderに格納された未使用templateの例であり、実際の置換処理の実データ例としては数えない。13件の.RCP corpusで確認したRFANKAMX/SOLID_GS/WINGS_55の実使用例と区別する。
