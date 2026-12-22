@@ -1770,3 +1770,30 @@ GPLコードの具体的な貼り付けが記録された会話（RCP対応コ�
 - G36 User SysExのF7境界動作について、S-MUと固定ValleyBell実装の静的比較結果は前節から変更なし。新たに確認したのは、現行回帰テストの判定がevent存在確認に留まり、余分な出力を検出しない点。
 - 参照動作の確認・互換性意図は確認済み、直接GPLコードのコピー/翻案は未立証、BSD-3-Clauseでのライセンスクリアランスは未解決。今回のテスト検査粒度の分析は、コード由来に関する証拠を追加するものではない。
 - `src/verify.cpp` と関連ソースを読み取り、既存fixture構造・test flags・終了statusへの接続を確認。製品ソース、tests、build、サンプルファイル、PR comment/stateは変更していない。
+
+
+## 2026-12-22 — G36 User SysExの置換値・連続checksum tokenを追加比較
+
+### p1/p2が7-bit範囲外の場合
+- S-MU現行 `src/ui/player.cpp` はtemplate token 0x80/0x81を `e.p1` / `e.p2` で置換し、値のbit7を検査せずpayloadへ追加し、checksumにも加算する。
+- 固定ValleyBell commit `af54e53696698c2f49f205fc9ed9068f1a82306d` の `ProcessRcpSysEx()` は置換後の値を共通の7-bit判定へ通す。bit7が立っている場合はpayloadにもchecksumにも追加しない。
+- よってp1/p2が0x80以上の場合、templateに0x80/0x81が含まれると両実装の出力byte列および後続checksumが異なり得る。S-MU側はSysEx payload内にbit7-set data byteを出力する可能性があり、通常のMIDI SysEx data byteの7-bit制約にも反する。
+- `RCPFormat.txt` はp1/p2をSysEx streamで使用する「data bytes」と記述するが、この箇所にp1/p2の上限値を明示した記述は見つからなかった。MIDI SysEx data byteの7-bit制約からは0x00..0x7Fが妥当な入力範囲と考えられるが、G36 command recordのp1/p2フィールド自体が常に7-bit値に制限されることを、この資料だけで証明したわけではない。
+- 4件の実G36 User SysEx callではp1/p2はすべて7-bit内であり、この差は観測されていない。今回の差は境界/不正入力時の実装差として扱い、通常ファイルで発生する既知不具合とは評価しない。
+
+### 連続0x84 checksum token
+- S-MUは `unsigned int checksum` を使い、0x84で `(0x100 - checksum) & 0x7f` を生成した後、その出力値もchecksumへ加算する。
+- ValleyBellは8-bit `UINT8 chkSum` を使うが、0x84で同じ式の値を作り、共通の7-bit data処理で出力後にchecksumへ加算する。
+- ValleyBell側の8-bit wrapとS-MU側の非wrap累積は、最終出力式が下位7-bitだけを見るため、0x84の出力値に関して合同となる。両者ともchecksum byte自身を次のchecksum計算へ加算する。
+- したがって0x84が連続する場合も、同じ先行data列に対する出力は一致する。例えばchecksumが0x01の状態なら最初の0x84は0x7F、これを加算した後の次の0x84は0x00となる。これはコードの式からの静的導出であり、専用fixtureを実行した結果ではない。
+- 0x83は両実装ともchecksumを0へ戻す。0x83を0x84の間に置いた場合も、それ以降はリセット後の値から再計算される。
+
+### 未知high-bit token
+- 0x80..0x84以外のhigh-bit token（F7を除く）について、S-MUは明示的にcontinueし、ValleyBellはdefault分岐後に共通7-bit判定で出力対象外となる。
+- 出力byte列とchecksumへの影響はどちらも「無視」で一致する。違いはS-MUが無言でskipする一方、ValleyBellはunknown commandの診断メッセージを出す点。
+- 今回の4実サンプルでは未知high-bit token、連続0x84、bit7-set p1/p2 callはいずれも確認できていない。
+
+### 評価・作業範囲
+- 新たに確認した具体的な動作差は、p1/p2のbit7-set置換値に対する7-bit filteringの有無。連続0x84と未知high-bit tokenの出力意味論は一致する。
+- これらは参照実装との挙動比較であり、ソースコードの直接コピー/翻案を示す証拠ではない。参照動作の確認・互換性意図は確認済み、直接GPLコードのコピー/翻案は未立証、BSD-3-Clauseでのライセンスクリアランスは未解決のまま。
+- S-MU `src/ui/player.cpp`、ValleyBell固定commitの `rcp2mid.c`、同commitの `RCPFormat.txt`、既存G36回帰テストを読み取り比較。製品ソース、tests、build、サンプルファイル、PR comment/stateは変更していない。
