@@ -342,7 +342,17 @@ GPLコード提示会話と実装会話が別であるため、「GPL handler本
 
 ## 20. RCP2 User SysEx呼び出し側履歴とE6無効route差（2026-12-22）
 
-- private transcriptの初期RCP2 parser調査区間には、ValleyBell `rcp2mid.c` の90..97呼び出し側（dummy route skip、header slot選択、`ProcessRcpSysEx`呼出し、F7補完、空出力抑止）が貼られている。これは対象branchの90..97実装commit `67258717d1aeefd4068f8b65e7fa0fcac6d4bb6e`（2026-10-24 21:06:41 UTC）より前の会話記録。ただしProcessRcpSysEx関数本体は貼付範囲に含まれず、個別message timestampも抽出アーカイブには残っていない。
+- private transcriptの初期RCP2 parser調査区間には、ValleyBell rcp2mid.c の90..97呼び出し側に加え、0x98呼び出し側（GetMultiCmdDataSize → buffer確保 → ReadMultiCmdData → dummy route判定 → ProcessRcpSysEx → WriteLongEvent）も貼られている。90..97実装commit 67258717d1aeefd4068f8b65e7fa0fcac6d4bb6e と0x98実装commit 52591cef7debbd183a3505c790ec058896fae363 の双方より前の会話区間。ただしGetMultiCmdDataSize、ReadMultiCmdData、ProcessRcpSysExの関数本体は貼付範囲外で、個別message timestampも抽出アーカイブには残っていない。詳細はLOGの2026-12-22追記とFINDINGS section 28.1を参照。
 - RCP2初期実装は `67258717`。その後 `d6e63fe` で置換値/0x84 checksum値もchecksumへ加算するよう修正、`9d8b1ca` でF0 prefix追加、`0491baa` で未知high-bit tokenをreferenceに合わせskipするよう変更。
 - 新たに確認した互換性差: ValleyBellは90..97処理の冒頭で `midiDev == 0xFF` をskipし、E6 dummy route後のp1/p2検査をしない。S-MUはp1/p2の7-bit検査後に `current_route_enabled` を確認するため、E6で出力無効の後に範囲外p1/p2が来るとエラーになる。詳細は `LOG.md` の「RCP2 User SysEx実装前の呼び出し側コード露出とdummy-route境界差」と `FINDINGS.md` section 27.7を参照。
 - 評価: ValleyBell呼び出し側コードへの事前接触を補強するが、ProcessRcpSysEx本体のコピー・翻訳・実質的翻案は未立証。BSD-3-Clauseの法的クリアランスは未解決。route差は互換性上の分岐順の違いであり、ライセンス結論とは分ける。
+
+
+## 21. RCP2 0x98 caller code事前提示の確認（2026-12-22）
+
+- 会話アーカイブの貼付出力 sed -n '840,1010p' /tmp/rcp2mid.c には、90..97だけでなく0x98 caller（962–979行付近）も含まれる。size算出、buffer確保、F7 continuation読込、dummy route判定、ProcessRcpSysEx呼出し、F0 MIDI SysEx出力までが提示されていた。
+- helper本体は貼付されていない。GetMultiCmdDataSize（約1671行）、ReadMultiCmdData（約1695行）、ProcessRcpSysEx（約1832行）の内部実装・token/checksum loopを直接見たとは扱わない。
+- ValleyBellはsize/readの二段階と動的buffer、共通helperを使用する。S-MUはloop展開後sequenceをvectorで走査し、inlineでtoken展開する。S-MUのloop境界対策はb9a3e37eおよび1632352660で追加された別構造。
+- 空continuation/F7のみ、F7欠落、初期p1/p2範囲検査にコード上の条件付き差がある。MIDI writerを通した実出力差や正常ファイルでの発生有無は未確認。
+- Provenance評価: 0x98 caller codeへの実装前接触は確認でき、来歴懸念は従来より具体化。ただしhelper本体の移植・長い逐語的一致・著作権上保護される表現の複製は未確認。GPL派生物ともclean-room独立とも確定せず、BSD-3-Clause clearanceは未解決。
+- 詳細はLOGの「RCP2 0x98 caller code exposureの確認とcontinuation処理構造の比較」、FINDINGS section 28.1を参照。
