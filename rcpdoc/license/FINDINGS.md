@@ -1285,7 +1285,7 @@ private-dataの会話アーカイブにある sed -n '840,1010p' /tmp/rcp2mid.c 
 4. 収集後にmidiDev == 0xFFなら出力をskip。
 5. ProcessRcpSysExへp1/p2/current MIDI channelを渡し、WriteLongEventでF0 SysExとして出力。
 
-ただし、GetMultiCmdDataSize（1671行付近）、ReadMultiCmdData（1695行付近）、ProcessRcpSysEx（1832行付近）の関数本体は貼付範囲外である。helper内部の走査実装やtoken/checksum loopが会話に提示されたとは扱わない。この会話区間はS-MUの0x98実装commit 52591cef7debbd183a3505c790ec058896fae363（2026-10-24 21:28:04 UTC）より前に位置するが、アーカイブに個別message timestampは残っていない。
+ただし、この840–1010行の貼付範囲にはGetMultiCmdDataSize（1671行付近）、ReadMultiCmdData（1695行付近）、ProcessRcpSysEx（1832行付近）の定義は含まれない。別の貼付出力（sed -n '1460,1680p'）にはGetMultiCmdDataSizeの宣言、ローカル変数、初期化、RCP2分岐、およびF7 recordを4 byte刻みで走査するfor文の先頭までが含まれていた。loop body、RCP3分岐、returnは含まれず、ReadMultiCmdData / ProcessRcpSysExの関数本体も確認できない。この会話区間はS-MUの0x98実装commit 52591cef7debbd183a3505c790ec058896fae363（2026-10-24 21:28:04 UTC）より前に位置するが、アーカイブに個別message timestampは残っていない。
 
 実装構造は次のように異なる。
 
@@ -1299,11 +1299,19 @@ private-dataの会話アーカイブにある sed -n '840,1010p' /tmp/rcp2mid.c 
 - F7が存在しないpayload: S-MUは最後にF7を補完する。ValleyBellの0x98 callerには90..97 callerと異なりF7補完がない。正常な0x98 templateでF7欠落が許容されるか、実サンプルに欠落例があるかは未確認。
 - 初期p1/p2の範囲: S-MUはcontinuation収集前に7-bit検査する。ValleyBell callerに同じ事前検査はなく、ProcessRcpSysExはhigh-bit置換値を出力せずchecksumにも加えず続行する。section 28の既存評価を維持する。
 
-**ライセンス評価:** 実装前の0x98 caller codeへの接触は確認済みとなり、0x98の来歴懸念は従来より具体化した。ただし、helper本体は提示されておらず、S-MUのデータ構造・処理段階・loop境界対策は異なる。現時点で長い逐語的一致、helper本体の移植、著作権上保護される表現の複製・翻案は確認していない。GPL派生物ともclean-room独立とも法的に確定せず、BSD-3-Clauseのクリアランスは未解決のままとする。
+**ライセンス評価:** 実装前の0x98 caller codeへの接触は確認済みとなり、0x98の来歴懸念は従来より具体化した。ただし、GetMultiCmdDataSizeの冒頭断片は会話内に提示されているものの、loop bodyを含む完全な関数本体は確認できず、ReadMultiCmdData / ProcessRcpSysExの関数本体も提示された記録は見つかっていない。この追加断片がS-MUの0x98実装commitより前か後かもtimestamp欠落により確定できない。S-MUのデータ構造・処理段階・loop境界対策は異なる。現時点で長い逐語的一致、helper本体の移植、著作権上保護される表現の複製・翻案は確認していない。GPL派生物ともclean-room独立とも法的に確定せず、BSD-3-Clauseのクリアランスは未解決のままとする。
 
 
 
 補足: 固定ValleyBell commit af54e53696698c2f49f205fc9ed9068f1a82306d のmidi_funcs.h WriteLongEvent（142–155行）を追加確認した。length 0/1時の出力形式は上記のとおり。実サンプルDINA.RCPの唯一確認済み0x98は13件のF7 continuation（26 byte）を持ち、末尾F7 F7を除く24 byteがpayloadであるため、この空/F7-only境界差の実例ではない。length 0時にNULL data pointerを渡すmemcpyのC規格上の適否は未評価。
+
+
+
+#### 28.2 GetMultiCmdDataSize冒頭断片の追加確認（2026-12-22）
+
+会話「RCP対応コミット調査」（ID 6ac2fc8e-c784-83ee-8633-2e278cedd88e）の別の貼付出力 sed -n '1460,1680p' /tmp/rcp2mid.c は、GetMultiCmdDataSize定義の冒頭（rcp2mid.c 1671–1680行）を含む。見えているのは関数宣言、ローカル変数、MCMD_INI_INCLUDEに基づく初期化、RCP2分岐、F7 recordを4 byte strideで走査するfor文のheaderまでである。loop bodyや関数の残りは貼付範囲外。
+
+ReadMultiCmdData（1695行付近）およびProcessRcpSysEx（1832行付近）の関数本体は、今回の会話アーカイブ全文検索では見つからなかった。GetMultiCmdDataSize冒頭断片がS-MUの0x98実装commit 52591cef（2026-10-24 21:28:04 UTC）より前か後かは、個別message timestampが保存されていないため未確定。従って、この断片を実装前の接触証拠としては数えず、時刻不明の追加source exposureとして扱う。
 
 
 ### 29. 実RCP2サンプル報告書における90..97 User SysEx出現確認
