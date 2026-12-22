@@ -1741,3 +1741,32 @@ GPLコードの具体的な貼り付けが記録された会話（RCP対応コ�
 ### 作業範囲
 - S-MU `src/rcp3.cpp`, `src/ui/player.cpp`, `src/verify.cpp` と固定ValleyBell `rcp2mid.c`, `RCPFormat.txt` を静的に比較。
 - 製品ソース、build、tests、サンプルファイル、PR comment/stateは変更していない。
+
+
+## 2026-12-22 — G36 User SysEx回帰テストの検証強度を追加確認
+
+### 既存テストの検査粒度
+- 現行 `src/verify.cpp` の `check_rcp3_player()` は、期待するSysEx byte列と一致するeventが少なくとも1件存在するかを `user_sysex_ok` で判定する。
+- ただし、SysEx eventの総数や期待byte列と異なる余分なSysEx eventの有無は検査していない。そのため、期待eventが重複出力された場合や、別の不正SysEx eventが追加された場合でも、当該判定だけでは検出できない。
+- これは現行コードのテスト判定条件から分かる検査範囲の制限であり、実装に重複出力等の不具合が存在することを示すものではない。
+
+### 境界テストの期待値と検査方法
+- 既存の `check_rcp3_player()` は固定headerを構築し、slot 0のtemplateを `0x0B18 + 0x18` に配置し、track sequenceに0x90 commandとFE終端を置いて `ui::player::add_from_memory()` を呼ぶ。新しい境界caseも同じ公開player APIを使う構成が可能。
+- ケースごとの期待結果:
+  - 全F7 template: SysEx event 0件。
+  - 先頭F7の後ろにdataを置くtemplate: 最初のF7で停止するためSysEx event 0件。
+  - dataの後ろに途中F7、その後ろにもdataを置くtemplate: 最初のF7までを出力し、例えば `41 F7 01 02` なら `F0 41 F7` のevent 1件。
+  - F7を含まない24-byte template: 24 byteを出力し、末尾F7を追加したevent 1件。
+- 各caseは、単に期待byte列の存在を探すのではなく、SysEx eventを抽出して件数とbyte列全体を比較する方が強い。イベントなしcaseでは0件、出力caseでは1件を明示的に検査する。
+- これらは現行実装と既存fixture構造から導いたテスト設計案であり、まだ追加・実行していない。
+
+### テスト統合上の観察
+- `check_rcp3_player()` は通常Note On/Offの検査とUser SysEx検査を同じfixtureで行い、global test flagsを通じてverify終了statusへ反映する。
+- `check_rcp3_tick_order()` にはローカルのG36 fixture builderがあるが、現状のrecord配列はsequence recordを表し、headerのUser SysEx slotを設定する引数はない。
+- したがって境界テストを追加する場合、単純にtick-order builderを流用するだけではslot templateを設定できない。専用の小さなfixture builderを作るか、builderにslot templateを明示的に渡せる形へ拡張する必要がある。
+- 今回の調査では、専用builderの方が変更範囲を限定しやすいと判断した。ただし、実装変更は行っていない。
+
+### 評価と作業範囲
+- G36 User SysExのF7境界動作について、S-MUと固定ValleyBell実装の静的比較結果は前節から変更なし。新たに確認したのは、現行回帰テストの判定がevent存在確認に留まり、余分な出力を検出しない点。
+- 参照動作の確認・互換性意図は確認済み、直接GPLコードのコピー/翻案は未立証、BSD-3-Clauseでのライセンスクリアランスは未解決。今回のテスト検査粒度の分析は、コード由来に関する証拠を追加するものではない。
+- `src/verify.cpp` と関連ソースを読み取り、既存fixture構造・test flags・終了statusへの接続を確認。製品ソース、tests、build、サンプルファイル、PR comment/stateは変更していない。
