@@ -2470,3 +2470,43 @@ conversations-001内のRecomposer 98 V3調査では、ValleyBell RCPFormat.txt�
 
 - 公開commit差分・親commit・履歴分岐、private conversation 2ファイルの該当範囲、ValleyBell固定commitのRCPFormat.txtを静的照合。
 - 今回の変更はLOG.md追記のみ。製品ソース、tests、build、samples、PR comment/stateは変更していない。
+
+
+## 2026-12-22 — 実RCP2サンプル4曲でD0〜D3 aliasの出現有無を確認
+
+### 対象データ
+
+private-data branch `analysis/recomposer95-disasm` の `RCP_DATA` にある実RCP2ファイルと、既存のsample-30 raw-record dumpを照合した。今回の確認は既存dumpの静的集計であり、RCP parserの再実行ではない。
+
+- sample-01：`private-data/RCP_DATA/BUTTFLY/BUTTFLY.RCP`、raw dump blob `4a24a06a8412543d77cd85fbfb49f602ce5f3639`。
+- sample-02：`private-data/RCP_DATA/FC/FC.RCP`、raw dump blob `1bb45b491cdfbe1961903ebaa4be752a0f181e8f`。
+- sample-03：`private-data/RCP_DATA/WINGS_55/WINGS_55.RCP`、raw dump blob `482506bf0ecebe162bbf44d15d16c2728b420f4e`。GitHub Contents UTF-8取得ではdecode errorとなったため、base64取得後にASCII record行を抽出して集計。
+- sample-04：`private-data/RCP_DATA/L_WING88/L_WING88.RCP`、raw dump blob `e0248f62c6c8669e0d25edd66871e30fc3658f13`。
+
+### コマンド出現数
+
+`raw_record: ... code=XX` のrecord codeフィールドを対象に集計。file_offset内の同じ16進文字列は数えていない。
+
+| Sample | D0 | D1 | D2 | D3 | DD | DE | DF |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| BUTTFLY.RCP | 0 | 0 | 0 | 0 | 5 | 16 | 4 |
+| FC.RCP | 0 | 0 | 0 | 0 | 6 | 40 | 3 |
+| WINGS_55.RCP | 0 | 0 | 0 | 0 | 74 | 86 | 8 |
+| L_WING88.RCP | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+
+- 4ファイルすべてでD0/D1/D2/D3は0件。
+- 3ファイルでDD/DE/DFのRoland系recordが存在。特にWINGS_55.RCPではDD=74、DE=86、DF=8。
+- よって今回の4曲はD0/D2/D3 aliasの意味を実証する入力ではない。一方、DD/DE/DFの実データ上の利用は確認できる。
+- これは4サンプルに限定された観測であり、RCP2全体でD0〜D3が使われないことや、legacy aliasが存在しないことを意味しない。
+- 実ファイル本体の再取得・再パース・再変換は今回実施していない。既存raw-record dumpに対する集計として扱う。
+
+### Provenance評価への影響
+
+- D0/D2/D3のalias根拠は引き続き未特定。今回の4曲ではalias使用を裏付ける実例が得られなかった。
+- D0〜D3を含む別の実RCP2サンプル、Recomposerの一次資料、legacy形式を明示する資料の確認が必要。
+- DD/DE/DFは実サンプルで使用されるため、S-MUの状態連鎖・checksum・mute経路の互換性検証を優先する価値がある。
+
+### 作業範囲
+
+- private-dataのsample-30 raw-record dump 4件を読み取り、record codeの件数を集計。
+- 今回の変更はLOG.md追記のみ。製品ソース、tests、build、samples、PR comment/stateは変更していない。
