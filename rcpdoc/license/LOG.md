@@ -2100,3 +2100,83 @@ ValleyBell固定commit `af54e53696698c2f49f205fc9ed9068f1a82306` の `RCPFormat.
 
 - RCPFormat.txtのF8/F9仕様、ValleyBell rcp2mid.cのG36トラック処理、S-MU G36 parser/player、verify.cppのRCP2/G36テスト境界を照合。
 - LOG.md以外の製品ソース、tests、build、samples、PR comment/stateは変更していない。
+
+
+## 2026-12-22 — G36 FC/FD小節リピート処理の参照実装・仕様・テスト範囲を照合
+
+### 仕様上のG36 FCレコード
+
+ValleyBell固定commit `af54e53696698c2f49f205fc9ed9068f1a82306` の `RCPFormat.txt` 199〜209行を確認。
+
+- FCの `p0`：繰り返す小節番号（0は先頭、1は最初のFD後など）。
+- G36のFCの `p1`：小節内の先頭コマンド番号。最初のコマンドIDは `0x30`。
+- G36のジャンプ先オフセット：`0x2E + (p1 - 0x30) * 6`。
+- FCが別のFCを指す連鎖があり、最終FCの参照先の処理後は最初のFC直後へ戻る。
+- FDは小節終端。
+- F0〜FFコマンドではp0の遅延としての意味は無視。
+
+### パーサーのフィールド対応
+
+S-MU `src/rcp3.cpp` 75〜76行は、6バイトレコードを `p2=data[pos+1]`、`p0=LE16(data+pos+2)`、`p1=LE16(data+pos+4)` として読む。仕様どおりのフィールド配置であり、p0/p1の取り違えは確認されない。
+
+### ValleyBell参照実装
+
+`rcp2mid.c` のG36トラック処理（固定commit内のPreparseRcpTrack/トラック処理。FC/FDの該当箇所は約1574〜1640行）：
+
+- トラック開始時に `measPosCount=0` とし、先頭コマンド位置を `measurePos[0]` に記録してカウントを1にする。
+- FCのG36分岐で、p0を小節番号、p1をコマンドIDとして読む。
+- p1から `0x002E + (p1 - 0x0030) * 6` の相対バイト位置を算出。
+- `parentPos` がなければFC直後の位置を保存し、FC連鎖をたどる。参照先がFCでなくなるまで連続処理する。
+- 参照先のFDに到達すると、`parentPos` に戻して親側の処理を続け、FD位置を小節位置配列へ追加して小節数を進める。
+- FCが既にリピート処理中に現れた場合は、親位置へ戻る。
+- 無効な小節番号や自己参照相当のケースは、主に警告/ループ終了として処理を継続する。
+
+### S-MU G36プレイヤー実装
+
+対象：`src/ui/player.cpp`（branch `feature/rcp2-parser-skeleton`、blob `94b4782cd0957e04bb863aec8fedfb08772b9d7a`）、実装commit `dcb61aabe7fcc0de24818c4662b956e4d631f84b`（2026-10-31）。
+
+- `measure_count` を1から開始し、FDごとに増やす。
+- FCでは `e.p0` を小節番号として `measure_count` と比較し、`e.p1` から `0x30` を引いてシーケンス配列インデックスを得る。
+- `repeat_return` に最初のFC直後のイベントインデックスを保存。
+- `following_fc_chain` が真である間は、FC連鎖中として親位置への復帰を保留し、FCからFCへの連鎖をたどる。
+- 参照先のFDでは保存済みの `repeat_return` に戻り、カウントを進める。
+- FCがリピート処理中に再出現した場合（FC連鎖の継続中を除く）は、保存した親位置へ戻る。
+- 不正な小節番号、ID範囲外、FE参照、自己参照をエラーとしてトラック変換を拒否する。
+- `steps_left = sequence.size() * 128 + 1` によって展開処理の上限を設ける。
+
+### 対応関係と実装上の差
+
+**意味・状態遷移上の対応**
+- S-MUの `repeat_return` は参照実装の `parentPos` に対応する。
+- `following_fc_chain` は参照実装の「FC -> FC -> ... を親復帰せず追跡する」処理を明示的な状態フラグに分けたものと読める。
+- FCのp0/p1、G36コマンドID変換、FDでの親位置復帰は、仕様・参照実装と整合する。
+- よって、前回の調査開始時に示した「p0/p1の対応が違う可能性」は否定された。フィールド対応の不一致は確認されない。
+
+**内部表現・エラー処理の差**
+- ValleyBellは生ファイルのバイト位置 `inPos/parentPos` と `measurePos[]` を使う。S-MUは解析済みレコードの配列インデックスと `repeat_return` を使う。
+- ValleyBellは小節位置配列を保持し、FCのp0を配列件数と比較する。S-MUは `measure_count` で件数だけを保持し、p1から直接配列インデックスを算出する。
+- ValleyBellは無効な参照を警告してそのFC処理を抜けるケースがある。S-MUは不正参照をエラーとして変換全体を拒否する。
+- S-MUは展開ステップ上限を持つ。今回確認した参照箇所には同等の一般的なステップ予算は見られない（参照側には個別の再帰/オーバーフロー防止条件あり）。
+- `repeat_return` と `following_fc_chain` の組み合わせは、`parentPos` とFC連鎖ループを別状態に分けた実装であり、表現・制御構造は同一ではない。
+
+### テスト範囲
+
+`src/verify.cpp` のFC/FD詳細テスト（`check_rcp_fc_repeats()`、約1990行以降）と、FD復帰・FC連鎖・不正参照のテスト（約2020〜2090行）はRCP2側の `rcp::sequence_event` / `expand_note_key_signature_tempo_timeline()` を対象とする。
+
+G36側の `check_rcp3_player()` は通常ノートとUser SysExを検証するが、今回確認した範囲ではG36 FC/FDの合成シーケンスを通す回帰テストは見つからなかった。後半のG36サンプル統計処理はFC/F8/F9/FEの件数を数えるだけで、展開結果を検証するものではない。
+
+したがって、RCP2側のFC/FDテストをG36側の実装検証として扱わない。G36のFC連鎖、FD復帰、不正ID、循環参照、展開上限は専用テストが必要。
+
+### Provenance評価と限界
+
+- 参照実装とS-MU実装には、FC連鎖・親位置保存・FDでの復帰という同じ仕様上の状態遷移がある。
+- S-MUの変数名・データ構造・インデックス表現・エラー処理は参照実装と異なる。
+- これらの差は独立した実装と整合する要素だが、アルゴリズムの対応関係が強いこと自体は否定できない。
+- 直接コピー/実質的翻案を立証する長い一致コード片は、今回の差分・該当関数比較では確認していない。
+- Private historyは今回の取得で404となり、FC/FD実装前の会話に参照関数本体や具体的ソース断片が提示されていたかを新たに監査できなかった。実装時のモデル入力コンテキストも復元できない。
+- よって、参照挙動を知っていた可能性とソース表現を直接参照したかどうかを区別する。clean-room independenceは未証明、BSD-3-Clauseでのライセンスクリアランスは未解決。
+
+### 作業範囲
+
+- RCPFormat.txtのFC/FD仕様、ValleyBell固定commitのG36 FC/FD処理、S-MU G36 parser/player、verify.cppのRCP2/G36テスト境界を照合。
+- 今回の変更はLOG.mdの追記のみ。製品ソース、tests、build、samples、PR comment/stateは変更していない。
