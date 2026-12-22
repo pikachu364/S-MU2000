@@ -1359,3 +1359,28 @@ GPLコードの具体的な貼り付けが記録された会話（RCP対応コ�
 - private-dataの履歴ディレクトリには、来歴調査メモ2件、RCP抽出会話ファイル2件（`conversations-000-RCP-only.txt`、`conversations-001-RCP-only.txt`）が存在することを確認。既存メモのとおり、GPLコードの貼り付け会話とNote Gate実装会話は別会話であり、完全なraw JSON・tool trace・生成patchは現アーカイブから確認できない。
 - 既存のFINDINGS/追補に記録済みの評価を維持する。Note Gateは来歴確認の優先度が高い。F8/F9・FC/FDはGPT支援の参照動作実装として別区分。いずれもGPL派生物と法的に確定していない一方、BSD-3-Clauseの法的クリアランスも未取得。
 - 今回は公開ソース・PR・履歴の再確認と調査ログの追記のみ。製品ソース変更、ビルド、テスト実行、PRコメント投稿、PR状態変更は行っていない。
+
+## 2026-12-22 — Note Gate実装差分と参照コードの追加比較
+
+### 比較対象
+- S-MU2000のNote Gate導入commit: `0a4d13239484e9e95ceb767aed7c86c78947e527`
+- S-MU2000の親commit: `9b4769d099083b871aaed1f24114f4bbac330774`
+- ValleyBell/MidiConverters: `rcp2mid.c`、固定commit `af54e53696698c2f49f205fc9ed9068f1a82306d`
+- S-MU2000の現行ファイル取得SHA: `54adf7f86b378177934b3917bbf50977026bcfe9`
+
+### commit差分で確認した事実
+- 親commitの `src/rcp.cpp` には `expand_note_gates()` がなく、導入commitで関数・ローカル型 `running_note`・`note_off`イベント種別・呼び出し箇所・合成テストが追加された。
+- ValleyBellは各RCPレコード処理前に `CheckRunningNotes()` を呼び、同じpitchのrunning noteを見つけると `remLen = current delay + duration` に更新し、`cmdDurat = 0` として新しいNote Onを抑止する。duration=0もNote Onを出さない。
+- S-MU2000は `vector<running_note>` にpitch、生成済みNote Offのindex、絶対終了tickを保持する。同じpitchのactive entryを見つけると、既存Note Offイベントのtickを新しい終了tickへ変更し、新しいNote Onを追加しない。duration=0なら既存終了tickを現在tickへ更新してactive entryを消す。
+- S-MU2000はNote Offイベントをtimelineへ追加し、最後にtick順でstable sortする。ValleyBellはremaining-duration管理とdelay callbackを用いて逐次MIDI出力する。
+- 以上の比較では、同一pitchの再指定による既存gate延長・新規Note On抑止・duration=0抑止という状態遷移は対応する。一方、状態表現、時間管理、イベント生成・出力段階、関数構成は異なる。長い逐語的一致や同一helper本体は確認していない。
+
+### 評価・留保
+- 参照動作との意図的な対応は明確であり、単なる偶然の仕様一致ではない。
+- ただし、今回の差分比較はコード表現の複製・翻案を立証しない。型名 `running_note` の一致は既存追補にも記録済みで、フィールド構成は異なる。
+- GPT実装会話の前にno-copy方針が提示されていたことは緩和材料。ただしraw conversation JSON、tool trace、完全な生成patchが不足し、別会話に貼られたGPLコードが生成時に参照可能だったかは未確定。
+- 結論は変更しない。GPLコードの複製・派生物とは断定できず、BSD-3-Clauseの法的クリアランスも未取得。Note Gateの来歴リスクを優先調査対象として維持する。
+
+### 今回の作業範囲
+- Note Gate導入commit、親commit、S-MU2000実装、固定commitのValleyBell実装を比較し、本ログを更新。
+- 製品ソース変更、ビルド、テスト実行、PRコメント投稿、PR状態変更は行っていない。
