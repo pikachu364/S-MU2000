@@ -1506,3 +1506,39 @@ GPLコードの具体的な貼り付けが記録された会話（RCP対応コ�
 - Retrieved and searched both private RCP-only transcript files on the specified archive branch; extracted the exact G36 implementation conversation and surrounding messages.
 - Rechecked the public parser commits and fixed ValleyBell reference commit.
 - This is documentation/provenance work only. No product source, build, test, PR comment, or PR state was changed.
+
+## 2026-12-22 — G36 User SysEx follow-up: reference-behavior lineage
+
+### Additional primary-source transcript evidence
+- In the same recovered conversation `S-mu2000 rcp対応9` (ID `6ae58a16-e034-83e8-8cf1-3efcfd2e49a0`), the later G36 User SysEx discussion appears around transcript lines 134820–135060.
+- The assistant reported finding `0x90`, `0x92`, and `0x93` in `EVA3_22D.G36`, identified eight header User SysEx slots, and stated that the reference converter processes `0x90–0x97` as header-defined SysEx sends.
+- The assistant then stated that it had checked the reference converter's processing and described substitution of `p1`, `p2`, MIDI channel, and Roland checksum controls `0x83/0x84`; it then reported implementing the feature and regression tests.
+- This is stronger evidence than mere link availability: the implementation discussion explicitly says the converter's processing behavior was examined before the G36 SysEx feature was implemented.
+- Unlike the earlier structural-parser discussion, this later segment does not repeat an explicit no-copy / independent-implementation statement. The earlier no-copy statement is clear evidence of intent for the parser task, but should not be silently treated as a complete audit of every later feature.
+
+### Relevant implementation commits
+- `e160c5e43aa73b4ecd261ac8e18ce67729aa0d5f` — 2026-11-01 04:41:53 UTC, `Parse G36 user SysEx header slots`. Adds parsing of eight slots at offset `0x0B18`, each `0x30) bytes: `0x18) name plus `0x18) template bytes.
+- `a28b0b829c1527a15ef998216b204db3b016e3f4` — 2026-11-01 04:42:14 UTC, `Convert G36 user SysEx commands to MIDI events`. Adds the `0x90–0x97` event conversion, `0x80–0x84` substitutions, F7 termination, and skipping unknown high-bit template controls. The source comment explicitly says the unknown-control behavior matches the reference converter.
+- `60e0652d2ed568f22975983b559a253fd59c0755` — 2026-11-01 04:42:30 UTC, `Preserve empty user SysEx terminator semantics`. Adjusts slot extraction so an empty template still retains one F7 terminator.
+- `00d6ea4661cf075c56a4f91854e1267ce464a0d9` — 2026-11-01 04:42:53 UTC, `Match G36 user SysEx checksum substitution semantics`. Refactors substitution so the computed/replaced value is appended and included in the running checksum, matching the reference converter's checksum progression.
+- The changes were made within minutes of one another, following the transcript's reference-converter analysis.
+
+### Comparison with the fixed ValleyBell source and format document
+- Fixed reference: `ValleyBell/MidiConverters` commit `af54e53696698c2f49f205fc9ed9068f1a82306d`; `rcp2mid.c` blob `09f84edd986cbb9765230d63e54af1906a79ade7`.
+- `RCPFormat.txt` explicitly documents the G36 User SysEx table at `0xB18), eight `0x30)-byte slots, each containing an `0x18)-byte name and `0x18)-byte SysEx template without leading F0, padded with F7. It also explicitly documents commands `0x90–0x97` and token meanings `0x80) (p1), `0x81) (p2), `0x82) (current MIDI channel), `0x83) (reset Roland checksum), and `0x84) (emit checksum), plus F7 termination.
+- ValleyBell's `ProcessRcpSysEx()` implements these tokens by iterating the template, switching on high-bit control bytes, substituting p1/p2/channel, resetting/emitting checksum, terminating on F7, and adding emitted 7-bit bytes into the checksum.
+- S-MU's G36 player uses a different C++ representation and output path (`std::vector<u8>`, local `payload`, event-vector insertion), but the processing sequence is behaviorally close: token loop, switch over the same token values, p1/p2/channel substitutions, checksum reset and emission, F7 termination, then append/update checksum. Unknown high-bit controls are skipped, with an explicit comment tying that choice to the reference converter.
+- S-MU's pre-existing RCP2 implementation in `src/rcp.cpp` also implements the same token mapping, but expresses it differently (if/else chain, typed timeline SysEx event, explicit rejection of unknown replacement codes in the User SysEx path). The G36 implementation is not a verbatim reuse of that RCP2 helper; it is a separate local conversion block.
+- No long verbatim source passage, copied function body, identical variable naming, or identical data structure from ValleyBell was identified in this review. However, the algorithmic behavior and order of operations are intentionally aligned with the reference converter, and the G36 implementation discussion explicitly records that the reference converter's processing was checked.
+- Important nuance: the core token meanings and table layout are expressly stated in `RCPFormat.txt`, so agreement on those facts and transformations is expected from an implementation of the documented format. The choice to skip unknown high-bit controls is specifically described as matching the converter and is a reference-compatibility decision, not a rule explicitly stated in the format table.
+
+### Updated provenance assessment
+- Structural parser: the recovered pre-implementation conversation explicitly states the no-copy / independent-implementation constraint; no direct copied parser code has been established.
+- G36 User SysEx feature: reference-converter behavior was expressly examined before implementation. The resulting code is behaviorally aligned with `ProcessRcpSysEx()`, but the relevant substitutions/checksum rules are also directly documented in `RCPFormat.txt`. The evidence supports deliberate behavior-level compatibility; it does not by itself prove copying of protected source expression.
+- This feature deserves separate review from the structural parser. The earlier no-copy statement is mitigating context, but the transcript does not separately document a clean-room procedure for this later SysEx code.
+- Overall status remains: direct GPL source copying/adaptation is not established by the reviewed diffs; the evidence of close reference-behavior alignment is stronger than before; BSD-3-Clause clearance remains unresolved. A more conclusive assessment would require the exact model/tool context and generated intermediate code for the SysEx implementation, or an independent rewrite based only on the published format description followed by a fresh expression-level comparison.
+
+### Work performed
+- Recovered the later User SysEx segment of the implementation conversation.
+- Retrieved the exact diffs for the four G36 User SysEx commits and compared them with fixed-commit `RCPFormat.txt`, ValleyBell's `ProcessRcpSysEx()`, and S-MU's existing RCP2 User SysEx path.
+- Documentation/provenance work only; no product source, build, tests, PR comments, or PR state changed.
