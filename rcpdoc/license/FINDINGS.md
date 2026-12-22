@@ -2919,6 +2919,31 @@ GPLコードの具体的な貼り付けが記録された会話（RCP対応コ�
 
 固定ValleyBell sourceでは0x98 callerがF7 recordのp1/p2を収集し、ProcessRcpSysExが最初のF7で終了する。S-MUでは末尾F7列をtrimしF7を1つ再付加する。L_WING88の122 chainをこの2処理で静的比較すると、F0を含む出力byte列は122/122で一致した。二重F7の5 chainでも、最初のF7以降を捨てるValleyBellと、末尾F7列を一旦除去して1個戻すS-MUは同じ論理列となる。実MIDIファイルを生成して比較した結果ではない。
 
-DINAとL_WING88を合わせた実サンプル範囲では、0x98の連続payload収集とF7終端/padding、未知0xFF skipの実例が得られた。一方、0x80..0x84の置換/checksum tokenは13ファイルすべてで未検出のため、token展開の実データ検証は未実施である。出力挙動の一致はコード表現の複製を示さない。既存の実装前caller exposureは来歴懸念として維持するが、GPLコードの直接コピー/翻案は未立証、BSD-3-Clause clearanceは未解決。
+DINAとL_WING88を合わせた実サンプル範囲では、0x98の連続payload収集とF7終端/padding、未知0xFF skipの実例が得られた。一方、0x80..0x84の置換/checksum tokenは13ファイルの0x98 continuation payloadでは未検出だった（User SysEx header slotは未走査だった）。User SysEx header slotの追加走査結果はsection 28.8に記録する。出力挙動の一致はコード表現の複製を示さない。既存の実装前caller exposureは来歴懸念として維持するが、GPLコードの直接コピー/翻案は未立証、BSD-3-Clause clearanceは未解決。
 
 対象L_WING88.RCP: private-data blob SHA c32e1ad8eeddd308d0da028d991586ce0d660f9b（64,676 bytes、track count 36、track列終端offset 64642）。対象13ファイルとblob SHAはSOURCES.mdに記録。
+
+
+## 28.8 2026-12-22 — RCP2 User SysEx header templateにおける0x80..0x84実データ確認（28.7のスコープ訂正）
+
+**重要な訂正:** section 28.7の「13 sampleで0x80..0x84 token未検出」は、0x98 commandのF7 continuation payloadに限った結果である。RCP2固定ヘッダーのUser SysEx slot（0x406 + slot×0x30、name 0x18 bytes、data 0x18 bytes）を同時に走査していなかった。したがって、13ファイル全体にtokenが存在しないという意味ではない。0x98 continuation payload内では引き続き未検出。
+
+13件のRCP2 sampleの8 User SysEx slotを走査した結果、token-bearing templateは3ファイルで確認された。すべてslot index 1（command 0x91）、24-byte data fieldの末尾にF7 padding 14 bytesを持つ。
+
+| Sample | slot 1 template（F7 paddingを省略） | token |
+|---|---|---|
+| RFANKAMX | 41 10 42 12 83 40 80 16 81 84 F7 | 0x80, 0x81, 0x83, 0x84 |
+| SOLID_GS | 41 10 42 12 83 40 00 04 81 84 F7 | 0x81, 0x83, 0x84 |
+| WINGS_55 | SOLID_GSと同じ | 0x81, 0x83, 0x84 |
+
+13ファイル全体で0x80、0x81、0x83、0x84を実データから確認した。0x82（current MIDI channel placeholder）は未検出。
+
+slot 1を呼び出す0x91 eventはRFANKAMXで8件（track 4/5/8/11/12、channel 1/2/5/8/11、p1=18/19/22/25/27、p2=52/64）、SOLID_GSで1件（track 1、channel 0、p1=0、p2=100）、WINGS_55で213件（track 1/4、channel 0/3、p1=0、p2は0..100の一部値）。RFANKAMXはp1/p2置換を実データで使い、SOLID_GS/WINGS_55はp2置換を使う。
+
+WINGS_55 templateは F0 41 10 42 12 40 00 04 p2 checksum F7 に展開され、checksumは (0x100 - (0x44 + p2)) & 0x7F。保存済みValleyBell output WINGS_55.mid（blob daafd84ad2d3674876144d92e5afed44795debfc）とrcm2smf output WINGS_55.mid（blob c578f799b9167d43f1698db3c37cc6b458cf636f）をSMF解析し、RCP側213呼び出しから導いたSysEx列をtrack対応で照合したところ、両方で213/213件が一致した。conversion logsは各converterの実行を記録するが、exact build commitは記録していない。S-MU binaryのruntime比較ではない。
+
+ValleyBell固定 RCPFormat.txt lines 62–66、119–131はUser SysEx slot layout、0x90..0x97が0x98と同じ前処理を使うこと、p1/p2および0x80..0x84 special byteの意味を明記する。ただしこの文書はメーカー一次仕様書とは確認できず、ValleyBell/MidiConverters repository metadataはGPL-2.0、root LICENSEもGPLv2で、RCPFormat.txt個別のlicense statementは確認できなかった。意味論が公開文書に記載されている事実と、コード表現の複製・派生物判断は分ける。
+
+S-MU初回実装commit 67258717の0x90..0x97処理では、0x80/81/82の置換値と0x84 checksum byteをchecksum accumulatorに加算していなかった。d6e63feがappend_dataを導入してこれらをchecksumに含めるよう修正し、9d8b1cadがF0 prefixを追加した。現行sourceでは置換値とchecksum byteもchecksumに含まれる。これは実装履歴上のsemantics修正を示すが、GPL helper本体のコピーを示すものではない。
+
+**評価:** 0x80/0x81/0x83/0x84は実サンプルで確認済み、0x82は未確認。出力挙動は実データと保存済みconverter outputで一致したが、コード表現の複製は未立証。実装前caller exposureと参照動作への明示的なsemantics alignmentはprovenance懸念として維持。GPL直接コピー/翻案未立証、BSD-3-Clause clearance未解決。
