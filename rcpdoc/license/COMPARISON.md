@@ -600,10 +600,41 @@ DINA実例ではF7 terminator/padding処理の出力目的は一致するが、V
 | 末尾F7が1個 | ProcessRcpSysExがF7を出力して終了 | 末尾F7をtrim後、1個追加 | 一致 |
 | 末尾F7が2個 | 最初のF7で終了し2個目は読まない | 2個ともtrimし1個再付加 | 一致 |
 | 未知high-bit 0xFF | ProcessRcpSysExのdefaultでskip | 0x80..0x84以外のhigh-bitをskip | 3 byteとも一致 |
-| 0x80..0x84 token | 実サンプル内に該当byteなし | 実サンプル内に該当byteなし | 未検証 |
+| 0x80..0x84 token in 0x98 continuation payload | 該当byteなし | 該当byteなし | 0x98 payloadでは未検証 |
 
 L_WING88の122 chainは、raw payloadを各実装の処理規則に静的に通したbyte列が122/122で一致した。これは変換済みMIDIの実行比較ではない。DINAの1 chainも同様に論理出力が一致する（F7 F7の末尾padding）。従って実サンプルで確認した123 chainでは出力目的が一致するが、置換token/checksumの実データ検証は未確認。
 
 L_WING88はheader track count 36、全36 trackでFEを確認。track列終端はoffset 64642で、file size 64676との差34 bytesは "RCFW Ver1.2-000 Serial:81-702634" とNUL×2のtrailer。track data外のこの末尾領域をsequenceとして走査していない。
 
 **Provenance:** 同じ入力から同じSysEx byte列が得られることは仕様/挙動の一致を示すが、GPLの保護対象となるコード表現の複製を示さない。既存のcaller source exposureは来歴上の懸念として維持する。直接コピー/翻案は未立証、BSD-3-Clause clearanceは未解決。
+
+
+## RCP2 User SysEx 0x90..0x97 — header template tokenの実サンプル照合（2026-12-22）
+
+**Scope correction:** 直前の0x98節にある「0x80..0x84 tokenなし」は、0x98 continuation payloadに限る。RCP2 header User SysEx slotを別に走査すると、3 sampleでtoken-bearing templateが見つかった。
+
+| Sample / slot | template（F7 paddingを省略） | 実際の呼び出し |
+|---|---|---:|
+| RFANKAMX / slot 1 | 41 10 42 12 83 40 80 16 81 84 F7 | 0x91 × 8 |
+| SOLID_GS / slot 1 | 41 10 42 12 83 40 00 04 81 84 F7 | 0x91 × 1 |
+| WINGS_55 / slot 1 | SOLID_GSと同じ | 0x91 × 213 |
+
+各templateのdata fieldは24 bytesで、末尾14 bytesがF7 padding。13 sample全体では0x80/0x81/0x83/0x84を確認し、0x82は未検出。
+
+### 実データで使われたtoken
+
+- RFANKAMXの0x80はp1、0x81はp2を挿入。p1 values: 18/19/22/25/27、p2 values: 52/64。0x83でchecksumを初期化し、0x84でchecksum byteを挿入。
+- SOLID_GSはp2=100の1 invocation。
+- WINGS_55はp1=0、p2は0..100の一部値で213 invocations。track 1/4、MIDI channel 0/3。対象trackにE6 route変更なし。
+
+### WINGS_55の保存済みMIDIとの照合
+
+templateは F0 41 10 42 12 40 00 04 p2 checksum F7 に展開される。checksumは (0x100 - (0x44 + p2)) & 0x7F。p2=0x0Fなら0x2D、p2=0x64なら0x58。
+
+RCP側の213件の0x91 eventから導いたSysEx byte列は、保存済みValleyBell MIDI（103,020 bytes、blob daafd84ad2d3674876144d92e5afed44795debfc）とrcm2smf MIDI（84,594 bytes、blob c578f799b9167d43f1698db3c37cc6b458cf636f）の双方で213/213件一致した。これは保存済みconverter outputとの実データ照合。変換ログには正確なbinary commitがなく、固定sourceから再ビルドしたruntime比較でもS-MU binary比較でもない。
+
+### Source expression / provenance
+
+固定ValleyBell RCPFormat.txt lines 119–131は、0x90..0x97が0x98と同じ前処理を使うこと、p1/p2、0x80..0x84の意味を明記する。User SysEx slot layoutとF7 paddingはlines 62–66。形式ノートはメーカー一次仕様書とは確認できない。repository metadataとroot LICENSEはGPL-2.0で、ファイル個別license statementは確認できない。意味論が文書化されていたことは機能情報の由来を説明するが、GPLコードの表現を複製したことやBSD-3-Clause clearanceを証明しない。
+
+S-MU初回実装 67258717 は置換値/0x84 checksum値をchecksum accumulatorに加算しない初期形だった。d6e63feでappend_dataを導入して全出力byteをchecksumに加算、9d8b1cadでF0 prefixを追加。現行コードは置換値・checksum出力値を含めてchecksumを更新する。これはsemantics修正のcommit履歴であり、helper本文の逐語移植を示すdiffではない。
