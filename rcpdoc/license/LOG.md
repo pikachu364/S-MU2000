@@ -2688,3 +2688,61 @@ private-data branch `analysis/recomposer95-disasm` の会話アーカイブを�
 
 - 2つのRCP-only transcript archiveを会話ID単位で照合し、Note Gate関連の記録を再確認。
 - 今回の変更はライセンス調査ログのみ。製品ソース、build、test、sample、PRは変更していない。
+
+
+## 2026-12-22 — RCP2 User SysEx実装前の呼び出し側コード露出とdummy-route境界差
+
+### 実装前会話に提示されたValleyBellソース範囲
+
+private-dataの会話アーカイブ `analysis/recomposer95-disasm/ChatGPTの履歴/conversations-000-RCP-only.txt`（blob `c48316b42cfe758500d9ec20a0ea1005a2df1442`）の初期RCP2 parser調査区間を再確認した。
+
+- ユーザーが貼り付けた `sed -n '840,1010p' /tmp/rcp2mid.c` の出力には、ValleyBellの `case 0x90..0x97` が含まれる。
+- 具体的には、`midiDev == 0xFF` の場合に先にskipすること、`usrSyx[cmdType & 0x07]` からslotを選ぶこと、`ProcessRcpSysEx(..., cmdP1, cmdP2, midChn)` を呼ぶこと、末尾F7を補うこと、`syxLen > 1` の場合だけMIDI SysExを出すことが表示されている。
+- 固定したValleyBell `rcp2mid.c` commit `af54e53696698c2f49f205fc9ed9068f1a82306` では、`ProcessRcpSysEx` の定義は1832行から始まる。貼り付け範囲は最大1010行であり、関数本体の置換・checksum処理は含まれていない。
+- この会話はRCP2 parserの初期scaffold・ローダー検討区間に属し、RCP2 User SysEx機能追加commit `67258717d1aeefd4068f8b65e7fa0fcac6d4bb6e`（2026-10-24 21:06:41 UTC）より前に位置する。ただし、抽出 transcript に個々のmessage timestampは残っていないため、日付の細部はGit履歴との前後関係による確認として扱う。
+
+### RCP2 User SysEx実装commitの初期状態と修正履歴
+
+対象branchのcommit diffを確認した。
+
+- `67258717d1aeefd4068f8b65e7fa0fcac6d4bb6e`（2026-10-24 21:06:41 UTC）で、RCP2 headerの8 slot読込と90..97のtimeline処理を追加。
+- この初期diffでは、p1/p2/channelの置換値と0x84 checksum値は出力vectorへ追加されるが、checksum accumulatorへは加算されない。checksum加算はliteral byteのみに行われていた。また、SysEx先頭F0はまだ追加されていなかった。
+- 子commit `d6e63fe1756756affaa072e4127308d2db32c7b6`（2026-10-24 21:06:54 UTC）は `append_data(value)` を導入し、literal、p1/p2/channel置換値、0x84の計算値のすべてについて「出力へ追加し、checksumへ加算する」経路に統一した。
+- `9d8b1cad6ec0d6786889d958e0da2cd26ac087f9`（2026-10-24 21:07:39 UTC）はUser SysEx出力にF0を追加した。
+- `0491baa8cf8bbb9d0bc27474ebf7de5b3d00bb26`（2026-10-28 11:41:11 UTC）は未知high-bit template byteをエラーにせずskipするよう変更し、diffコメントでreference converterとの一致を明記した。
+
+この履歴は、RCP2 User SysEx実装が一度に完成形で追加されたのではなく、checksum更新、F0開始byte、未知tokenの扱いを後続commitで修正したことを示す。特に `0491baa8` は、少なくとも未知token処理についてValleyBellの参照動作へ明示的に合わせた記録である。一方、初期版のchecksum処理に不足があり後続で修正されたことは、初回実装がProcessRcpSysEx本文の逐語移植だったという説明とは整合しにくい。ただし、これだけで独立実装を証明するものではない。
+
+### E6で出力無効となった後の90..97境界動作
+
+固定ValleyBell commit `a73c748960d57bd194fb64931ce07d2c1fa1bd01` のRCP2イベント処理（`rcp2mid.c` 930–965行）と、S-MU現行 `src/rcp.cpp`（blob `eefbb927f86cbfecabaeb4edd7e6aa30fae90dce`、90..97分岐は約1004行以降）を比較した。
+
+**ValleyBell**
+- 90..97分岐の先頭で `midiDev == 0xFF` を検査し、該当すれば `break` する。
+- そのためdummy/unrouted状態では、slot参照、p1/p2の置換処理、`ProcessRcpSysEx` 呼出し、F7補完をすべて行わない。
+- E6 handlerはdummy routeを受けた場合、`KEEP_DUMMY_CH` が無効なら `midiDev = 0xFF` に設定する（同ファイル約1126–1142行）。
+
+**S-MU2000**
+- 90..97分岐では `user_sysex == nullptr`、p1/p2の7-bit範囲、slot長を先に検証する。
+- その後で初めて `current_route_enabled && !slot.data.empty()` を条件にtemplate展開・SysEx生成を行う。
+- E6でrouteを無効にした場合、template展開と出力は抑止されるが、p1/p2検証は抑止条件の外にある。
+
+**差**
+- E6で出力無効となった状態で、後続90..97のp1またはp2が0x80以上の場合、ValleyBellはコマンド全体を先にskipするのに対し、S-MUは7-bit範囲エラーで変換を中止する。
+- p1/p2が有効範囲なら、両者ともSysExイベントを出さない。
+- 通常のparse_header経由ではslot長は最大0x18であり、null pointerも通常呼出しでは渡されないため、実ファイル入力で現実的な差として確認できたのはp1/p2範囲検査の順序である。
+
+これは互換性上の分岐順の差であり、GPLコードのコピーを示すものではない。S-MUの事前検証・独自エラー処理はコード表現の差を示す一方、独立性の法的証明にはならない。
+
+### Provenance評価への影響
+
+- 実装前会話でValleyBellの90..97 **呼び出し側**コードが提示されていたことを確認した。これは単なるURLやコマンド定義だけより具体的なソース接触の証拠である。
+- ただし、`ProcessRcpSysEx` の関数本体は貼付範囲外であり、token loop・checksum処理の直接提示は確認できない。
+- その後のS-MU実装は、slot選択・F7補完・空出力抑止など呼出側の機能を実現しているが、ValleyBell callerの変数名・関数呼出し構造をそのまま再現していない。checksum処理も初期実装後に別のappend lambdaへ修正されている。
+- 以上は、ValleyBellの呼び出し側実装に事前接触した来歴を補強するが、ProcessRcpSysEx本体のコピー・翻訳・実質的翻案を立証しない。clean-room independenceも立証しない。
+- ライセンス評価は変更しない。reference behaviorの利用は確認済み、直接GPLコードのコピー/翻案は未立証、BSD-3-Clauseでの法的クリアランスは未解決。
+
+### 作業範囲
+
+- private transcriptの初期RCP2調査区間、ValleyBell固定commitの呼出側とhelper定義位置、S-MUの初回User SysEx commitと後続修正commit、E6 route分岐を静的照合。
+- 今回はLOG追記のみ。製品ソース、tests、build、sample、PR comment/stateは変更していない。
