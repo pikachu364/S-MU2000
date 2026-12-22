@@ -1862,3 +1862,29 @@ GPLコードの具体的な貼り付けが記録された会話（RCP対応コ�
 - これは4ファイルの実データに限定した観測であり、G36仕様全体の制約を証明するものではない。
 - 前回の集計誤りを訂正するもので、provenance評価（参照動作の確認・互換性意図は確認済み、直接GPLコードのコピー/翻案は未立証、BSD-3-Clauseでのライセンスクリアランスは未解決）は変更しない。
 - private sample filesを読み取り再走査し、個別のFE record 18件を確認。製品ソース、tests、build、sample files、PR comment/stateは変更していない。
+
+
+## 2026-12-22 — G36 User SysExの実装コミット時系列とchecksum修正過程
+
+### 対象コミットと順序
+- `e160c5e43aa73b4ecd261ac8e18ce67729aa0d5f`（2026-11-01 04:41:53 UTC）: G36 headerの8 User SysEx slotをparseする変更。
+- `a28b0b829c1527a15ef998216b204db3b016e3f4`（04:42:14 UTC）: command 0x90..0x97をMIDI SysEx eventへ変換する初期実装。
+- `60e0652d2ed568f22975983b559a253fd59c0755`（04:42:30 UTC）: all-F7/empty slotで終端F7を1 byte保持するようparser条件を修正。
+- `00d6ea4661cf075c56a4f91854e1267ce464a0d9`（04:42:53 UTC）: User SysEx token置換値とchecksumの処理を共通化し、置換後の値もchecksumへ加算するよう修正。commit messageは `Match G36 user SysEx checksum substitution semantics`。
+
+### 初期実装からの具体的な修正点
+- `a28b0b8` の初期コードでは、literal tokenだけをpayloadへ追加しchecksumへ加算していた。0x80/0x81/0x82の置換値はpayloadへ直接pushするだけでchecksumへ加算されず、0x84で生成したchecksum byteも次のchecksum状態へ加算されていなかった。
+- `00d6ea4` では `u8 value` にliteral/置換値/0x84生成値を集約し、0x83とunknown high-bit tokenはcontinueで除外したうえで、共通処理 `payload.push_back(value); checksum += value;` を適用する形へ変更された。
+- 固定ValleyBell `ProcessRcpSysEx()`（commit `af54e53696698c2f49f205fc9ed9068f1a82306d`）も、token置換後に7-bit判定を行い、出力したdata byteをchecksumへ加算する。0x84の生成値も同じ共通経路で加算される。したがって、`00d6ea4` は実際にValleyBellのchecksum意味論との不一致を修正したものとコード差分から確認できる。
+- S-MU側はvector payload、range-for、u8 value、C++ switch/continueを使用し、ValleyBell側は入力/出力bufferのindex、for loop、data変数、7-bit判定を使用する。token種別と必要な演算が一致するのはformat/reference semanticsに由来する。一方、アルゴリズムの共通化後の制御構造には類似性があるため、「処理構造が完全に独立」とまでは評価しない。
+- `60e0652` はpayloadが全F7でlengthが0になるケースも1 byte保持する修正。初期条件 `length > 0` を外した変更であり、実データでall-F7 slotが存在することは別調査で確認済み。ただし、そのslotが呼び出された実例は4サンプルでは確認していない。
+
+### Provenance評価
+- これらのコミット履歴は、G36 User SysEx実装が一度で完成したのではなく、初期実装後にchecksum semanticsとempty-slot semanticsを修正した経緯を示す。
+- `00d6ea4` のcommit titleと差分は、ValleyBell reference semanticsに合わせる意図を強く示す。これはreference behaviorの利用・互換性確認の証拠であり、GPLソースの直接コピー/翻案を単独で証明するものではない。
+- 現在の差分で長い逐語的一致は確認していないが、token switchとchecksum処理は同一仕様を実装するため自然に対応する部分であり、構造類似性を過小評価しない。
+- 結論は変更なし：reference behaviorの利用・互換性意図は確認済み。直接GPLコードのコピー/翻案は未立証。clean-room independenceも未証明。BSD-3-Clauseでのライセンスクリアランスは未解決。
+
+### 作業範囲
+- S-MU上記4 commitのmetadata/diffと、ValleyBell固定commitの `ProcessRcpSysEx()` を静的比較した。
+- 製品ソース、tests、build、sample files、PR comment/stateは変更していない。今回の変更はこのLOG追記のみ。
