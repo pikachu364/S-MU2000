@@ -391,3 +391,11 @@ GPLコード提示会話と実装会話が別であるため、「GPL handler本
 - RCPFormat.txt lines 62–66 / 119–131にslot layoutとtoken意味論が記載。ただし同ファイルはValleyBell/MidiConverters GPL-2.0 repository内にあり、別個のlicense statementなし。メーカー一次仕様書とは未確認。
 - S-MU初回User SysEx commit 67258717、checksum fix d6e63fe、F0追加 9d8b1cad。現行sourceは置換値/0x84 checksum byteもchecksum accumulatorへ加算する。
 - 詳細はLOG「RCP2 User SysExヘッダーに0x80..0x84 tokenを含む実サンプルを確認」、FINDINGS 28.8、COMPARISONのRCP2 User SysEx節、SOURCESのUser SysEx sources。
+
+## 25. RCP2 signatureを持つR36補助sample 4件（2026-12-22）
+
+- R36_DATA配下の4件は拡張子.R36だがRCM-PC98V2.0 signatureを持ち、RCP2 layoutで解析可能。全件36 tracks、全track FE、track列終端=file size。
+- BLUEOP88 / EVAN88 / MIND55はUser SysEx tokenなし、0x90..0x97 commandなし。
+- RUSTY_GSはslot 1に0x81が1個あるが、唯一のcommandはTrack 0 record 13の0x92でslot 2を選ぶため、slot 1は未使用。0x82は4件とも未検出。
+- したがって、実使用tokenの確認は13件の.RCP corpus（RFANKAMX/SOLID_GS/WINGS_55）に基づく。RUSTY_GSのslot 1は格納されているだけの未使用template。
+- 詳細はLOG「RCP2 signatureを持つR36 sample 4件のUser SysEx slot確認」、FINDINGS 28.9、COMPARISON補助corpus節、SOURCES supplementary R36 table。
