@@ -497,7 +497,7 @@ This is mitigating evidence of an explicit pre-existing independent-implementati
 ### ValleyBell fixed source
 - [rcp2mid.c at a73c748](https://github.com/ValleyBell/MidiConverters/blob/a73c748960d57bd194fb64931ce07d2c1fa1bd01/rcp2mid.c#L962-L979) — 0x98 caller: size calculation, buffer allocation, F7 continuation read, dummy-route check, ProcessRcpSysEx call, WriteLongEvent.
 - [GetMultiCmdDataSize / ReadMultiCmdData](https://github.com/ValleyBell/MidiConverters/blob/a73c748960d57bd194fb64931ce07d2c1fa1bd01/rcp2mid.c#L1671-L1742) — helper definitions; these definitions were not included in the archived pasted excerpt.
-- [ProcessRcpSysEx](https://github.com/ValleyBell/MidiConverters/blob/a73c748960d57bd194fb64931ce07c2d1fa1bd01/rcp2mid.c#L1832-L1882) — token and checksum helper; its body was not included in the archived pasted excerpt.
+- [ProcessRcpSysEx](https://github.com/ValleyBell/MidiConverters/blob/a73c748960d57bd194fb64931ce07d2c1fa1bd01/rcp2mid.c#L1832-L1882) — token and checksum helper; its body was not included in the archived pasted excerpt.
 - [midi_funcs.h at af54e536](https://github.com/ValleyBell/MidiConverters/blob/af54e53696698c2f49f205fc9ed9068f1a82306d/midi_funcs.h#L142-L155) — WriteLongEvent output behavior for dataLen 0/1.
 
 ### Archived pre-implementation source exposure
