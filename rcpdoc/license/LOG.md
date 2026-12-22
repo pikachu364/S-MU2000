@@ -2981,3 +2981,18 @@ S-MU実装履歴:
 - WINGS_55の213件は2種類の保存済みconverter outputと一致。これは実データでの挙動一致を示すが、GPLコード表現の複製を示すものではない。
 - 0x90..0x97 caller codeへの実装前接触、checksum修正commitの明示的なsemantics alignmentはprovenance上の事実として維持する。一方、helper本体の逐語コピー・長い表現の移植は今回も確認されていない。
 - GPL直接コピー/翻案は未立証、BSD-3-Clause clearanceは未解決。RCPFormatがGPL-2.0 repository内にあることも含め、法的クリアランスを断定しない。
+
+## 2026-12-22 追加調査 — RCP2 signatureを持つR36 sample 4件
+
+R36_DATA配下の4件は拡張子.R36だが、全件RCM-PC98V2.0 signatureを持ち、RCP2と同じ0x586 track start、0x406 User SysEx slot領域、4-byte record、0x2C-byte track headerで解析できた。全4件でheader track count=36、36 tracksすべてFE terminatorあり、track列終端=file size。
+
+| File | Size | Blob SHA | User SysEx token | 0x90..0x97 invocation |
+|---|---:|---|---|---:|
+| BLUEOP88.R36 | 42,526 | 1229a6966b306bd7ffd251abb572f19487695f5f | なし | 0 |
+| EVAN88.R36 | 60,314 | 7c1a6343f7a5287b2bd866411979ce6907289e45 | なし | 0 |
+| MIND55.R36 | 23,438 | 7f47e6d684f1a61445c2760c7565df0f1d8dc7aa | なし | 0 |
+| RUSTY_GS.R36 | 25,150 | e6252a7fecdcd378c05d7c6ed1f522d5b2cb331c | slot 1に0x81が1個 | 0x92が1件（slot 2） |
+
+RUSTY_GSのslot 1 dataは 7F 7F 04 01 7F 81 の後にF7 paddingが続く。ただし実sequenceにある唯一のUser SysEx commandはTrack 0 record 13の0x92で、slot index 2を呼び出す。token-bearing slot 1はこのsample内で呼び出されていない。0x82は4件すべてのheader slotで未検出。
+
+この4件を補助RCP2-signature corpusとして加えても、0x82を実際に使うサンプルは見つかっていない。13件の.RCP corpusで見つかった0x80/0x81/0x83/0x84の使用例はそのまま維持し、R36の未使用0x81 slotを実際に処理されたtokenの例には数えない。
