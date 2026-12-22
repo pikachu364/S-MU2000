@@ -2823,3 +2823,67 @@ S-MUの現行0x98処理はpayload末尾F7をtrimし、payloadが空ならsysex e
 この断片は0x98 caller excerptより後の位置にあるが、抽出archiveに個別message timestampがないため、S-MUの0x98実装commit 52591cef（2026-10-24 21:28:04 UTC）との前後関係を確定できない。実装前接触の証拠としては扱わず、時刻不明の追加source exposureとして区別する。
 
 Provenance上は、0x98 caller codeへの実装前接触は従来どおり確認済み。GetMultiCmdDataSizeの先頭断片への接触も確認できたが、実装前か否かは未確定である。ReadMultiCmdData / ProcessRcpSysExの本体提示は未確認。従って0x98の来歴懸念は具体的だが、helper本体の移植・長い逐語的一致・GPL派生物の法的確定には至らない。
+
+
+## 2026-12-22 — DINA.RCPの0x98実レコード再確認・continuation長の上限差
+
+### DINA.RCPをBase64で再取得して直接走査
+
+private-dataの実ファイル RCP_DATA/DINA/DINA.RCP をGitHub Contents APIのbase64形式で再取得し、復号したbyte列をRCP2 header/track length/4-byte record単位で走査した。
+
+- file size: 137,650 bytes
+- blob SHA: 835eb433e953c8b30fc902c27d1dda740bf5aabc
+- header track count field: 0。既存のRCP2 legacy handlingに従い18 tracksとして走査。
+- track data start: 0x586（1414）
+- Track 0: length 4,224 bytes、sequence data start 0x5B2（1458）、1,045 records、FE終端あり。
+- 18 tracksすべての長さがファイル内に収まり、各sequenceでFEを確認。track列終端はfile size 137,650に一致。
+- 全18 tracksで0x98は1件のみ。Track 0、record index 993、file byte offset 5430。
+- owner record: 98 5E 00 00（p0=0x5E、p1=0、p2=0）。
+- 直後のF7 continuationは13 records（index 994–1006、offset 5434–5482）。全recordのp0は00。
+- 26-byte continuation payload:
+  41 10 42 12 40 01 10 00 00 00 06 00 03 06 00 02 00 00 02 00 03 00 02 17 F7 F7
+- next record: index 1007、offset 5486、95 60 00 00。従ってこのF7 chainは次の通常commandをまたがず終了する。
+
+### 実サンプル上のValleyBell / S-MU動作照合
+
+このpayloadの最初の24 byteには0x80..0x84の置換tokenはなく、内部F7もない。最後の2 byteだけがF7/F7である。
+
+- ValleyBell: ReadMultiCmdDataは13 recordsすべてから26 byteを集める。ProcessRcpSysExは先頭24 byteをliteralとして出力し、25 byte目のF7でreturnするため、2つ目のF7は処理しない。戻り長は25 byte。
+- S-MU: 末尾のF7を2 byteともtrimし、残り24 byteをliteralとして処理し、最後にF7を1 byte付加する。出力payloadは25 byte。
+- よってコード上の論理SysEx byte列は両者で同じ:
+  F0 41 10 42 12 40 01 10 00 00 00 06 00 03 06 00 02 00 00 02 00 03 00 02 17 F7
+  （F0を含め26 byte）。これはソースと生RCPから導いた期待結果であり、DINA用の実MIDI出力ファイルを直接比較した結果ではない。
+
+### sample-10のevent dump / reference MIDIの対象ファイルを訂正
+
+同じsample-10 directoryの rcp2-event-dump.txt をDINAの出力検証に使ってはならないことを確認した。
+
+- rcp2-event-dump-info.txt（blob f32de82bdccc1ba8acf68206daf5bd39d55f02db）はSelected sampleをBUTTFLY.RCPと明記。
+- rcp2-event-dump.txtの先頭行もBUTTFLY.RCP（86,078 bytes）。
+- rcp2-reference-midi-info.txt（blob b558d90f834f12afb935a4ac4a010ef70563d8ab）もSelected sampleをBUTTFLY.RCPと明記し、reference converter commit a73c748を指定。
+- したがって、このevent dump/reference MIDIはDINA.RCPの0x98 eventを裏付ける証拠ではない。今回のDINA検証に使えるのはDINA raw binaryとsample-10 reportの記録であり、DINA専用の実変換MIDIは当該directoryには見つかっていない。
+- 既存のsection 31はDINA raw scanを根拠に維持するが、event dumpをDINAの出力結果として解釈しない旨を明示する。
+
+### ValleyBell 0x98 helperのUINT16長さ境界
+
+固定ValleyBell commit a73c748960d57bd194fb64931ce07d2c1fa1bd01 のrcp2mid.cを再確認した。
+
+- GetMultiCmdDataSizeのcmdCountはUINT16。RCP2では連続F7 recordごとに1増やし、RET_DATASIZE時に2倍してreturnする。
+- 2 * continuation_count はUINT16へ代入されるため、continuationが32,768 records以上になるとbyte lengthが16-bitで折り返す。境界例は32,768 records → 65,536 bytes → UINT16値0。
+- ReadMultiCmdDataもUINT16を返し、ProcessRcpSysExのsyxMaxLen / inPos / outPosもUINT16である。従ってこのhelper chainは単一0x98 streamを65,535 byte超で完全に表現できない。
+- RCP2 track lengthは同じValleyBell sourceのRcpTrk2MidTrkで、encoded 16-bit valueの下位2 bitを16/17 bit目へ移して復元する。最大encoded lengthは0x3FFFC。track header 0x2Cを除くsequence record数は最大65,524であり、0x98 owner 1 recordとFE 1 recordを置いても、F7 continuationを最大65,522 records配置できる。従って32,768件の閾値はRCP2 track length fieldの理論上限内にある。
+- 実際の境界挙動はtxtBufSizeがtrack内で再利用されることもあり、wrapped lengthだけで単純に全体像を決められない。少なくとも全continuationの正確なbyte lengthをUINT16で保持できない点は確定。部分読み込み、cursorの進み方、後続F7の扱いはバッファの既存容量にも依存する。
+- S-MUは0x98 payloadをstd::vector<u8>で収集し、expanded record上限は1,000,000。現行timeline pathには同じUINT16 byte-length計算は見つからない。ただし、これは当該parser/timeline pathに同じ16-bit capが見つからないという意味であり、アプリケーション全体の最大MIDI SysEx長の保証ではない。
+- RCPFormat.txtの98 command説明にはcontinuation recordのbyte数上限は明示されていない。32,768-record streamが実データで使われることも未確認であり、この差は理論上の入力境界として扱う。
+
+### 0x98 chainのtrack boundaryに関する補足
+
+- ValleyBellのイベントループ自体はtrkEndPosで制限されるが、0x98 callerはGetMultiCmdDataSize / ReadMultiCmdDataへtrack endではなくfile-wide rcpLenを渡す。
+- 従って、malformed trackでFEが欠落し、0x98の直後にtrack boundaryを越えてF7 byteが見える配置では、helperがfile remainderまでcontinuationとして走査する可能性がある。
+- S-MUはtrack_lengthからsequence_sizeを切り出してparse_sequenceへ渡し、FEまでの4-byte recordsだけをsequenceとして保持する。track外のbyteはこの0x98 collectorに見えない。FEがないsequenceはparse_sequenceで拒否する。
+- これはFE欠落時のmalformed-input境界差であり、正常なFE終端を持つDINA.RCPで発生した差ではない。別のcompatibility edgeとして記録し、GPLコードコピーの証拠とは扱わない。
+
+### 作業範囲
+
+- DINA.RCP、sample-10 report/event-dump-info/reference-midi-info、ValleyBell固定source、S-MU現行sourceを再取得して静的照合。
+- 今回は調査文書のみ。製品ソース、tests、build、sample生成、PRは変更していない。
