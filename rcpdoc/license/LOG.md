@@ -2560,3 +2560,50 @@ private-data branch `analysis/recomposer95-disasm` の `RCP_DATA` にある実RC
 
 - private-dataの実RCP2ファイル9件をbase64取得し、ヘッダー・トラック境界・4-byte record codeを静的走査。
 - 今回の変更はLOG.md追記のみ。製品ソース、tests、build、samples、PR comment/stateは変更していない。
+
+
+## 2026-12-22 — D0〜D3の独立コンバーター実装と仕様差を追加照合
+
+### 追加で確認した公開実装
+
+TiMidity++のRCP reader `timidity/rcp.c` をDebian Sourcesの2つのソース版で確認した。
+
+- TiMidity++ 2.10.4-2.2（Debian woody source）：`rcp_cmd_name()` はD0=YamahaBase、D1=YamahaPara、D2=YamahaDevice、D3=XGParaと命名。track switchでもD0がbase address保存、D1がYamaha parameter SysEx生成、D2がdevice/model保存、D3がXG parameter扱いとなっている。
+- TiMidity++ 2.14.0-8（Debian bullseye/buster source）：同じD0/D1/D2/D3の命名と処理順を確認した。
+- 両版ともD0/D1/D2/D3をPitch Bend/Control Change/Program Change aliasとして扱っていない。D0〜D3をYamaha関連コマンド群として解釈する独立実装の追加証拠となる。
+
+参照:
+- https://sources.debian.org/src/timidity/2.10.4-2.2/timidity/rcp.c/
+- https://sources.debian.org/src/timidity/2.14.0-8/timidity/rcp.c/
+
+### ValleyBell RCPFormat.txtとの重要な差
+
+固定commit `af54e53696698c2f49f205fc9ed9068f1a82306` の `RCPFormat.txt`（blob `be56c5f7953e8529ccd583d34c12ba47f6cd4ed8`）を原文で再確認した。
+
+- D0 = YAMAHA Base Address（p1=high、p2=mid）
+- D1 = YAMAHA Device Data（p1=Device ID、p2=Model ID）
+- D2 = YAMAHA Address / Parameter（p1=address low、p2=parameter）
+- D3 = YAMAHA XG Address / Parameter（p1=address low、p2=parameter）
+
+したがって、TiMidity++ 2.10.4/2.14.0のD1/D2解釈は、このValleyBell文書のD1/D2定義と入れ替わっている。これは単純な表記ゆれではなく、TiMidity++実装上はD1でparameterを出力し、D2でdevice/modelを設定するという処理差である。どちらがRecomposerの全バージョンに対して正しいかを決める公式一次資料は、今回の調査では確認できていない。
+
+ValleyBellの固定commit `rcp2mid.c` はRCPFormat.txtの定義どおり、D0/D1をxgParamsに保存し、D2で通常Yamaha parameter SysEx、D3でXG parameter SysExを生成している。
+
+### S-MUのalias説への影響
+
+- S-MUのD0=Pitch Bend、D2=Control Change、D3=Program Changeという解釈は、今回確認したValleyBellおよびTiMidity++の各実装とは一致しない。
+- TiMidity++はD1/D2の順序でValleyBellと相違するため、D1/D2の仕様詳細には実装間差がある。ただし、両者ともD0〜D3をYamaha関連の状態/parameterコマンド群として扱っており、MIDI channel event aliasという解釈の裏付けにはならない。
+- 13曲の実RCP2サンプルでD0〜D3が未検出という前回結果も変わらない。aliasの存在を否定する材料ではないが、現時点で実ファイルによる積極的な裏付けはない。
+- private conversationのGitHub code searchではTiMidity/YamahaPara/YamahaDeviceに一致する記録は得られなかった。ただし、巨大な会話ログの全文検索として完全性が保証された検索ではなく、未言及の証明には使わない。
+- 「documented legacy aliases」の出典文書・版・該当箇所は引き続き未特定。現状の根拠はS-MUのテストコメントと初期実装履歴に限られる。
+
+### Provenance上の位置づけ
+
+- TiMidity++のソースはD0〜D3に関する独立した公開実装比較資料であり、ValleyBell文書の仕様詳細に対して実装差が存在することを示す。
+- これらの資料がS-MU実装前に参照された証拠は確認していない。したがって、S-MUのalias実装の直接の由来を示す資料ではない。
+- clean-room independenceは未証明。BSD-3-Clauseでのライセンスクリアランスは未解決。
+
+### 作業範囲
+
+- ValleyBell固定commitのRCPFormat.txt/rcp2mid.c、TiMidity++ 2.10.4/2.14.0のDebian Sourcesを静的照合。
+- 今回の変更はLOG.md追記のみ。製品ソース、tests、build、samples、PR comment/stateは変更していない。
