@@ -1444,3 +1444,36 @@ GPLコードの具体的な貼り付けが記録された会話（RCP対応コ�
 ### 作業範囲
 - c1bb09d から親commitを遡り、G36初期再生commitと主要な後続変更のdiff・日時を確認した。
 - 調査ログのみ更新。製品ソース変更、ビルド、テスト実行、PRコメント投稿、PR状態変更は行っていない。
+
+
+## 2026-12-22 — G36/RCP3.0 parser interface・構造解析器と参照converterの照合
+
+### 追加で特定したコミット
+- ブランチ feature/rcp2-parser-skeleton の src/rcp3.h 履歴: f42c4bd3f5ac81a0fb1cc7964e7791e97f0f58ec（2026-10-31 07:12:28 UTC、Add RCP3.0 parser interface）。
+- src/rcp3.cpp の初回追加: 1f42eecc1d65ed5b222f5da5530f034182e981d5（07:12:31 UTC、Add RCP3.0 structural parser）。
+- その後の最初の修正: cc50c1e26ec74ffa8b82c46724dff20e6745f5e2（07:13:09 UTC、track length下限を 4 + track_header_size から track_header_size に修正）。
+- G36初期再生経路追加: 82a53bbf1a4f14d96f3287158454ca9798da1563（07:49:44 UTC）。したがって parser interface → parser implementation → track-length correction → player integration の順。
+
+### 参照実装との明示的な接点
+- 1f42eecc の src/rcp3.cpp には、track_count が0の場合18へ補う処理とコメント「legacy default used by the reference converter」がある。
+- ValleyBell/MidiConverters の固定commit af54e53696698c2f49f205fc9ed9068f1a82306d の rcp2mid.c も、RCP3 headerのtrack countを読み、0の場合18へ補う（Rcp2Mid内の共通処理）。同ファイルのRCP3分岐はheader offsets 0x208/0x20A/0x20C/0x20E..0x211を読む。
+- 同commitの RCPFormat.txt はG36 header fixed end 0xC98、track header 0x2E、sequence record 6 bytes、FE terminator、各header field offsetsを記述する。S-MUのrcp3.h/cppの定数・offset・record layoutはこの仕様情報と一致する。
+- したがって「G36 parserがreference converterの知見を参照した」ことはソースコメントから明示的に確認でき、少なくともtrack_count==0→18という挙動はreference converterと一致する。reference converterがValleyBell/MidiConvertersを指す可能性は高いが、コメント単独では名称を一意に特定しないため、ログでは固定した比較対象との一致として記録する。
+
+### コード表現の比較
+- ValleyBell側はRCP_INFOにfieldを格納し、Rcp2Mid内でoffsetを直接読み、PreparseRcpTrack/RcpTrk2MidTrkがtrack length・header・sequenceを逐次処理する。G36 sequenceはcmdType/cmdP2/ReadLE16(delay)/ReadLE16(duration)として読む。
+- S-MU側はheader_info / track_header / sequence_eventを分け、le16/le32、parse_header、parse_track_header、parse_sequence、parse_tracksの独立関数で構造を検証し、vectorへ格納する。track_header_size=0x2Eは4-byte lengthを含む全体長として扱う。
+- 両者はformat-defined signature、offset、field order、record width、terminator、track-count fallbackなどの事実・挙動を共有する。一方、今回の比較範囲で長い逐語一致、同一のhelper body、同じ制御フローのまとまった移植は確認していない。
+- S-MUのparserは境界チェック、エラー文字列、型付き構造体、vector、段階別parse APIを用いる。ValleyBellのconverterは一体型の変換器内でoffsetを進め、既存のRCP_INFO/TRK_INF構造と処理関数を使う。実装表現は明確に異なる。
+
+### 来歴・ライセンス評価
+- 更新点: 以前は「G36 parserがreference converterを参照したか」は未確認としていたが、1f42eeccのコメントにより、少なくともreference converterの互換挙動を明示的に参照したことが確認できた。
+- ただし、format facts・offsets・record layout・legacy compatibility behaviorの一致は、それだけで著作権保護されるソースコード表現の複製を示さない。
+- 現時点で確認できるのは参照・互換挙動の採用。GPLコードの直接コピーまたは翻案を立証するだけの表現上の一致は確認していない。
+- 未確認: 当時のChatGPT prompt/contextにValleyBellのRCPFormat.txtやrcp2mid.cが添付・貼付されたか、生成コードの原案がどうだったか、作者がreference converter以外の情報源も使ったか。
+- 結論: BSD-3-Clauseクリアランスは引き続き未確定。評価は「reference converterへの明示的な挙動参照あり、直接コード複製は未立証」に精緻化する。
+
+### 作業範囲
+- branch-scoped GitHub commit historyでrcp3.h/cppの初回追加と修正を確認。
+- ValleyBell固定commitのrcp2mid.cとRCPFormat.txtを取得し、G36 header/track/sequence parsingの構造を比較。
+- 調査ログのみ更新。製品コード、ビルド、テスト、PRコメント、PR状態は変更していない。
