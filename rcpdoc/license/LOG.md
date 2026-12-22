@@ -2607,3 +2607,31 @@ ValleyBellの固定commit `rcp2mid.c` はRCPFormat.txtの定義どおり、D0/D1
 
 - ValleyBell固定commitのRCPFormat.txt/rcp2mid.c、TiMidity++ 2.10.4/2.14.0のDebian Sourcesを静的照合。
 - 今回の変更はLOG.md追記のみ。製品ソース、tests、build、samples、PR comment/stateは変更していない。
+
+
+## 2026-12-22 — TiMidity++ RCP readerの最古の確認可能なGitスナップショットを調査
+
+### Git履歴で確認できたこと
+
+- 公開ミラー `geofft/timidity` の `timidity/rcp.c` に対するGitHub上の最古の確認可能なコミットは `49a79b4f06003ae385d8880e37701e5fee748782`。
+- コミット日時は2002-10-09 10:30:19 UTC、メッセージは `Initial revision`。このコミットはroot commitで、親コミットはない。
+- この初期スナップショットに、すでにD0=Yamaha base、D1=Yamaha para、D2=Yamaha device、D3=XG paraの処理が存在する。
+- D0はa/bをYamaha base addressとして保存。D1はbase addressとdevice/model IDを使ったYamaha parameter SysExを生成。D2はa/bをdevice/model IDとして保存。D3はXG paraとコメントされ、同じくYamaha SysExを生成する。
+- 同じファイル冒頭の著作権表示はMasanao Izumo 1999-2002等を示すが、個々のD0-D3処理の導入日・原典・仕様書は記載していない。
+- D3処理の直前には `/* ?? */` コメントがある。これは当該コードの実装者がこの部分に疑問を残していたことを示す可能性はあるが、コメントの意味や対象は確定できず、仕様全体が不明だった証拠とは扱わない。
+
+参照:
+- https://github.com/geofft/timidity/commit/49a79b4f06003ae385d8880e37701e5fee748782
+- https://github.com/geofft/timidity/blob/49a79b4f06003ae385d8880e37701e5fee748782/timidity/rcp.c
+
+### 評価と限界
+
+- TiMidity++でD0〜D3をYamaha系として扱う実装は、少なくとも2002-10-09のGitHub上の初期スナップショット時点で存在した。
+- ただしroot commitの `Initial revision` は既存ソースの初回取り込みであり、実装の初出日や開発開始日を示さない。著作権表示の1999-2002も個別コードの導入日を確定しない。
+- この履歴からはTiMidity++が参照したRecomposerマニュアルや仕様書は判明しない。したがって、TiMidity++のD1/D2順序がValleyBellより古い仕様なのか、TiMidity++側の解釈差なのかは未解決。
+- 今回の調査でもS-MUのD0=Pitch Bend、D2=Control Change、D3=Program Changeというalias定義の出典は特定できなかった。
+
+### 作業範囲
+
+- `geofft/timidity` の `timidity/rcp.c` のGit履歴・root commit・当該コードを確認。
+- 今回の変更はLOG.md追記のみ。製品ソース、tests、build、samples、PR comment/stateは変更していない。
