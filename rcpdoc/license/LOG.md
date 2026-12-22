@@ -1542,3 +1542,31 @@ GPLコードの具体的な貼り付けが記録された会話（RCP対応コ�
 - Recovered the later User SysEx segment of the implementation conversation.
 - Retrieved the exact diffs for the four G36 User SysEx commits and compared them with fixed-commit `RCPFormat.txt`, ValleyBell's `ProcessRcpSysEx()`, and S-MU's existing RCP2 User SysEx path.
 - Documentation/provenance work only; no product source, build, tests, PR comments, or PR state changed.
+
+
+## 2026-12-22 — G36 User SysEx checksum lineage: pre-existing RCP2 implementation and boundary difference
+
+### New chronological evidence
+- The RCP2 User SysEx checksum correction predates the G36 feature: commit `d6e63fe1756756affaa072e4127308d2db32c7b6` was created 2026-10-24 21:06:54 UTC, titled `rcp: match SysEx checksum substitution semantics`.
+- That RCP2 commit introduced an `append_data(value)` helper which both appends the emitted value and adds it to the running checksum. It is part of S-MU's own `src/rcp.cpp` implementation and predates the G36 User SysEx commits of 2026-11-01 by about seven days.
+- The G36 implementation commit `a28b0b829c1527a15ef998216b204db3b016e3f4` initially did not add substituted p1/p2/channel values or the emitted checksum value to the running checksum; its initial code only accumulated literal template bytes.
+- Commit `00d6ea4661cf075c56a4f91854e1267ce464a0d9` then refactored the G36 loop to a `value` variable, appended that value, and added it to the checksum. This is behaviorally consistent with ValleyBell's `ProcessRcpSysEx()` and also follows the same checksum-state rule already present in S-MU's earlier RCP2 `append_data` helper.
+- Therefore, the checksum correction has at least two plausible technical lineages: direct comparison with the reference converter (which the transcript says was examined) and reuse of an already established internal RCP2 behavior. The available record cannot determine which was the operative source for the G36 correction, or whether both informed it.
+
+### Detailed semantic comparison
+- In ValleyBell's fixed-source `ProcessRcpSysEx()`, p1/p2/channel substitutions and the 0x84 checksum result flow through a common post-switch path. Only values with bit 7 clear are emitted and accumulated into the checksum. 0x83 resets the checksum; 0xF7 is emitted as the terminator and returns immediately.
+- S-MU's RCP2 implementation uses `append_data` for literals, p1/p2/channel substitutions, and the computed 0x84 value. Its User SysEx path separately rejects p1/p2 values above 0x7F before processing, so for accepted 7-bit parameters its checksum progression matches ValleyBell's behavior.
+- S-MU's G36 implementation also appends and accumulates every substituted/computed value after `00d6ea4`, but the reviewed G36 path does not show the same explicit p1/p2 <= 0x7F validation. For malformed or out-of-range values with bit 7 set, ValleyBell's post-switch condition omits the value while G36 currently appends and accumulates it. This is a boundary-condition difference; no evidence reviewed establishes whether such values occur in valid G36 files.
+- The G36 unknown-high-bit-control behavior remains a separate reference-derived compatibility choice: commit `a28b0b8` explicitly comments that unknown template controls are ignored to match the reference converter. S-MU's pre-existing RCP2 User SysEx path instead rejects unknown replacement codes. Thus, the G36 choice to skip unknown controls is not simply inherited from the earlier RCP2 User SysEx path.
+- The visible transcript records that the reference converter's processing was checked before implementation, but the retrieved transcript excerpt contains no pasted `ProcessRcpSysEx()` body or source quotation. Raw tool traces and the exact model context remain unavailable.
+
+### Updated provenance assessment
+- New mitigating evidence: a semantically equivalent checksum accumulation helper already existed in S-MU's own RCP2 implementation one week before the G36 change. This provides a plausible internal precedent for the checksum correction and weakens any inference that the checksum update itself must have been copied from ValleyBell.
+- New adverse/lineage evidence: the G36 feature discussion explicitly reports checking the reference converter; the G36 unknown-control skip is explicitly attributed in source comments to reference compatibility; and the G36 parser's F7 padding handling remains closer to ValleyBell than S-MU's earlier RCP2 trim-and-reappend approach.
+- No long verbatim source match, copied function body, or identical data structure was established. The G36 token loop is a separate local C++ block, while the prior RCP2 path is an if/else chain using a local append lambda and ValleyBell uses a separate C helper with cursor-based output.
+- Conclusion remains unchanged in legal status: reference-behavior use is confirmed; direct GPL source copying/adaptation is not established by the evidence reviewed; BSD-3-Clause clearance remains unresolved. The checksum correction should not be treated as proof of copying because an earlier internal implementation already used the same semantic rule.
+
+### Work performed
+- Retrieved the full private transcript archive and located the G36 User SysEx implementation discussion around lines 134837–134868.
+- Retrieved the 2026-10-24 RCP2 checksum commit diff and timestamp, the 2026-11-01 G36 SysEx commit diffs, current RCP2 User SysEx implementation, and the fixed ValleyBell `ProcessRcpSysEx()` source.
+- Documentation/provenance work only; no product source, build, tests, PR comments, or PR state changed.
