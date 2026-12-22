@@ -1817,3 +1817,31 @@ GPLコードの具体的な貼り付けが記録された会話（RCP対応コ�
 - G36 p1のrecord storage widthは16-bit、User SysEx parameter widthは8-bit。S-MUとValleyBellの切り出し方は一致し、差は切り出した8-bit値への7-bit filteringの有無に限定される。
 - 既存の実サンプル4件ではUser SysEx呼び出しのp1/p2はすべて7-bit内で、この差は発生していない。
 - S-MU `src/rcp3.cpp`, `src/rcp3.h`, `src/ui/player.cpp`、ValleyBell固定commitの `rcp2mid.c` / `RCPFormat.txt` を静的に比較。製品ソース、tests、build、サンプルファイル、PR comment/stateは変更していない。provenance評価は変更しない。
+
+
+## 2026-12-22 — 4件の実G36ファイル全体でp1の幅・用途を集計
+
+### 走査対象と完全性
+- private-data repositoryのbranch `analysis/recomposer95-disasm` にある以下4ファイルをGitHub Contents APIからbase64で取得し、メモリ上でdecodeして走査した。
+  - `G36_DATA/EVA3_22D/EVA3_22D.G36` — SHA `1af5ca8b7ef99393f8ac214884bae5f75ee2798c`、19,650 bytes、18 tracks。
+  - `G36_DATA/85SO018A/85SO018A.G36` — SHA `3a3e9de58c547d0ca221aebc6940d3a55350f700`、59,396 bytes、36 tracks。
+  - `G36_DATA/SAKURA/SAKURA.G36` — SHA `cb2ee8384fe87755a65be332253b56fff6fccdb6`、37,110 bytes、36 tracks。
+  - `G36_DATA/TAKARAJI/TAKARAJI.G36` — SHA `02f11e2a286759515a027f7a468811ac839803d9`、105,638 bytes、36 tracks。
+- 固定headerのtrack count、track headerのencoded length、6-byte sequence recordを使って全trackを走査。各trackでFE recordまで読み、4ファイル合計126 tracks / 33,839 recordsを確認した。宣言track数分を走査でき、track lengthの範囲外やFE終端欠落は検出されなかった。
+
+### p1上位byteの用途別集計
+- 33,839 records中、note event（command byte 0x00..0x7F）は21,904件。そのうちp1の上位byteが0以外のものは4,785件。
+- command event（0x80..0xFF）は11,935件。そのうちp1上位byteが0以外のものは5,269件。ただし、この値をそのまま16-bit command parameter利用と解釈してはいけない。
+- うちF6/F7 comment/continuation recordsは5,253件で、p1上位byteが0以外のものは5,251件。RCPFormat.txtではG36 F6 commentの5 parameter bytesを文字データとして使い、F7はcontinuationと説明されるため、これらはnote durationのような数値p1とは意味が異なる。
+- F6/F7以外のcommand recordsでp1上位byteが0以外のものは18件。commandごとの意味が異なるため、個別のparameter semanticsを確認せず一律に16-bit利用または不正値とは判定できない。
+
+### User SysExへの限定結果
+- User SysEx command 0x90..0x97は4ファイル合計4件。p1上位byteが0以外のcallは0件、p2が0x80以上のcallも0件。
+- したがって、今回の実サンプル全record走査でも、User SysEx callにおいてS-MUとValleyBellの7-bit filtering差が実際に発生する入力は見つからなかった。
+- ただし4ファイルという限定サンプルの結果であり、G36全体の仕様制約や全ファイルでの不在を証明しない。
+
+### 評価・作業範囲
+- p1上位byteの出現頻度を単純にUser SysEx parameterの幅へ一般化できないことを確認した。note recordsでは16-bit duration、F6/F7ではcomment text/continuationなど、record fieldの用途はcommand依存である。
+- 4実ファイルでのUser SysEx parameterはすべて7-bit範囲内という既知結果を、全record走査でも再確認した。前節のS-MU/ValleyBell境界差の評価は変更しない。
+- 調査対象は上記4 sample、S-MUのG36 record parser、固定ValleyBell RCPFormat.txt。ファイルは読み取りのみ。製品ソース、tests、build、sample files、PR comment/stateは変更していない。
+- provenance評価は変更しない。参照動作の確認・互換性意図は確認済み、直接GPLコードのコピー/翻案は未立証、BSD-3-Clauseでのライセンスクリアランスは未解決。
