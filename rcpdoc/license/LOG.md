@@ -2805,3 +2805,21 @@ S-MUの現行0x98処理はpayload末尾F7をtrimし、payloadが空ならsysex e
 実サンプル確認済みのDINA.RCPの0x98は、直後に13件のF7 continuation record（26 byte）があり、末尾2 byteがF7 F7、残る24 byteがtemplate payloadだった。従って、この実例は空/F7-onlyではなく、今回確認したwriter差の実例ではない。
 
 参照: ValleyBell/MidiConverters midi_funcs.h commit af54e53696698c2f49f205fc9ed9068f1a82306d, WriteLongEvent around lines 142–155; rcp2mid.c 0x98 caller around lines 962–979.
+
+
+### 追加訂正 — GetMultiCmdDataSize冒頭断片の会話提示（2026-12-22）
+
+会話アーカイブ全体を関数名・特徴的なコード文字列で再検索した結果、前述の0x98 caller excerptとは別の貼付出力にもGetMultiCmdDataSizeの冒頭断片が含まれていた。会話「RCP対応コミット調査」（ID 6ac2fc8e-c784-83ee-8633-2e278cedd88e）でユーザーが貼った複数のsed出力のうち、sed -n '1460,1680p' /tmp/rcp2mid.c の結果が1671行から始まるhelper定義の冒頭に達している。
+
+確認できる断片:
+- static UINT16 GetMultiCmdDataSize(...) の関数宣言。
+- UINT32 inPos / UINT16 cmdCount のローカル変数。
+- MCMD_INI_INCLUDEに基づくcmdCount初期化。
+- fileVer == 2 の分岐。
+- startPosから、現在byteがF7である間、4 byteずつ進めるfor文の条件・increment部分。
+
+ただし、貼付出力は1680行で終わるため、for文のloop body、RCP3分岐、returnは含まれない。ReadMultiCmdDataの関数本体とProcessRcpSysExの関数本体は、アーカイブ内の今回の全文検索では見つからなかった。従って「helper本体は一切提示されていない」は不正確であり、「GetMultiCmdDataSizeの冒頭断片は提示されたが、関数の実質的な処理本体は確認できない。ReadMultiCmdData / ProcessRcpSysExの本体は未確認」と修正する。
+
+この断片は0x98 caller excerptより後の位置にあるが、抽出archiveに個別message timestampがないため、S-MUの0x98実装commit 52591cef（2026-10-24 21:28:04 UTC）との前後関係を確定できない。実装前接触の証拠としては扱わず、時刻不明の追加source exposureとして区別する。
+
+Provenance上は、0x98 caller codeへの実装前接触は従来どおり確認済み。GetMultiCmdDataSizeの先頭断片への接触も確認できたが、実装前か否かは未確定である。ReadMultiCmdData / ProcessRcpSysExの本体提示は未確認。従って0x98の来歴懸念は具体的だが、helper本体の移植・長い逐語的一致・GPL派生物の法的確定には至らない。
