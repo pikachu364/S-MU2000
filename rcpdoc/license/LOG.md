@@ -2965,7 +2965,7 @@ private-data repoに保存された次の2つの変換済みMIDIをSMFとして�
 - 0x83: Roland checksum初期化
 - 0x84: Roland checksum出力
 
-ただし、RCPFormat.txtはメーカー一次仕様書とは確認できていない。ValleyBell/MidiConverters repository metadataはGPL-2.0で、root LICENSE（blob SHA d159169169d1050894d3ea3b98e1c965c4058208fe1）もGPLv2。RCPFormat.txt自体に別個のlicense statementは確認できなかった。従って、この文書はtoken意味論が公開文書に明記されていた証拠ではあるが、独立した非GPLの一次仕様書が見つかったという意味ではない。機能・形式情報とコード表現の問題は分けて評価する。
+ただし、RCPFormat.txtはメーカー一次仕様書とは確認できていない。ValleyBell/MidiConverters repository metadataはGPL-2.0で、root LICENSE（blob SHA d159169d1050894d3ea3b98e1c965c4058208fe1）もGPLv2。RCPFormat.txt自体に別個のlicense statementは確認できなかった。従って、この文書はtoken意味論が公開文書に明記されていた証拠ではあるが、独立した非GPLの一次仕様書が見つかったという意味ではない。機能・形式情報とコード表現の問題は分けて評価する。
 
 S-MU実装履歴:
 - 67258717d1aeefd4068f8b65e7fa0fcac6d4bb6e（2026-10-24 21:06:41 UTC）: RCP2 0x90..0x97 User SysEx実装。初期版は0x80/0x81/0x82で置換した値、および0x84で出力したchecksum byteをchecksum accumulatorへ加算していなかった。
