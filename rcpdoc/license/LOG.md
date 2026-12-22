@@ -2389,3 +2389,47 @@ C4、D4〜DB等はこのコマンド一覧に定義されていない。ここ�
 
 - RCPFormat.txtのC0〜DF定義、ValleyBell固定commitの該当処理、S-MU G36 player switch、G36 regression fixtureを静的照合。
 - 今回の変更はLOG.md追記のみ。製品ソース、tests、build、samples、PR comment/stateは変更していない。
+
+
+## 2026-12-22 — RCP2 D0〜D3 / DD〜DFの状態処理・互換性差を照合
+
+### 対象と固定ソース
+
+- S-MU2000 src/rcp.cpp（branch feature/rcp2-parser-skeleton、blob eefbb927f86cbfecabaeb4edd7e6aa30fae90dce）および src/verify.cpp（blob 58792f729835e5eb0ab16da4d082fed2a8117ffb）。
+- ValleyBell/MidiConverters rcp2mid.c（commit af54e53696698c2f49f205fc9ed9068f1a82306、blob 09f84edd986cbb9765230d63e54af1906a79ade7）および RCPFormat.txt（blob be56c5f7953e8529ccd583d34c12ba47f6cd4ed8）。
+
+### DD〜DF：Roland GS
+
+- RCPFormat.txtではDD=Roland base address、DE=Roland parameter、DF=Roland device/model data。
+- ValleyBellはトラック処理開始時に6-byte gsParamsをゼロ初期化。DFがdevice/model、DDがaddress high/mid、DEがaddress low/parameterを設定し、DEでF0 41 rDev rMod 12 raH raM raL rPar checksum F7を生成する。
+- S-MUもtimeline展開関数内でdevice/model/address stateをゼロ初期化し、DF/DDで保存、DEで同じRoland DT1のbyte構成を生成する。checksumは4 data bytesの合計に対する7-bit補数。
+- S-MUのverify.cppにはDF→DD→DEの合成fixtureがあり、期待SysEx byte列・tick進行を確認する。7-bit範囲外値の拒否テストもある。
+- ただし、S-MUのDD/DE/DF分岐にはcurrent_route_enabledによる出力抑止がない。E6でdummy/mute状態にした後もGS SysExをtimelineへ追加する経路になっている。一方、ValleyBellはDE処理でmidiDev == 0xFFを確認してSysEx出力を抑止する。S-MUの既存GS fixtureはmute状態を検査していない。
+- S-MUはDD/DF/DEの各レコードのp0をtickへ加算する。ValleyBellはこれらのcase後も共通ループでcmdDelayを加算する。通常の非オーバーフロー範囲では時間進行の考え方は対応する。
+
+### D0〜D3：Yamaha系とMIDI aliasの不一致
+
+- RCPFormat.txtはD0=Yamaha base address、D1=device/model data、D2=address/parameter、D3=XG address/parameterと定義する。
+- ValleyBellのRCP2 switchはD0/D1でYamaha状態を保存し、D2で通常Yamaha SysEx、D3でXG parameter SysExを生成する。状態配列xgParamsはトラック開始時にゼロ初期化される。
+- S-MUのdecode_midi_channel_event()はD0をPitch Bend、D2をControl Change、D3をProgram Changeとして扱う。時間展開側もこれらを通常MIDI channel eventとして通す。D1のYamaha状態保存処理は今回確認したRCP2 timeline expander内にない。
+- verify.cppはD0/D2/D3を「legacy aliases」とするコメント付きで、それぞれPitch Bend/CC/Program Changeとして検証している。したがって現状は偶発的な分岐漏れだけでなく、少なくともテスト上はalias意味論を意図した実装として固定されている。
+- ただし、RCPFormat.txtのYamaha定義およびValleyBellのRCP2実装とは意味が異なる。どのRCPファイル群・互換方針に基づいてaliasを採用したかは今回の資料だけでは確定しない。D0〜D3のYamaha互換が必要な入力では現行経路は互換にならない可能性が高い。
+
+### テスト範囲
+
+- RCP2テストにD0/D2/D3 aliasのdecode・timeline展開fixtureがある。
+- DD/DF/DEの状態連鎖、checksum、tick、7-bit拒否fixtureがある。
+- 今回確認したfixtureには、D0→D1→D2またはD0→D3のYamaha SysEx chain test、E6 mute/dummy後のDD/DE/DF抑止testがない。
+- RCP2のテスト結果をG36プレイヤーの検証として扱わない。G36 C0〜DFは前項の通り別途未実装範囲。
+
+### Provenance評価と限界
+
+- DD/DE/DFのbyte構成・checksumはRCPFormat.txtに記載された意味論と整合し、仕様に沿う共通実装で説明できる。S-MUとValleyBellでは状態配列/ローカル変数、timeline event/即時MIDI書き込みなど内部表現が異なる。今回の該当範囲で長い逐語一致コード片は確認していない。
+- D0〜D3はS-MUとValleyBellで意味論が異なり、同じYamaha SysEx処理の移植を示す対応コードは確認できない。ただし、差異だけで開発時の独立性を証明することもできない。
+- 今回は公開ソース・既存fixtureの静的読解。private history、実装前のモデル入力コンテキスト、実サンプルでのD0〜D3出現状況は追加確認していない。
+- clean-room independenceは未証明。BSD-3-Clauseでのライセンスクリアランスは未解決。
+
+### 作業範囲
+
+- RCP2 D0〜D3/DD〜DFの仕様、ValleyBell固定commit、S-MU timeline expander、verify.cppを静的照合。
+- 今回の変更はLOG.md追記のみ。製品ソース、tests、build、samples、PR comment/stateは変更していない。
