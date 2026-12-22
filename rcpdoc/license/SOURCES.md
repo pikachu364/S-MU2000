@@ -490,3 +490,26 @@ This is mitigating evidence of an explicit pre-existing independent-implementati
 
 
 - ValleyBell repository license at the same pinned commit: [LICENSE — GNU GPL v2](https://github.com/ValleyBell/MidiConverters/blob/af54e53696698c2f49f205fc9ed9068f1a82306d/LICENSE). The file begins with “GNU GENERAL PUBLIC LICENSE, Version 2, June 1991”.
+
+
+## RCP2 0x98 caller exposure and continuation handling — 2026-12-22
+
+### ValleyBell fixed source
+- [rcp2mid.c at a73c748](https://github.com/ValleyBell/MidiConverters/blob/a73c748960d57bd194fb64931ce07d2c1fa1bd01/rcp2mid.c#L962-L979) — 0x98 caller: size calculation, buffer allocation, F7 continuation read, dummy-route check, ProcessRcpSysEx call, WriteLongEvent.
+- [GetMultiCmdDataSize / ReadMultiCmdData](https://github.com/ValleyBell/MidiConverters/blob/a73c748960d57bd194fb64931ce07d2c1fa1bd01/rcp2mid.c#L1671-L1742) — helper definitions; these definitions were not included in the archived pasted excerpt.
+- [ProcessRcpSysEx](https://github.com/ValleyBell/MidiConverters/blob/a73c748960d57bd194fb64931ce07c2d1fa1bd01/rcp2mid.c#L1832-L1882) — token and checksum helper; its body was not included in the archived pasted excerpt.
+- [midi_funcs.h at af54e536](https://github.com/ValleyBell/MidiConverters/blob/af54e53696698c2f49f205fc9ed9068f1a82306d/midi_funcs.h#L142-L155) — WriteLongEvent output behavior for dataLen 0/1.
+
+### Archived pre-implementation source exposure
+- Private repository: pikachu364/S-MU2000-private-data, branch analysis/recomposer95-disasm.
+- File: analysis/recomposer95-disasm/ChatGPTの履歴/conversations-000-RCP-only.txt.
+- Blob: c48316b42cfe758500d9ec20a0ea1005a2df1442.
+- The pasted output for sed -n '840,1010p' /tmp/rcp2mid.c includes both 90..97 and 0x98 caller code. It does not include helper bodies.
+- Individual message timestamps are not retained in the extracted transcript. The conversation segment precedes S-MU's 0x98 implementation commit 52591cef7debbd183a3505c790ec058896fae363 by repository-history ordering.
+
+### S-MU implementation history
+- [52591cef](https://github.com/pikachu364/S-MU2000/commit/52591cef7debbd183a3505c790ec058896fae363) — initial RCP2 0x98 continuation handling (2026-10-24 21:28:04 UTC).
+- [b9a3e37](https://github.com/pikachu364/S-MU2000/commit/b9a3e37e2a100f912eaeaa7c7eafa80a6de2af2b) — keep 0x98/F6 owners and F7 continuations together across loop expansion (2026-10-24 22:28:44 UTC).
+- [16323526](https://github.com/pikachu364/S-MU2000/commit/1632352660a246bb4cb633b4daf970e8d0f1d7b4) — drop orphan F7 records before loop flattening (2026-10-24 22:41:06 UTC).
+
+The archived caller excerpt is evidence of source exposure, not proof that helper implementations were shown or copied.
