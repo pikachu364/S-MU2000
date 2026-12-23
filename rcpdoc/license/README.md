@@ -176,3 +176,16 @@ ValleyBell の実装を参考にしたこと自体を、直ちにライセンス
 ## 修正案
 
 - [RCP実装 修正箇所案（提案・未適用）](PROPOSED_CHANGES.md)：`src/rcp.cpp` の修正候補、コメント文案、MIT表記の追加条件、推奨作業順を整理。
+
+
+## 2026-12-23 追加 — 方針変更：rcm2smfベースへの置換
+
+従来の「ValleyBellの実装を参考にした独自実装として説明可能かを調査する」方針から、ValleyBellの変換実装の挙動を根拠にしている疑義箇所を、MITライセンスのrcm2smfを基準に実際に置き換える方針へ変更する。
+
+- 対象候補：F5 Music Key、E7テンポ、FC/FDループ、E5 Key Scan、E1/E2 Bank/Program、GS/XG/Roland/Yamaha SysEx、トラック解析。
+- rcm2smfの対応機能を確認し、直接移植・翻案した範囲はMIT著作権表示と許諾文を保持する。
+- ValleyBellへの参照コメントだけをrcm2smfへ書き換えることはしない。処理実装そのものを置換し、テストで確認する。
+- rcm2smfがMITであることは確認済みだが、rcm2smf内の各コードの出自まで自動的に証明するものではないため、採用範囲・履歴・依存元も確認する。
+- この方針変更時点では `src/rcp.cpp` は未変更。最初の置換候補はF5 Music KeyとE7テンポとする。
+
+具体的な対応表・移植手順・MIT表記案は [PROPOSED_CHANGES.md](PROPOSED_CHANGES.md) の「方針変更 — ValleyBell参照箇所をrcm2smfベースへ置き換える」を参照。
