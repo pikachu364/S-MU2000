@@ -143,3 +143,78 @@ Modifications:
 - **判断保留：** BSD 3-Clauseを維持できるか、GPL由来のコードが含まれるかという最終的な法的評価。
 
 この文書は修正作業の提案であり、ライセンス適合性についての法的意見ではない。
+
+
+## 7. 方針変更 — ValleyBell参照箇所をrcm2smfベースへ置き換える
+
+### 目的
+
+従来の「ValleyBellの実装を参考にしつつ独自実装と説明できるか調べる」方針から、**ValleyBellの変換実装の挙動を根拠にしている処理を優先的に見直し、rcm2smfのMITライセンスの実装を基準に置き換える**方針へ変更する。
+
+ただし、参照コメントだけをrcm2smfへ書き換えることはしない。対象処理の実装を実際に置き換えるか、仕様から独立に再設計し、動作テストで同等性を確認する。
+
+### 重要な前提
+
+- rcm2smfの `LICENSE` はMITで、確認した著作権表示は `Copyright (c) 2019-2026 shingo45endo`。
+- ValleyBellの `rcp2mid.c` 冒頭は、rcm2smfを「more exotic commands」の参考として謝辞に挙げている。
+- この謝辞はrcm2smfがMITであることの確認にはなるが、rcm2smf内の全コードの独立した出自を証明するものではない。置換に使う関数・コード範囲について、rcm2smf自身の履歴・ライセンス・出典を確認する。
+- rcm2smfコードを実際に移植する場合、MITの著作権表示と許諾文全文を配布物に保持する。S-MU2000のBSD 3-ClauseとMITの併存を明示する。
+- 仕様上の定数・イベント番号が同じであることはコードコピーを意味しない。一方、処理構造や特殊ケースの具体的な表現を移植する場合はMIT表示対象として扱う。
+
+### 置換の優先順位と対応候補
+
+rcm2smfの `rcm_converter.js` で確認できた機能名・実装箇所を基準に、S-MU2000側の対応処理を照合する。
+
+| 優先度 | S-MU2000側の対象 | rcm2smf側の対応候補 | 作業 |
+|---|---|---|---|
+| 高 | F5 Music Key（237、242、380行付近） | `EVENT_RCP.MusicKey`、`convertRcmToSeq` のMusicKey処理 | キー情報のビット解釈、p0を時間進行に使うか、SMF Key Signatureへの変換を比較して置換する。 |
+| 高 | FC Same Measure／FD Measure End（619行付近、およびループ展開処理） | `extractEvents` のSameMeas、LoopStart、LoopEnd、MeasEnd処理（約689行以降） | FC参照範囲、FDの扱い、同一小節参照の展開規則を比較し、rcm2smfの規則を移植・テストする。 |
+| 高 | E5 Key Scan（1062行付近） | `EVENT_RCP.KeyScan` と `convertRcmToSeq` のKeyScan処理（約1628行以降） | Key Scanの文字列・キュー化などの出力仕様を比較して置換する。 |
+| 高 | E1/E2 Bank/Program系（1075行付近を含む） | `EVENT_RCP.BankPrgL`、`BankPrg`、`convertRcmToSeq` | XG/バンク選択のCC出力順・値・状態を照合する。E1がBank LSBである点を含め、現在のS-MU2000側の解釈を再確認する。 |
+| 高 | GS/XG/ Roland/Yamaha SysExと継続レコード（827、850、855、918行付近） | `EVENT_RCP.UsrExc*`、`TrExcl`、`RolBase`、`RolPara`、`RolDev`、`XGPara`、`YamBase`、`YamPara`、`YamDev` とSysEx変換処理 | 継続レコードの所有関係、初期状態、アドレス・パラメータの結合、SysEx生成を比較する。必要なコード範囲のみMIT由来として明示する。 |
+| 中 | テンポE7（348行付近） | `EVENT_RCP.TEMPO`（0xe7）とテンポ変換処理 | BPM・scale・gradualの扱い、整数丸め、イベント時刻を比較する。単純な式だけでなく入力範囲・境界値をテストする。 |
+| 中 | Note On/Off（512行付近） | `defaultSettings.noteOff`、`noteOffVel`、`makeNoteOff`（約1143行） | rcm2smfの既定値はNote On velocity 0。設定でNote Off velocityを出す場合もあるため、既定動作とオプションを区別して移植する。 |
+| 中 | トラック終端・トラック解析 | `parseRcp`（約250行以降） | トラック長、FE/FF終端、長さ情報不整合、RCFW trailer、Recomposer互換の18-bit長解釈を比較する。 |
+| 中 | 固定ヘッダー・トラックヘッダー | `parseRcp`（約250行以降） | 44 byte track header、各フィールド、track count、ST+解釈などを照合する。仕様上の一致と実装移植を区別する。 |
+
+行番号は調査時点のrcm2smfソースに対する目安であり、移植時には最新版の関数・行番号を再確認する。
+
+### 置換の実施方法
+
+各機能について、次の順で進める。
+
+1. S-MU2000側の対象関数・呼び出し元・データ構造・既存テストを特定する。
+2. rcm2smf側の対応関数と、その関数が依存するヘルパーを確認する。
+3. rcm2smfのコードを直接移植するか、処理規則を確認したうえでC++として再実装するかを決める。直接移植・翻案したコードはMIT表示対象として記録する。
+4. 既存API・S-MU2000側の型・エラー処理に合わせて移植する。ValleyBellの処理を残したままコメントだけ変更することはしない。
+5. 正常系・境界値・不正データ・複数トラック・ループネスト・SysEx継続などのテストを追加する。
+6. 置換後に該当するValleyBell由来の挙動を参照するコード・コメントが残っていないか再検索する。残る場合は理由を明記する。
+7. 取り込んだMITコードの範囲を一覧化し、MIT LICENSE全文と著作権表示を `rcpdoc/license/third_party/rcm2smf/LICENSE` または `THIRD_PARTY_NOTICES.md` に保存する。
+
+### MITライセンス表示案
+
+rcm2smfからコードを移植・翻案した場合に限り、上流のLICENSE全文を改変せず保存する。
+
+```text
+Third-party component: rcm2smf
+Source: https://github.com/shingo45endo/rcm2smf
+License: MIT License
+Copyright (c) 2019-2026 shingo45endo
+
+The MIT license text is reproduced in this directory.
+The following S-MU2000 files or portions contain code copied or adapted
+from rcm2smf:
+- [実際に移植したファイル・関数・範囲を記入]
+```
+
+この説明文は、実際の移植範囲を確定してから完成させる。rcm2smfを読むだけで独自に実装した部分を、コピー・翻案したと誤記しない。
+
+### 最初に着手する機能
+
+最初の置換対象は、ValleyBell参照コメントが明確な **F5 Music Key** と **テンポE7** とする。これらは機能範囲が比較的限定され、既存処理とrcm2smfの対応を照合しやすい。その後、FC/FDループ、E5、SysEx/GS/XGの順で進める。
+
+ただし、実際のコード編集は、対象関数の全体・呼び出し関係・テストを確認してから行う。現段階では提案文書のみを更新し、`src/rcp.cpp` はまだ変更しない。
+
+### 方針変更の記録
+
+従来の「ValleyBellの実装を参考にした独自実装として説明可能かを調査する」方針を改め、ValleyBellの実装挙動を根拠にした疑義のある処理を、MITライセンスのrcm2smfを基準に実際に置き換える方針とする。既存コードの出自が置換によって遡及的に変わるわけではないため、置換前後の差分と採用したMITコードの範囲を記録する。
