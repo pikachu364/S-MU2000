@@ -96,3 +96,42 @@ ValleyBell の実装を参考にしたこと自体を、直ちにライセンス
 - feature/rcp2-g36-integrationのthird_partyは、外部ライブラリのソース／ヘッダーをリポジトリ内に取り込み、ビルドや機能で実際に利用するvendoringである。各依存元、固定版・commit、ライセンス、利用範囲をREADME/NOTICE/個別LICENSEで追跡する。
 - RCP調査は、フォーマット仕様書を参照したことと、既存コンバーターの実装コードを参照・複製した可能性を分けて調べる作業である。仕様を見て独自に実装したことと、他者のコードを取り込んだことは同じではない。
 - 「参考にした」コメントを削除しても、実際の出典・コピー関係・ライセンス義務は変わらない。出典記録を消すことは解決策にならず、透明性を損なう。
+
+## 2026-12-23 追加 — ValleyBell / rcm2smf の一次資料確認
+
+### 確認済み事実
+
+- ValleyBell/MidiConverters の LICENSE は GNU General Public License Version 2 の本文。確認した本文には GPLv2-or-later を選択する追加文言を確認できなかったため、当該リポジトリは現段階では GPL-2.0-only として扱う。
+  - https://github.com/ValleyBell/MidiConverters/blob/master/LICENSE
+- ValleyBell の rcp2mid.c 冒頭には「based on FMP -> Midi Converter」と記載され、さらに rcm2smf を「more exotic commands」の参考として謝辞に挙げている。
+  - https://github.com/ValleyBell/MidiConverters/blob/master/rcp2mid.c
+- rcm2smf の LICENSE は MIT License。package.json の license も MIT。
+  - https://github.com/shingo45endo/rcm2smf/blob/master/LICENSE
+  - https://github.com/shingo45endo/rcm2smf/blob/master/package.json
+- rcm2smf の rcm_converter.js には parseRcp、parseG36、parseMcp 等のパーサー実装が存在する。
+  - https://github.com/shingo45endo/rcm2smf/blob/master/rcm_converter.js
+- S-MU2000 対象ブランチのルート LICENSE は BSD 3-Clause のまま。
+
+### ライセンス上の整理
+
+- ValleyBell が rcm2smf を参考にしたという謝辞は、rcm2smf のMITコードがGPLへ再ライセンスされたことを意味しない。
+- rcm2smf のMITコードを直接利用する場合、MITライセンスの著作権表示と許諾表示を保持する必要がある。S-MU2000全体のBSD 3-Clause表示との併存方法は、実際に採用するファイル・コード範囲を確認して決める。
+- ValleyBell の GPL-2.0 コードを経由して得た実装を、参照元を rcm2smf に変更したという理由だけでMIT/BSD扱いに変更することはできない。
+- 仕様・バイナリ形式の事実や一般的なアルゴリズムを独自に実装することと、具体的なソースコード表現を複製・翻案することは区別する。
+
+### 暫定評価
+
+- GPL-2.0違反：未立証。今回確認した資料だけでは、S-MU2000のRCPコードがValleyBellのGPLコードを複製・翻案したと確定できない。
+- GPL-2.0違反疑い：調査継続。既存の開発経緯としてValleyBell/MidiConvertersを参考先に選んだ記録があるため、参照先を変更するだけでは過去のコード出自の疑問は解消しない。
+- rcm2smf採用方針：候補として妥当。MITライセンスであることは確認できたが、S-MU2000側の実装とのコード比較、および採用する場合の著作権表示・ライセンス表示の整理は未完了。
+
+### 未解決・次の調査
+
+1. 対象ブランチのRCP関連ソースファイル一覧と、各ファイルの履歴を確定する。
+2. S-MU2000のRCP処理と rcm2smf の parseRcp 等を、ヘッダー解析・トラック解析・イベント処理・ループ処理・SMF出力に分けて比較する。
+3. ValleyBell由来の具体的表現が疑われる箇所は、rcm2smfとの一致だけでなく、公開仕様・他の参照元・独立実装の根拠も確認する。
+4. 実際にコードを採用する場合は、MITの著作権表示・許諾表示をどのファイル／NOTICEに残すか決定する。
+
+### 調査上の注意
+
+今回の確認はライセンス本文と参照実装の存在・出典表示の確認であり、S-MU2000側とのコード比較はまだ完了していない。したがって、違反の有無について最終判断を行わない。
