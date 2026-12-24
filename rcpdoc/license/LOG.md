@@ -3158,3 +3158,16 @@ RUSTY_GSのslot 1 dataは 7F 7F 04 01 7F 81 の後にF7 paddingが続く。た�
 - rcm2smfを実際に採用する場合は、ValleyBell由来の疑義コードを除去してからMIT版の該当処理を移植し、MITの著作権・許諾表示を別ファイル（例：`LICENSE-MIT`または`THIRD_PARTY_NOTICES`）として追加する。既存BSDルートLICENSEをMITに置き換える意味ではない。MIT文書だけを追加してGPLコードを残すことは解決にならない。
 - 参照: https://github.com/ValleyBell/MidiConverters/commit/6886ec17b9586d477d86737a77ad133add967dad ; https://raw.githubusercontent.com/ValleyBell/MidiConverters/6886ec17b9586d477d86737a77ad133add967dad/LICENSE ; https://github.com/shingo45endo/rcm2smf/commit/a6cda2e0fb8b808fd1d4656733c6b5aea481697 ; https://raw.githubusercontent.com/shingo45endo/rcm2smf/a6cda2e0fb8b808fd1d4656733c6b5aea481697/LICENSE ; https://github.com/pikachu364/S-MU2000/commit/8ac4292698338f29a6629f4d4c9a8e1480eaf56f ; https://www.copyright.gov/help/faq/faq-protect.html ; https://gcc.gnu.org/onlinedocs/gcc/Copying.html
 - ソースコード、ルートLICENSE、MITライセンス文書は今回変更していない。
+
+
+## 2026-12-24 — 追加ソース比較の結果
+
+追加でS-MU src/rcp.cpp、ValleyBell固定commitのrcp2mid.c、rcm2smf初期commitのrcm_converter.jsを取得し、F5、E7、FC/FD、GS DD/DE/DF、E1/E2を比較した。
+
+- F5：3者でキー署名のbit配置・SMF変換・p0を時間進行に使わない意味が一致。単純なRCP→SMF変換規則で説明可能で、コード表現の一致は未確認。MIT置換優先度を下げる。
+- E7：S-MUとValleyBellは同じ整数式 60000000 * 64 / (BPM * scale)。rcm2smfは同じ比率を浮動小数点で計算。数式の一致だけではGPLコード由来の証拠にならない。MIT置換優先度を下げる。
+- FC/FD：S-MUはbyte offsetをrecord indexへ変換し、program counter/return point/target/cycle setで展開。ValleyBellはmeasure position tableと入力位置の巻き戻し、parent position、FDで復帰。rcm2smfはイベントindexとloop stackを使用。機能・結果の類似はあるが、制御構造は異なる。直接移植を示す一致は未確認。
+- GS DD/DE/DF：S-MUは4 scalar state、ValleyBellは6-byte array、rcm2smfはrolDev/rolBaseの2配列。3者ともRoland DT1構造・checksumという共通規則に従う。S-MUのコメントからValleyBellの挙動を参考にしたことは明確だが、コード表現の複製は未立証。
+- E1/E2：S-MUとrcm2smfはE1=CC32、E2=CC0とProgram Changeの出力順が一致。Bank Select/Program Changeという規則で説明可能。ValleyBellのE2は確認済み、E1の全対応処理は未確認。
+- 現段階では、いずれの箇所もGPLコードの複製・翻案を確定できない。F5/E7は置換優先度を下げ、FC/FDとGS stateは調査継続とする。
+- MITコードの採用、MITライセンス文書追加は未実施。ソースコード、ルートLICENSEも変更していない。
