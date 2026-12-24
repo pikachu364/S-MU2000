@@ -239,3 +239,12 @@ from rcm2smf:
 - rcm2smfと同じ処理結果であることも、rcm2smfコードの取り込みを意味しない。
 - まずUser SysExとGS stateの具体的なコード表現を比較し、必要性が確認された箇所だけを置換候補とする。
 - 変更は調査記録だけ。ソースコード、root LICENSE、MITライセンス文書は変更しない。
+
+
+## 9. User SysEx比較の追記
+
+User SysExの置換token処理について、ValleyBell ProcessRcpSysEx、rcm2smf makeSysEx、S-MUの0x98/0x90..0x97処理を比較した。0x80=p1、0x81=p2、0x82=channel、0x83=checksum reset、0x84=checksum insertion、0xF7=endという意味とchecksum加算順は共通している。
+
+一方、ValleyBellは専用関数とswitch、rcm2smfは共通helperとswitch、S-MUはC++のif/elseとappend_data lambdaを使用する。F7終端、未知tokenの扱い、継続レコード収集、末尾F7補完にも差がある。
+
+この一致はプロトコルの共通規則を強く反映しているが、S-MUがどの資料・実装を設計根拠にしたかは現時点で確定できない。したがってGPL由来と断定せず、追加の出典確認対象として記録する。MITコードの採用・ライセンス追加はまだ行わない。
