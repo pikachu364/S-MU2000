@@ -3198,3 +3198,16 @@ RUSTY_GSのslot 1 dataは 7F 7F 04 01 7F 81 の後にF7 paddingが続く。た�
 
 - S-MUソースの初期追加commitは8ac4292698338f29a6629f4d4c9a8e1480eaf56fで、User SysEx処理を含むRCP実装がまとまって追加されている。ファイル履歴だけでは個々の処理の出典を分離できない。
 - rcm2smfのMIT実装も同じtoken意味を実装しているが、これをもってS-MUがrcm2smf由来と判断することはできない。
+
+
+## RCPFormat.txt — SysEx token規則の確認（fixed ValleyBell commit）
+
+固定commit 6886ec17b9586d477d86737a77ad133add967dadのRCPFormat.txtを取得し、117〜129行を確認した。
+- 90..97 User SysExは98 commandと同じ前処理を受けると明記。
+- 98 [RCP]はp1/p2をデータパラメータとして使い、後続F7 recordで継続すると説明。
+- 特殊tokenとして80=p1、81=p2、82=current MIDI channel、83=Roland checksum初期化、84=Roland checksum挿入を列挙。
+- 同文書の170行付近にはDD/DE/DFのRoland Base Address / Parameter / Deviceと、生成するDT1構造も記載。
+
+この資料は、S-MUとValleyBell/rcm2smfで共通するSysEx token処理が、RCP形式の規則として明文化されていることを示す。したがってtoken値・置換意味・checksum動作の一致は、GPLコード表現のコピーではなく、フォーマット仕様に従った実装で説明できる可能性が高まった。ただし、S-MUが実装時に実際にどの資料を参照したかの履歴証拠とは別であり、RCPFormat.txt自体の文章をS-MUコードへコピーしたという意味でもない。
+
+- 参照URL: https://raw.githubusercontent.com/ValleyBell/MidiConverters/6886ec17b9586d477d86737a77ad133add967dad/RCPFormat.txt
