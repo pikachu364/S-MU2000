@@ -633,3 +633,29 @@ RUSTY_GS slot 1 data: 7F 7F 04 01 7F 81 followed by F7 padding. The sole User Sy
 - 対象 `src/rcp.cpp` はblob SHA `eefbb927f86cbfecabaeb4edd7e6aa30fae90dce`。今回確認したファイルにはC0..CF/DCのメーカー固有SysEx変換caseや、上記のbyte列生成処理は見つからなかった。
 - よって、このコマンド群はValleyBellとrcm2smfの参照関係を示すが、現時点のS-MU2000 `src/rcp.cpp` に同じコードが移植された根拠にはならない。
 - S-MUのGPL由来疑義は未解決のまま。直接コピー・翻案は未立証。ソースコードおよびルートLICENSEは変更していない。
+
+
+## 2026-12-24 — GS state / User SysEx template reference comparison
+
+### ValleyBell rcp2mid.c
+- Commit `6886ec17b9586d477d86737a77ad133add967dad` の `RcpTrk2MidTrk` は `gsParams[6]` と `xgParams[6]` をトラックローカルに宣言し、両配列を `memset(..., 0, 6)` で初期化する。
+- GSのDDはgsParams[2..3]（address high/mid）、DFは[0..1]（device/model）、DEは[4..5]へパラメータを格納し、Roland DT1 SysExとchecksumを生成する。
+- `ProcessRcpSysEx` はUser SysEx token 0x80/81/82をp1/p2/MIDI channelへ置換し、0x83でchecksumをreset、0x84でRoland checksumを挿入、F7で終了する。
+
+### rcm2smf初期公開版
+- `a6cda2e0fb8b808fd1d4656733c6b5aea481697` のUser SysEx処理も、同じ8 slotとtoken群を扱う。
+- Roland DD/DE/DF相当処理は `rolBase` / `rolDev` を保持し、未設定時には設定値・ゼロ値を使って初期化する。ValleyBellの6-byte zeroed state arrayとは初期化方針・コード構造が異なる。
+
+### S-MU2000
+- 現在の `src/rcp.cpp` blob SHA `eefbb927f86cbfecabaeb4edd7e6aa30fae90dce` は、GS状態を4個のscalar（device/model/address high/low）で初期化し、DD/DFで更新、DEでSysEx生成する。checksum式はValleyBell式と7-bit moduloで等価。
+- User SysEx処理は0x80..0x84の意味、checksum reset/insert、F7終端がValleyBell `ProcessRcpSysEx` と一致する。相違点として、S-MUは未知のhigh-bit tokenをerrorで拒否し、ValleyBellはwarning後にそのtokenを出力せず続行する。S-MUはテンプレート末尾にF7がなければ付加する。
+- S-MUの該当コードには `reference rcp2mid.c` および `matching the reference converter` と明示したコメントがある。これはValleyBellを参照した事実の直接的な根拠。ただし、token仕様・checksum規則はRCP/Roland SysExの仕様に拘束されるため、動作一致とコード表現の複製・翻案は区別する。
+
+### Yamaha D0..D3 — 仕様とS-MU実装の不一致
+- ValleyBell版RCPFormat.txt（blob SHA `6c3e7c356f20bf9ed1fdb893d72e2b055bac3d6e`）はD0=Yamaha Base Address、D1=Device Data、D2=Address/Parameter、D3=XG Address/Parameterと定義する。
+- ValleyBell rcp2mid.cはxgParamsを保持してD0..D3からYamaha SysExを生成する。rcm2smf初期版にも同コマンド群のSysEx処理がある。
+- S-MUの `decode_midi_channel_event` はD0をPitch Bend、D2をControl Change、D3をProgram Changeとして扱い、D1は同じdispatch listに含まれない。従ってRCP2のD0..D3仕様とは意味が食い違う。実RCPファイルによる再現は未実施のため、機能不具合候補として別レポートに記録する。
+
+### ライセンス評価
+- GS state / User SysEx処理はValleyBellを参照した明示コメントと、token/state処理の対応が確認できる。由来調査上は重要な参照関係の証拠だが、現時点でコードの直接コピー・翻案の範囲までは確定できない。
+- D0..D3の不一致は機能面の仕様適合問題であり、GPL由来の証拠とは扱わない。
