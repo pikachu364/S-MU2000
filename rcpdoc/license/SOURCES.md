@@ -663,10 +663,10 @@ RUSTY_GS slot 1 data: 7F 7F 04 01 7F 81 followed by F7 padding. The sole User Sy
 
 ### TiMidity++ independent RCP reader
 
-- Debian Sources TiMidity++ 2.10.4-2.2 \`timidity/rcp.c\`: https://sources.debian.org/src/timidity/2.10.4-2.2/timidity/rcp.c/
-  - \`rcp_cmd_name()\` labels D0=YamahaBase, D1=YamahaPara, D2=YamahaDevice, D3=XGPara.
+- Debian Sources TiMidity++ 2.10.4-2.2 `timidity/rcp.c`: https://sources.debian.org/src/timidity/2.10.4-2.2/timidity/rcp.c/
+  - `rcp_cmd_name()` labels D0=YamahaBase, D1=YamahaPara, D2=YamahaDevice, D3=XGPara.
   - RCP command switch stores Yamaha base/device state and emits Yamaha parameter SysEx.
-  - The header reader treats \`RCM-PC98V2.0(C)COME ON MUSIC\` as RCP/R36 and uses the same command path for both; RCP3 has a separate signature/branch.
+  - The header reader treats `RCM-PC98V2.0(C)COME ON MUSIC` as RCP/R36 and uses the same command path for both; RCP3 has a separate signature/branch.
 - Debian Sources TiMidity++ 2.14.0-8: https://sources.debian.org/src/timidity/2.14.0-8/timidity/rcp.c/
   - Same broad D0..D3 Yamaha classification and same D1/D2 role ordering as 2.10.4.
 - Qualification: TiMidity++ reverses the D1/D2 role mapping compared with the inspected ValleyBell RCPFormat/rcp2mid implementation. Both are Yamaha-family interpretations, but the detailed subcommand semantics are not fully consistent.
