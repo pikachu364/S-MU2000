@@ -3096,3 +3096,14 @@ RUSTY_GSのslot 1 dataは 7F 7F 04 01 7F 81 の後にF7 paddingが続く。た�
 - ここは表現を厳密化する：実RCPファイルを静的byte scanした記録はあるが、S-MU parser/playerをそれらのファイルでruntime実行したfixture testは未実施。13曲0件はサンプル集合の観測であり、aliasの不存在を証明しない。
 - 「legacy alias」の出典文書・版・該当箇所は引き続き未特定。機能意味論の曖昧さをGPL由来の証拠とは扱わない。ソースとroot LICENSEは変更しない。
 - 参照: https://sources.debian.org/src/timidity/2.10.4-2.2/timidity/rcp.c/ ; https://sources.debian.org/src/timidity/2.14.0-8/timidity/rcp.c/
+
+
+## 2026-12-24 — TiMidity++最古の確認可能なGitHub mirror snapshot
+
+- GitHub APIのpath historyで geofft/timidity の timidity/rcp.c を追跡。取得できた最古のpath commitは 49a79b4f06003ae385d8880e37701e5fee748782（2002-10-09, “Initial revision”）。同commitはroot commitであり、親commitを持たない。
+- 同commitのraw timidity/rcp.c を取得し、ファイル冒頭のcopyright表記が Copyright (C) 1999-2002 Masanao Izumo であること、および初期snapshot時点でD0=YamahaBase、D1=YamahaPara、D2=YamahaDevice、D3=XGParaのcommand-name tableと、D0/D1/D2/D3のstate/SysEx処理がすでに含まれることを確認した。
+- これにより、TiMidity++のGitHub mirrorで確認可能な最初のsnapshot（2002-10-09）には、少なくともYamaha系D0..D3解釈が存在した。ValleyBellの2020年公開より古い実装記録である。
+- ただし、このcommitはGitHub mirror上のroot importであり、TiMidity++本家の開発開始・該当コードの導入commitではない。copyright年の範囲も各case行の導入年を特定しない。従って「遅くともこのsnapshotには存在」は言えるが、「1999年に導入された」「2002年に初めて実装された」とは言えない。
+- 同じ初期snapshotでもTiMidity++はD1=Parameter、D2=Deviceとし、ValleyBell RCPFormat/rcp2midはD1=Device、D2=Address/Parameterとする。D1/D2差異は少なくともTiMidity++の初期公開mirror時点で既に存在する。
+- 参照: https://github.com/geofft/timidity/commit/49a79b4f06003ae385d8880e37701e5fee748782 ; https://raw.githubusercontent.com/geofft/timidity/49a79b4f06003ae385d8880e37701e5fee748782/timidity/rcp.c
+- 評価：TiMidity++の古い系統でもD0..D3はYamaha関連commandとして扱われていたことを補強する。一方、S-MUのlegacy alias出典や原仕様の優先順位は依然未解決。機能意味論の差異をGPL由来の証拠とは扱わず、ソースとroot LICENSEは変更しない。
