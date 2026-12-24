@@ -856,3 +856,12 @@ The earliest timidity/rcp.c path commit available in the inspected geofft/timidi
 This establishes that the Yamaha-family interpretation was present in that mirror's earliest available snapshot, well before ValleyBell's 2020 implementation. It does not date the original introduction of those lines: the commit is a root import, not necessarily the upstream project's first commit, and the copyright range is not line-level provenance. In that same snapshot TiMidity++ already assigns D1=Yamaha parameter and D2=Yamaha device, unlike ValleyBell's D1=device / D2=address-parameter mapping. The D1/D2 disagreement is therefore not a recent TiMidity++ change.
 
 Source: https://github.com/geofft/timidity/commit/49a79b4f06003ae385d8880e37701e5fee748782
+
+
+### MDPlayer initial RCP implementation (2017-08-11)
+
+The initial RCP driver commit in `kuma4649/MDPlayer` is `7a0c6d39db966ff90f662098ddc17baa45bb555e` (2017-08-11). It adds `MDPlayer/MDPlayer/Driver/RCP.cs`; that initial file already registers D0=YAMAHABase, D1=YAMAHADev, D2=YAMAHAAddrPara, and D3=YAMAHAXGAddrPara, with corresponding special-event handlers. The D1=Device / D2=Address-Parameter ordering matches the inspected ValleyBell RCPFormat/rcp2mid mapping, and differs from TiMidity++ 2.10.4/2.14.0.
+
+This is an implementation predating ValleyBell's 2020 public commit, so the mapping is not unique to ValleyBell's later public implementation. However, MDPlayer's README does not identify a specific RCP parser reference in the inspected source list; its exact source lineage remains unknown. The repository root LICENSE is GPLv2, but that fact plus command-semantic similarity does not prove code copying by S-MU or establish that these handlers are derived from MDPlayer.
+
+Sources: https://github.com/kuma4649/MDPlayer/commit/7a0c6d39db966ff90f662098ddc17baa45bb555e ; https://raw.githubusercontent.com/kuma4649/MDPlayer/7a0c6d39db966ff90f662098ddc17baa45bb555e/MDPlayer/MDPlayer/Driver/RCP.cs ; https://github.com/kuma4649/MDPlayer/blob/master/LICENSE.txt ; https://github.com/kuma4649/MDPlayer/blob/master/README.md
