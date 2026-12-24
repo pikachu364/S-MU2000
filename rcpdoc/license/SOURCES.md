@@ -814,3 +814,16 @@ ValleyBell自身のRCPFormat.txt謝辞にあるrcm2smfは調査済み初期commi
 - MDPlayer 2020 MIT snapshot: https://github.com/kuma4649/MDPlayer/commit/e2cb0742b7b62d3502f43dc85613243c64ad7535
 - MDPlayer GPL change: https://github.com/kuma4649/MDPlayer/commit/3c1e178f530cff1a5ebb30048a0bdd390b164bee
 - MDPlayer GPLv3 change: https://github.com/kuma4649/MDPlayer/commit/00a7815cb55c43e38eff8e5d570df6b4331ef1f1
+
+
+### 2018年時点のRCP機能存在確認（追加）
+
+2018-03-11 commit 6a9604ac2bd0c7d684285f26dfe7921d45e1c938のRCP.cs本文も検索・確認した。
+- SpecialEventFuncに0x98=sefChExclusive、0xDD=sefRolandBase、0xDE=sefRolandPara、0xDF=sefRolandDev、0xFC=sefSameMeasure、0xFD=sefMeasureEndが登録されている。
+- sefUserExclusiveNが存在し、0x83でchecksumを0に戻し、0x84で(128 - (chksum % 128))を生成する処理が確認できる。
+- よってUser SysEx token、Roland GS parameter処理、Same Measure/Measure Endの機能は、少なくとも2018-03-11のMDPlayerソースにすでに実装されていた。
+- ただし当該2018 snapshotにはroot LICENSE.txtがなく、これらのコードが当時MITで公開されていたとは確認できない。ライセンスの確実な根拠は2020-09-21 snapshotのMIT LICENSE.txtである。
+- したがってこれは「ValleyBellの2020年資料・実装より前に同等機能を持つ別実装が存在した」証拠であり、「2018年当時からMITライセンスだった」証拠ではない。またS-MUがMDPlayerからコードを移植した証拠でもない。
+
+参照:
+- MDPlayer 2018 RCP.cs: https://github.com/kuma4649/MDPlayer/blob/6a9604ac2bd0c7d684285f26dfe7921d45e1c938/MDPlayer/MDPlayer/Driver/RCP/RCP.cs
