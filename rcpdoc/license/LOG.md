@@ -3143,3 +3143,18 @@ RUSTY_GSのslot 1 dataは 7F 7F 04 01 7F 81 の後にF7 paddingが続く。た�
 - 公式GPL FAQは、GPLコードを含む改変版の配布条件を説明する一方、著作権上保護される表現と、アイデア・事実・システム等を区別する一般原則は米国著作権局のFAQにも記載されている。これらは調査観点の整理に使い、個別コードの派生物該当性を機械的に決める根拠とはしない。
 - 参照: https://www.gnu.org/licenses/gpl-faq.html ; https://copyright.gov/help/faq/faq-general.html
 - 今回は調査方針の記録のみ。ソースコード・ルートLICENSEは変更しない。
+## 2026-12-24 — 公開可否を目的としたライセンス再評価
+
+- 目的を再確認：判断対象は、現状のS-MUを現在のルートLICENSEのまま配布できるかであり、RCPコマンドの意味論を解明することではない。以後の判定はコードの由来・ライセンス条件・公開形態に限定する。
+- 対象ブランチのルートLICENSEはBSD 3-Clause（blob SHA `5435665addfc4bb86dbffadefb974befd27d1eef`）。一方、比較対象ValleyBell/MidiConvertersの固定commit `6886ec17b9586d477d86737a77ad133add967dad` にあるLICENSE本文はGNU GPL Version 2, June 1991で、確認した本文にlater-version選択条項はない。保守的にGPL-2.0-onlyとして扱う。
+- rcm2smfの初期公開commit `a6cda2e0fb8b808fd1d4656733c6b5aea481697` のLICENSEはMIT License、Copyright (c) 2019 shingo45endo。現行LICENSEは2019-2026表記。MITコードを実際に取り込む場合は、該当著作権表示と許諾文を配布物に保持する必要がある。
+- S-MU `src/rcp.cpp`（blob SHA `eefbb927f86cbfecabaeb4edd7e6aa30fae90dce`）は、初期RCP2実装commit `8ac4292698338f29a6629f4d4c9a8e1480eaf56f` で1ファイル約1660行として追加されている。履歴上、後からValleyBellコードの一部だけを取り込んだ独立commitは確認できない。初期commitの一括追加は作者・表現の由来を証明しない。
+- S-MUにはValleyBell/参照コンバーターの動作を明示的に参照するコメントが複数ある（F5、Tempo2Mid式、Note Off表現、FC/FD、GS state、User SysEx、E1/E2等）。これは参照・動作合わせの証拠だが、コメントの存在だけでGPL対象コードの複製・翻案が確定するわけではない。
+- 今回、S-MU `src/rcp.cpp` とValleyBell `rcp2mid.c` の固定版を静的に比較し、空白を正規化した15文字超の完全一致コード行を走査したが一致行は0件。これは逐語的な行コピーが見つからなかったという限定的結果であり、識別子変更・翻訳・構造的翻案・非逐語的な表現の類似を否定しない。法的な派生物判定でもない。
+- 具体例：GS stateはValleyBellの6-byte配列に対しS-MUは4個のscalar stateを使用し、DT1生成の構成も異なる。User SysEx tokenは同じRCP token意味（0x80/81/82/83/84/F7）を処理するが、S-MUはC++の分岐とvector/lambdaで構成し、ValleyBellのProcessRcpSysExとはコード構造が異なる。F5のbit mapping、tempo式、Note On velocity 0によるNote Offは仕様・数式・一般的MIDI表現から一致し得るため、それだけでコピー扱いしない。
+- rcm2smf初期版（MIT）のUser SysEx token処理・Roland state処理も比較対象になる。rcm2smfは2019-04-02に公開履歴が始まり、ValleyBellは2020-09-24のcommit `87187f615cb18a66bb7cba0cf95e247a621da197` でrcm2smfを特殊コマンドの参考として謝意表記している。ただしValleyBellがrcm2smfを参考にした事実は、ValleyBellのGPLファイル内の表現が自動的にMITへ戻ることを意味しない。MITを根拠にするなら、S-MUに取り込む実際のコードはrcm2smfのMIT公開ソースから直接採用し、ValleyBell版の表現を介さないことが必要。
+- 暫定公開判断：**現時点では「BSD-3-Clause単独のまま公開して問題ない」とは承認できないため、公開判断は保留**。ただし、今回の比較でGPLコードの逐語コピーを確認したわけではなく、「GPL違反が確定した」という意味でもない。明示的な参照・動作合わせがある箇所の表現上の由来を完全に切り分ける前に、無条件でBSD-only公開可とは言えない、という保守的判断。
+- 次の作業はRCP仕様の追加調査ではなく、F5/tempo/Note Off/FC-FD/GS/User SysEx/E1-E2等の疑義箇所について、ValleyBell版とrcm2smf版とS-MU版の具体的表現を一箇所ずつ照合し、(a)仕様・プロトコル由来、(b)参照動作のみ、(c)GPLコード表現の移植疑い、(d)MITコードから採用可能、に分類すること。
+- rcm2smfを実際に採用する場合は、ValleyBell由来の疑義コードを除去してからMIT版の該当処理を移植し、MITの著作権・許諾表示を別ファイル（例：`LICENSE-MIT`または`THIRD_PARTY_NOTICES`）として追加する。既存BSDルートLICENSEをMITに置き換える意味ではない。MIT文書だけを追加してGPLコードを残すことは解決にならない。
+- 参照: https://github.com/ValleyBell/MidiConverters/commit/6886ec17b9586d477d86737a77ad133add967dad ; https://raw.githubusercontent.com/ValleyBell/MidiConverters/6886ec17b9586d477d86737a77ad133add967dad/LICENSE ; https://github.com/shingo45endo/rcm2smf/commit/a6cda2e0fb8b808fd1d4656733c6b5aea481697 ; https://raw.githubusercontent.com/shingo45endo/rcm2smf/a6cda2e0fb8b808fd1d4656733c6b5aea481697/LICENSE ; https://github.com/pikachu364/S-MU2000/commit/8ac4292698338f29a6629f4d4c9a8e1480eaf56f ; https://www.copyright.gov/help/faq/faq-protect.html ; https://gcc.gnu.org/onlinedocs/gcc/Copying.html
+- ソースコード、ルートLICENSE、MITライセンス文書は今回変更していない。
