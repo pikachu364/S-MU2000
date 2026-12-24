@@ -690,3 +690,13 @@ RUSTY_GSの唯一のUser SysEx eventはTrack 0 record 13の0x92でslot index 2�
 - ValleyBellをコメントで参照していること、またはRCP仕様と処理結果が一致することだけではGPLコードの複製・翻案を立証しない。
 - 一方、特殊ケースの実装がValleyBellのコード表現・制御構造に由来するかは、関数全体・履歴・テストを含む追加調査が必要。
 - rcm2smfのMIT実装は比較の有力な参照先だが、SameMeasとFC/FDの意味差などがあるため、単純な置換対象とはしない。
+
+
+### 再現用 upstream blob SHA（2026-12-24取得）
+
+- ValleyBell `RCPFormat.txt`: `be56c5f7953e8529ccd583d34c12ba47f6cd4ed8`
+- ValleyBell `rcp2mid.c`: `09f84edd986cbb9765230d63e54af1906a79ade7`
+- rcm2smf `rcm_converter.js`: `66ff9d5f378c52d641ac39d467afcf50762e3d12`
+- S-MU2000 `src/rcp.cpp`: `eefbb927f86cbfecabaeb4edd7e6aa30fae90dce`
+
+上記は取得時点のblob SHAであり、各upstreamのmasterブランチの将来の内容を固定するものではない。
