@@ -706,7 +706,7 @@ RUSTY_GSの唯一のUser SysEx eventはTrack 0 record 13の0x92でslot index 2�
 
 ### 棚卸し対象
 
-\`src/rcp.cpp\` のreference converter / reference handler / reference implementation / reference comparison suiteへの明示的な言及、および直近のValleyBell由来コメントを再検索した。確認した箇所は次のとおり。
+`src/rcp.cpp` のreference converter / reference handler / reference implementation / reference comparison suiteへの明示的な言及、および直近のValleyBell由来コメントを再検索した。確認した箇所は次のとおり。
 
 | 行（調査時点） | 対象 | 仕様由来として説明できる部分 | 実装固有・未確定の部分 |
 |---:|---|---|---|
@@ -730,44 +730,44 @@ RUSTY_GSの唯一のUser SysEx eventはTrack 0 record 13の0x92でslot index 2�
 ### E1 / E2 — converter間で出力意味論が異なる
 
 - RCPFormat.txtはE2を「Bank MSB p2 / Instrument p1」と記載する。E1の説明は確認した該当コマンド表に見当たらない。
-- ValleyBell \`rcp2mid.c\` はE1をXG instrumentとしてCC32=p2 + Program Change=p1、E2をGS instrumentとしてCC0=p2 + Program Change=p1へ変換する。
-- rcm2smf \`rcm_converter.js\` はRCP E1を \`BankPrgL\` とし、Bank Select LSB=p2、MSB=0、Program=p1へ変換する。E2は \`BankPrg\` とし、Bank Select MSB=p2、LSB=0、Program=p1へ変換する。
+- ValleyBell `rcp2mid.c` はE1をXG instrumentとしてCC32=p2 + Program Change=p1、E2をGS instrumentとしてCC0=p2 + Program Change=p1へ変換する。
+- rcm2smf `rcm_converter.js` はRCP E1を `BankPrgL` とし、Bank Select LSB=p2、MSB=0、Program=p1へ変換する。E2は `BankPrg` とし、Bank Select MSB=p2、LSB=0、Program=p1へ変換する。
 - S-MU2000現行実装はValleyBellと同じくE1をCC32、E2をCC0へ出力する。
 - 評価：E2はMSB bank selectという意味で近いが、E1はValleyBellの「XG instrument」解釈とrcm2smfの「Bank LSB」解釈が異なる。RCPFormat.txtだけではE1の意図を確定できない。rcm2smfへ置換する前に実RCP corpus、プレイヤー挙動、仕様資料を追加確認する必要がある。現時点でどちらが正しいか断定しない。
 
 ### E5 Key Scan — Cue生成の有無
 
 - RCPFormat.txtはE5をKey Scanと記載するが、p1値ごとの操作表は同資料の確認範囲にない。
-- ValleyBell \`rcp2mid.c\` は警告を出し、MIDIイベントを生成しない。
+- ValleyBell `rcp2mid.c` は警告を出し、MIDIイベントを生成しない。
 - S-MU2000はp0 delayを進め、MIDIイベントを生成しない。
 - rcm2smfはp1値をSuspend playing / Increase play bias / track表示 / mute等の文字列へ変換し、conductor trackにText Cueを出力する。
 - 評価：rcm2smfのCueはValleyBellの「MIDIイベントなし」と矛盾しない追加メタデータ機能である。S-MU2000にCueがないことをRCP仕様違反とは断定できない。p1 mappingの正当性と表示要件は別途確認する。
 
 ### GS初期値、孤立F7、未知SysEx token
 
-- \`rcp2mid.c\` はGS状態6 byteをゼロ初期化する。RCPFormat.txtはDD/DE/DFの役割を説明するが、初期値を規定しているとは確認できなかった。S-MUのゼロ初期化はValleyBell互換挙動に一致するが、仕様由来とはまだ分類しない。
+- `rcp2mid.c` はGS状態6 byteをゼロ初期化する。RCPFormat.txtはDD/DE/DFの役割を説明するが、初期値を規定しているとは確認できなかった。S-MUのゼロ初期化はValleyBell互換挙動に一致するが、仕様由来とはまだ分類しない。
 - F7が直前コマンドの継続であることは仕様資料にある。孤立F7をskipするのはValleyBellの互換方針で、S-MUもskipする。rcm2smfの抽出フェーズはComment/TrExcl/ExtCmd等の所有コマンドに継続を連結する。孤立F7の不正入力時の扱いは別途テストが必要。
 - 0x98の未知high-bit byteについてValleyBellは警告してskip、S-MUもskipする。一方S-MUの0x90..0x97 User SysEx template処理は未知high-bit tokenでエラーにする。RCPFormat.txtが定義する0x80..0x84以外のbyteの扱いは明確でなく、コマンド間の方針差を残す。
 
 ### F0..FFコマンドのp0 delay — 追加の機能不具合候補
 
 - RCPFormat.txt末尾は、F0..FF commandではp0 delayを無視すると説明している（資料自身も「seems to apply」と留保）。
-- S-MU2000現行 \`expand_note_key_signature_tempo_timeline\` は0x98 Channel Exclusive、0x99 external command、0xDD/0xDE/0xDF Roland state commandの後でraw.p0をcurrent_tickへ加算している。
+- S-MU2000現行 `expand_note_key_signature_tempo_timeline` は0x98 Channel Exclusive、0x99 external command、0xDD/0xDE/0xDF Roland state commandの後でraw.p0をcurrent_tickへ加算している。
 - 同じ処理内でF6 comment、F7 continuation、FD measure endはp0を加算せず処理される。
 - 形式資料の規則が0x98/0x99/DD/DE/DFにも適用されるなら、S-MUの時間進行は仕様と異なる可能性がある。RCPFormat.txtの記述自体に留保があるため、既知ファイルの実データ・ValleyBellの処理・rcm2smfとの照合を続ける。
-- 詳細は独立した \`rcpdoc/reports/2026-12-24-rcp2-command-delay-boundary.md\` に記録する。ライセンス判断には混ぜない。
+- 詳細は独立した `rcpdoc/reports/2026-12-24-rcp2-command-delay-boundary.md` に記録する。ライセンス判断には混ぜない。
 
 ### E7補足 — ValleyBellも補間を実装していない
 
 - RCPFormat.txtはE7 p2=1..255をp2 ticksにわたる補間と定義する。
-- ValleyBell \`rcp2mid.c\` はp2非0時にGradual Tempo Changeのwarningを出すが、Tempo2Midで算出した単一のtempo meta eventを出力する。
+- ValleyBell `rcp2mid.c` はp2非0時にGradual Tempo Changeのwarningを出すが、Tempo2Midで算出した単一のtempo meta eventを出力する。
 - rcm2smfはgradStepsに従い複数のtempo meta eventを生成する。
 - S-MU2000も現状はgradual値を保持するだけで後段から参照せず、即時変更となる。
 - よってE7補間未実装はS-MUとValleyBellに共通する不足であり、S-MUがValleyBell固有の補間コードを移植したことを示すものではない。形式上の不具合候補としては従前どおり別レポートで管理する。
 
 ### 同一tick優先順位コメントの留保
 
-S-MU2000の \`expand_gate_notes\` はtick順のstable_sortを行い、同一tick内は元のtimeline順を維持する。コメントはValleyBellの比較suiteが同じケースを検証すると述べるが、そのsuite自体・fixture・実行結果は今回取得していない。従って「比較suiteで検証済み」という根拠は現段階で再現できず、ライセンス評価・機能正当性の確定証拠として使わない。テストの所在とケースを次回調査する。
+S-MU2000の `expand_gate_notes` はtick順のstable_sortを行い、同一tick内は元のtimeline順を維持する。コメントはValleyBellの比較suiteが同じケースを検証すると述べるが、そのsuite自体・fixture・実行結果は今回取得していない。従って「比較suiteで検証済み」という根拠は現段階で再現できず、ライセンス評価・機能正当性の確定証拠として使わない。テストの所在とケースを次回調査する。
 
 ### ライセンス評価
 
