@@ -781,3 +781,20 @@ S-MU2000の `expand_gate_notes` はtick順のstable_sortを行い、同一tick�
 ### ライセンス評価
 
 今回の新しい比較で、E1/E2やE5など、同じRCP commandに対するconverter固有の判断が複数確認できた。仕様上の定数・フィールド意味と、converterが選んだMIDI出力やCue表現を区別する必要がある。コード表現の直接コピー・翻案は今回も立証していない。GPL-2.0疑義は継続、BSD-3-Clause clearanceは未解決とする。
+
+
+## 2026-12-24 — C0..CF / DC メーカー固有SysExの由来比較
+
+### 履歴上の参照関係
+- rcm2smf初期公開版（2019-04-02、commit `a6cda2e0fb8b808fd1d4656733c6b5aea481697`）には、DX7/TX/FB-01/TX81Z/DX7-2/TX802のC0..CF系およびMKS-7のDCコマンドからSysExを生成するcase群が既に存在する。
+- ValleyBellの2020-09-21 commit `6886ec17b9586d477d86737a77ad133add967dad` で同種のコマンド処理が `rcp2mid.c` に追加された。同commitのRCPFormat.txtはrcm2smf等のソースを参考にしたと明記し、2020-09-24 commit `87187f615cb18a66bb7cba0cf95e247a621da197` でrcp2mid.cにもrcm2smfへの謝意が追加された。
+- このため、ValleyBellがこのコマンド群の実装・仕様整理にrcm2smfを参照したという関係は、作者自身の記述により確認できる。
+
+### コード比較の評価
+- 両実装には同じコマンドIDと、Yamaha ID 0x43 / Roland ID 0x41 / 各機種サブコマンドの対応がある。
+- ただし、rcm2smf初期版は固定MIDI channelを含むbyte列を出力する一方、ValleyBellは現在のchannelを動的に組み立てる。FB-01 Pなどにはparameter packingの差もある。
+- したがって、共通のコマンド一覧・機器プロトコルを参照したことと、コード表現の複製・翻案を区別する。作者の「reference」コメントは参照関係の証拠だが、コードコピーの証明ではない。
+
+### S-MU2000
+- 対象 `src/rcp.cpp`（blob SHA `eefbb927f86cbfecabaeb4edd7e6aa30fae90dce`）には、今回確認した範囲でC0..CF/DCのメーカー固有SysEx生成caseは存在しない。
+- よって本比較項目からS-MUへのGPLコード移植を推認しない。ライセンス疑義全体は未解決であり、直接コピー・翻案は引き続き未立証とする。
