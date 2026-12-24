@@ -3366,3 +3366,33 @@ ValleyBell自身のRCPFormat.txt謝辞にあるrcm2smfは調査済み初期commi
 - MDPlayer 2018 RCP.cs: https://github.com/kuma4649/MDPlayer/blob/6a9604ac2bd0c7d684285f26dfe7921d45e1c938/MDPlayer/MDPlayer/Driver/RCP/RCP.cs
 - S-MU initial RCP implementation commit: https://github.com/pikachu364/S-MU2000/commit/8ac4292698338f29a6629f4d4c9a8e1480eaf56f
 - S-MU current RCP implementation: https://github.com/pikachu364/S-MU2000/blob/feature/rcp2-parser-skeleton/src/rcp.cpp
+
+
+## ValleyBellソースの参照関係と実装固有差分（2026-12-24追記）
+
+### ValleyBell自身が説明する実装来歴
+- ValleyBell/MidiConvertersのREADME（比較対象コミット `6886ec17b9586d477d86737a77ad133add967dad`）は、rcp2midについて「MDPlayerをreferenceとして部分的に利用し、部分的にRCP形式をreverse-engineeringした」と明記している。
+- したがって、ValleyBell実装とMDPlayer実装に共通するRCP処理があっても、その共通性はValleyBell独自実装の特徴とは限らない。MDPlayerが先行する共通参照元だった可能性を考慮する必要がある。
+- これはValleyBell自身による来歴説明であり、MDPlayer 2018 snapshotのライセンスを証明するものでも、S-MUがMDPlayerから直接移植したことを証明するものでもない。
+
+### S-MUソース内のValleyBell参照を明示するコメント
+- S-MU `src/rcp.cpp` のGS処理（現行ブランチの828行付近）は「Reference rcp2mid.c initializes all six GS parameter bytes to zero」と記載し、ValleyBell側の `gsParams[6]` のゼロ初期化を参照元として明示している。S-MU側は4個のscalar変数を0で初期化し、DD/DFで状態を更新、DEでDT1 SysExを生成する。
+- S-MUの0x98 SysEx処理（974-977行付近）は、未知の高bitテンプレートbyteについて「reference RCP2 converter warns and skips」と明記している。ValleyBell `ProcessRcpSysEx` は未知tokenを警告し、そのtoken自体を出力しない。S-MU 0x98経路は未知高bit byteをcontinueで読み飛ばす。
+- これらは、少なくともGS初期状態と0x98の未知token処理についてValleyBell実装を参照した事実を示す。単なるRCP仕様の一致より強い来歴証拠である。
+
+### 参照した処理とコード表現の差
+- ValleyBell `ProcessRcpSysEx`（固定commitの1379-1430行）はCのfor/switchで0x80=p1、0x81=p2、0x82=channel、0x83=checksum reset、0x84=checksum insertion、0xF7=endを処理する。
+- S-MUの0x98経路（934-992行）はpayloadをcontinuation recordからvectorへ集め、末尾F7 paddingを除去し、lambdaで出力byteとchecksumを更新する。0x83/0x84/F7の意味は共通するが、制御構造・データ構造・checksum更新式は異なる。
+- S-MUの0x90-0x97経路（995-1050行）はheader slotを直接走査する。0x80-0x84/F7の意味は同様だが、未知高bit tokenをエラーとして処理を中断する。ValleyBellは警告して読み飛ばす。この相違は、少なくとも全経路がValleyBellと同一挙動を機械的に移植したわけではないことを示す。
+- GS処理も、ValleyBellは6-byte `gsParams` 配列をmemsetし、DE時に4 byteをloopでtempArrへコピーしてchecksumを計算する。S-MUは4個のscalar状態変数とvector initializerを使う。出力DT1の意味・byte配置は一致するが、確認した範囲でコード構造の逐語的一致は見つかっていない。
+- 以上は「ValleyBell実装を参照した」証拠であって、「ValleyBellの著作権保護されるコード表現をコピーした」ことの確定証拠ではない。挙動・アルゴリズムの参照と、具体的なコード表現の複製は区別して評価する。
+
+### ライセンス評価への影響
+- これまでの「ValleyBell GPL由来のコード複製を示す具体的証拠は見つかっていない」という表現は、コード表現の複製が確認できていないという限定付きなら維持できる。一方、「ValleyBellソースを参照していない」「完全に独立実装である」とは言えない。S-MU自身のコメントが一部の明示的参照を示している。
+- 現状は、(1) ValleyBell実装を一部の挙動の参照元として使用したことは確認済み、(2) 具体的な保護対象コード表現の複製は未確認、(3) 開発時の具体的な参照・翻案範囲と作者の作業記録は未確認、という整理が適切。
+- BSD-3-Clauseでの配布可否を断定するには、参照した箇所が仕様・観察可能な挙動の実装にとどまるか、GPLソースの具体的表現に依拠した部分があるかをさらに確認する必要がある。MITコードへの置換やMIT告知の追加だけで、GPL由来の部分が残る問題を解消できるとは限らない。
+
+参照:
+- ValleyBell README（rcp2midの開発来歴）: https://github.com/ValleyBell/MidiConverters/blob/6886ec17b9586d477d86737a77ad133add967dad/README.md
+- ValleyBell rcp2mid.c（SysEx処理・GS処理・FC/FD）: https://github.com/ValleyBell/MidiConverters/blob/6886ec17b9586d477d86737a77ad133add967dad/rcp2mid.c
+- S-MU現行実装: https://github.com/pikachu364/S-MU2000/blob/feature/rcp2-parser-skeleton/src/rcp.cpp
