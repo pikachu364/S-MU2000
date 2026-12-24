@@ -259,3 +259,8 @@ User SysExの置換token処理について、ValleyBell ProcessRcpSysEx、rcm2sm
 - 同文書の170行付近にはDD/DE/DFのRoland Base Address / Parameter / Deviceと、生成するDT1構造も記載。
 
 この資料は、S-MUとValleyBell/rcm2smfで共通するSysEx token処理が、RCP形式の規則として明文化されていることを示す。したがってtoken値・置換意味・checksum動作の一致は、GPLコード表現のコピーではなく、フォーマット仕様に従った実装で説明できる可能性が高まった。ただし、S-MUが実装時に実際にどの資料を参照したかの履歴証拠とは別であり、RCPFormat.txt自体の文章をS-MUコードへコピーしたという意味でもない。
+
+
+### E1/E2の扱いを修正
+
+ValleyBell固定ソースではE2の処理は確認できたが、E1処理は確認できなかった。RCPFormat.txtのコマンド一覧もE2（Bank MSB / Instrument）のみを記載し、E1を説明していない。rcm2smfとS-MUのE1=CC32、E2=CC0という対応は一致するが、E1の出自・仕様上の位置づけは未解決である。E1/E2はライセンス置換優先ではなく、互換性・仕様確認の対象として扱う。
