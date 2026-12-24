@@ -798,3 +798,26 @@ S-MU2000の `expand_gate_notes` はtick順のstable_sortを行い、同一tick�
 ### S-MU2000
 - 対象 `src/rcp.cpp`（blob SHA `eefbb927f86cbfecabaeb4edd7e6aa30fae90dce`）には、今回確認した範囲でC0..CF/DCのメーカー固有SysEx生成caseは存在しない。
 - よって本比較項目からS-MUへのGPLコード移植を推認しない。ライセンス疑義全体は未解決であり、直接コピー・翻案は引き続き未立証とする。
+
+
+## 2026-12-24 — GS state / User SysEx template / Yamaha D0..D3
+
+### GS state (DD/DE/DF)
+- ValleyBell rcp2mid.cはトラックごとに6-byte `gsParams` をゼロ初期化し、DDでaddress high/mid、DFでdevice/model、DEでaddress low/parameterをセットしてRoland DT1 SysExを生成する。
+- S-MU2000は4 scalar state（device/model/address high/low）をゼロ初期化し、DD/DF/DEで同等の状態遷移とSysExを生成する。checksumはValleyBellの `(0x100 - sum) & 0x7f` とS-MUの `(0x80 - (sum & 0x7f)) & 0x7f` で、7-bit modulo上は等価。
+- S-MUのソースコメントには `reference rcp2mid.c` と `matching the reference converter` が明記されている。ValleyBell実装を参照したことの直接的な根拠として扱う。ただし、データ構造は配列からscalarへ簡略化されており、仕様上必然のSysEx byte列やchecksum一致だけではコード複製を証明しない。
+
+### User SysEx token substitution
+- ValleyBell `ProcessRcpSysEx` とS-MUのUser SysEx処理は、0x80=p1、0x81=p2、0x82=current MIDI channel、0x83=checksum reset、0x84=checksum insert、0xF7=endという同じtoken mapを実装する。
+- S-MUは未知high-bit tokenをerrorとして拒否する一方、ValleyBellはwarning後にtokenをskipして処理を継続する。S-MUはF7がなければ終端を追加する。
+- rcm2smf初期版も同じ8 User SysEx slotとtoken処理を持つ。tokenの意味はRCP format / Roland checksum仕様に拘束されるため、動作一致をそのままコードコピーとは評価しない。
+- 重要な点として、S-MU自身がValleyBell rcp2mid.cをreferenceとするコメントを残している。これは参照元の明示であり、単なる類似より強い証拠。ただしGPL対象表現の複製・翻案の範囲は別途コード履歴・差分で評価する必要がある。
+
+### Yamaha D0..D3 mismatch (functional issue)
+- RCPFormat.txtはD0..D3をYamaha SysEx state/parameter commandsとして定義する。ValleyBellとrcm2smfはdevice/base stateを保持してSysExを出力する。
+- S-MUの `decode_midi_channel_event` はD0/D2/D3をPitch Bend/Control Change/Program Changeとして扱い、D1はそのdispatch listにない。
+- これはRCP2 command semanticsとの明確な不一致候補。実RCP corpusでの発生確認は未実施。詳細は `rcpdoc/reports/2026-12-24-rcp2-yamaha-d0-d3-sysex.md` に分離記録し、ライセンス疑義とは混同しない。
+
+### License assessment
+- GS/User SysExについてValleyBell参照の明示コメントが確認されたため、S-MUが少なくともこの処理領域でValleyBellを参照した事実は確認済み。
+- ただし、現時点でGPL-2.0コードの直接コピー・翻案が法的に成立するか、その範囲や著作権上の扱いは断定しない。GPL疑義は継続、BSD-3-Clause clearanceも未解決。
