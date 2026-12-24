@@ -3329,3 +3329,40 @@ ValleyBell自身のRCPFormat.txt謝辞にあるrcm2smfは調査済み初期commi
 
 参照:
 - MDPlayer 2018 RCP.cs: https://github.com/kuma4649/MDPlayer/blob/6a9604ac2bd0c7d684285f26dfe7921d45e1c938/MDPlayer/MDPlayer/Driver/RCP/RCP.cs
+
+
+## 2026-12-24 — 2018 MDPlayerとS-MU初期実装の表現比較
+
+### 比較対象と履歴
+- MDPlayer: commit 6a9604ac2bd0c7d684285f26dfe7921d45e1c938（2018-03-11）の `MDPlayer/MDPlayer/Driver/RCP/RCP.cs`。
+- S-MU: 初期RCP2実装commit 8ac4292698338f29a6629f4d4c9a8e1480eaf56f（2026-10-27）の `src/rcp.cpp`。同commitのdiffでは同ファイルが新規追加され、1660行の実装全体が一度に導入されている。
+- S-MU初期commitの説明コメントは、ヘッダーレイアウトについてValleyBell/MidiConvertersのRCPFormat.txtを参考にしたと明記する。一方、当該コメント・commit messageにはMDPlayerからの移植を示す記述は確認できない。
+
+### User SysEx token
+- MDPlayer 2018の `sefChExclusive` と `sefUserExclusiveN` はswitchで0x80=p1、0x81=p2、0x82=出力MIDI channel、0x83=checksum reset、0x84=Roland checksumを処理し、0xF7で終了する。0x83はchecksumを0にして当該token自体は出力しない。
+- S-MU初期実装/current実装はif/elseと `append_data` lambdaで同じtoken意味を処理し、0x83ではchecksumをリセットして出力しない。0xF7終端、未知の高bit tokenの扱い、テンプレート長や入力構造の扱いには差がある。
+- checksum式はソース表現が異なる。MDPlayerは概ね `(128 - (sum % 128)) & 0x7f`、S-MUは経路により `(0x100 - checksum) & 0x7f` または `(0x80 - (checksum & 0x7f)) & 0x7f`。これらは7-bit checksumとして数学的に同値だが、蓄積型・マスキング位置・制御フローは同一ではない。
+- 評価: token対応とchecksumのアルゴリズムには強い機能的類似がある。2018年MDPlayerに先行例があるため、この類似だけをValleyBell GPL由来の根拠にすることはできない。一方、S-MUがMDPlayerから直接コピーした証拠にもならない。
+
+### GS DD/DE/DF
+- MDPlayer 2018はDDでRoland address/base 2 byteを保存、DFでdevice/model 2 byteを保存、DEでparameter 2 byteを受け取り、`F0 41 device model 12 address-high address-low parameter-high parameter-low checksum F7`を出力する。
+- S-MUはDDでaddress high/low、DFでdevice/model、DEでparameterを保持・出力する。出力するRoland DT1のbyte配列とchecksum対象（address 2 byte + parameter 2 byte）は同じ構造。
+- 実装表現は異なる。MDPlayerはtrack object内の複数byte fieldと固定 `msgBuf` への逐次代入、S-MUはscalar stateとvector initializerを使う。checksum計算式も表記が異なるが7-bit moduloで同値。
+- 評価: 2018年の先行実装に同じGSイベント列構造が存在する。これはValleyBell GPLコードに固有の表現ではない。直接の移植元がMDPlayerだったかどうかは未立証。
+
+### FC/FD
+- MDPlayer 2018はSameMeasureIndex、SameMeasure、LoopOrSameTargetEventIndexを使い、イベント列上の参照・再生位置を切り替える。
+- S-MUはtrack headerを含むbyte offsetを4-byte record indexへ変換し、`pc`、`return_pc`、`target_index`、`visited_fc`を使って反復を展開し、平坦なrecord列を生成する。
+- 目的・機能は近いが、データ構造、参照解決、実行モデルは明確に異なる。確認した範囲で特徴的なコード表現の一致は認められない。
+- 評価: FC/FDの機能一致は仕様・先行実装で説明可能で、ValleyBell GPLコードの複製を示す材料として弱い。
+
+### 暫定評価
+- 今回の比較で、MDPlayer 2018にはSysEx token処理、GS DT1生成、FC/FD処理の先行実装があることを、関数本体まで確認した。
+- S-MUとMDPlayerにはアルゴリズム上の共通点があるが、比較した主要箇所ではデータ構造・制御フロー・コード表現に相違がある。類似は主にコマンド意味と出力プロトコル構造の層にある。
+- したがって、現時点でValleyBell GPL由来のコード複製を示す具体的証拠は増えていない。ただし、MDPlayerからの直接移植・独立実装のいずれも確定していない。S-MU初期commitで実装全体が一括追加されているため、開発過程の来歴はGit履歴からは追えない。
+- MDPlayer 2018 snapshotのライセンスは未確認。2020-09-21 snapshotのMITライセンス確認を2018年へ遡及させない。
+
+参照:
+- MDPlayer 2018 RCP.cs: https://github.com/kuma4649/MDPlayer/blob/6a9604ac2bd0c7d684285f26dfe7921d45e1c938/MDPlayer/MDPlayer/Driver/RCP/RCP.cs
+- S-MU initial RCP implementation commit: https://github.com/pikachu364/S-MU2000/commit/8ac4292698338f29a6629f4d4c9a8e1480eaf56f
+- S-MU current RCP implementation: https://github.com/pikachu364/S-MU2000/blob/feature/rcp2-parser-skeleton/src/rcp.cpp
