@@ -761,3 +761,33 @@ RCPFormat.txtの謝辞にあるMDPlayerについて、ValleyBell RCPFormat.txt�
 - MDPlayer historical commit: https://github.com/kuma4649/MDPlayer/commit/e2cb0742b7b62d3502f43dc85613243c64ad7535
 - MDPlayer historical LICENSE.txt: https://raw.githubusercontent.com/kuma4649/MDPlayer/e2cb0742b7b62d3502f43dc85613243c64ad7535/LICENSE.txt
 - ValleyBell RCPFormat.txt commit: https://github.com/ValleyBell/MidiConverters/commit/6886ec17b9586d477d86737a77ad133add967dad
+
+
+## 2026-12-24 — MDPlayer historical MIT sourceとS-MU処理の直接比較
+
+ValleyBell RCPFormat.txtが参照元として謝辞に挙げるMDPlayerについて、ValleyBell資料作成直前のhistorical commit e2cb0742b7b62d3502f43dc85613243c64ad7535（2020-09-21）を取得。root LICENSE.txtはMIT（Copyright Kumata）。同commitのRCP実装は MDPlayer/MDPlayer/Driver/RCP/RCP.cs。
+
+### User SysEx / 0x98
+- MDPlayer RCP.csのsefChExclusive（約1608行）は0x80=p1、0x81=p2、0x82=channel、0x83=checksum reset、0x84=checksum insertionをswitchで処理し、非null byteをmsgBufへ追加しながらchecksumへ加算、F7で停止する。
+- sefUserExclusiveN（約1930行）も同じtoken switch、checksum reset/insert、byte追加、F7停止の流れを使う。
+- S-MUは同じtoken意味とchecksum処理を実装するが、C++ if/else、append_data lambda、vector payload、未知high-bit token skip、終端F7補完を使う。MDPlayerはC# switch、nullable byte、固定msgBuf、容量超過時returnを使う。
+- したがってこのアルゴリズムの主要な意味・処理順はValleyBellの2020-09-21資料追加以前に、MITライセンスのMDPlayerに存在していた。S-MUとValleyBellの一致をGPLコード由来と特定することはさらに難しくなった。ただしS-MUが実際にMDPlayerコードを参照・移植した証拠もなく、独立性を断定しない。
+
+### GS DD/DE/DF
+- MDPlayer sefRolandBase/Para/Dev（約1759行）はRoland device/base/parameterをそれぞれ2 byte stateとして保持し、Para時にF0 41 device model 12 address data checksum F7を組み立てる。
+- checksumは4つのaddress/data byteの合計から (128 - (sum % 128)) & 0x7f を求める。
+- ValleyBellも6-byte gsParamsを使い、DE時に同じ4 data byteを合算する。S-MUはdevice/model/addressの4 scalarを保持し、DEのp1/p2をその場でdataとして使う。出力byte列・checksum意味は同じだが、state保持方法と実装表現は異なる。
+- このGS動作もValleyBellのGPLコードより前のMIT MDPlayerに存在する。S-MUのGS処理をGPL特有の表現とみなす根拠は弱い。ただしコード出自は確定していない。
+
+### FC/FD
+- MDPlayerは0xFCをSame Measure、0xFDをMeasure Endとして扱い、FCイベントのSameMeasureIndexとtrk.SameMeasure / LoopOrSameTargetEventIndexで参照・復帰を管理する（約997行、1834行）。
+- ValleyBellはmeasurePos[]、parentPos、repMeasureと入力位置巻き戻しを用いる。
+- S-MUはtrack header込みbyte offsetをrecord indexへ変換し、pc/return_pc/target_index/visited_fcでフラットなrecord列へ展開する。
+- 3者でSame Measure/Measure Endの意味は共通するが、参照解決・制御フロー表現は異なる。MDPlayerのMIT実装に同じ機能が先行して存在するため、FC/FDの機能類似をValleyBell GPLコードの固有由来とはいえない。
+
+### 出自評価の更新
+ValleyBell自身のRCPFormat.txt謝辞にあるMDPlayer/rcm2smfは、少なくとも確認した歴史的snapshotでMITライセンス。今回、User SysEx、GS、FC/FDの主要な意味・処理がValleyBell commitより前のMDPlayerに存在することを確認した。よってこれらの一致にはMIT先行実装という代替説明がある。現時点でS-MUがGPLのValleyBellコードをコピーした証拠はない。なおS-MUがMITコードをコピーした証拠もなく、MIT noticeを追加する根拠も現時点ではない。
+
+参照:
+- MDPlayer RCP.cs: https://github.com/kuma4649/MDPlayer/blob/e2cb0742b7b62d3502f43dc85613243c64ad7535/MDPlayer/MDPlayer/Driver/RCP/RCP.cs
+- MDPlayer historical LICENSE: https://raw.githubusercontent.com/kuma4649/MDPlayer/e2cb0742b7b62d3502f43dc85613243c64ad7535/LICENSE.txt
