@@ -118,7 +118,7 @@ No source code or root `LICENSE` was changed. No real RCP2 fixture containing D0
 
 ### Search results
 
-The initial \`src/verify.cpp\` comment is the only source located so far that explicitly calls the S-MU mappings “documented legacy aliases.” Searches for the exact D0/D2/D3 alias phrase and for RCP2 documentation defining those mappings did not locate an independent specification or another converter implementing the same three aliases.
+The initial `src/verify.cpp` comment is the only source located so far that explicitly calls the S-MU mappings “documented legacy aliases.” Searches for the exact D0/D2/D3 alias phrase and for RCP2 documentation defining those mappings did not locate an independent specification or another converter implementing the same three aliases.
 
 This is a negative search result, not proof that no such document exists. The original Recomposer manuals, older dialect documentation, and software-specific notes may not be indexed or publicly accessible.
 
@@ -126,11 +126,11 @@ This is a negative search result, not proof that no such document exists. The or
 
 The alias names must not be interpreted as ordinary MIDI status-byte meanings. MIDI 1.0 defines status family Dn as Channel Pressure and En as Pitch Bend; Control Change is Bn and Program Change is Cn. The MIDI Association's summary documents these standard meanings: https://midi.org/summary-of-midi-1-0-messages
 
-However, the S-MU tests pass \`0xd0\`, \`0xd2\`, and \`0xd3\` as **RCP record command IDs** to an RCP decoder, which then maps them to MIDI event kinds. They are not being emitted as raw MIDI status bytes. The MIDI standard therefore clarifies the output event vocabulary but does not validate or invalidate the RCP legacy command mapping.
+However, the S-MU tests pass `0xd0`, `0xd2`, and `0xd3` as **RCP record command IDs** to an RCP decoder, which then maps them to MIDI event kinds. They are not being emitted as raw MIDI status bytes. The MIDI standard therefore clarifies the output event vocabulary but does not validate or invalidate the RCP legacy command mapping.
 
 ### Fixed reference comparison
 
-ValleyBell's fixed RCPFormat revision defines D0..D3 as Yamaha-specific state/data commands (base address, device/model, address/parameter, XG address/parameter), rather than the S-MU alias meanings. The fixed reference source is the ValleyBell commit \`6886ec17b9586d477d86737a77ad133add967dad\`: https://github.com/ValleyBell/MidiConverters/commit/6886ec17b9586d477d86737a77ad133add967dad
+ValleyBell's fixed RCPFormat revision defines D0..D3 as Yamaha-specific state/data commands (base address, device/model, address/parameter, XG address/parameter), rather than the S-MU alias meanings. The fixed reference source is the ValleyBell commit `6886ec17b9586d477d86737a77ad133add967dad`: https://github.com/ValleyBell/MidiConverters/commit/6886ec17b9586d477d86737a77ad133add967dad
 
 The same command table is implemented by ValleyBell's converter. This remains a documented collision between the inspected RCP2 dialect definition and the S-MU legacy alias behavior; it does not establish which interpretation the original producer intended for every file.
 
@@ -143,4 +143,4 @@ The same command table is implemented by ValleyBell's converter. This remains a 
 - **Unresolved:** origin and scope of the legacy alias convention; whether it corresponds to an older Recomposer dialect, a third-party extension, or an application-specific compatibility rule; and whether a file-level discriminator exists.
 - **Next evidence needed:** an original legacy format manual or producer/player source, plus representative files known to use the aliases. Until then, do not change the decoder mapping.
 
-No source code or root \`LICENSE\` was changed. No real RCP2 fixture was run.
+No source code or root `LICENSE` was changed. No real RCP2 fixture was run.
