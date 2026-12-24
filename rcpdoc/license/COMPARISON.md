@@ -827,3 +827,12 @@ S-MU2000の `expand_gate_notes` はtick順のstable_sortを行い、同一tick�
 The initial S-MU RCP2 parser commit's `src/verify.cpp` explicitly describes D0/D2/D3 as "documented legacy aliases" for Pitch Bend, Control Change, and Program Change, and tests all three decoder mappings plus timeline expansion. The initial `tests/verify.txt` records the alias test as passing. This means the S-MU mapping was deliberate and regression-tested from the first public parser commit, not merely an accidental missing Yamaha handler.
 
 The source of the claimed legacy documentation has not yet been located. By contrast, ValleyBell's RCPFormat.txt defines the same D0..D3 values as Yamaha SysEx state/data commands, and ValleyBell/rcm2smf implement that interpretation. The byte values therefore represent an unresolved dialect/extension collision. No reliable discriminator in the S-MU parser path has been identified. Do not call this a confirmed RCP2 bug or change the mapping until the legacy dialect/source and representative files are identified. No real fixture was run in this investigation.
+
+
+### D0/D2/D3 legacy alias — external-source search qualification
+
+The initial S-MU test comment calls D0/D2/D3 “documented legacy aliases,” and the initial commit tests both decoding and timeline expansion. A follow-up search did not locate the underlying legacy document or an independent implementation using the same three mappings. This is only a bounded negative search result, not proof that the documentation does not exist.
+
+Do not confuse the RCP record command IDs with raw MIDI status bytes. MIDI 1.0 uses Dn for Channel Pressure, En for Pitch Bend, Bn for Control Change, and Cn for Program Change (MIDI Association: https://midi.org/summary-of-midi-1-0-messages). S-MU passes D0/D2/D3 as RCP command IDs into its decoder; the decoder maps them to MIDI event kinds. The MIDI status-byte table is therefore not an independent specification for these RCP aliases.
+
+The inspected ValleyBell RCPFormat revision instead defines D0..D3 as Yamaha state/data commands (fixed revision: https://github.com/ValleyBell/MidiConverters/commit/6886ec17b9586d477d86737a77ad133add967dad). Classification remains an unresolved dialect/extension collision. Preserve the existing alias behavior pending identification of the legacy source and representative files; do not infer a confirmed bug or a GPL provenance issue from this semantic discrepancy.
