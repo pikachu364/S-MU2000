@@ -670,3 +670,12 @@ RUSTY_GS slot 1 data: 7F 7F 04 01 7F 81 followed by F7 padding. The sole User Sy
 - Debian Sources TiMidity++ 2.14.0-8: https://sources.debian.org/src/timidity/2.14.0-8/timidity/rcp.c/
   - Same broad D0..D3 Yamaha classification and same D1/D2 role ordering as 2.10.4.
 - Qualification: TiMidity++ reverses the D1/D2 role mapping compared with the inspected ValleyBell RCPFormat/rcp2mid implementation. Both are Yamaha-family interpretations, but the detailed subcommand semantics are not fully consistent.
+
+
+### TiMidity++ earliest available GitHub mirror snapshot
+
+- Repository: https://github.com/geofft/timidity
+- Path-history root commit: 49a79b4f06003ae385d8880e37701e5fee748782 (2002-10-09, “Initial revision”).
+- Raw file at that exact commit: https://raw.githubusercontent.com/geofft/timidity/49a79b4f06003ae385d8880e37701e5fee748782/timidity/rcp.c
+- The initial snapshot already contains D0=YamahaBase, D1=YamahaPara, D2=YamahaDevice, D3=XGPara and the corresponding Yamaha state/SysEx handling. Header copyright range: 1999-2002 Masanao Izumo.
+- Provenance limitation: this is the earliest commit available in this GitHub mirror, not proof of the original upstream introduction date. The copyright range does not date individual command handlers.
