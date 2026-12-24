@@ -659,3 +659,14 @@ RUSTY_GS slot 1 data: 7F 7F 04 01 7F 81 followed by F7 padding. The sole User Sy
 ### ライセンス評価
 - GS state / User SysEx処理はValleyBellを参照した明示コメントと、token/state処理の対応が確認できる。由来調査上は重要な参照関係の証拠だが、現時点でコードの直接コピー・翻案の範囲までは確定できない。
 - D0..D3の不一致は機能面の仕様適合問題であり、GPL由来の証拠とは扱わない。
+
+
+### TiMidity++ independent RCP reader
+
+- Debian Sources TiMidity++ 2.10.4-2.2 \`timidity/rcp.c\`: https://sources.debian.org/src/timidity/2.10.4-2.2/timidity/rcp.c/
+  - \`rcp_cmd_name()\` labels D0=YamahaBase, D1=YamahaPara, D2=YamahaDevice, D3=XGPara.
+  - RCP command switch stores Yamaha base/device state and emits Yamaha parameter SysEx.
+  - The header reader treats \`RCM-PC98V2.0(C)COME ON MUSIC\` as RCP/R36 and uses the same command path for both; RCP3 has a separate signature/branch.
+- Debian Sources TiMidity++ 2.14.0-8: https://sources.debian.org/src/timidity/2.14.0-8/timidity/rcp.c/
+  - Same broad D0..D3 Yamaha classification and same D1/D2 role ordering as 2.10.4.
+- Qualification: TiMidity++ reverses the D1/D2 role mapping compared with the inspected ValleyBell RCPFormat/rcp2mid implementation. Both are Yamaha-family interpretations, but the detailed subcommand semantics are not fully consistent.
