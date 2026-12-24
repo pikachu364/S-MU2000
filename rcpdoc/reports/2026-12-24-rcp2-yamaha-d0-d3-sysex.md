@@ -182,3 +182,16 @@ This is evidence about that limited sample set only. It is not evidence that the
 - **Next evidence needed:** a legacy manual/source that explicitly maps the aliases, or an authentic file known to contain them with expected behavior from its originating player.
 
 No source code or root `LICENSE` was changed. No S-MU parser/player runtime fixture was run.
+
+
+## Earliest available TiMidity++ mirror snapshot (2026-12-24 follow-up)
+
+The inspected geofft/timidity GitHub mirror exposes timidity/rcp.c from its root commit 49a79b4f06003ae385d8880e37701e5fee748782, dated 2002-10-09 (“Initial revision”). The raw file at that exact commit already contains D0=YamahaBase, D1=YamahaPara, D2=YamahaDevice, D3=XGPara and the corresponding D0..D3 state/SysEx handling. Its header carries a 1999-2002 copyright range.
+
+This is an earlier available public snapshot than ValleyBell's 2020 implementation and confirms that the Yamaha-family interpretation was already present in the TiMidity++ mirror by 2002-10-09. It does not prove that the individual handlers were first written in 1999 or 2002: the GitHub commit is a root import, not necessarily the upstream project's first commit, and the copyright range does not date individual lines.
+
+The same initial snapshot already has the D1/D2 role order that differs from ValleyBell: TiMidity++ D1=parameter and D2=device, while the inspected ValleyBell RCPFormat/rcp2mid mapping is D1=device and D2=address/parameter. This strengthens the conclusion that D1/D2 semantics are not consistent across these implementations; it does not identify which mapping is authoritative.
+
+Source: https://github.com/geofft/timidity/commit/49a79b4f06003ae385d8880e37701e5fee748782
+
+Updated assessment: Yamaha-family interpretation is corroborated by an old independent implementation snapshot, but the S-MU “documented legacy aliases” source remains unidentified. The dialect collision remains unresolved. No S-MU parser/player runtime fixture was run; no source code or root LICENSE was changed. This functional discrepancy is not GPL provenance evidence.
