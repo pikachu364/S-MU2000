@@ -756,6 +756,16 @@ RUSTY_GSの唯一のUser SysEx eventはTrack 0 record 13の0x92でslot index 2�
 - ValleyBell rcp2mid.cでも、これらのcaseではcmdP0Delayを明示的にゼロへ戻さず、switch後の共通処理 MTS->curDly += cmdP0Delay によりp0を加算する。0x98はSysEx、DD/DE/DFはGS parameter処理後にこの共通処理へ到達する。0x99は専用caseがコメントアウトされているが、共通のp0加算は通る。
 - 一方、F0..FFに属するF5はp0をKey Signature値として使ってからdelayをゼロにする。F6 comment、F8 loop end、F9 loop start、FC repeat measure、FD measure end、FE track endも各caseでp0をゼロにする。F7 continuationは単独caseではdelayをゼロにせず共通処理へ到達するが、仕様上の「F0..FF delay ignored」との関係、および孤立F7の異常データ時の扱いは別途確認対象とする。
 - 評価：0x98/0x99/DD/DE/DFのp0加算はValleyBellとも一致し、今回の不具合候補としては成立しない。旧レポートは誤検出として訂正し、ソース変更は行わない。F7のp0境界は独立した未解決事項として残す。
+
+#### F7 continuation p0の境界確認
+
+- RCPFormat.txtはF7を「previous commandのcontinuation」と定義し、F0..FFのp0 delayは無視すると記載する。したがってF7自身のp0は時間進行に使わない解釈が自然。
+- ValleyBellのGetMultiCmdDataSize/ReadMultiCmdDataは0x98/0x99/F6に続くF7レコードを走査し、F7のp1/p2（RCP2では2 byte）だけをペイロードへ取り込む。所有コマンドに消費されたF7は外側のイベントloopに戻らず、p0は加算されない。
+- ただし孤立F7が外側loopに残ると、case 0xF7はwarningのみでcmdP0Delayをゼロにせず、共通処理 MTS->curDly += cmdP0Delay に到達する。これは仕様のp0無視と食い違うValleyBell側のmalformed-input edge behaviorと考えられる。
+- S-MU2000はループ展開時にowner付きF7を0x98/0x99/F6と一体に保持し、timeline段階でp1/p2だけを使う。ownerのないF7は展開段階で破棄するため、孤立F7のp0は時間進行に影響しない。
+- rcm2smfはRCP2 4-byte eventのF7を抽出時に[command, p1, p2]へ変換し、owner付きF7は連結する。孤立F7はwrong eventとしてthrowまたはignoreし、p0を時間へ反映しない。
+- 評価：正常なowner付きF7では3実装とも継続データのp0を使わない。孤立F7についてはValleyBellのみp0が加算され得るが、これは不正/孤立継続の警告経路に限られる。S-MUがValleyBellと異なるのは仕様準拠寄りの異常データ処理であり、S-MUの不具合とは判定しない。
+
 ### E7補足 — ValleyBellも補間を実装していない
 
 - RCPFormat.txtはE7 p2=1..255をp2 ticksにわたる補間と定義する。
