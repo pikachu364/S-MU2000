@@ -3032,3 +3032,12 @@ RUSTY_GSのslot 1 dataは 7F 7F 04 01 7F 81 の後にF7 paddingが続く。た�
 - 孤立F7はValleyBellのcaseでwarning後にcmdP0Delayをゼロにせず、共通p0加算へ進む。仕様に反する可能性があるが、malformed-input edge behaviorに限られる。
 - S-MUはowner付きF7をグループ化し、孤立F7をloop展開時にdropする。rcm2smfはowner付きF7を連結し、孤立F7はthrow/ignoreする。どちらもF7 p0を時間へ反映しない。
 - 正常な継続データの扱いにS-MUのp0不具合は確認できない。ValleyBellとの孤立F7挙動差は互換方針の差として記録し、S-MU bugとはしない。
+
+## 2026-12-24 追加調査 — rcm2smfのメーカー固有SysExとValleyBellの参照
+
+- rcm2smfの初期公開commit（2019-04-02）を独立取得し、初期blob `b0d14ced517ec267588d3e992d80d9d0e54afcb6` にC0..CFおよびDCのメーカー固有SysEx変換caseが既に存在することを確認。
+- ValleyBell commit `6886ec17b9586d477d86737a77ad133add967dad`（2020-09-21）のdiffで、rcp2mid.cに同種のYamaha/Roland command handlerが追加されたことを確認。同commitのRCPFormat.txtにはrcm2smf等のソースを参考にした旨が記載される。
+- ValleyBell commit `87187f615cb18a66bb7cba0cf95e247a621da197`（2020-09-24）でrcp2mid.c冒頭にrcm2smfへの謝意が追加された。
+- rcm2smf初期版とValleyBell追加版はcommand ID・manufacturer ID・機種サブコマンド対応が一致する一方、MIDI channelの扱いやFB-01 Pのparameter packingに差がある。プロトコル仕様から導かれるbyte列の一致だけではコードコピーと断定しない。
+- S-MU2000の対象src/rcp.cpp（blob SHA `eefbb927f86cbfecabaeb4edd7e6aa30fae90dce`）にはC0..CF/DCの同種caseが見つからず、この比較項目はS-MUへのGPL由来を示さない。
+- 結論：ValleyBellがrcm2smfを参照した事実は確認済み。S-MUへの直接コピー・翻案は未立証。ライセンス評価は未解決のまま維持。ソースコード・ルートLICENSEは変更しない。
