@@ -847,3 +847,12 @@ TiMidity++ identifies the RCP-PC98 V2.0 signature as RCP or R36, then distinguis
 The existing LOG records a static scan of 13 real RCP samples with no D0..D3 command records, plus four R36 files sharing the RCP-PC98 V2.0 signature/layout. This is limited corpus evidence, not proof of absence and not a runtime parser/player test. The alias source remains unresolved; do not change the mapping without a primary legacy source or a known-good authentic sample.
 
 Sources: https://sources.debian.org/src/timidity/2.10.4-2.2/timidity/rcp.c/ ; https://sources.debian.org/src/timidity/2.14.0-8/timidity/rcp.c/
+
+
+### TiMidity++ earliest available mirror snapshot (2026-12-24)
+
+The earliest timidity/rcp.c path commit available in the inspected geofft/timidity GitHub mirror is the root commit 49a79b4f06003ae385d8880e37701e5fee748782, dated 2002-10-09. Its initial file already contains the YamahaBase / YamahaPara / YamahaDevice / XGPara command names and D0..D3 Yamaha state/SysEx handling. The file header carries a 1999-2002 copyright range.
+
+This establishes that the Yamaha-family interpretation was present in that mirror's earliest available snapshot, well before ValleyBell's 2020 implementation. It does not date the original introduction of those lines: the commit is a root import, not necessarily the upstream project's first commit, and the copyright range is not line-level provenance. In that same snapshot TiMidity++ already assigns D1=Yamaha parameter and D2=Yamaha device, unlike ValleyBell's D1=device / D2=address-parameter mapping. The D1/D2 disagreement is therefore not a recent TiMidity++ change.
+
+Source: https://github.com/geofft/timidity/commit/49a79b4f06003ae385d8880e37701e5fee748782
