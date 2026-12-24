@@ -3128,3 +3128,18 @@ RUSTY_GSのslot 1 dataは 7F 7F 04 01 7F 81 の後にF7 paddingが続く。た�
 - 同投稿で紹介された `https://store.ranvis.net/timidity-hist.git.tar.gz` は、CVS由来の元履歴を含むGit bundle/tarballとして有望な調査候補。ただし今回のweb取得ではURLにアクセスできず、tarball内の履歴やD0..D3の導入commitは未確認。
 - 現在確認できるTiMidity++ GitHub mirror root commit（2002-10-09）より古い実装履歴を確定するには、このCVS履歴を取得・検証する必要がある。公式サイトの1995年系譜と個別ハンドラの導入時期は分けて扱う。
 - 参照: https://timidity.sourceforge.net/ ; https://sourceforge.net/p/timidity/mailman/message/29276776/ ; https://sourceforge.net/p/timidity/mailman/message/29329854/ ; https://store.ranvis.net/timidity-hist.git.tar.gz
+
+## 2026-12-24 — ライセンス調査のスコープを再設定
+
+- 調査目的との関連性を再評価。直近のTiMidity++/MDPlayerのD0..D3意味論、legacy aliasの出典、RCP dialect判別の調査は、RCP仕様・相互運用性の調査としては有用だが、S-MUへのGPLコード流入を示す証拠ではない。GPL調査の主線から外し、追加の仕様探索は停止する。
+- ただし、これらの調査で確認した「別実装にも同種コマンド処理がある」「MDPlayerのroot LICENSEがGPLv2」という事実は、S-MUがそのコードを参照・複製した証拠ではない。今後はS-MUとの表現上の一致や履歴上の参照関係が見つかった場合に限り、ライセンス調査へ再投入する。
+- 今後の主線を次に限定する。
+  1. S-MU src/rcp.cppの明示的なreference rcp2mid.c / reference converterコメントを起点に、該当するValleyBell GPLv2コードの範囲と固定commitを特定する。
+  2. 特にUser SysEx token処理、GS state/DT1生成、RCP3 User SysEx末尾F7 trimなど、既に具体的な類似または参照コメントが見つかった箇所を、コード表現・制御構造・データ構造・例外処理・固有の境界条件に分けて比較する。
+  3. 一般的なRCP仕様やMIDI/SysExプロトコルから必然的に決まる部分を除外し、仕様だけでは説明しにくい一致（同じ特殊なアルゴリズム、同じ不自然な分岐、同じ誤り、同じコメント・定数配置等）があるかを確認する。
+  4. S-MU側の導入commitと変更履歴を調べ、参照コメントがいつ追加されたか、当該実装が初回公開時点から存在したかを固定する。
+  5. MDPlayer/TiMidity++は、ValleyBellとのコード系譜やS-MUとの具体的なコード一致を示す資料が得られた場合のみ補助的に再調査する。プロジェクトのGPL表示や機能意味論の一致だけでは、S-MUのGPL由来証拠に数えない。
+- 判定は「直接コピーを示す強い証拠」「コード由来を疑わせるが仕様由来もあり得る類似」「仕様・機能の一致のみ」「関係を示す証拠なし」に分け、ライセンス表示・参照コメント・公開時系列と混同しない。
+- 公式GPL FAQは、GPLコードを含む改変版の配布条件を説明する一方、著作権上保護される表現と、アイデア・事実・システム等を区別する一般原則は米国著作権局のFAQにも記載されている。これらは調査観点の整理に使い、個別コードの派生物該当性を機械的に決める根拠とはしない。
+- 参照: https://www.gnu.org/licenses/gpl-faq.html ; https://copyright.gov/help/faq/faq-general.html
+- 今回は調査方針の記録のみ。ソースコード・ルートLICENSEは変更しない。
