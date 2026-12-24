@@ -195,3 +195,21 @@ The same initial snapshot already has the D1/D2 role order that differs from Val
 Source: https://github.com/geofft/timidity/commit/49a79b4f06003ae385d8880e37701e5fee748782
 
 Updated assessment: Yamaha-family interpretation is corroborated by an old independent implementation snapshot, but the S-MU “documented legacy aliases” source remains unidentified. The dialect collision remains unresolved. No S-MU parser/player runtime fixture was run; no source code or root LICENSE was changed. This functional discrepancy is not GPL provenance evidence.
+
+
+## MDPlayer initial RCP implementation (2026-12-24 follow-up)
+
+A further pre-ValleyBell public implementation was located in `kuma4649/MDPlayer`. Its initial RCP driver commit is `7a0c6d39db966ff90f662098ddc17baa45bb555e`, dated 2017-08-11. The commit adds `MDPlayer/MDPlayer/Driver/RCP.cs`; the initial file already registers and handles:
+
+- D0: YAMAHA Base
+- D1: YAMAHA Device
+- D2: YAMAHA Address/Parameter
+- D3: YAMAHA XG Address/Parameter
+
+The initial source has `SpecialEventFunc[0xd0]` through `[0xd3]` mapped to the corresponding handlers, and its parser preserves these command records as special events. Its later playback handlers store D0 base address, D1 device/model, and use D2/D3 to emit Yamaha SysEx. This D1=Device / D2=Address-Parameter order matches the inspected ValleyBell RCPFormat/rcp2mid mapping, and differs from TiMidity++ 2.10.4/2.14.0.
+
+The 2017 date predates ValleyBell's 2020 public implementation, so this command interpretation was not unique to ValleyBell's later public release. It still does not establish the original Recomposer specification: MDPlayer's README lists several reference/ported codebases but the inspected list does not identify a specific source for its RCP parser. The repository's root `LICENSE.txt` is GPLv2, but that project-level license and semantic similarity do not prove that S-MU copied code from MDPlayer or that the handlers are derived from it. No code-expression comparison or copying determination was made.
+
+Sources: https://github.com/kuma4649/MDPlayer/commit/7a0c6d39db966ff90f662098ddc17baa45bb555e ; https://raw.githubusercontent.com/kuma4649/MDPlayer/7a0c6d39db966ff90f662098ddc17baa45bb555e/MDPlayer/MDPlayer/Driver/RCP.cs ; https://github.com/kuma4649/MDPlayer/blob/master/LICENSE.txt ; https://github.com/kuma4649/MDPlayer/blob/master/README.md
+
+Updated assessment: the Yamaha-family interpretation with D1=Device / D2=Address-Parameter is now corroborated by a 2017 RCP implementation in addition to the later ValleyBell reference. TiMidity++ remains the outlier in D1/D2 ordering among the inspected implementations. This strengthens the Yamaha interpretation but does not identify an authoritative primary specification or the S-MU legacy-alias source. No S-MU parser/player runtime fixture was run; no S-MU source code or root LICENSE was changed.
