@@ -3025,3 +3025,10 @@ RUSTY_GSのslot 1 dataは 7F 7F 04 01 7F 81 の後にF7 paddingが続く。た�
 - よって0x98/0x99/DD/DE/DFについては仕様不一致の根拠がなく、前回の機能不具合候補は撤回する。独立レポートを誤検出・訂正記録へ更新した。
 - F0..FF内のF7 continuationのp0扱いは、仕様の例外文とValleyBellの共通加算の関係に留保があるため、孤立F7および継続所有関係を含めて別途確認する。
 - この訂正はライセンス評価を変更しない。コードとルートLICENSEは変更していない。
+## 2026-12-24 追加確認 — F7 continuation p0
+
+- RCPFormat.txtはF7を直前コマンドの継続とし、F0..FFのp0 delayを無視すると記載。F7 continuation自身のp0は時間進行に使わない解釈。
+- ValleyBell GetMultiCmdDataSize/ReadMultiCmdDataは0x98/0x99/F6に続くF7のp1/p2だけをペイロードへ連結し、owner付きF7は外側loopでp0加算されない。
+- 孤立F7はValleyBellのcaseでwarning後にcmdP0Delayをゼロにせず、共通p0加算へ進む。仕様に反する可能性があるが、malformed-input edge behaviorに限られる。
+- S-MUはowner付きF7をグループ化し、孤立F7をloop展開時にdropする。rcm2smfはowner付きF7を連結し、孤立F7はthrow/ignoreする。どちらもF7 p0を時間へ反映しない。
+- 正常な継続データの扱いにS-MUのp0不具合は確認できない。ValleyBellとの孤立F7挙動差は互換方針の差として記録し、S-MU bugとはしない。
