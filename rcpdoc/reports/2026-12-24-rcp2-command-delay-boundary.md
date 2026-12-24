@@ -37,7 +37,7 @@ RCP track parserはレコードのp0をcmdP0Delayへ読み込む。0x98、0xDD�
 - F6 comment：後続F7をテキストとして読み、cmdP0Delayをゼロにする。
 - F8/F9 loop：p0をloop count等として扱う箇所があり、通常のdelayとして加算しない。
 - FC/FD/FE：measure reference / measure end / track endの処理でcmdP0Delayをゼロにする。
-- F7 continuation：ValleyBellのcaseは警告を出すだけでcmdP0Delayをゼロにせず、共通加算に到達する。RCPFormat.txtのF0..FF delay例外との関係は不明瞭であり、孤立F7と所有コマンドに連結されたF7を分けて追加確認する。
+- F7 continuation：RCPFormat.txtの「F0..FF p0 ignored」によりF7自身のp0は時間進行に使わない。所有コマンドに連結されたF7はValleyBellもGetMultiCmdDataSize/ReadMultiCmdDataでp1/p2だけを取り込み、外側loopのp0加算へ進まない。孤立F7だけはValleyBellがwarning後にcmdP0Delayを残して共通加算する一方、S-MUは孤立F7をdrop、rcm2smfはwrong eventとしてthrow/ignoreする。これはmalformed-input時のValleyBell固有edge behaviorで、S-MUの不具合とは判定しない。
 
 ## 結論
 
