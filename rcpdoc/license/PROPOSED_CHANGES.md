@@ -264,3 +264,12 @@ User SysExの置換token処理について、ValleyBell ProcessRcpSysEx、rcm2sm
 ### E1/E2の扱いを修正
 
 ValleyBell固定ソースではE2の処理は確認できたが、E1処理は確認できなかった。RCPFormat.txtのコマンド一覧もE2（Bank MSB / Instrument）のみを記載し、E1を説明していない。rcm2smfとS-MUのE1=CC32、E2=CC0という対応は一致するが、E1の出自・仕様上の位置づけは未解決である。E1/E2はライセンス置換優先ではなく、互換性・仕様確認の対象として扱う。
+
+
+### RCPFormat.txtの出典上の留保（2026-12-24）
+
+ValleyBellの固定commit RCPFormat.txt末尾には、MDPlayerおよびrcm2smfのソースコードを参照し、特にコマンド一覧の作成に利用したとの著者自身の謝辞がある。したがってRCPFormat.txtを完全に独立した一次仕様書として扱わない。SysEx token、Roland DD/DE/DF、E2、F5等の記述は、rcm2smf/MDPlayerとの先行関係を確認するまでは「ValleyBell資料に記載」と表現し、「独立した仕様で裏付けられた」と断定しない。
+
+S-MU初期commitはRCPFormat.txtを参考にしたと明記するが、これだけでGPLコードの複製を意味しない。rcm2smfがMITであること、ValleyBellがrcm2smfを参照したこと、S-MUがValleyBell資料を参照したことは別の事実であり、いずれもコードの採用を自動的に証明しない。MDPlayerの当該時点のライセンスは未確認。
+
+この留保を踏まえ、User SysEx/GS/FCの機能上の類似を仕様由来と断定せず、コード表現の比較と出典経路の調査を継続する。
