@@ -966,3 +966,14 @@ rcm2smfのMITコードを実際に移植する場合は、ValleyBell版の疑義
 ### 暫定評価
 **処理アルゴリズムの一致は明確。コード表現の複製・翻案は未立証。** S-MUはValleyBellの関数構造をそのまま移植した形ではなく、データ収集・終端・エラー処理にも差がある。ただし同じtoken集合、同じchecksum更新順、同じ置換規則を実装しているため、仕様資料または独立した設計根拠を確認する価値がある。現段階でGPL由来と断定しない。コメントだけを変更せず、根拠資料と実装着手時の履歴・設計メモを追加確認する。
 
+
+
+## RCPFormat.txt — SysEx token規則の確認（fixed ValleyBell commit）
+
+固定commit 6886ec17b9586d477d86737a77ad133add967dadのRCPFormat.txtを取得し、117〜129行を確認した。
+- 90..97 User SysExは98 commandと同じ前処理を受けると明記。
+- 98 [RCP]はp1/p2をデータパラメータとして使い、後続F7 recordで継続すると説明。
+- 特殊tokenとして80=p1、81=p2、82=current MIDI channel、83=Roland checksum初期化、84=Roland checksum挿入を列挙。
+- 同文書の170行付近にはDD/DE/DFのRoland Base Address / Parameter / Deviceと、生成するDT1構造も記載。
+
+この資料は、S-MUとValleyBell/rcm2smfで共通するSysEx token処理が、RCP形式の規則として明文化されていることを示す。したがってtoken値・置換意味・checksum動作の一致は、GPLコード表現のコピーではなく、フォーマット仕様に従った実装で説明できる可能性が高まった。ただし、S-MUが実装時に実際にどの資料を参照したかの履歴証拠とは別であり、RCPFormat.txt自体の文章をS-MUコードへコピーしたという意味でもない。
