@@ -885,3 +885,59 @@ Sources: https://github.com/kuma4649/MDPlayer/commit/7a0c6d39db966ff90f662098ddc
 **現段階ではBSD-3-Clause単独のまま公開可とは承認せず、保留とする。** ただし、GPLコードの逐語コピーを確認したわけではなく、GPL違反が確定したという意味でもない。動作参照の事実と、著作権保護されるコード表現の複製・翻案の有無を分けて最終確認する。
 
 rcm2smfのMITコードを実際に移植する場合は、ValleyBell版の疑義コードを残したままMIT表記を足すのではなく、疑義部分を除去したうえでrcm2smfのMITソースから直接採用し、MIT著作権・許諾表示を保持する。既存のBSDルートLICENSEはプロジェクト全体のライセンス表示として維持し、第三者MIT部分を別途明示する。
+
+
+## 2026-12-24 — 追加コード比較（F5 / E7 / FC / GS / E1-E2）
+
+比較対象を固定して再取得した。
+
+- S-MU src/rcp.cpp blob: eefbb927f86cbfecabaeb4edd7e6aa30fae90dce
+- ValleyBell rcp2mid.c: commit 6886ec17b9586d477d86737a77ad133add967dad（GPL Version 2）
+- rcm2smf rcm_converter.js: commit a6cda2e0fb8b808fd1d4656733c6b5aea481697（MIT）
+
+### F5 Music Key — 置換優先度を下げる
+
+- S-MU decode_key_signature_event（約226行）はp0のbit 0..2を符号付き調号数、bit 3をflat/sharp、bit 4をminorとして解釈し、p0を時間進行に使わない。
+- ValleyBell RcpKeySig2Midも同じbit配置をSMF Key Signatureへ変換し、F5 handlerでp0をキー情報として扱う。
+- rcm2smf case 0xf5も同じキー署名イベントを生成し、stepを0にする。
+- 三者の結果・仕様上の意味は一致するが、RCPのコマンド値とSMF Key Signatureの対応規則で説明可能な単純な変換であり、S-MUのコード構造に特有の一致は確認できない。
+- 判定：仕様・形式由来の可能性が高い。GPL由来の表現を示す証拠は未確認。F5をMITコードへ置換する必要性は現時点で低い。根拠資料の確認前に出典コメントを消さない。
+
+### E7 Tempo — 置換優先度を下げる
+
+- S-MU rcp2_tempo_us_per_quarter（約330行）は 60,000,000 * 64 / (BPM * scale) を整数除算し、端数を切り捨てる。
+- ValleyBell Tempo2Midは同じ整数式 60000000U * 64U / (bpm * scale) を使用する。
+- rcm2smf E7 handlerは同じ比率を浮動小数点式で計算し、SMF出力時に整数化する。
+- 式の一致は明確だが、単位変換・整数丸めの算術式であり、式そのものだけで保護され得るコード表現の複製とはいえない。
+- 判定：数学的・仕様的な計算規則の一致。GPL由来のコード表現を示す証拠は未確認。E7をMITコードへ置換する必要性は低い。
+
+### FC / FD — 直接移植を示す構造的一致は未確認
+
+- S-MU expand_fc_repeats（約580行）はtrack先頭からのbyte offsetを44-byte header分補正してrecord indexへ変換し、pc / return_pc / target_index / visited_fcで参照列を展開する。循環検出・範囲検査・100万record上限を持つ。
+- ValleyBell RCP2 FC処理はmeasure IDとrepeat offsetを照合し、measurePos[] / parentPos / repMeasureで入力位置を巻き戻し、FDで親位置へ戻す。
+- rcm2smf extractEventsはFC offsetからevent indexを計算し、F8/F9は別のstack方式で展開する。
+- S-MUはtarget-tail FC連鎖を特別扱いし、参照範囲内のFDをreturn pointとして扱う。ValleyBellにもFC/FDで戻る動作はあるが、制御構造・状態変数・検証方法は異なる。
+- 判定：挙動の参考・形式上の共通処理は明らかだが、コード表現の移植を示す構造的一致は未確認。追加調査は継続するが、ただちにMIT実装へ置換する根拠はない。
+
+### GS DD/DE/DF — 処理結果は近いが、実装構造は異なる
+
+- ValleyBellは6-byteのgsParams[6]を使用し、DFでdevice/model、DDでbase address、DEでparameter dataを更新し、DE時にaddress 2 byte + data 2 byteを合算してRoland checksumを作る。
+- S-MUは4個のscalar（device/model/address high/address low）で状態を保持し、DEのp1/p2を直接SysExへ追加する。checksumは (0x80 - ((addressHigh + addressLow + p1 + p2) & 0x7f)) & 0x7f。
+- 生成するDT1のbyte列はRoland ID、device/model、command 0x12、address、data、checksum、F7という同じプロトコル構造。ValleyBellの6-byte状態とS-MUの4 scalarは必要情報を分割して保持している。
+- rcm2smfはRoland stateをrolDev / rolBaseの2配列で保持し、DE相当イベント時にplaceholder付きbyte列を作って共通SysEx置換処理へ渡す。初期値も未設定時にdefault settings/0x00を適用する方式で、ValleyBellの静的ゼロ初期化とは異なる。
+- S-MUの「6 GS parameter bytesをzero初期化するreference」コメントはValleyBellの挙動を参考にした事実を示す。しかし、データ構造・checksum実装・SysEx組み立て表現は異なる。
+- 判定：ValleyBellの挙動を参考にしたことは確認できる。コード表現の複製・翻案は未立証。出典コメントは保持し、仕様根拠とコード出自を分けて記録する。
+
+### E1/E2 Bank/Program — rcm2smfと同じ変換規則
+
+- S-MU E1はCC32（Bank Select LSB）=p2、Program Change=p1。E2はCC0（Bank Select MSB）=p2、Program Change=p1。
+- rcm2smf case 0xe1/0xe2はE1をCC32、E2をCC0にしてProgram Changeを続けて出力する。同じ意味・出力順である。
+- ValleyBellの確認できた箇所ではE2をCC0+p1のProgram Changeとして処理する。今回の抜粋ではE1のXG処理の完全な対応箇所を確定できていない。
+- 判定：S-MUとrcm2smfの一致はBank Select/Program Changeの規則として説明可能。rcm2smf由来の表現を示す構造的一致は未確認。ValleyBell側のE1全体を追加確認する。
+
+### 総合評価の更新
+
+- F5とE7は明示的な参照コメントがあるが、今回の比較でコード表現の一致を示す証拠は見つからず、置換優先度を下げる。
+- FC/FDとGS stateは明示的な参照があり、今後も確認対象に残す。ただし実装構造の差があり、GPL由来と断定しない。
+- rcm2smfとの一致はMITコードを取り込んだ証拠ではない。現段階でMIT LICENSE追加は不要。
+- いずれの比較も固定した公開ソースの静的比較であり、非逐語的な翻案の有無を完全に証明するものではない。
