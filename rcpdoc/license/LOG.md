@@ -3051,3 +3051,14 @@ RUSTY_GSのslot 1 dataは 7F 7F 04 01 7F 81 の後にF7 paddingが続く。た�
 - rcm2smf初期版にも同じ8 slotとtoken semanticsが存在。仕様で定義されたtokenやchecksumの一致は、単独ではコードコピー証拠としない。
 - 追加でRCPFormat.txtのD0..D3定義とS-MUのdecode_midi_channel_eventを比較。仕様はD0=Yamaha Base、D1=Device Data、D2=Yamaha Parameter、D3=XG Parameter。S-MUはD0=Pitch Bend、D2=Control Change、D3=Program Change、D1未dispatch。機能仕様不一致候補として独立レポート化（実RCP再現は未実施）。
 - ライセンス評価：ValleyBell参照の明示コメントは確認済み。GPL対象コードの直接コピー・翻案の範囲は未確定。機能不一致をGPL由来の証拠とは扱わない。ソース・ルートLICENSEは変更しない。
+
+## 2026-12-24 追加調査 — Yamaha D0..D3 dispatch経路と導入履歴
+
+- 対象ブランチ `feature/rcp2-parser-skeleton` の `src/rcp.cpp`（blob SHA `eefbb927f86cbfecabaeb4edd7e6aa30fae90dce`）と `src/rcp.h` を再取得した。
+- `expand_intermediate_timeline` の各track処理は `expand_note_key_signature_tempo_timeline` を通る。同関数のdispatch条件はD0/D2/D3を明示的に `decode_midi_channel_event` へ渡し、同decoderはD0=Pitch Bend、D2=Control Change、D3=Program Changeへ変換する。D1はdispatchされず、未対応command経路で拒否される。
+- decoder/callerはRCP2の `rcp` namespaceにあり、RCP3は別の `rcp3` namespaceで構造解析のみを行う。調査した範囲ではRCP2/RCP3共通decoderではなく、別形式向けの共通処理が誤って流用されたという仮説を裏付けるcall path/commentは見つからなかった。
+- `src/rcp.h` のdecoder説明はEA/EB/EC/ED/EEだけを列挙し、実装にあるD0/D2/D3 aliasを記載していない。実装とAPIコメントに不一致がある。
+- GitHub path historyと初期追加commit `8ac4292698338f29a6629f4d4c9a8e1480eaf56f`（2026-10-27, “Add initial RCP2 parser and player integration”）のdiffを確認。D0/D2/D3 aliasおよびdispatchは `src/rcp.cpp` が最初に公開追加された時点ですでに存在した。従って2026-10-30の後続修正で入ったregressionではない。公開履歴より前のprivate developmentや設計意図は分からない。
+- 評価：RCP2専用timeline経路における仕様意味論とのsource-level mismatchという評価を維持し、「他形式共通decoderの流用」仮説は現状のコードからは支持されない。ただし、別RCP2 dialect/playerでの代替意味や実ファイル上の影響は未確認。
+- 実RCP2 fixtureの再生・変換テストは今回も未実施。機能影響の確定にはD0..D3を含む実データとreference output比較が必要。
+- 機能調査でありGPL由来の証拠とは扱わない。ソースコード・ルートLICENSEは変更していない。
