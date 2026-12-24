@@ -3088,11 +3088,11 @@ RUSTY_GSのslot 1 dataは 7F 7F 04 01 7F 81 の後にF7 paddingが続く。た�
 
 ## 2026-12-24 — D0..D3独立実装・ヘッダー判別・既存sample scanの整理
 
-- Debian SourcesのTiMidity++ 2.10.4-2.2 \`timidity/rcp.c\` を確認。\`rcp_cmd_name()\` はD0=YamahaBase、D1=YamahaPara、D2=YamahaDevice、D3=XGPara。track switchでもD0でbase addressを保存、D1でYamaha parameter SysEx生成、D2でdevice/modelを保存、D3でXG parameter処理を行う。
+- Debian SourcesのTiMidity++ 2.10.4-2.2 `timidity/rcp.c` を確認。`rcp_cmd_name()` はD0=YamahaBase、D1=YamahaPara、D2=YamahaDevice、D3=XGPara。track switchでもD0でbase addressを保存、D1でYamaha parameter SysEx生成、D2でdevice/modelを保存、D3でXG parameter処理を行う。
 - TiMidity++ 2.14.0-8も同じD0/D1/D2/D3命名・処理順であることは既存LOGに記録済み。TiMidity++とValleyBellはD0..D3をYamaha系コマンド群とみなす点で一致するが、D1/D2の役割が逆。細部の仕様が全実装で統一されているとは言えない。
-- TiMidity++のreaderは \`RCM-PC98V2.0(C)COME ON MUSIC\` をRCPまたはR36として認識し、拡張子で種別を決め、header track countで18/36 trackを読む。両者は \`gfmt=0\` の同一RCP command処理を通る。従ってRCP/R36の違い自体はD0..D3 aliasを切り替える根拠にならない。
-- \`COME ON MUSIC RECOMPOSER RCP3.0\` は別signature・別format branchとして処理される。S-MUのD0/D2/D3 aliasはRCP2 decoder path内でテストされており、RCP3用aliasである証拠はない。
-- 既存LOGの2026-12-22項目には、private \`RCP_DATA\` の実RCP2 13曲を静的scanした結果が記録されている。13曲すべてD0/D1/D2/D3 recordは0件。別途.R36 4件も同じRCP-PC98 V2.0 signature/record layoutを持つことが記録されている。
+- TiMidity++のreaderは `RCM-PC98V2.0(C)COME ON MUSIC` をRCPまたはR36として認識し、拡張子で種別を決め、header track countで18/36 trackを読む。両者は `gfmt=0` の同一RCP command処理を通る。従ってRCP/R36の違い自体はD0..D3 aliasを切り替える根拠にならない。
+- `COME ON MUSIC RECOMPOSER RCP3.0` は別signature・別format branchとして処理される。S-MUのD0/D2/D3 aliasはRCP2 decoder path内でテストされており、RCP3用aliasである証拠はない。
+- 既存LOGの2026-12-22項目には、private `RCP_DATA` の実RCP2 13曲を静的scanした結果が記録されている。13曲すべてD0/D1/D2/D3 recordは0件。別途.R36 4件も同じRCP-PC98 V2.0 signature/record layoutを持つことが記録されている。
 - ここは表現を厳密化する：実RCPファイルを静的byte scanした記録はあるが、S-MU parser/playerをそれらのファイルでruntime実行したfixture testは未実施。13曲0件はサンプル集合の観測であり、aliasの不存在を証明しない。
 - 「legacy alias」の出典文書・版・該当箇所は引き続き未特定。機能意味論の曖昧さをGPL由来の証拠とは扱わない。ソースとroot LICENSEは変更しない。
 - 参照: https://sources.debian.org/src/timidity/2.10.4-2.2/timidity/rcp.c/ ; https://sources.debian.org/src/timidity/2.14.0-8/timidity/rcp.c/
