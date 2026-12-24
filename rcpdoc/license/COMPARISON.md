@@ -821,3 +821,9 @@ S-MU2000の `expand_gate_notes` はtick順のstable_sortを行い、同一tick�
 ### License assessment
 - GS/User SysExについてValleyBell参照の明示コメントが確認されたため、S-MUが少なくともこの処理領域でValleyBellを参照した事実は確認済み。
 - ただし、現時点でGPL-2.0コードの直接コピー・翻案が法的に成立するか、その範囲や著作権上の扱いは断定しない。GPL疑義は継続、BSD-3-Clause clearanceも未解決。
+
+### D0..D3 — Yamaha command / legacy alias collision (2026-12-24 follow-up)
+
+The initial S-MU RCP2 parser commit's `src/verify.cpp` explicitly describes D0/D2/D3 as "documented legacy aliases" for Pitch Bend, Control Change, and Program Change, and tests all three decoder mappings plus timeline expansion. The initial `tests/verify.txt` records the alias test as passing. This means the S-MU mapping was deliberate and regression-tested from the first public parser commit, not merely an accidental missing Yamaha handler.
+
+The source of the claimed legacy documentation has not yet been located. By contrast, ValleyBell's RCPFormat.txt defines the same D0..D3 values as Yamaha SysEx state/data commands, and ValleyBell/rcm2smf implement that interpretation. The byte values therefore represent an unresolved dialect/extension collision. No reliable discriminator in the S-MU parser path has been identified. Do not call this a confirmed RCP2 bug or change the mapping until the legacy dialect/source and representative files are identified. No real fixture was run in this investigation.
