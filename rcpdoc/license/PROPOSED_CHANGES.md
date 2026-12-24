@@ -218,3 +218,24 @@ from rcm2smf:
 ### 方針変更の記録
 
 従来の「ValleyBellの実装を参考にした独自実装として説明可能かを調査する」方針を改め、ValleyBellの実装挙動を根拠にした疑義のある処理を、MITライセンスのrcm2smfを基準に実際に置き換える方針とする。既存コードの出自が置換によって遡及的に変わるわけではないため、置換前後の差分と採用したMITコードの範囲を記録する。
+
+
+## 8. 2026-12-24 追加比較後の提案修正
+
+第7節の「最初にF5とE7を置換する」という記載は、今回のコード比較結果を踏まえて撤回する。F5とE7はValleyBellの実装と意味・数式が一致するものの、RCP→SMF変換の単純な規則・算術式として説明可能で、コード表現の複製を示す証拠は確認できなかった。現時点でMITコードへ置換する必要性は低い。
+
+現時点の優先順位を次のように変更する。
+
+1. **FC/FD**：ValleyBell参照コメントがあり、ループ参照とFD復帰の挙動を引き続き比較する。ただしS-MUはPC/return/target/cycle set方式、ValleyBellはmeasure tableと入力位置巻き戻し方式、rcm2smfはevent indexとloop stack方式で、コード構造は異なる。GPL由来と断定しない。
+2. **GS DD/DE/DF**：ValleyBell参照コメントを維持し、状態保持・checksum・DT1生成の出典を追加調査する。S-MUは4 scalar、ValleyBellは6-byte array、rcm2smfはrolDev/rolBaseの2配列で、実装表現は異なる。
+3. **User SysEx / 0x98**：ValleyBellのProcessRcpSysExとS-MUのtoken処理を、処理順・境界条件・checksum更新・未知token時の扱いまで比較する。
+4. **E1/E2**：rcm2smfとの意味・出力順の一致はBank Select/Program Changeの規則で説明可能。ValleyBell側のE1対応箇所を追加確認する。
+5. **F5 / E7 / Note Off**：置換優先度を下げる。仕様・数学・MIDI標準から独立に説明可能な処理として整理する候補。出典コメントの削除は根拠確認後に行う。
+
+### 重要な扱い
+
+- 現段階でGPL由来コードの複製・翻案が確定した箇所はない。
+- ValleyBellを参考にしたコメントは参照事実の証拠だが、それだけでGPLコードの複製を意味しない。
+- rcm2smfと同じ処理結果であることも、rcm2smfコードの取り込みを意味しない。
+- まずUser SysExとGS stateの具体的なコード表現を比較し、必要性が確認された箇所だけを置換候補とする。
+- 変更は調査記録だけ。ソースコード、root LICENSE、MITライセンス文書は変更しない。
