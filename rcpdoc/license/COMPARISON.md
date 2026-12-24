@@ -749,14 +749,13 @@ RUSTY_GSの唯一のUser SysEx eventはTrack 0 record 13の0x92でslot index 2�
 - F7が直前コマンドの継続であることは仕様資料にある。孤立F7をskipするのはValleyBellの互換方針で、S-MUもskipする。rcm2smfの抽出フェーズはComment/TrExcl/ExtCmd等の所有コマンドに継続を連結する。孤立F7の不正入力時の扱いは別途テストが必要。
 - 0x98の未知high-bit byteについてValleyBellは警告してskip、S-MUもskipする。一方S-MUの0x90..0x97 User SysEx template処理は未知high-bit tokenでエラーにする。RCPFormat.txtが定義する0x80..0x84以外のbyteの扱いは明確でなく、コマンド間の方針差を残す。
 
-### F0..FFコマンドのp0 delay — 追加の機能不具合候補
+### F0..FFコマンドのp0 delay — 前回の不具合候補を撤回（分類誤り）
 
-- RCPFormat.txt末尾は、F0..FF commandではp0 delayを無視すると説明している（資料自身も「seems to apply」と留保）。
-- S-MU2000現行 `expand_note_key_signature_tempo_timeline` は0x98 Channel Exclusive、0x99 external command、0xDD/0xDE/0xDF Roland state commandの後でraw.p0をcurrent_tickへ加算している。
-- 同じ処理内でF6 comment、F7 continuation、FD measure endはp0を加算せず処理される。
-- 形式資料の規則が0x98/0x99/DD/DE/DFにも適用されるなら、S-MUの時間進行は仕様と異なる可能性がある。RCPFormat.txtの記述自体に留保があるため、既知ファイルの実データ・ValleyBellの処理・rcm2smfとの照合を続ける。
-- 詳細は独立した `rcpdoc/reports/2026-12-24-rcp2-command-delay-boundary.md` に記録する。ライセンス判断には混ぜない。
-
+- RCPFormat.txt末尾の「F0..FF」は、コマンド値が0xF0〜0xFFの範囲を指す。前回の記録では0x98/0x99/0xDD/0xDE/0xDFをこの範囲に含めてしまったが、これらはすべて0xF0未満であり、適用範囲の読み違いだった。
+- S-MU2000の expand_note_key_signature_tempo_timeline は0x98/0x99/DD/DE/DFのp0をcurrent_tickへ加算する。これはF0..FFの例外規則の対象外であり、直ちに仕様不一致とはいえない。
+- ValleyBell rcp2mid.cでも、これらのcaseではcmdP0Delayを明示的にゼロへ戻さず、switch後の共通処理 MTS->curDly += cmdP0Delay によりp0を加算する。0x98はSysEx、DD/DE/DFはGS parameter処理後にこの共通処理へ到達する。0x99は専用caseがコメントアウトされているが、共通のp0加算は通る。
+- 一方、F0..FFに属するF5はp0をKey Signature値として使ってからdelayをゼロにする。F6 comment、F8 loop end、F9 loop start、FC repeat measure、FD measure end、FE track endも各caseでp0をゼロにする。F7 continuationは単独caseではdelayをゼロにせず共通処理へ到達するが、仕様上の「F0..FF delay ignored」との関係、および孤立F7の異常データ時の扱いは別途確認対象とする。
+- 評価：0x98/0x99/DD/DE/DFのp0加算はValleyBellとも一致し、今回の不具合候補としては成立しない。旧レポートは誤検出として訂正し、ソース変更は行わない。F7のp0境界は独立した未解決事項として残す。
 ### E7補足 — ValleyBellも補間を実装していない
 
 - RCPFormat.txtはE7 p2=1..255をp2 ticksにわたる補間と定義する。
