@@ -1045,17 +1045,40 @@ ValleyBell RCPFormat.txtが参照元として謝辞に挙げるMDPlayerについ
 - MDPlayer sefRolandBase/Para/Dev（約1759行）はRoland device/base/parameterをそれぞれ2 byte stateとして保持し、Para時にF0 41 device model 12 address data checksum F7を組み立てる。
 - checksumは4つのaddress/data byteの合計から (128 - (sum % 128)) & 0x7f を求める。
 - ValleyBellも6-byte gsParamsを使い、DE時に同じ4 data byteを合算する。S-MUはdevice/model/addressの4 scalarを保持し、DEのp1/p2をその場でdataとして使う。出力byte列・checksum意味は同じだが、state保持方法と実装表現は異なる。
-- このGS動作もValleyBellのGPLコードより前のMIT MDPlayerに存在する。S-MUのGS処理をGPL特有の表現とみなす根拠は弱い。ただしコード出自は確定していない。
+- このGS動作もValleyBellのGPLコードより前のMDPlayerに存在する。2018年snapshotのライセンスは未確認で、MITは2020-09-21 snapshotで確認できる。S-MUのGS処理をGPL特有の表現とみなす根拠は弱い。ただしコード出自は確定していない。
 
 ### FC/FD
 - MDPlayerは0xFCをSame Measure、0xFDをMeasure Endとして扱い、FCイベントのSameMeasureIndexとtrk.SameMeasure / LoopOrSameTargetEventIndexで参照・復帰を管理する（約997行、1834行）。
 - ValleyBellはmeasurePos[]、parentPos、repMeasureと入力位置巻き戻しを用いる。
 - S-MUはtrack header込みbyte offsetをrecord indexへ変換し、pc/return_pc/target_index/visited_fcでフラットなrecord列へ展開する。
-- 3者でSame Measure/Measure Endの意味は共通するが、参照解決・制御フロー表現は異なる。MDPlayerのMIT実装に同じ機能が先行して存在するため、FC/FDの機能類似をValleyBell GPLコードの固有由来とはいえない。
+- 3者でSame Measure/Measure Endの意味は共通するが、参照解決・制御フロー表現は異なる。MDPlayerに同じ機能が先行して存在する（2018年snapshotのライセンスは未確認。MITは2020-09-21 snapshotで確認）ため、FC/FDの機能類似をValleyBell GPLコードの固有由来とはいえない。
 
 ### 出自評価の更新
-ValleyBell自身のRCPFormat.txt謝辞にあるMDPlayer/rcm2smfは、少なくとも確認した歴史的snapshotでMITライセンス。今回、User SysEx、GS、FC/FDの主要な意味・処理がValleyBell commitより前のMDPlayerに存在することを確認した。よってこれらの一致にはMIT先行実装という代替説明がある。現時点でS-MUがGPLのValleyBellコードをコピーした証拠はない。なおS-MUがMITコードをコピーした証拠もなく、MIT noticeを追加する根拠も現時点ではない。
+ValleyBell自身のRCPFormat.txt謝辞にあるrcm2smfは調査済み初期commitでMIT。MDPlayerは2020-09-21 snapshotでMITを確認したが、2018年snapshotのライセンスは未確認。今回、User SysEx、GS、FC/FDの主要な意味・処理がValleyBell commitより前のMDPlayerに存在することを確認した。よってこれらの一致にはMIT先行実装という代替説明がある。現時点でS-MUがGPLのValleyBellコードをコピーした証拠はない。なおS-MUがMITコードをコピーした証拠もなく、MIT noticeを追加する根拠も現時点ではない。
 
 参照:
 - MDPlayer RCP.cs: https://github.com/kuma4649/MDPlayer/blob/e2cb0742b7b62d3502f43dc85613243c64ad7535/MDPlayer/MDPlayer/Driver/RCP/RCP.cs
 - MDPlayer historical LICENSE: https://raw.githubusercontent.com/kuma4649/MDPlayer/e2cb0742b7b62d3502f43dc85613243c64ad7535/LICENSE.txt
+
+
+## 2026-12-24 — MDPlayer RCP実装の履歴とライセンス時点を分離（訂正・補足）
+
+追加でMDPlayerのRCP.csのpath historyと2018年時点のrepository treeを確認した。
+- RCP.csは遅くとも2018-03-11のcommit 6a9604ac2bd0c7d684285f26dfe7921d45e1c938の時点で存在する。2018年時点でRCPドライバ実装が公開履歴に存在したことを確認できる。
+- 同commitのtreeにはroot LICENSE.txtが存在しない。したがって、2018年時点のMDPlayer全体またはRCP.csのライセンスを、このsnapshotだけからMITと断定してはならない。ライセンス未確認として扱う。
+- 一方、2020-09-21のcommit e2cb0742b7b62d3502f43dc85613243c64ad7535にはroot LICENSE.txtが存在し、実ファイル本文はMIT License（Copyright Kumata）。ValleyBellのRCPFormat.txt更新commit 6886ec17（同日19:23 UTC）より前のsnapshotである。
+- MDPlayerのLICENSE.txt履歴には2024-02-04の「LicenseをGPLへ変更」とするcommit 3c1e178f530cff1a5ebb30048a0bdd390b164bee、および同日のGPLv3変更commitがある。現在のGPL表示を2020年や2018年に遡及させない。
+
+### 評価上の修正
+- 「MDPlayerのRCP機能はValleyBell資料より前から存在した」は支持される。
+- 「2018年時点のMDPlayer RCP実装がMITだった」は未確認であり、主張しない。
+- 「ValleyBellが参照した2020-09-21時点のMDPlayer snapshotはMITだった」は実ファイルで確認できる。
+- したがって、MDPlayerはValleyBellの資料作成時点で参照可能なMITライセンスの先行実装だったことは確認できるが、RCP.csの2018年初出時点までMITだったとはいえない。
+- これらはMDPlayerからS-MUへのコード移植を証明しない。S-MU初期commitはsrc/rcp.cppを一括追加しており、Git履歴だけでは作成過程・参照元を特定できない。
+
+参照:
+- MDPlayer 2018 RCP history commit: https://github.com/kuma4649/MDPlayer/commit/6a9604ac2bd0c7d684285f26dfe7921d45e1c938
+- MDPlayer 2018 tree: https://api.github.com/repos/kuma4649/MDPlayer/git/trees/6a9604ac2bd0c7d684285f26dfe7921d45e1c938?recursive=1
+- MDPlayer 2020 MIT snapshot: https://github.com/kuma4649/MDPlayer/commit/e2cb0742b7b62d3502f43dc85613243c64ad7535
+- MDPlayer GPL change: https://github.com/kuma4649/MDPlayer/commit/3c1e178f530cff1a5ebb30048a0bdd390b164bee
+- MDPlayer GPLv3 change: https://github.com/kuma4649/MDPlayer/commit/00a7815cb55c43e38eff8e5d570df6b4331ef1f1
