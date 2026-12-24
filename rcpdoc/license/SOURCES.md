@@ -708,3 +708,13 @@ RUSTY_GS slot 1 data: 7F 7F 04 01 7F 81 followed by F7 padding. The sole User Sy
 - rcm2smf fixed initial source: `https://raw.githubusercontent.com/shingo45endo/rcm2smf/a6cda2e0fb8b808fd1d4656733c6b5aea481697/rcm_converter.js`。対応LICENSE: `https://raw.githubusercontent.com/shingo45endo/rcm2smf/a6cda2e0fb8b808fd1d4656733c6b5aea481697/LICENSE`（MIT, Copyright 2019 shingo45endo）。
 - rcm2smfの現行LICENSEは `https://raw.githubusercontent.com/shingo45endo/rcm2smf/master/LICENSE`（Copyright 2019-2026 shingo45endo）。取り込む際は、実際に採用するcommitと対応する著作権表示を使う。
 - 2026-12-24の限定的な静的比較では、S-MU C++とValleyBell Cの空白正規化後15文字超の完全一致コード行は0件。非逐語的な翻案を否定するものではない。
+
+
+### 2026-12-24追加確認 — RCPFormat.txt
+
+- ValleyBell fixed commit: 6886ec17b9586d477d86737a77ad133add967dad
+- URL: https://raw.githubusercontent.com/ValleyBell/MidiConverters/6886ec17b9586d477d86737a77ad133add967dad/RCPFormat.txt
+- Lines 62-65: User SysEx header slots consist of 0x18-byte name and 0x18-byte SysEx data without leading F0, padded with F7.
+- Lines 117-129: 0x90..0x97 templates are preprocessed like command 0x98; 0x80..0x84 token meanings are specified (p1, p2, channel, checksum reset, checksum insertion).
+- Lines 170 onward: DD/DE/DF Roland parameter command semantics and DT1 message structure.
+- These are format documentation facts, not proof that S-MU copied GPL implementation code. Record as protocol/specification reference; do not infer code provenance from semantic agreement alone.
