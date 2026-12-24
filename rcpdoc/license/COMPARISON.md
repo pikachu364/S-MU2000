@@ -836,3 +836,14 @@ The initial S-MU test comment calls D0/D2/D3 “documented legacy aliases,” an
 Do not confuse the RCP record command IDs with raw MIDI status bytes. MIDI 1.0 uses Dn for Channel Pressure, En for Pitch Bend, Bn for Control Change, and Cn for Program Change (MIDI Association: https://midi.org/summary-of-midi-1-0-messages). S-MU passes D0/D2/D3 as RCP command IDs into its decoder; the decoder maps them to MIDI event kinds. The MIDI status-byte table is therefore not an independent specification for these RCP aliases.
 
 The inspected ValleyBell RCPFormat revision instead defines D0..D3 as Yamaha state/data commands (fixed revision: https://github.com/ValleyBell/MidiConverters/commit/6886ec17b9586d477d86737a77ad133add967dad). Classification remains an unresolved dialect/extension collision. Preserve the existing alias behavior pending identification of the legacy source and representative files; do not infer a confirmed bug or a GPL provenance issue from this semantic discrepancy.
+
+
+### Independent TiMidity++ RCP reader and header discriminator
+
+TiMidity++ 2.10.4-2.2 and 2.14.0-8 also interpret D0..D3 as Yamaha-related RCP commands, independently of ValleyBell. However, TiMidity++ uses D1 for Yamaha parameter and D2 for device/model, while the inspected ValleyBell RCPFormat/rcp2mid implementation uses D1 for device/model and D2 for address/parameter. The broad Yamaha classification is corroborated; exact D1/D2 semantics vary between implementations. Neither reader maps D0/D2/D3 to the S-MU legacy MIDI aliases.
+
+TiMidity++ identifies the RCP-PC98 V2.0 signature as RCP or R36, then distinguishes the extension and reads 18/36 tracks while sharing the same RCP command-processing path. Its RCP3 signature is a separate format branch. No evidence from this reader indicates that RCP-vs-R36 or track count selects the S-MU alias interpretation.
+
+The existing LOG records a static scan of 13 real RCP samples with no D0..D3 command records, plus four R36 files sharing the RCP-PC98 V2.0 signature/layout. This is limited corpus evidence, not proof of absence and not a runtime parser/player test. The alias source remains unresolved; do not change the mapping without a primary legacy source or a known-good authentic sample.
+
+Sources: https://sources.debian.org/src/timidity/2.10.4-2.2/timidity/rcp.c/ ; https://sources.debian.org/src/timidity/2.14.0-8/timidity/rcp.c/
