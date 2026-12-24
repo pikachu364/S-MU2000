@@ -651,3 +651,42 @@ R36_DATA配下の4ファイルは拡張子こそ.R36だが、RCM-PC98V2.0 signat
 | RUSTY_GS.R36 | slot 1に0x81が1個 | 0x92 × 1（slot 2） | token-bearing slot 1は未使用 |
 
 RUSTY_GSの唯一のUser SysEx eventはTrack 0 record 13の0x92でslot index 2を選択する。0x81を含むslot index 1は呼び出されない。したがって、これは実際にtokenを展開した証拠ではない。4ファイル全体で0x82は未検出。13件の.RCP sampleで見つかった0x80/0x81/0x83/0x84の実使用例とは分けて扱う。
+
+## 2026-12-24 — FC/FD・F7継続・SysEx・E7比較（一次資料照合）
+
+### 比較対象
+
+- S-MU2000: `src/rcp.cpp`（blob SHA `eefbb927f86cbfecabaeb4edd7e6aa30fae90dce`）
+- ValleyBell: `rcp2mid.c`（master）
+- ValleyBell: `RCPFormat.txt`（master）
+- rcm2smf: `rcm_converter.js`（master）
+
+### FC / FD
+
+- RCPFormat.txtはRCPのFCを「前の小節を再生する」コマンドと定義し、p2p1をトラックヘッダー先頭基準のファイルオフセットとする。またFC参照先が別のFCになり得る連鎖例を明記している。FDは小節終端で、F0..FF系コマンドではp0 delayを無視する説明がある。
+- ValleyBellの `rcp2mid.c` の `case 0xFC` はFC参照先のFC連鎖を追い、参照中にFCを処理した場合は親位置へ戻る。 `case 0xFD` は小節終端を記録し、親位置があれば復帰する。
+- S-MU2000の `expand_fc_references` 相当処理は、FCのバイトオフセットを44-byteヘッダー基準でレコードindexへ変換し、FC連鎖、FDでの復帰、循環参照、範囲外・未整列参照を扱う。レコード数上限も設ける。
+- rcm2smfの `parseRcp` 内では `EVENT.SameMeas` を参照先へ移動して展開する一方、`LoopStart/LoopEnd` は別のカウントループとして扱う。RCP2 FCと同じ意味の処理に単純置換できるとは確認できない。
+- 評価：FC/FDの意味は公開RCP形式定義に記載されている。数値・オフセット計算の一致は仕様由来として扱う。S-MU2000の具体的な展開アルゴリズムがValleyBellコードの翻案に当たるかは、現時点では結論しない。rcm2smfのSameMeas実装を採用する場合も、RCP2のFC/FD意味論を保持する独自の適合層が必要。
+
+### F7継続レコード / SysEx
+
+- RCPFormat.txtは `0x98` のChannel Exclusiveデータが後続F7レコードで継続され、p1/p2がデータバイトとなること、`0x90..0x97` のUser SysExが同じ前処理規則を使うことを定義している。
+- ValleyBellは `0x98` とUser SysExの処理で後続F7データを読み、User SysExテンプレート末尾のF7 paddingをトリムし、必要に応じて最終F7を付加する。F7単独レコードは「直前コマンドの継続」として扱う。
+- rcm2smfは `TrExcl` / `ExtCmd` / `Comment` の後続F7を連結し、末尾F7をトリムする。User SysExテンプレートはヘッダーから読み込み、共通の `convertSysEx` で置換コードを展開する。
+- S-MU2000はループ展開時に `0x98` / `0x99` / `0xF6` と直後のF7を一体として保持し、展開後にペイロードを収集する。孤立F7をスキップし、SysExの開始・終端を検証する。
+- 評価：継続レコードの連結やF7終端は形式仕様に基づく共通要件であり、それ自体はコピーの証拠ではない。ループ展開前後の所有関係の保持、未知の高bit値、テンプレート置換コードのエラー方針は実装固有の比較対象として残す。
+- 未解決：S-MU2000の `0x98` とUser SysExで、未知の高bit値をスキップする場合とエラーにする場合の差が実ファイル互換性に与える影響。F7 paddingのトリム位置・終端処理について境界値テストが必要。
+
+### E7 Tempo Modifier（機能バグ候補）
+
+- RCPFormat.txtはE7をTempo Modifierと定義し、p1を倍率（0x40が100%）、p2を補間時間（1..255 ticks、0は即時変更）としている。
+- rcm2smfはE7のp2が0の場合は即時変更、非0の場合はgradStepsに従ってテンポ値を段階的に生成し、複数のMIDI Tempo Meta Eventを出力する。
+- S-MU2000の `decode_tempo_event` はp2を `tempo_event.gradual` に格納するが、確認した `src/rcp.cpp` 全体ではこの値の参照がなく、`convert_timeline_to_seconds` は各E7イベントの `microseconds_per_quarter` をそのtick以降のテンポとして即時適用している。
+- 評価：現時点でE7の段階的テンポ補間がS-MU2000に実装されていないことを確認。これはライセンス上の判断とは別の機能不具合候補として、`rcpdoc/reports/2026-12-24-rcp2-e7-gradual-tempo.md` に分離記録した。テスト・修正は未実施。
+
+### ライセンス評価への影響
+
+- ValleyBellをコメントで参照していること、またはRCP仕様と処理結果が一致することだけではGPLコードの複製・翻案を立証しない。
+- 一方、特殊ケースの実装がValleyBellのコード表現・制御構造に由来するかは、関数全体・履歴・テストを含む追加調査が必要。
+- rcm2smfのMIT実装は比較の有力な参照先だが、SameMeasとFC/FDの意味差などがあるため、単純な置換対象とはしない。
