@@ -2996,3 +2996,12 @@ R36_DATA配下の4件は拡張子.R36だが、全件RCM-PC98V2.0 signatureを持
 RUSTY_GSのslot 1 dataは 7F 7F 04 01 7F 81 の後にF7 paddingが続く。ただし実sequenceにある唯一のUser SysEx commandはTrack 0 record 13の0x92で、slot index 2を呼び出す。token-bearing slot 1はこのsample内で呼び出されていない。0x82は4件すべてのheader slotで未検出。
 
 この4件を補助RCP2-signature corpusとして加えても、0x82を実際に使うサンプルは見つかっていない。13件の.RCP corpusで見つかった0x80/0x81/0x83/0x84の使用例はそのまま維持し、R36の未使用0x81 slotを実際に処理されたtokenの例には数えない。
+## 2026-12-24 — FC/FD・F7/SysEx・E7の比較調査
+
+- 対象ブランチ `feature/rcp2-parser-skeleton` の `src/rcp.cpp` を再取得（blob SHA: `eefbb927f86cbfecabaeb4edd7e6aa30fae90dce`）。
+- ValleyBellの `RCPFormat.txt`、`rcp2mid.c` と、rcm2smfの `rcm_converter.js` を機能別に照合した。
+- FC/FD：RCPFormat.txtにFCのオフセット参照とFC連鎖が明記されている。ValleyBellとS-MU2000はFC参照展開を行う。rcm2smfのSameMeasは関連機能だが同一アルゴリズムではなく、単純置換不可。
+- F7/SysEx：0x98/User SysExの継続データ、F7連結・終端はRCPFormat.txtに定義された形式要件。S-MU2000・ValleyBell・rcm2smfの間で、孤立F7、未知の高bit値、padding処理など実装方針の差が残る。
+- E7：RCPFormat.txtではp2が0なら即時、非0ならテンポ補間。rcm2smfには補間処理がある一方、S-MU2000ではp2を格納するだけで後段から参照されず、秒変換は即時テンポ変更。機能不具合候補として別文書に分離した。
+- ライセンス結論は変更しない。GPL-2.0違反は未立証、疑いは継続。仕様上の一致だけでコードコピーとは判定しない。
+- ソースコード・LICENSEは変更していない。文書のみの記録更新にはCIスキップ指定を付ける。
