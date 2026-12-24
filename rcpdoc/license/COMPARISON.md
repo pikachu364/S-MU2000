@@ -977,3 +977,12 @@ rcm2smfのMITコードを実際に移植する場合は、ValleyBell版の疑義
 - 同文書の170行付近にはDD/DE/DFのRoland Base Address / Parameter / Deviceと、生成するDT1構造も記載。
 
 この資料は、S-MUとValleyBell/rcm2smfで共通するSysEx token処理が、RCP形式の規則として明文化されていることを示す。したがってtoken値・置換意味・checksum動作の一致は、GPLコード表現のコピーではなく、フォーマット仕様に従った実装で説明できる可能性が高まった。ただし、S-MUが実装時に実際にどの資料を参照したかの履歴証拠とは別であり、RCPFormat.txt自体の文章をS-MUコードへコピーしたという意味でもない。
+
+
+### E1/E2追加確認（RCPFormat.txt / ValleyBell実装）
+
+- 固定RCPFormat.txtの172行にはE2のみ「Bank MSB p2 / Instrument p1」と記載されている。E1の説明はこのコマンド一覧に見当たらない。
+- ValleyBell固定rcp2mid.cの確認できたswitchにはcase 0xE2があり、CC0=p2とProgram Change=p1を出力する。一方、case 0xE1は見つからなかった。
+- rcm2smfはE1=BankPrgL（CC32 / LSB）、E2=BankPrg（CC0 / MSB）として両方を処理する。
+- S-MUのE1/E2はrcm2smfと同じCC32/CC0の組み合わせ。E2はValleyBellおよびRCPFormat.txtの説明とも一致する。E1は少なくとも今回固定したValleyBellコード・RCPFormat.txtからは裏付けられないため、GPL由来と結びつける根拠はないが、RCP仕様上の位置づけは未解決。
+- したがってE1はライセンス置換候補ではなく、まず機能仕様・対応ソフトウェアの互換性調査項目とする。
