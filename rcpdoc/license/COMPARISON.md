@@ -986,3 +986,26 @@ rcm2smfのMITコードを実際に移植する場合は、ValleyBell版の疑義
 - rcm2smfはE1=BankPrgL（CC32 / LSB）、E2=BankPrg（CC0 / MSB）として両方を処理する。
 - S-MUのE1/E2はrcm2smfと同じCC32/CC0の組み合わせ。E2はValleyBellおよびRCPFormat.txtの説明とも一致する。E1は少なくとも今回固定したValleyBellコード・RCPFormat.txtからは裏付けられないため、GPL由来と結びつける根拠はないが、RCP仕様上の位置づけは未解決。
 - したがってE1はライセンス置換候補ではなく、まず機能仕様・対応ソフトウェアの互換性調査項目とする。
+
+
+## 2026-12-24 — ValleyBell RCPFormat.txtの情報源（重要な出自上の留保）
+
+固定commit 6886ec17b9586d477d86737a77ad133add967dadのRCPFormat.txt末尾（Thanks to節）に、ValleyBell自身が次の趣旨を明記している。
+- MDPlayerおよびrcm2smfのURLを謝辞として列挙。
+- 「I used the source code of those tools as a reference, especially for command lists.」と記載。
+同commitのdiffではRCPFormat.txtにSysEx token説明（0x80..0x84）、Roland DD/DE/DF、E2、F5等のコマンド説明が追加されている。
+
+### この発見の意味
+- RCPFormat.txtは有用な公開フォーマット資料だが、完全に独立した一次仕様書と扱うべきではない。少なくともコマンド一覧の一部はrcm2smf/MDPlayerのソースコードを参照して整理された可能性が、著者自身の謝辞から確認できる。
+- よって「RCPFormat.txtにも同じ記述がある」だけでは、ValleyBell実装とS-MUの一致が独立した仕様由来だと確定しない。資料の記述内容ごとに、rcm2smf/MDPlayerとの先行関係・一致・独自記載を確認する必要がある。
+- 一方、S-MUの初期追加commit 8ac4292698338f29a6629f4d4c9a8e1480eaf56fのsrc/rcp.cppは約1660行が一度に追加され、冒頭コメントでRCPFormat.txtを参考にしたと記載する。これはS-MUが当該資料を参照した証拠だが、ValleyBellのGPL実装コードをコピーした証拠ではない。
+- rcm2smfがMITであること、ValleyBellがrcm2smfを参照したこと、S-MUがValleyBellのRCPFormat.txtを参照したことは、それぞれ別の事実である。これらだけからS-MUがrcm2smfのコードを採用した、またはValleyBellのGPLコードを採用したとは結論できない。
+- MDPlayerの当該時点のライセンスおよび個々のコマンド記述の出典は未確認。MDPlayer由来のコードをS-MUが採用したと推定しない。
+
+### 再評価
+RCPFormat.txtはSysEx tokenの意味を確認する資料として有用だが、独立した仕様根拠としての証拠価値は限定される。User SysEx、GS DD/DE/DF、FC/FDの評価は「形式上の共通規則が確認できた」から「ValleyBell資料に記載された共通規則が確認できた」へ表現を修正する。コード表現の比較結果（S-MUとValleyBellの実装構造の差）は維持する。
+
+参照:
+- ValleyBell RCPFormat.txt: https://github.com/ValleyBell/MidiConverters/blob/6886ec17b9586d477d86737a77ad133add967dad/RCPFormat.txt
+- ValleyBell commit diff: https://github.com/ValleyBell/MidiConverters/commit/6886ec17b9586d477d86737a77ad133add967dad
+- S-MU initial RCP2 parser commit: https://github.com/pikachu364/S-MU2000/commit/8ac4292698338f29a6629f4d4c9a8e1480eaf56f
