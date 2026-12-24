@@ -15,3 +15,5 @@
 RCP2のE7 Tempo Modifierについて、p2が0以外の場合に必要なテンポ補間がS-MU2000の時間変換処理に反映されていないことを確認した。ライセンス調査とは分離し、詳細を `2026-12-24-rcp2-e7-gradual-tempo.md` に記録した。現時点では不具合報告のみで、ソース修正・テスト追加は未実施。
 
 - [2026-12-24 — RCP2 F0..FF command p0 delay候補 — 誤検出の訂正記録](2026-12-24-rcp2-command-delay-boundary.md)
+
+- [2026-12-24 — RCP2 Yamaha D0..D3 SysEx command mismatch](2026-12-24-rcp2-yamaha-d0-d3-sysex.md)
