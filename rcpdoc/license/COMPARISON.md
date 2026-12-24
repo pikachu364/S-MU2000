@@ -865,3 +865,23 @@ The initial RCP driver commit in `kuma4649/MDPlayer` is `7a0c6d39db966ff90f66209
 This is an implementation predating ValleyBell's 2020 public commit, so the mapping is not unique to ValleyBell's later public implementation. However, MDPlayer's README does not identify a specific RCP parser reference in the inspected source list; its exact source lineage remains unknown. The repository root LICENSE is GPLv2, but that fact plus command-semantic similarity does not prove code copying by S-MU or establish that these handlers are derived from MDPlayer.
 
 Sources: https://github.com/kuma4649/MDPlayer/commit/7a0c6d39db966ff90f662098ddc17baa45bb555e ; https://raw.githubusercontent.com/kuma4649/MDPlayer/7a0c6d39db966ff90f662098ddc17baa45bb555e/MDPlayer/MDPlayer/Driver/RCP.cs ; https://github.com/kuma4649/MDPlayer/blob/master/LICENSE.txt ; https://github.com/kuma4649/MDPlayer/blob/master/README.md
+
+## 公開ライセンス判断に関する追加比較（2026-12-24）
+
+### ライセンスの現状
+- S-MUルートLICENSE: BSD 3-Clause。
+- ValleyBell/MidiConverters固定版LICENSE: GNU GPL Version 2, June 1991（GPL-2.0-onlyとして保守的に扱う）。
+- rcm2smf初期公開版LICENSE: MIT License、Copyright (c) 2019 shingo45endo。
+
+### コード表現の簡易比較結果
+- S-MU `src/rcp.cpp` とValleyBell `rcp2mid.c` を静的比較。空白正規化後、15文字を超える完全一致コード行は0件だった。
+- この検査は逐語的な同一行の検出に限る。識別子変更、CからC++への翻訳、制御構造の変更、アルゴリズムの表現上の類似、短い共通断片を評価しない。したがって「コピーなし」の証明には使えない。
+- GS state: ValleyBellは6-byte配列`gsParams[6]`、S-MUは4個のscalar stateを使う。状態遷移・DT1生成の目的は一致するが、データ構造と出力構築は異なる。
+- User SysEx: 両者は0x80/81/82/83/84/F7のtoken semanticsを扱う。S-MUはC++分岐・vector/lambda、ValleyBellは`ProcessRcpSysEx`のC実装であり、確認した範囲で同一コード表現は見つからない。rcm2smf初期MIT版にも同種token処理が存在する。
+- F5 bit mapping、Tempo2Mid整数式、Note On velocity 0によるNote Offは、形式定義・数学的計算・一般的MIDI表現で説明できるため、単独ではGPLコード流用の根拠にしない。
+- FC/FD、GS状態、E1/E2、dummy channel等はValleyBellの動作を参照したコメントがあるため、仕様だけでは決まらない動作一致の由来をさらに切り分ける必要がある。
+
+### 公開判断
+**現段階ではBSD-3-Clause単独のまま公開可とは承認せず、保留とする。** ただし、GPLコードの逐語コピーを確認したわけではなく、GPL違反が確定したという意味でもない。動作参照の事実と、著作権保護されるコード表現の複製・翻案の有無を分けて最終確認する。
+
+rcm2smfのMITコードを実際に移植する場合は、ValleyBell版の疑義コードを残したままMIT表記を足すのではなく、疑義部分を除去したうえでrcm2smfのMITソースから直接採用し、MIT著作権・許諾表示を保持する。既存のBSDルートLICENSEはプロジェクト全体のライセンス表示として維持し、第三者MIT部分を別途明示する。
