@@ -76,3 +76,39 @@ Thus, these aliases were present in the first public version of this RCP2 implem
 - **Impact:** source-level semantic mismatch remains strong, but actual playback impact is not established without representative RCP2 files and a reference output comparison.
 
 No source code or root `LICENSE` was changed. No real RCP2 fixture was run in this follow-up.
+
+## Intent evidence from initial tests (2026-12-24 follow-up)
+
+The initial parser commit `8ac4292698338f29a6629f4d4c9a8e1480eaf56f` (2026-10-27) adds `src/rcp.cpp`, `src/verify.cpp`, and `tests/verify.txt` together. The initial `src/verify.cpp` contains this explicit test comment:
+
+> D0/D2/D3 are documented legacy aliases for Pitch Bend, Control Change, and Program Change. Keep the existing standard MIDI event path.
+
+It then has independent decoder assertions for:
+- D0 → Pitch Bend (p1/p2 as the two 7-bit bend bytes)
+- D2 → Control Change (p1 controller, p2 value)
+- D3 → Program Change (p1 program)
+
+It also tests timeline expansion for all three aliases and verifies the expected event order/ticks. The initial `tests/verify.txt` records this as `RCP2 D0/D2/D3 MIDI alias: decode OK / timeline OK`.
+
+This is stronger evidence of deliberate behavior than the implementation branch alone: the initial author explicitly called the three mappings "documented legacy aliases" and wrote tests to preserve them. However, the repository materials inspected so far do not identify the document or legacy dialect that defines those aliases. The phrase "documented" is therefore an assertion in the test comment, not independently verified external documentation.
+
+### Collision with the ValleyBell RCP2 command table
+
+The fixed ValleyBell `RCPFormat.txt` at commit `6886ec17b9586d477d86737a77ad133add967dad` defines the same byte values D0..D3 as Yamaha SysEx state/data commands:
+- D0: Yamaha base address
+- D1: Yamaha device/model data
+- D2: Yamaha address/parameter
+- D3: Yamaha XG address/parameter
+
+Thus the observed conflict is best described as an **unresolved dialect/legacy-alias collision**, rather than simply an accidental dispatch omission. S-MU explicitly preserves D0/D2/D3 aliases but does not dispatch D1; ValleyBell and rcm2smf interpret D0..D3 as Yamaha commands. No discriminator based on file signature, version, header flags, or track state has been identified in the inspected S-MU path.
+
+### Revised assessment
+
+- **Confirmed:** D0/D2/D3 aliases were deliberate and regression-tested in the initial public parser commit.
+- **Confirmed:** the test comment calls them "documented legacy aliases", but the underlying legacy specification/source has not been identified.
+- **Confirmed:** those byte values collide with the Yamaha D0..D3 semantics in the inspected RCPFormat and reference converters.
+- **Not established:** whether the legacy aliases belong to an earlier RCP dialect, another producer's extension, or an application-specific compatibility convention.
+- **Not established:** whether S-MU should prioritize Yamaha RCP2 semantics, preserve the legacy aliases, or distinguish the dialects by another reliable signal.
+- **Impact:** the previous "likely simple accidental mapping" hypothesis is withdrawn. The interoperability ambiguity remains real, but the correct compatibility behavior cannot be selected from current evidence alone.
+
+No source code or root `LICENSE` was changed. No real RCP2 fixture containing D0..D3 was run.
