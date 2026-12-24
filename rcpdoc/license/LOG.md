@@ -3005,3 +3005,15 @@ RUSTY_GSのslot 1 dataは 7F 7F 04 01 7F 81 の後にF7 paddingが続く。た�
 - E7：RCPFormat.txtではp2が0なら即時、非0ならテンポ補間。rcm2smfには補間処理がある一方、S-MU2000ではp2を格納するだけで後段から参照されず、秒変換は即時テンポ変更。機能不具合候補として別文書に分離した。
 - ライセンス結論は変更しない。GPL-2.0違反は未立証、疑いは継続。仕様上の一致だけでコードコピーとは判定しない。
 - ソースコード・LICENSEは変更していない。文書のみの記録更新にはCIスキップ指定を付ける。
+
+
+## 2026-12-24 追加調査 — reference comment棚卸し・command意味論差
+
+- \`src/rcp.cpp\` のreference converter関連コメントを再検索し、F5、E7、Note Off、FC/FD、GS状態、F7 continuation、0x98 unknown token、E5、E1/E2、同一tick順序、mute/dummy channelを一覧化した。詳細は \`rcpdoc/license/COMPARISON.md\` の同日追加節。
+- E1/E2：RCPFormat.txtはE2をBank MSBと説明するがE1は未説明。ValleyBellはE1=XG CC32、E2=GS CC0。rcm2smfはE1=Bank LSB、E2=Bank MSB。S-MUはValleyBell方式。置換前に実データとプレイヤー挙動の追加確認が必要。
+- E5：ValleyBellはwarningのみ、S-MUは非出力、rcm2smfはKeyScan文字列をconductor trackのText Cueへ出力。これはrcm2smf固有の追加メタデータ機能として区別する。
+- GS state 6-byte zero initializationはValleyBellと一致するが、確認したRCPFormat資料に初期値規定は見つからず、仕様由来とは未確定。
+- F0..FFのp0：RCPFormat.txtはこれらのdelay p0を無視すると記載。S-MUは0x98/0x99/DD/DE/DFの後にp0をcurrent_tickへ加算しているため、追加の不具合候補として独立レポートを作成する。
+- E7：ValleyBellもp2非0をwarningし単一tempo eventを出すだけで補間しない。rcm2smfは複数tempo eventを生成。S-MUの補間不足はValleyBellとの共通の不足で、ValleyBell固有実装を移植した証拠ではない。
+- 同一tick優先順位に関する「reference comparison suite」のテストfixtureは今回取得できず、再現性未確認として扱う。
+- ライセンス評価は変更なし。直接コピー/翻案は未立証、BSD-3-Clause clearanceは未解決。ソース・ルートLICENSEは変更しない。
