@@ -3017,3 +3017,11 @@ RUSTY_GSのslot 1 dataは 7F 7F 04 01 7F 81 の後にF7 paddingが続く。た�
 - E7：ValleyBellもp2非0をwarningし単一tempo eventを出すだけで補間しない。rcm2smfは複数tempo eventを生成。S-MUの補間不足はValleyBellとの共通の不足で、ValleyBell固有実装を移植した証拠ではない。
 - 同一tick優先順位に関する「reference comparison suite」のテストfixtureは今回取得できず、再現性未確認として扱う。
 - ライセンス評価は変更なし。直接コピー/翻案は未立証、BSD-3-Clause clearanceは未解決。ソース・ルートLICENSEは変更しない。
+
+## 2026-12-24 訂正 — F0..FF p0 delay候補は分類誤り
+
+- 前回のp0 delay不一致候補は、RCPFormat.txtの「F0..FF」を0x90..0xDFまで含むものと誤読していた。0x98/0x99/DD/DE/DFはF0未満であり、同例外規則の対象外。
+- S-MU2000はこれらのp0をcurrent_tickへ加算する。ValleyBell rcp2mid.cも各case後の共通処理 MTS->curDly += cmdP0Delay により同じp0を加算する。
+- よって0x98/0x99/DD/DE/DFについては仕様不一致の根拠がなく、前回の機能不具合候補は撤回する。独立レポートを誤検出・訂正記録へ更新した。
+- F0..FF内のF7 continuationのp0扱いは、仕様の例外文とValleyBellの共通加算の関係に留保があるため、孤立F7および継続所有関係を含めて別途確認する。
+- この訂正はライセンス評価を変更しない。コードとルートLICENSEは変更していない。
