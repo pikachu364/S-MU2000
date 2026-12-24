@@ -3009,7 +3009,7 @@ RUSTY_GSのslot 1 dataは 7F 7F 04 01 7F 81 の後にF7 paddingが続く。た�
 
 ## 2026-12-24 追加調査 — reference comment棚卸し・command意味論差
 
-- \`src/rcp.cpp\` のreference converter関連コメントを再検索し、F5、E7、Note Off、FC/FD、GS状態、F7 continuation、0x98 unknown token、E5、E1/E2、同一tick順序、mute/dummy channelを一覧化した。詳細は \`rcpdoc/license/COMPARISON.md\` の同日追加節。
+- `src/rcp.cpp` のreference converter関連コメントを再検索し、F5、E7、Note Off、FC/FD、GS状態、F7 continuation、0x98 unknown token、E5、E1/E2、同一tick順序、mute/dummy channelを一覧化した。詳細は `rcpdoc/license/COMPARISON.md` の同日追加節。
 - E1/E2：RCPFormat.txtはE2をBank MSBと説明するがE1は未説明。ValleyBellはE1=XG CC32、E2=GS CC0。rcm2smfはE1=Bank LSB、E2=Bank MSB。S-MUはValleyBell方式。置換前に実データとプレイヤー挙動の追加確認が必要。
 - E5：ValleyBellはwarningのみ、S-MUは非出力、rcm2smfはKeyScan文字列をconductor trackのText Cueへ出力。これはrcm2smf固有の追加メタデータ機能として区別する。
 - GS state 6-byte zero initializationはValleyBellと一致するが、確認したRCPFormat資料に初期値規定は見つからず、仕様由来とは未確定。
