@@ -630,6 +630,6 @@ RUSTY_GS slot 1 data: 7F 7F 04 01 7F 81 followed by F7 padding. The sole User Sy
 - この一致は、rcm2smfがValleyBell実装の参照元の一つであるという履歴説明と整合する。SysExのプロトコルbyte列自体は機器仕様に拘束されるため、byte列の一致のみをコードコピーの証拠とはしない。
 
 ### S-MU2000との関係
-- 対象 `src/rcp.cpp` はblob SHA `eefbb927f86cbfecabaeb4edd7e6aa30fae90dce`。今回確認したファイルにはC0..CF/D Cのメーカー固有SysEx変換caseや、上記のbyte列生成処理は見つからなかった。
+- 対象 `src/rcp.cpp` はblob SHA `eefbb927f86cbfecabaeb4edd7e6aa30fae90dce`。今回確認したファイルにはC0..CF/DCのメーカー固有SysEx変換caseや、上記のbyte列生成処理は見つからなかった。
 - よって、このコマンド群はValleyBellとrcm2smfの参照関係を示すが、現時点のS-MU2000 `src/rcp.cpp` に同じコードが移植された根拠にはならない。
 - S-MUのGPL由来疑義は未解決のまま。直接コピー・翻案は未立証。ソースコードおよびルートLICENSEは変更していない。
