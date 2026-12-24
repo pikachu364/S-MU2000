@@ -3062,3 +3062,14 @@ RUSTY_GSのslot 1 dataは 7F 7F 04 01 7F 81 の後にF7 paddingが続く。た�
 - 評価：RCP2専用timeline経路における仕様意味論とのsource-level mismatchという評価を維持し、「他形式共通decoderの流用」仮説は現状のコードからは支持されない。ただし、別RCP2 dialect/playerでの代替意味や実ファイル上の影響は未確認。
 - 実RCP2 fixtureの再生・変換テストは今回も未実施。機能影響の確定にはD0..D3を含む実データとreference output比較が必要。
 - 機能調査でありGPL由来の証拠とは扱わない。ソースコード・ルートLICENSEは変更していない。
+
+## 2026-12-24 追加調査 — D0/D2/D3は初期テストで意図的なlegacy aliasとして扱われていた
+
+- 初期RCP2 parser commit `8ac4292698338f29a6629f4d4c9a8e1480eaf56f`（2026-10-27）の追加ファイル `src/verify.cpp` を確認。テストコメントは明確に `D0/D2/D3 are documented legacy aliases for Pitch Bend, Control Change, and Program Change. Keep the existing standard MIDI event path.` と記載する。
+- 同テストはD0=Pitch Bend、D2=Control Change、D3=Program Changeの各decoder結果と、3イベントのtimeline順序/tickを個別にassertする。初期 `tests/verify.txt` にも `RCP2 D0/D2/D3 MIDI alias: decode OK / timeline OK` と記録される。
+- よって、D0/D2/D3割り当ては単なるdispatch typoや偶発的な未対応ではなく、初期実装者がlegacy aliasとして意識し、維持する意図でテストした挙動と評価を修正する。
+- ただし「documented」と書かれた元資料・legacy dialectは、今回確認したrepository文書や履歴からは特定できなかった。テストコメントは意図の証拠だが、外部仕様の独立した裏付けではない。
+- 固定ValleyBell RCPFormat.txt（commit `6886ec17b9586d477d86737a77ad133add967dad`）はD0..D3をYamaha SysEx state/data commandとして定義し、ValleyBell/rcm2smfもこの解釈を採る。S-MUのlegacy aliasと同じbyte値が衝突している。D1はS-MUのalias対象ではなく未dispatch。
+- 現時点の最も正確な分類は「legacy aliasとYamaha commandのdialect collision」。aliasが旧RCP dialect、特定producer extension、application compatibility conventionのどれに由来するか、またheader等で判別可能かは未解決。
+- 前回の「単純な誤分類・偶発的なdispatchミスの可能性が高い」という仮説は撤回。機能上の相互運用性の曖昧さは維持するが、どちらを優先すべきかは実ファイル・元legacy資料・producer/player挙動の確認まで決めない。
+- 実RCP fixtureは今回も未実行。ソースコード・ルートLICENSEは変更していない。機能意味論の曖昧さをGPL由来の証拠とは扱わない。
