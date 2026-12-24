@@ -697,3 +697,14 @@ RUSTY_GS slot 1 data: 7F 7F 04 01 7F 81 followed by F7 padding. The sole User Sy
 - A 2012 maintainer/developer mailing-list post says the CVS-to-Git conversion retained original CVS commits under `refs/original/refs/heads/cvs`, while squashing some commits on master: https://sourceforge.net/p/timidity/mailman/message/29276776/
 - A follow-up post discusses the CVS-to-Git history conversion: https://sourceforge.net/p/timidity/mailman/message/29329854/
 - Candidate archive mentioned by the maintainer: https://store.ranvis.net/timidity-hist.git.tar.gz . Not yet retrieved or inspected; no D0..D3 introduction commit/date can currently be claimed from it.
+
+
+
+## 2026-12-24 — 公開判断用のライセンス固定情報
+
+- S-MU branch `feature/rcp2-parser-skeleton` root LICENSE: BSD 3-Clause。blob SHA `5435665addfc4bb86dbffadefb974befd27d1eef`。
+- S-MU `src/rcp.cpp`: blob SHA `eefbb927f86cbfecabaeb4edd7e6aa30fae90dce`。初期RCP2 parser commit `8ac4292698338f29a6629f4d4c9a8e1480eaf56f` で追加。
+- ValleyBell fixed comparison source: `https://raw.githubusercontent.com/ValleyBell/MidiConverters/6886ec17b9586d477d86737a77ad133add967dad/rcp2mid.c`。対応LICENSE: `https://raw.githubusercontent.com/ValleyBell/MidiConverters/6886ec17b9586d477d86737a77ad133add967dad/LICENSE`（GPL Version 2, June 1991）。
+- rcm2smf fixed initial source: `https://raw.githubusercontent.com/shingo45endo/rcm2smf/a6cda2e0fb8b808fd1d4656733c6b5aea481697/rcm_converter.js`。対応LICENSE: `https://raw.githubusercontent.com/shingo45endo/rcm2smf/a6cda2e0fb8b808fd1d4656733c6b5aea481697/LICENSE`（MIT, Copyright 2019 shingo45endo）。
+- rcm2smfの現行LICENSEは `https://raw.githubusercontent.com/shingo45endo/rcm2smf/master/LICENSE`（Copyright 2019-2026 shingo45endo）。取り込む際は、実際に採用するcommitと対応する著作権表示を使う。
+- 2026-12-24の限定的な静的比較では、S-MU C++とValleyBell Cの空白正規化後15文字超の完全一致コード行は0件。非逐語的な翻案を否定するものではない。
