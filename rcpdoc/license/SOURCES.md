@@ -614,3 +614,22 @@ These files have .R36 extensions but carry the RCM-PC98V2.0 signature and were p
 | RUSTY_GS.R36 | R36_DATA/RUSTY_GS/RUSTY_GS.R36 | 25,150 | e6252a7fecdcd378c05d7c6ed1f522d5b2cb331c | slot 1 has 0x81, but only event is 0x92 selecting slot 2 |
 
 RUSTY_GS slot 1 data: 7F 7F 04 01 7F 81 followed by F7 padding. The sole User SysEx invocation is Track 0, record 13, command 0x92, p1=0, p2=0; it selects slot index 2, not the token-bearing slot 1. No 0x82 was found in any of the four header slot sets.
+
+## 2026-12-24 — rcm2smfのメーカー固有SysExコマンドとValleyBell参照履歴
+
+### 公開履歴で確認した事実
+- rcm2smf `rcm_converter.js` の最初の公開commitは `a6cda2e0fb8b808fd1d4656733c6b5aea481697`（2019-04-02）、初期blob SHAは `b0d14ced517ec267588d3e992d80d9d0e54afcb6`。
+- この初期版に、DX7/TX/FB-01/TX81Z/DX7-2/TX802のC0..CF系コマンドおよびMKS-7のDCコマンドをSysExへ変換する処理が既に存在する。
+- ValleyBell `MidiConverters` のcommit `6886ec17b9586d477d86737a77ad133add967dad`（2020-09-21）は、`rcp2mid.c` にこれらのメーカー固有コマンドの変換処理を追加した。同commitの `RCPFormat.txt` 末尾にはMDPlayerとrcm2smfのソースコードを参考にし、特にコマンド一覧を参考にした旨が追加されている。
+- ValleyBellのcommit `87187f615cb18a66bb7cba0cf95e247a621da197`（2020-09-24）で、`rcp2mid.c` 冒頭にrcm2smfを「more exotic commands」の参考として謝意を示すコメントが追加された。
+- したがって、ValleyBellがこの領域でrcm2smfを参考にしたことは、作者コメントと公開履歴で裏付けられる。ただし、参照は「コマンド一覧」等を含むと明記されており、個々のコード片をコピーしたことまで意味しない。
+
+### 実装差分の確認
+- rcm2smf初期版はC0..CFおよびDCを直接case分岐し、Yamaha/Roland SysExのbyte列を生成する。
+- ValleyBell 2020-09-21版も同じコマンド群を扱い、同じメーカーID・機種サブコマンド対応を含む。一方、ValleyBellはMIDI channelを動的に埋め込み、rcm2smf初期版の固定channel値とは異なる。FB-01 Pなどにはパラメータbyteの扱いにも差がある。
+- この一致は、rcm2smfがValleyBell実装の参照元の一つであるという履歴説明と整合する。SysExのプロトコルbyte列自体は機器仕様に拘束されるため、byte列の一致のみをコードコピーの証拠とはしない。
+
+### S-MU2000との関係
+- 対象 `src/rcp.cpp` はblob SHA `eefbb927f86cbfecabaeb4edd7e6aa30fae90dce`。今回確認したファイルにはC0..CF/D Cのメーカー固有SysEx変換caseや、上記のbyte列生成処理は見つからなかった。
+- よって、このコマンド群はValleyBellとrcm2smfの参照関係を示すが、現時点のS-MU2000 `src/rcp.cpp` に同じコードが移植された根拠にはならない。
+- S-MUのGPL由来疑義は未解決のまま。直接コピー・翻案は未立証。ソースコードおよびルートLICENSEは変更していない。
