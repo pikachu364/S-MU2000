@@ -3077,10 +3077,10 @@ RUSTY_GSのslot 1 dataは 7F 7F 04 01 7F 81 の後にF7 paddingが続く。た�
 
 ## 2026-12-24 — D0/D2/D3 legacy alias出典の追加調査
 
-- 初期 \`src/verify.cpp\` の「documented legacy aliases」コメントと、D0→Pitch Bend / D2→Control Change / D3→Program Change のdecode/timeline assertionを再確認。いずれも初期parser commit \`8ac4292698338f29a6629f4d4c9a8e1480eaf56f\` に含まれる。
+- 初期 `src/verify.cpp` の「documented legacy aliases」コメントと、D0→Pitch Bend / D2→Control Change / D3→Program Change のdecode/timeline assertionを再確認。いずれも初期parser commit `8ac4292698338f29a6629f4d4c9a8e1480eaf56f` に含まれる。
 - GitHub code searchおよびWeb検索で、同じ3つのRCP aliasを独立に定義する公開仕様・別実装は特定できなかった。これは検索範囲内での未発見であり、資料不存在の証明ではない。
 - MIDI AssociationのMIDI 1.0 summary（https://midi.org/summary-of-midi-1-0-messages）で、MIDI status family Dn=Channel Pressure、En=Pitch Bend、Bn=Control Change、Cn=Program Changeを確認。
 - ただしS-MUのD0/D2/D3はRCPレコードのcommand IDであり、raw MIDI status byteではない。RCP decoderがこれらをMIDI event kindへ変換しているため、MIDI status表との数値の違いだけでaliasの正誤は判断できない。
-- ValleyBellの固定RCPFormat revision（commit \`6886ec17b9586d477d86737a77ad133add967dad\`、https://github.com/ValleyBell/MidiConverters/commit/6886ec17b9586d477d86737a77ad133add967dad）はD0..D3をYamaha state/data commandとして定義する。
+- ValleyBellの固定RCPFormat revision（commit `6886ec17b9586d477d86737a77ad133add967dad`、https://github.com/ValleyBell/MidiConverters/commit/6886ec17b9586d477d86737a77ad133add967dad）はD0..D3をYamaha state/data commandとして定義する。
 - 結論は「legacy aliasとYamaha commandのdialect collision／aliasの外部出典未特定」を維持。実ファイルや元資料を得るまでソース変更しない。
 - 今回も実RCP fixtureは未実行。機能意味論の調査であり、GPL由来の証拠には加算しない。
