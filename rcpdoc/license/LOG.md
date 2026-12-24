@@ -3107,3 +3107,15 @@ RUSTY_GSのslot 1 dataは 7F 7F 04 01 7F 81 の後にF7 paddingが続く。た�
 - 同じ初期snapshotでもTiMidity++はD1=Parameter、D2=Deviceとし、ValleyBell RCPFormat/rcp2midはD1=Device、D2=Address/Parameterとする。D1/D2差異は少なくともTiMidity++の初期公開mirror時点で既に存在する。
 - 参照: https://github.com/geofft/timidity/commit/49a79b4f06003ae385d8880e37701e5fee748782 ; https://raw.githubusercontent.com/geofft/timidity/49a79b4f06003ae385d8880e37701e5fee748782/timidity/rcp.c
 - 評価：TiMidity++の古い系統でもD0..D3はYamaha関連commandとして扱われていたことを補強する。一方、S-MUのlegacy alias出典や原仕様の優先順位は依然未解決。機能意味論の差異をGPL由来の証拠とは扱わず、ソースとroot LICENSEは変更しない。
+
+
+## 2026-12-24 — MDPlayer初期RCP実装でのYamaha D0..D3処理
+
+- GitHub `kuma4649/MDPlayer` のRCP driver path historyを調査。初期RCP対応commitは `7a0c6d39db966ff90f662098ddc17baa45bb555e`（2017-08-11, “(MIDI):RCP形式にだいたい対応。テンポチェンジコマンドがまだ未実装。特殊機器専用コマンドは対応予定なし。”）。このcommitで `MDPlayer/MDPlayer/Driver/RCP.cs` が新規追加されている。
+- 同commitのRCP.csはSpecialEventFuncにD0=YAMAHABase、D1=YAMAHADev、D2=YAMAHAAddrPara、D3=YAMAHAXGAddrParaを登録し、同ファイル内にそれぞれの処理関数を含む。従って、この割り当てはMDPlayerの初期公開RCP実装にすでに存在した。
+- 同じ初期実装での処理内容：D0はBase address state、D1はdevice/model state、D2は通常Yamaha parameter SysEx生成、D3はXG parameter SysEx生成。後年のRCP.csでもD0..D3のcaseコメントと状態処理が確認できる。
+- このD1=Device / D2=Address-Parameterの順序は、調査済みValleyBell RCPFormat/rcp2midと一致し、TiMidity++ 2.10.4/2.14.0のD1=Parameter / D2=Deviceとは異なる。
+- MDPlayerのrepository root LICENSE.txtはGPL version 2。READMEは複数の外部ソースを参考・移植したことを列挙するが、今回確認したREADMEの列挙にはRCP parserの具体的な出典名は見当たらない。よってMDPlayerの実装がValleyBell、TiMidity++、その他どの資料を参照したかは未確定。2017年の実装はValleyBell 2020年の公開commitより前であり、公開履歴上、ValleyBell公開版からの単純なコピーとは説明できない。
+- 参照: https://github.com/kuma4649/MDPlayer/commit/7a0c6d39db966ff90f662098ddc17baa45bb555e ; https://raw.githubusercontent.com/kuma4649/MDPlayer/7a0c6d39db966ff90f662098ddc17baa45bb555e/MDPlayer/MDPlayer/Driver/RCP.cs ; https://github.com/kuma4649/MDPlayer/blob/master/LICENSE.txt ; https://github.com/kuma4649/MDPlayer/blob/master/README.md
+- 評価：D0..D3 Yamaha-family interpretation, especially ValleyBellと同じD1/D2順序は、2017年の別RCP実装でも確認された。これはValleyBell 2020年版固有の後発解釈ではないことを補強するが、原仕様書の一次証拠ではなく、MDPlayerがどの資料に基づいたかも未確認。S-MUのlegacy alias出典は依然不明。
+- ライセンス上の注意：MDPlayerのプロジェクトLICENSEがGPLv2であることは確認したが、機能・構造の類似だけではS-MUがMDPlayerまたは他のGPLコードを複製した証拠にならない。今回、S-MUとの表現上のコード比較やコピー判定は行っていない。ソースとroot LICENSEは変更しない。
