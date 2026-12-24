@@ -679,3 +679,13 @@ RUSTY_GS slot 1 data: 7F 7F 04 01 7F 81 followed by F7 padding. The sole User Sy
 - Raw file at that exact commit: https://raw.githubusercontent.com/geofft/timidity/49a79b4f06003ae385d8880e37701e5fee748782/timidity/rcp.c
 - The initial snapshot already contains D0=YamahaBase, D1=YamahaPara, D2=YamahaDevice, D3=XGPara and the corresponding Yamaha state/SysEx handling. Header copyright range: 1999-2002 Masanao Izumo.
 - Provenance limitation: this is the earliest commit available in this GitHub mirror, not proof of the original upstream introduction date. The copyright range does not date individual command handlers.
+
+
+### MDPlayer — early RCP implementation
+
+- Repository: https://github.com/kuma4649/MDPlayer
+- Initial RCP driver commit: `7a0c6d39db966ff90f662098ddc17baa45bb555e` (2017-08-11; `MDPlayer/MDPlayer/Driver/RCP.cs` added).
+- Exact initial RCP source: https://raw.githubusercontent.com/kuma4649/MDPlayer/7a0c6d39db966ff90f662098ddc17baa45bb555e/MDPlayer/MDPlayer/Driver/RCP.cs
+- D0..D3 mapping in that initial file: D0=Yamaha Base, D1=Yamaha Device, D2=Yamaha Address/Parameter, D3=Yamaha XG Address/Parameter. This matches the inspected ValleyBell mapping and differs from TiMidity++'s D1/D2 order.
+- Project license: root `LICENSE.txt` is GNU GPL version 2. The README lists various external codebases used as references/ports but does not identify a specific RCP parser source in the inspected list. Exact RCP implementation lineage remains unknown.
+- Caution: repository license and semantic similarity alone do not prove S-MU copied code from MDPlayer or any other GPL project.
