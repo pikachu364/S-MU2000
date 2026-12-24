@@ -273,3 +273,23 @@ ValleyBellの固定commit RCPFormat.txt末尾には、MDPlayerおよびrcm2smf�
 S-MU初期commitはRCPFormat.txtを参考にしたと明記するが、これだけでGPLコードの複製を意味しない。rcm2smfがMITであること、ValleyBellがrcm2smfを参照したこと、S-MUがValleyBell資料を参照したことは別の事実であり、いずれもコードの採用を自動的に証明しない。MDPlayerの当該時点のライセンスは未確認。
 
 この留保を踏まえ、User SysEx/GS/FCの機能上の類似を仕様由来と断定せず、コード表現の比較と出典経路の調査を継続する。
+
+
+## 2026-12-24 — MDPlayerのValleyBell参照時点ライセンスを確認
+
+RCPFormat.txtの謝辞にあるMDPlayerについて、ValleyBell RCPFormat.txt追加commit（6886ec17、2020-09-21 19:23 UTC）より前のMDPlayer repository snapshotを確認した。
+- MDPlayer commit: e2cb0742b7b62d3502f43dc85613243c64ad7535（2020-09-21 12:12 UTC）
+- そのcommitのroot LICENSE.txtはMIT License（Copyright Kumata）。
+- 同commitのrepository API metadataは現在のlicense判定と異なる可能性があるため、歴史的なcommit内の実ファイルLICENSE.txtを根拠とする。
+- ValleyBellのRCPFormat.txtはMDPlayerとrcm2smfをsource code referenceとして明記している。rcm2smfの調査済み初期commitもMIT。
+
+### ライセンス出自への含意
+- ValleyBellのコマンド一覧・資料の一部は、少なくとも謝辞に記載された時点のライセンスではMITの2プロジェクトを参照して整理された可能性がある。
+- したがって、RCPFormat.txtの記述がValleyBell資料にあるというだけで、その仕様的事実・コマンド対応表を直ちにGPL由来と扱うのは不適切。元のMITソースに同じ対応・記述が存在するかを項目単位で比較する。
+- ただし、ValleyBellのrcp2mid.c実装そのものは固定commitでGPL Version 2のライセンス表示がある。ValleyBellのコードを直接複製・翻案した場合のライセンス問題は別に残る。MIT由来の先行資料があることは、ValleyBellのGPL実装コード全体をMITとして扱える根拠にはならない。
+- MDPlayerが現在のdefault branchでGPL-3.0と認識されることと、2020-09-21時点のLICENSE.txtがMITであることは区別する。今回の参照経路評価ではValleyBellの資料作成時点に対応する歴史的LICENSEを使用する。
+
+参照:
+- MDPlayer historical commit: https://github.com/kuma4649/MDPlayer/commit/e2cb0742b7b62d3502f43dc85613243c64ad7535
+- MDPlayer historical LICENSE.txt: https://raw.githubusercontent.com/kuma4649/MDPlayer/e2cb0742b7b62d3502f43dc85613243c64ad7535/LICENSE.txt
+- ValleyBell RCPFormat.txt commit: https://github.com/ValleyBell/MidiConverters/commit/6886ec17b9586d477d86737a77ad133add967dad
