@@ -3041,3 +3041,13 @@ RUSTY_GSのslot 1 dataは 7F 7F 04 01 7F 81 の後にF7 paddingが続く。た�
 - rcm2smf初期版とValleyBell追加版はcommand ID・manufacturer ID・機種サブコマンド対応が一致する一方、MIDI channelの扱いやFB-01 Pのparameter packingに差がある。プロトコル仕様から導かれるbyte列の一致だけではコードコピーと断定しない。
 - S-MU2000の対象src/rcp.cpp（blob SHA `eefbb927f86cbfecabaeb4edd7e6aa30fae90dce`）にはC0..CF/DCの同種caseが見つからず、この比較項目はS-MUへのGPL由来を示さない。
 - 結論：ValleyBellがrcm2smfを参照した事実は確認済み。S-MUへの直接コピー・翻案は未立証。ライセンス評価は未解決のまま維持。ソースコード・ルートLICENSEは変更しない。
+
+
+## 2026-12-24 追加調査 — GS state / User SysEx token / Yamaha D0..D3
+
+- S-MU src/rcp.cpp（blob SHA `eefbb927f86cbfecabaeb4edd7e6aa30fae90dce`）のGS状態処理コメントに `reference rcp2mid.c` と `matching the reference converter` があることを確認。ValleyBellを参照した直接的なソース内記録。
+- ValleyBellは6-byte gsParamsをゼロ初期化し、DD/DF/DEでRoland device/model/address/parameterを管理。S-MUは4 scalarで同等のGS DT1構築を行い、checksum式は7-bit modulo上で等価。
+- User SysExはValleyBell ProcessRcpSysExとS-MUで0x80..0x84のtoken mapが一致。未知high-bit tokenの扱いはValleyBellがwarning+skip、S-MUがerror。S-MUは欠落F7を補う。
+- rcm2smf初期版にも同じ8 slotとtoken semanticsが存在。仕様で定義されたtokenやchecksumの一致は、単独ではコードコピー証拠としない。
+- 追加でRCPFormat.txtのD0..D3定義とS-MUのdecode_midi_channel_eventを比較。仕様はD0=Yamaha Base、D1=Device Data、D2=Yamaha Parameter、D3=XG Parameter。S-MUはD0=Pitch Bend、D2=Control Change、D3=Program Change、D1未dispatch。機能仕様不一致候補として独立レポート化（実RCP再現は未実施）。
+- ライセンス評価：ValleyBell参照の明示コメントは確認済み。GPL対象コードの直接コピー・翻案の範囲は未確定。機能不一致をGPL由来の証拠とは扱わない。ソース・ルートLICENSEは変更しない。
