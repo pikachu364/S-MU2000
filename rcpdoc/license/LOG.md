@@ -3171,3 +3171,30 @@ RUSTY_GSのslot 1 dataは 7F 7F 04 01 7F 81 の後にF7 paddingが続く。た�
 - E1/E2：S-MUとrcm2smfはE1=CC32、E2=CC0とProgram Changeの出力順が一致。Bank Select/Program Changeという規則で説明可能。ValleyBellのE2は確認済み、E1の全対応処理は未確認。
 - 現段階では、いずれの箇所もGPLコードの複製・翻案を確定できない。F5/E7は置換優先度を下げ、FC/FDとGS stateは調査継続とする。
 - MITコードの採用、MITライセンス文書追加は未実施。ソースコード、ルートLICENSEも変更していない。
+
+
+## 2026-12-24 — User SysEx置換トークン比較
+
+比較対象：S-MU src/rcp.cppの0x98および0x90..0x97処理（約930..1060行）、ValleyBell rcp2mid.cのProcessRcpSysEx（約1380行）、rcm2smf rcm_converter.jsのmakeSysEx（convertRcmToSeq内のヘルパー）。
+
+### 共通する処理規則
+- 0x80：イベントp1（ValleyBell param1、rcm2smf gt）を挿入。
+- 0x81：イベントp2（ValleyBell param2、rcm2smf vel）を挿入。
+- 0x82：MIDI channelを挿入。
+- 0x83：Roland checksum accumulatorを0へ戻す。
+- 0x84：0x100 - checksumの下位7 bitを挿入。
+- 0xF7：SysEx終端。
+- 通常の7-bit data byteは出力し、checksumへ加算する。
+
+### 実装表現と境界条件の違い
+- ValleyBellはProcessRcpSysEx専用関数でswitchを使う。0xF7を出力して即return。未知のhigh-bit commandはwarningを出し、データとしては追加しない。checksum accumulatorはUINT8。
+- rcm2smfはmakeSysEx共通関数でswitchを使う。0xF7でloopを抜け、最後にF7を追加。未知のhigh-bit値は7-bit validationで例外になる。
+- S-MUは0x98と0x90..0x97の処理をC++側で実装し、if/elseとappend_data lambdaを使用する。0xF7で終了し、終端がなければF7を補う。未知のhigh-bit tokenはエラーにする。checksumはu8へ加算結果を格納し、0x84のchecksum byteもappend_data経由で加算対象にする。
+- S-MUは0x98の継続レコードをループ展開後に連結し、末尾のF7 paddingをtrimする。ユーザーSysEx slotでは固定ヘッダーのtemplate bytesを処理する。ValleyBellはReadMultiCmdDataで継続レコードを集めてからProcessRcpSysExへ渡す。データ収集とtoken処理の関数境界が異なる。
+- ValleyBellのProcessRcpSysExはparam1/param2/channelの置換とchecksum処理を行う点でS-MUと機能的に一致する。rcm2smfにも同じtoken意味がある。これはRCP SysExテンプレート規則の実装であり、token値とchecksum動作の一致自体はコードコピーの証拠ではない。
+
+### 暫定評価
+**処理アルゴリズムの一致は明確。コード表現の複製・翻案は未立証。** S-MUはValleyBellの関数構造をそのまま移植した形ではなく、データ収集・終端・エラー処理にも差がある。ただし同じtoken集合、同じchecksum更新順、同じ置換規則を実装しているため、仕様資料または独立した設計根拠を確認する価値がある。現段階でGPL由来と断定しない。コメントだけを変更せず、根拠資料と実装着手時の履歴・設計メモを追加確認する。
+
+- S-MUソースの初期追加commitは8ac4292698338f29a6629f4d4c9a8e1480eaf56fで、User SysEx処理を含むRCP実装がまとまって追加されている。ファイル履歴だけでは個々の処理の出典を分離できない。
+- rcm2smfのMIT実装も同じtoken意味を実装しているが、これをもってS-MUがrcm2smf由来と判断することはできない。
