@@ -941,3 +941,28 @@ rcm2smfのMITコードを実際に移植する場合は、ValleyBell版の疑義
 - FC/FDとGS stateは明示的な参照があり、今後も確認対象に残す。ただし実装構造の差があり、GPL由来と断定しない。
 - rcm2smfとの一致はMITコードを取り込んだ証拠ではない。現段階でMIT LICENSE追加は不要。
 - いずれの比較も固定した公開ソースの静的比較であり、非逐語的な翻案の有無を完全に証明するものではない。
+
+
+## 2026-12-24 — User SysEx置換トークン比較
+
+比較対象：S-MU src/rcp.cppの0x98および0x90..0x97処理（約930..1060行）、ValleyBell rcp2mid.cのProcessRcpSysEx（約1380行）、rcm2smf rcm_converter.jsのmakeSysEx（convertRcmToSeq内のヘルパー）。
+
+### 共通する処理規則
+- 0x80：イベントp1（ValleyBell param1、rcm2smf gt）を挿入。
+- 0x81：イベントp2（ValleyBell param2、rcm2smf vel）を挿入。
+- 0x82：MIDI channelを挿入。
+- 0x83：Roland checksum accumulatorを0へ戻す。
+- 0x84：0x100 - checksumの下位7 bitを挿入。
+- 0xF7：SysEx終端。
+- 通常の7-bit data byteは出力し、checksumへ加算する。
+
+### 実装表現と境界条件の違い
+- ValleyBellはProcessRcpSysEx専用関数でswitchを使う。0xF7を出力して即return。未知のhigh-bit commandはwarningを出し、データとしては追加しない。checksum accumulatorはUINT8。
+- rcm2smfはmakeSysEx共通関数でswitchを使う。0xF7でloopを抜け、最後にF7を追加。未知のhigh-bit値は7-bit validationで例外になる。
+- S-MUは0x98と0x90..0x97の処理をC++側で実装し、if/elseとappend_data lambdaを使用する。0xF7で終了し、終端がなければF7を補う。未知のhigh-bit tokenはエラーにする。checksumはu8へ加算結果を格納し、0x84のchecksum byteもappend_data経由で加算対象にする。
+- S-MUは0x98の継続レコードをループ展開後に連結し、末尾のF7 paddingをtrimする。ユーザーSysEx slotでは固定ヘッダーのtemplate bytesを処理する。ValleyBellはReadMultiCmdDataで継続レコードを集めてからProcessRcpSysExへ渡す。データ収集とtoken処理の関数境界が異なる。
+- ValleyBellのProcessRcpSysExはparam1/param2/channelの置換とchecksum処理を行う点でS-MUと機能的に一致する。rcm2smfにも同じtoken意味がある。これはRCP SysExテンプレート規則の実装であり、token値とchecksum動作の一致自体はコードコピーの証拠ではない。
+
+### 暫定評価
+**処理アルゴリズムの一致は明確。コード表現の複製・翻案は未立証。** S-MUはValleyBellの関数構造をそのまま移植した形ではなく、データ収集・終端・エラー処理にも差がある。ただし同じtoken集合、同じchecksum更新順、同じ置換規則を実装しているため、仕様資料または独立した設計根拠を確認する価値がある。現段階でGPL由来と断定しない。コメントだけを変更せず、根拠資料と実装着手時の履歴・設計メモを追加確認する。
+
