@@ -689,3 +689,11 @@ RUSTY_GS slot 1 data: 7F 7F 04 01 7F 81 followed by F7 padding. The sole User Sy
 - D0..D3 mapping in that initial file: D0=Yamaha Base, D1=Yamaha Device, D2=Yamaha Address/Parameter, D3=Yamaha XG Address/Parameter. This matches the inspected ValleyBell mapping and differs from TiMidity++'s D1/D2 order.
 - Project license: root `LICENSE.txt` is GNU GPL version 2. The README lists various external codebases used as references/ports but does not identify a specific RCP parser source in the inspected list. Exact RCP implementation lineage remains unknown.
 - Caution: repository license and semantic similarity alone do not prove S-MU copied code from MDPlayer or any other GPL project.
+
+
+### TiMidity++ original CVS history — pending lead
+
+- Official TiMidity++ site documents SourceForge CVS as the development source and states the project is based on TiMidity 0.2i (released 1995): https://timidity.sourceforge.net/
+- A 2012 maintainer/developer mailing-list post says the CVS-to-Git conversion retained original CVS commits under `refs/original/refs/heads/cvs`, while squashing some commits on master: https://sourceforge.net/p/timidity/mailman/message/29276776/
+- A follow-up post discusses the CVS-to-Git history conversion: https://sourceforge.net/p/timidity/mailman/message/29329854/
+- Candidate archive mentioned by the maintainer: https://store.ranvis.net/timidity-hist.git.tar.gz . Not yet retrieved or inspected; no D0..D3 introduction commit/date can currently be claimed from it.
