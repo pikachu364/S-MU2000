@@ -3119,3 +3119,12 @@ RUSTY_GSのslot 1 dataは 7F 7F 04 01 7F 81 の後にF7 paddingが続く。た�
 - 参照: https://github.com/kuma4649/MDPlayer/commit/7a0c6d39db966ff90f662098ddc17baa45bb555e ; https://raw.githubusercontent.com/kuma4649/MDPlayer/7a0c6d39db966ff90f662098ddc17baa45bb555e/MDPlayer/MDPlayer/Driver/RCP.cs ; https://github.com/kuma4649/MDPlayer/blob/master/LICENSE.txt ; https://github.com/kuma4649/MDPlayer/blob/master/README.md
 - 評価：D0..D3 Yamaha-family interpretation, especially ValleyBellと同じD1/D2順序は、2017年の別RCP実装でも確認された。これはValleyBell 2020年版固有の後発解釈ではないことを補強するが、原仕様書の一次証拠ではなく、MDPlayerがどの資料に基づいたかも未確認。S-MUのlegacy alias出典は依然不明。
 - ライセンス上の注意：MDPlayerのプロジェクトLICENSEがGPLv2であることは確認したが、機能・構造の類似だけではS-MUがMDPlayerまたは他のGPLコードを複製した証拠にならない。今回、S-MUとの表現上のコード比較やコピー判定は行っていない。ソースとroot LICENSEは変更しない。
+
+
+## 2026-12-24 — TiMidity++本家CVS履歴の追跡候補
+
+- TiMidity++公式サイトは開発用ソースの取得先としてSourceForge CVSを案内し、TiMidity++が1995年公開のTiMidity 0.2iを基礎に発展したと説明している。これはプロジェクトの系譜情報であり、Yamaha D0..D3処理が1995年から存在したことを意味しない。
+- 2012-04-21のtimidity-devel投稿では、CVSリポジトリからGitへの変換について、masterの一部commitをsquashした一方、元のCVS commit群を `refs/original/refs/heads/cvs` に保持したと説明している。2012-05-29の投稿でもCVS-to-Git変換により履歴が保存された旨が説明されている。
+- 同投稿で紹介された `https://store.ranvis.net/timidity-hist.git.tar.gz` は、CVS由来の元履歴を含むGit bundle/tarballとして有望な調査候補。ただし今回のweb取得ではURLにアクセスできず、tarball内の履歴やD0..D3の導入commitは未確認。
+- 現在確認できるTiMidity++ GitHub mirror root commit（2002-10-09）より古い実装履歴を確定するには、このCVS履歴を取得・検証する必要がある。公式サイトの1995年系譜と個別ハンドラの導入時期は分けて扱う。
+- 参照: https://timidity.sourceforge.net/ ; https://sourceforge.net/p/timidity/mailman/message/29276776/ ; https://sourceforge.net/p/timidity/mailman/message/29329854/ ; https://store.ranvis.net/timidity-hist.git.tar.gz
