@@ -143,4 +143,42 @@ The same command table is implemented by ValleyBell's converter. This remains a 
 - **Unresolved:** origin and scope of the legacy alias convention; whether it corresponds to an older Recomposer dialect, a third-party extension, or an application-specific compatibility rule; and whether a file-level discriminator exists.
 - **Next evidence needed:** an original legacy format manual or producer/player source, plus representative files known to use the aliases. Until then, do not change the decoder mapping.
 
-No source code or root `LICENSE` was changed. No real RCP2 fixture was run.
+No source code or root `LICENSE` was changed. A prior LOG entry records static byte-level scanning of 13 real RCP2 samples (zero D0..D3 records); no S-MU parser/player runtime fixture was run.
+
+
+## Additional independent reader and header-variant check (2026-12-24 follow-up)
+
+### TiMidity++ independent implementation
+
+Debian Sources exposes TiMidity++ 2.10.4-2.2 \`timidity/rcp.c\`. Its command-name table calls D0 YamahaBase, D1 YamahaPara, D2 YamahaDevice, and D3 XGPara; the track switch stores Yamaha base/device state and emits Yamaha parameter SysEx for D1/D3. This is independent corroboration that the D0..D3 range is treated as Yamaha-related RCP commands by another converter, not merely a ValleyBell-specific interpretation.
+
+Important qualification: TiMidity++ 2.10.4 and 2.14.0 reverse the D1/D2 roles compared with the inspected ValleyBell RCPFormat/rcp2mid implementation. Thus the broader Yamaha-family interpretation is corroborated, but the exact D1/D2 subcommand semantics are not uniform across these implementations. Neither TiMidity++ version uses the S-MU D0/D2/D3 MIDI aliases.
+
+Sources:
+- TiMidity++ 2.10.4-2.2 source: https://sources.debian.org/src/timidity/2.10.4-2.2/timidity/rcp.c/
+- TiMidity++ 2.14.0-8 source: https://sources.debian.org/src/timidity/2.14.0-8/timidity/rcp.c/
+- In the inspected 2.10.4 source, command names are in \`rcp_cmd_name()\`; D0/D1/D2/D3 state and SysEx handling is in the RCP track command switch.
+
+### Header and RCP/R36 discrimination
+
+The TiMidity++ reader identifies \`RCM-PC98V2.0(C)COME ON MUSIC\` as “RCP or R36”, and distinguishes the file type using the extension; the RCP branch reads the track count from the header and accepts 18 or 36. Both RCP and R36 then use the same RCP command reader (\`gfmt = 0\`). This indicates that the RCP-vs-R36 distinction is not, by itself, a separate D0..D3 command dialect in this implementation.
+
+The RCP3 signature is handled separately (\`COME ON MUSIC RECOMPOSER RCP3.0\`) and selects a different format branch. No evidence was found that the S-MU D0/D2/D3 aliases are intended for this RCP3 branch; the aliases are tested in the RCP2 decoder path.
+
+This does not rule out a different historical RCP dialect or producer-specific extension. It only means that the known RCP/R36 distinction does not provide a demonstrated header switch for these aliases.
+
+### Existing real-sample scan clarified
+
+The existing \`rcpdoc/license/LOG.md\` contains a prior static scan of 13 real \`.RCP\` files from the private \`RCP_DATA\` corpus. The recorded scan found zero D0, D1, D2, or D3 command records in all 13 files. The LOG also records four \`.R36\` files sharing the same RCP-PC98 V2.0 signature and record layout.
+
+This is evidence about that limited sample set only. It is not evidence that the aliases do not exist, nor that the parser has been runtime-tested. The earlier phrase “no real RCP2 fixture was run” should be read as “no S-MU parser/player runtime fixture was run”; real files had been statically scanned in the earlier corpus work.
+
+### Updated assessment
+
+- **Confirmed:** ValleyBell and TiMidity++ independently classify D0..D3 as Yamaha-related RCP commands, although TiMidity++ and ValleyBell disagree on D1/D2 roles.
+- **Confirmed:** TiMidity++ uses the RCP-PC98 V2.0 signature for both RCP and R36; its RCP/R36 branch shares command handling, so extension/track-count distinction does not demonstrate a legacy-alias discriminator.
+- **Confirmed:** the previously recorded 13-file RCP sample scan found no D0..D3 records; this is a limited static corpus observation, not a runtime test.
+- **Unresolved:** the source and scope of the S-MU “documented legacy aliases”; whether any older producer-specific dialect exists; whether a reliable discriminator exists outside the RCP/R36 distinction.
+- **Next evidence needed:** a legacy manual/source that explicitly maps the aliases, or an authentic file known to contain them with expected behavior from its originating player.
+
+No source code or root \`LICENSE\` was changed. No S-MU parser/player runtime fixture was run.
