@@ -1,37 +1,46 @@
-# RCP2 F0..FF command p0 delay境界の不一致候補
+# RCP2 F0..FF command p0 delay候補 — 誤検出の訂正記録
 
 ## 状態
 
-- 分類：機能不具合候補
+- 分類：前回の不具合候補を撤回
 - 発見日：2026-12-24
-- 修正：未実施
-- 再現テスト：未実施
-- ライセンス調査：対象外（別管理）
+- 訂正日：2026-12-24
+- ソース修正：不要（この候補に関しては変更なし）
+- 実ファイル再現テスト：未実施
+- ライセンス調査：対象外
 
-## 根拠
+## 誤りの内容
 
-ValleyBell/MidiConvertersの `RCPFormat.txt` は、F0..FF系コマンドではp0 delayを無視すると説明している。ただし資料自身が「seems to apply to all commands」と留保しているため、最終的な規則の確度は中程度として扱う。
+前回はValleyBell/MidiConvertersの RCPFormat.txt にある「F0..FF commandではp0 delayを無視する」という記述を、0x98/0x99/0xDD/0xDE/0xDFにも適用されるものとして扱った。
 
-S-MU2000の `src/rcp.cpp` にある `expand_note_key_signature_tempo_timeline` では、次の処理でraw.p0をcurrent_tickへ加算している。
+しかし「F0..FF」はコマンド値0xF0から0xFFの範囲であり、0x98/0x99/0xDD/0xDE/0xDFはいずれも0xF0未満である。したがって、これらのコマンドに対するp0加算を同例外規則に反する実装とは判定できない。
 
-- `0x98` Channel Exclusive
-- `0x99` External Command
-- `0xDD` / `0xDE` / `0xDF` Roland GS state commands
+## ソース照合
 
-一方、同じ関数では `0xF6` comment、`0xF7` continuation、`0xFD` measure endはp0を時間進行へ加算せずに処理する。
+### S-MU2000
 
-## 影響の可能性
+src/rcp.cpp の expand_note_key_signature_tempo_timeline では次のように処理している。
 
-上記のRCPFormat記述がこれらのコマンドにも適用される場合、S-MU2000は0x98/0x99/DD/DE/DFのp0を余分な時間として扱い、後続イベントのtickをずらす可能性がある。SysExや外部コマンドのbyte列自体ではなく、後続イベントのタイミングに影響する。
+- 0x98 Channel Exclusive：SysExイベントをcurrent_tickに配置し、raw.p0をcurrent_tickへ加算。
+- 0x99 External Command：直後のF7 continuationを取り込み、raw.p0をcurrent_tickへ加算。
+- 0xDD/0xDE/0xDF Roland state：状態更新またはSysEx生成後、raw.p0をcurrent_tickへ加算。
 
-## 追加確認が必要な点
+### ValleyBell rcp2mid.c
 
-1. `rcp2mid.c` の該当caseで、各command後にcmdP0Delayが確実に0へ戻るか、呼び出し側の時間処理も含めて確認する。
-2. rcm2smfのRCP2抽出・変換で、0x98/0x99/DD/DE/DFのp0をどう扱うかを追跡する。
-3. 実RCP corpusにこれらのcommandでnon-zero p0を持つ例があるか走査する。
-4. 小さなsynthetic RCP fixtureで、command直後のnote/controllerのtickがp0に影響されないことを期待値としてテストする。
-5. `0x99` がRCP2のどの種別の外部コマンドを表すか、RCPFormat資料の記述範囲を再確認する。
+RCP track parserはレコードのp0をcmdP0Delayへ読み込む。0x98、0xDD、0xDE、0xDFの各caseではcmdP0Delayをゼロに戻さず、switch後の共通処理 MTS->curDly += cmdP0Delay に到達する。0x99の専用caseはコメントアウトされているが、通常のswitch defaultを通過して同じ共通加算が行われる。
 
-## 暫定評価
+このため、上記コマンドのp0加算はS-MUとValleyBellで一致する。
 
-これは仕様記述とS-MU実装の差から導いた候補であり、実ファイルでの再現は未確認。コード変更は行わない。ライセンス調査の証拠として扱わない。
+## F0..FF側の境界
+
+- F5 Key Signature Change：p0をkey signature値として使い、cmdP0Delayをゼロにする。
+- F6 comment：後続F7をテキストとして読み、cmdP0Delayをゼロにする。
+- F8/F9 loop：p0をloop count等として扱う箇所があり、通常のdelayとして加算しない。
+- FC/FD/FE：measure reference / measure end / track endの処理でcmdP0Delayをゼロにする。
+- F7 continuation：ValleyBellのcaseは警告を出すだけでcmdP0Delayをゼロにせず、共通加算に到達する。RCPFormat.txtのF0..FF delay例外との関係は不明瞭であり、孤立F7と所有コマンドに連結されたF7を分けて追加確認する。
+
+## 結論
+
+0x98/0x99/0xDD/0xDE/0xDFのp0加算は仕様の例外範囲外で、ValleyBell実装とも一致する。前回の不具合候補は分類誤りによる誤検出として撤回する。
+
+F7 continuationのp0は未解決の境界事項として残すが、現段階で不具合とは断定しない。コード変更は行わない。
