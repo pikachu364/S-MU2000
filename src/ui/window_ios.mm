@@ -685,7 +685,7 @@ void open_midi_file_panel()
 	// copy, which is why the ROM import picks one in place). We want the bytes
 	// rather than the file, so UIKit's copy is only the transport.
 	UIDocumentPickerViewController *picker = [[UIDocumentPickerViewController alloc]
-	    initForOpeningContentTypes:@[ UTTypeMIDI ]
+	    initForOpeningContentTypes:ui::song_file_types()
 	                          asCopy:YES];
 	SMUMidiFileDelegate *delegate = [[SMUMidiFileDelegate alloc] init];
 	delegate.picker = picker;

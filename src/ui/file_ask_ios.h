@@ -32,7 +32,10 @@
 
 #pragma once
 
+#import <Foundation/Foundation.h>
+
 @class UIView;
+@class UTType;
 
 namespace ui {
 
@@ -43,6 +46,10 @@ void enable_file_dialogs();
 // Takes the request the editors left, if any, and presents the picker that
 // answers it. Called after painting, never inside a frame.
 void service_file_asks(UIView *view);
+
+// The song files the player opens: MIDI, and the Recomposer extensions, which the
+// system declares no type for.
+NSArray<UTType *> *song_file_types();
 
 } // namespace ui
 

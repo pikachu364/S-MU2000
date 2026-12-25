@@ -582,11 +582,10 @@ std::string open_midi_file_panel()
 	[panel setCanChooseDirectories:NO];
 	[panel setAllowsMultipleSelection:NO];
 	[panel setMessage:[NSString stringWithUTF8String:UI_TEXT(dlg_midi_open, "MIDI file to play")]];
-	UTType *mid  = [UTType typeWithFilenameExtension:@"mid"];
-	UTType *midi = [UTType typeWithFilenameExtension:@"midi"];
 	NSMutableArray *types = [NSMutableArray array];
-	if (mid)  [types addObject:mid];
-	if (midi) [types addObject:midi];
+	for (NSString *ext in @[ @"mid", @"midi", @"rcp", @"r36", @"g18", @"g36" ])
+		if (UTType *type = [UTType typeWithFilenameExtension:ext])
+			[types addObject:type];
 	if ([types count])
 		[panel setAllowedContentTypes:types];
 

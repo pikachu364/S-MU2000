@@ -224,6 +224,15 @@ didPickDocumentsAtURLs:(NSArray<NSURL *> *)urls
 
 namespace ui {
 
+NSArray<UTType *> *song_file_types()
+{
+	NSMutableArray<UTType *> *types = [NSMutableArray arrayWithObject:UTTypeMIDI];
+	for (NSString *ext in @[ @"rcp", @"r36", @"g18", @"g36" ])
+		if (UTType *type = [UTType typeWithFilenameExtension:ext])
+			[types addObject:type];
+	return types;
+}
+
 void enable_file_dialogs()
 {
 	ui::xgui::set_file_dialogs(true);
@@ -288,7 +297,7 @@ void service_file_asks(UIView *view)
 	// refuses to copy. We want the bytes or a copy of our own, either way.
 	NSArray<UTType *> *types;
 	if (ui::xgui::file_ask_is_midi()) {
-		types = @[ UTTypeMIDI ];
+		types = song_file_types();
 		g_kind = ask_kind::midi_paths;
 	} else if (ui::xgui::file_ask_is_dls() || ui::xgui::file_ask_is_card()) {
 		// .dls, .img, .sm and .m2a are all public.data to the system, so asking
