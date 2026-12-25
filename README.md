@@ -175,7 +175,8 @@ lives there too (on the hardware it is an analog knob, outside firmware RAM).
 Besides the panel there are mouse-and-keyboard windows (list, editor, insertion setup,
 part voices; F2 / F3 or right-click. [doc/pc-editor.md](doc/pc-editor.md)).
 The SmartMedia slot and sampling A/D INPUT also work ([doc/gui.en.md](doc/gui.en.md)).
-MIDI files can be dropped onto the window or played with `--play`.
+MIDI files can be dropped onto the window or played with `--play`. Recomposer songs (`.rcp` `.r36` `.g18` `.g36`)
+play the same way ([doc/rcp-format.md](doc/rcp-format.md)).
 
 **MU2000 settings survive a power cycle.** The same battery-backed RAM as the real hardware is
 saved by `gui` and `live` on exit under `%LOCALAPPDATA%\S-MU2000\nvram\` and reused at the next

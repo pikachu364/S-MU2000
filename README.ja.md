@@ -164,7 +164,8 @@ USB にしたときと同じ形で起動するので、実機では USB でし�
 パネルのほかに、マウスとキーボードで触る窓がある（一覧・エディタ・インサーションの設定・
 パートの音色。F2・F3 か右クリック。[doc/pc-editor.md](doc/pc-editor.md)）。
 SmartMedia の差し込み口と、サンプリング用の A/D INPUT も使える（[doc/gui.md](doc/gui.md)）。
-MIDI ファイルは窓に落とすか `--play` で流せる。
+MIDI ファイルは窓に落とすか `--play` で流せる。Recomposer の曲（`.rcp`・`.r36`・`.g18`・`.g36`）も
+同じように開ける（[doc/rcp-format.md](doc/rcp-format.md)）。
 
 **MU2000 の設定は電源を入れ直しても残る。** 実機の電池で保持される RAM と同じ
 ものを、`gui` と `live` が終わるときに `%LOCALAPPDATA%\S-MU2000\nvram\` へ残し、
