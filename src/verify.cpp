@@ -145,7 +145,7 @@ static void check_smf_player()
 // 出来事の並びと比べる。食い違いだけを 1 行ずつ出す
 namespace rcp_test {
 
-constexpr int JUMP = 0x1fc;             // FC。値 1 に行き先の件の番号を書いておく
+constexpr int JUMP = 0x1fc;             // FC。値 1 に行き先の小節の番号を書いておく
 
 struct item {
 	int cmd, delay = 0, v1 = 0, v2 = 0;
@@ -210,8 +210,8 @@ static std::vector<u8> build(const song &s, bool wide)
 		};
 		for (const item &e : t.items) {
 			if (e.cmd == JUMP) {
-				const int to = wide ? 0x30 + e.v1 : 0x2c + 4 * e.v1;
-				put(0xfc, e.delay, wide ? to : to & 0xff, wide ? 0 : to >> 8);
+				// 行き先の位置が入る欄は使わないので、でたらめを書く
+				put(0xfc, wide ? e.v1 : e.v1 & 0xff, wide ? 0x7777 : (e.v1 >> 8 & 3) | 0xa4, 0x5a);
 				continue;
 			}
 			put(e.cmd, e.delay, e.v1, e.v2);
@@ -260,6 +260,7 @@ static std::string text_of(const std::vector<smf::event> &ev)
 
 static item note(int key, int delay, int gate, int velocity = 100) { return { key, delay, gate, velocity }; }
 static item mark(int value, int delay) { return { 0xeb, delay, 1, value }; }   // b0 01 value
+static item order(int kind) { return { 0xf4, kind }; }
 
 } // namespace rcp_test
 
@@ -341,35 +342,83 @@ static void check_rcp()
 	expect("移調", { { { { note(60, 24, 12), note(120, 24, 12), { 0xed, 0, 120, 64 } }, 0, 0x0c },
 	                   { { note(60, 24, 12), { 0xed, 0, 2, 1 }, note(3, 0, 9) }, 1, 0x7b },
 	                   { { note(60, 0, 12) }, 9, 0x8c } }, 48, 120, 4, 4, 0xfe },
-	       "0A 904664, 0A 913564, 0A 993c64, 12A 804600, 12A 813500, 12A 893c00, 24A a10701, 48A a07640");
+	       "0A 904664, 0A 913564, 0A 993c64, 12A 804600, 12A 813500, 12A 893c00, 24A 907664, 24A a10701, 24A 910864, "
+	       "33A 810800, 36A 807600, 48A a07640");
+	expect("移調の切り詰め", { { { { note(60, 24, 12), { 0xed, 0, 100, 1 } }, 0, 0x3f }, { { note(60, 24, 12), { 0xed, 0, 100, 1 } }, 1, 0x41 } }, 48, 120, 4, 4, 100 },
+	       "0A 907864, 0A 913c64, 12A 807800, 12A 813c00, 24A a07c01, 24A a15801");
 	expect("チャンネルを替える", { { { { note(60, 12, 48), { 0xe6, 0, 18 }, note(62, 12, 6), { 0xe6, 0, 0 }, note(64, 12, 6), { 0xeb, 0, 7, 9 },
-	                                     { 0xe6, 0, 33 }, { 0xeb, 0, 7, 9 }, { 0xe6, 0, 1 }, { 0xeb, 0, 7, 100 } } } } },
-	       "0A 903c64, 12B 913e64, 18B 813e00, 36A b00764, 48A 803c00");
+	                                     { 0xe6, 0, 33 }, { 0xeb, 0, 7, 9 }, { 0xe6, 0, 1 }, { 0xeb, 0, 7, 100 }, { 0xe6, 0, 0x80 }, { 0xeb, 0, 7, 8 }, { 0xe6, 0, 0x81 }, { 0xeb, 0, 7, 9 } } } } },
+	       "0A 903c64, 12A 803c00, 12B 913e64, 18B 813e00, 36C b00709, 36A b00764, 36H bf0708");
+	expect("チャンネルを替えるときの後始末", { { { { { 0xee, 0, 0, 0x50 }, { 0xe6, 0, 2 }, { 0xe6, 0, 1 }, note(62, 0, 50), note(60, 0, 50),
+	                                                 { 0xeb, 0, 64, 127 }, mark(5, 10), { 0xe6, 0, 2 }, note(64, 5, 50), { 0xe6, 0, 0 } } } } },
+	       "0A e00050, 0A 903e64, 0A 903c64, 0A b0407f, 0A b00105, 10A 803e00, 10A 803c00, 10A e00040, 10A b04000, 10A b00100, "
+	       "10A 914064, 15A 814000");
+	{
+		track t;
+		std::string on, off;
+		for (int key = 0x20; key <= 0x30; key++) {
+			char b[32];
+			t.items.push_back(note(key, 0, 10));
+			std::snprintf(b, sizeof(b), "0A 90%02x64, ", key);
+			on += key == 0x30 ? "0A 802000, " + std::string(b) : b;
+			std::snprintf(b, sizeof(b), "10A 80%02x00", key == 0x20 ? 0x30 : key);
+			if (key < 0x30)
+				off += (off.empty() ? "" : ", ") + std::string(b);
+		}
+		expect("17 個目の音", { { t } }, on + off);
+	}
+	expect("空いた置き場所", { { { { note(60, 0, 5), note(61, 5, 20), note(62, 0, 15) } } } },
+	       "0A 903c64, 0A 903d64, 5A 803c00, 5A 903e64, 20A 803e00, 20A 803d00");
 	expect("口", { { { { { 0xec, 0, 5 } }, 0x12 }, { { { 0xec, 0, 6 } }, 0x35 }, { { note(60, 0, 9), { 0xec, 0, 7 } }, 0xff } } }, "0B c205, 0D c506");
 	expect("消音", { { { { mark(1, 0) }, 0, 0, 0, 1 }, { { mark(2, 0) }, 0, 0, 0, 2 } } }, "0A b00102");
-	expect("開始のずれ", { { { { note(60, 0, 4) }, 0, 0, 10 }, { { mark(1, 20), note(62, 0, 6) }, 1, 0, 0xf6 } } },
-	       "0A b10101, 10A 903c64, 10A 913e64, 14A 803c00, 16A 813e00");
+	expect("開始のずれ", { { { { note(60, 0, 4) }, 0, 0, 10 }, { { mark(1, 20), note(62, 0, 6) }, 1, 0, 0xf6 },
+	                             { { note(60, 0, 4) }, 2, 0, 0xf6 } } },
+	       "0A b10101, 0A 923c64, 4A 823c00, 10A 903c64, 10A 913e64, 14A 803c00, 16A 813e00");
 	expect("符号なしの開始のずれ", { { { { mark(1, 0) }, 0, 0, 150 }, { { mark(2, 0) }, 0, 0, 0xf6 } }, 48, 120, 4, 4, 0, true }, "150A b00101, 246A b00102", OLD_ONLY);
 	expect("同じ時刻の順", { { { { { 0x85, 24 }, mark(1, 0) } }, { { note(60, 24, 24), note(62, 0, 24) }, 1 } } },
 	       "0A 913c64, 24A b00101, 24A 813c00, 24A 913e64, 48A 813e00");
 	expect("16 ビットの欄", { { { { note(60, 300, 400), { 0xeb, 0, 0x101, 1 }, mark(1, 0) } } } }, "0A 903c64, 300A b00101, 400A 803c00", NEW_ONLY);
 
-	// ---- テンポ。120 で 48 刻み、60 で 48 刻み、240。出力なしのトラックのものも効き、消音のトラックのものは効かない
-	expect("テンポ", { { { { { 0x85, 48 }, { 0xe7, 48, 0x20 }, { 0xe7, 0, 0 }, { 0xe7, 0, 0x80, 5 } }, 0xff },
+	// ---- テンポ。120 で 48 刻み、60 で 48 刻み、240。出力なしのトラックのものも、消音のトラックのものも効く
+	expect("テンポ", { { { { { 0x85, 48 }, { 0xe7, 48, 0x20 }, { 0xe7, 0, 0 }, { 0xe3, 0, 0 } }, 0xff },
 	                     { { note(60, 96, 48), note(62, 0, 48) } },
-	                     { { { 0xe7, 0, 0x10 } }, 0, 0, 0, 1 } } },
+	                     { { { 0x85, 96 }, { 0xe7, 0, 0x80 }, mark(1, 0), { 0xe6, 0, 1 }, mark(2, 0) }, 0, 0, 0, 1 } } },
 	       "0A 903c64, 48A 803c00, 144A 903e64, 168A 803e00", BOTH, m);
 	expect_meta("テンポ", "Song ppq48 4/4@0 0=0:120 0.5=48:60 1.5=96:240");
 	expect("同じ刻みのテンポ", { { { { { 0xe7, 0, 0x20 }, { 0xe7, 0, 0x80 }, note(60, 0, 48) } }, { { { 0xe7, 0, 0x60 } } } } }, "0A 903c64, 32A 803c00", BOTH, m);
 	expect_meta("同じ刻みのテンポ", "Song ppq48 4/4@0 0=0:180");
+	expect("もとのテンポと上限", { { { { { 0x85, 192 }, { 0xe7, 0, 0x40 } } },
+	                                 { { { 0xe7, 48, 0x80 }, { 0xe3, 48, 150 }, { 0xe7, 48, 0x20 }, { 0xe7, 0, 0xff } } } } }, "", BOTH, m);
+	expect_meta("もとのテンポと上限", "Song ppq48 4/4@0 0=0:240 0.25=48:150 0.65=96:75 1.45=144:300 1.65=192:150");
+	expect("頭のテンポの上限", { { { { { 0x85, 48 }, { 0xe7, 0, 0x20 } } } }, 48, 400 }, "", NEW_ONLY, m);
+	m[0] = m[1];
+	expect_meta("頭のテンポの上限", "Song ppq48 4/4@0 0=0:300 0.2=48:200");
+	// なだらかな変化。2 つ目は区切りの時刻ちょうどで、前の変化を 1 回進めてから始まる
+	expect("なだらかなテンポ", { { { { { 0x85, 3 }, { 0xe7, 5, 0x20, 0xff }, { 0xe7, 2, 0x80, 0xff }, mark(1, 0) } } } }, "11.9579A b00101", BOTH, m);
+	expect_meta("なだらかなテンポ", "Song ppq48 4/4@0 0=0:120 0.03125=3:112.967 0.0423152=4:101.78 0.066878=6:90.0665 0.0946353=8:83.5398 0.124561=10:90.9199");
+	expect("24 で割り切れない分解能", { { { { { 0xe7, 3, 0x20, 0xff }, mark(1, 0) } } }, 36 }, "4.4047A b00101", BOTH, m);
+	expect_meta("24 で割り切れない分解能", "Song ppq36 4/4@0 0=0:112.967 0.0295071=2:101.78 0.0458823=3:90.0665");
+	expect("なだらかな変化の終わり", { { { { { 0xe7, 96, 0x20, 0xff }, mark(1, 0) } } } }, "184.572A b00101", BOTH, m);
+	for (int wide = 0; wide < 2; wide++) {
+		const smf::tempo_point last = m[wide].tempo.back();
+		if (m[wide].tempo.size() != 13 || last.tick != 24 || last.bpm != 60.0)
+			complain("なだらかな変化の終わり", wide != 0, std::to_string(m[wide].tempo.size()) + " 点", "13 点、24 刻みで 60");
+	}
+	// 1.875 BPM へ。差が大きいうちは 1 回に 0.7864 秒までなので、94 刻みで着く。戻る向きも同じ
+	expect("とても遅いテンポ", { { { { { 0xe7, 94, 1, 0xff }, mark(1, 2), { 0xe7, 4, 0x40, 0xff }, mark(2, 0) } } } }, "2639.64A b00101, 3022.86A b00102", BOTH, m);
+	for (int wide = 0; wide < 2; wide++) {
+		const std::vector<smf::tempo_point> &t = m[wide].tempo;
+		if (t.size() != 51 || t[47].tick != 94 || t[47].bpm != 1.875)
+			complain("とても遅いテンポ", wide != 0, std::to_string(t.size()) + " 点", "51 点、94 刻みで 1.875");
+	}
 
 	// ---- SysEx
 	const std::vector<u8> gs = { 0x41, 0x10, 0x42, 0x12, 0x83, 0x80, 0x00, 0x81, 0x00, 0x84 };
 	const std::string gs_reset = "f04110421240007f0041f7";
 	expect("その場の SysEx", { { { { { 0x98, 12, 0x40, 0x7f, gs }, { 0x98, 12, 0, 0, { 0x43, 0x10, 0x82, 0xf7, 0x55 } },
-	                                 { 0x98, 12, 0x80, 0, { 0x43, 0x80 } }, { 0x98, 12, 0, 0x80, { 0x43, 0x81 } }, { 0x98, 12, 0, 0, { 0x43, 0x90, 0x01 } },
+	                                 { 0x98, 12, 0x85, 0, { 0x43, 0x80 } }, { 0x98, 12, 0, 0x86, { 0x43, 0x81 } }, { 0x98, 12, 0, 0, { 0x43, 0x90, 0x01 } },
 	                                 { 0x98, 12, 0, 0, { 0xf7 } }, { 0x98, 12, 1, 2 }, { 0xfd }, { 0xf7, 9, 1, 2 }, mark(2, 0) }, 0x13 } } },
-	       "0B " + gs_reset + ", 12B f0431003f7, 84B b30102");
+	       "0B " + gs_reset + ", 12B f0431003f7, 24B f04305f7, 36B f04306f7, 48B f0431001f7, 84B b30102");
 	std::vector<u8> full;
 	for (int i = 1; i <= 0x18; i++)
 		full.push_back(u8(i));
@@ -378,38 +427,74 @@ static void check_rcp()
 	expect("ユーザー SysEx", { { user }, 48, 120, 4, 4, 0, false, { { 0, gs }, { 7, full } } }, "0A " + gs_reset + ", 24A " + full_text + "f7");
 	full.push_back(0x19);
 	expect("ユーザー SysEx（25 バイト）", { { user }, 48, 120, 4, 4, 0, false, { { 0, gs }, { 7, full } } }, "0A " + gs_reset + ", 24A " + full_text + "19f7", NEW_ONLY);
-	expect("ローランドの番地", { { { { { 0xde, 1, 1, 2 }, { 0xdf, 0, 0x11, 0x42 }, { 0xdd, 0, 0x40, 0x01 }, { 0xde, 1, 0x30, 0x02 }, { 0xdc, 0, 5, 6 } }, 4 } } },
+	expect("ローランドの番地", { { { { { 0xde, 1, 1, 2 }, { 0xdf, 0, 0x11, 0x42 }, { 0xdd, 0, 0xc0, 0x81 }, { 0xde, 1, 0xb0, 0x82 }, { 0xdc, 0, 0x85, 0x86 } }, 4 } } },
 	       "0A f04110161200100102" "6df7, 1A f0411142124001" "30020df7, 2A f04132040506f7");
 	expect("ヤマハの番地", { { { { { 0xd3, 1, 1, 2 }, { 0xd0, 0, 2, 1 }, { 0xd3, 1, 3, 4 }, { 0xd1, 1, 5, 6 }, { 0xd2, 0, 0x12, 0x5a }, { 0xd1, 1, 7, 8 },
-	                               { 0xd1, 1, 0x80, 8 } } } } },
-	       "0A f043104c00000102f7, 1A f043104c02010304f7, 2A f043104c02010506f7, 3A f043125a02010708f7");
+	                               { 0xd3, 1, 0x89, 0x8a }, { 0xe6, 0, 0 }, { 0xd0, 0, 5, 5 }, { 0xd2, 0, 5, 5 }, { 0xe6, 0, 1 }, { 0xd3, 1, 1, 1 } } } } },
+	       "0A f043104c00000102f7, 1A f043104c02010304f7, 2A f043104c0201050672f7, 3A f043125a020107086ef7, 4A f043125a0201090af7, "
+	       "5A f043125a02010101f7");
 	{
 		track t{ {}, 2 };
 		for (int cmd = 0xc0; cmd <= 0xcf; cmd++)
 			t.items.push_back({ cmd, 1, 0x85, 0x86 });
-		t.items.push_back({ 0xc0, 1, 5, 6 });
+		t.items.insert(t.items.end(), { { 0xc0, 1, 5, 6 }, { 0xc5, 1, 0x45, 0x86 }, { 0xcf, 1, 0x15, 0x86 }, { 0xcf, 1, 0x58, 6 }, { 0xcf, 1, 0x18, 0x86 },
+		                                 { 0xc7, 1, 5, 6 }, { 0xc9, 1, 5, 6 }, { 0xcd, 1, 5, 6 } });
 		expect("ヤマハの機種別", { { t } },
-		       "0A f04312090506f7, 1A f04312010506f7, 2A f04312050506f7, 3A f04312110506f7, 5A f0431215050608f7, 6A f0437502100506f7, "
-		       "7A f04312120506f7, 8A f04312130506f7, 9A f04312100506f7, 10A f04312107b0506f7, 11A f04312107c0506f7, 12A f043121b0506f7, "
-		       "13A f04312180506f7, 14A f04312190506f7, 15A f043121a0506f7, 16A f04312080506f7");
+		       "0A f04312090506f7, 1A f04312010506f7, 2A f04312050506f7, 3A f04312110506f7, 5A f04312150506f7, 6A f0437502100506f7, "
+		       "7A f04312130506f7, 8A f04312130506f7, 9A f04312110506f7, 10A f04312107b0506f7, 11A f04312107c0506f7, 12A f043121b0506f7, "
+		       "13A f04312190506f7, 14A f04312190506f7, 15A f043121a0506f7, 16A f04312080506f7, "
+		       "17A f0431215450608f7, 18A f043121a150106f7, 19A f043121a580006f7, 20A f043121a1806f7, "
+		       "21A f04312120506f7, 22A f04312100506f7, 23A f04312180506f7");
 	}
 	expect("チャンネルの命令", { { { { { 0xe1, 0, 5, 6 }, { 0xe2, 0, 5, 6 }, { 0xea, 0, 0x21 }, { 0xee, 0, 1, 0x50 }, { 0xeb, 12, 0x80, 1 }, { 0xe1, 0, 0x80, 1 },
 	                                   { 0xec, 0, 10 } } } } },
 	       "0A b00000, 0A b02006, 0A c005, 0A b00006, 0A b02000, 0A c005, 0A d021, 0A e00150, 12A c00a");
+	expect("バンクと音色", { { { { { 0xe0, 12, 2, 5 }, { 0xe0, 12, 0x80, 5 }, { 0xe0, 0, 2, 0x80 } } } } }, "0A b00000, 0A b02002, 0A c005");
+	expect("バンクと音色（16 ビット）", { { { { { 0xe0, 12, 0x102, 5 }, { 0xe0, 0, 0x8001, 5 } } } } }, "0A b00001, 0A b02002, 0A c005", NEW_ONLY);
 
 	// ---- くり返し
 	expect("F9・F8", { { { { { 0xf8, 5 }, { 0xf9, 5 }, mark(1, 10), { 0xf9 }, mark(2, 10), { 0xf8, 2 }, { 0xf8, 2 }, { 0xf9 }, mark(3, 10),
 	                         { 0xf9 }, mark(4, 10), { 0xf8, 0 } } } } },
 	       "0A b00101, 10A b00102, 20A b00102, 30A b00101, 40A b00102, 50A b00102, 60A b00103, 70A b00104, 80A b00104");
-	expect("FC", { { { { mark(1, 10), mark(2, 10), { 0xfd }, mark(3, 10), { 0xfd }, { JUMP, 9, 0 }, { JUMP, 9, 3 }, { JUMP, 9, 5 }, mark(4, 0) } } } },
+	expect("FC", { { { { mark(1, 10), mark(2, 10), { 0xfd }, mark(3, 10), { 0xfd }, { JUMP, 9, 0 }, { JUMP, 9, 1 }, { JUMP, 9, 2 }, mark(4, 0) } } } },
 	       "0A b00101, 10A b00102, 20A b00103, 30A b00101, 40A b00102, 50A b00103, 60A b00101, 70A b00102, 80A b00104");
-	expect("FC で終わる小節", { { { { mark(1, 10), { 0xfd }, mark(2, 10), { JUMP, 0, 0 }, mark(3, 10), { 0xfd }, { JUMP, 0, 2 }, mark(4, 0) } } } },
+	expect("FC で終わる小節", { { { { mark(1, 10), { 0xfd }, mark(2, 10), { JUMP, 0, 0 }, mark(3, 10), { 0xfd }, { JUMP, 0, 1 }, mark(4, 0) } } } },
 	       "0A b00101, 10A b00102, 20A b00101, 30A b00103, 40A b00102, 50A b00104");
-	expect("FE で終わる小節", { { { { { JUMP, 0, 2 }, { 0xfe }, mark(1, 10) } } } }, "0A b00101");
+	expect("FE で終わる小節", { { { { { JUMP, 0, 2 }, mark(1, 10), { 0xfd }, mark(2, 10) } } } }, "0A b00102, 10A b00101, 20A b00102");
+	expect("途中の FE", { { { { { JUMP, 0, 2 }, mark(1, 10), { 0xfe }, mark(2, 10) } } } }, "0A b00101");
 	expect("FC と F9・F8", { { { { { 0xf9 }, mark(1, 10), { 0xf8, 2 }, { 0xfd }, { 0xf9 }, { JUMP, 0, 0 }, { 0xf8, 2 }, mark(2, 0) } } } },
 	       "0A b00101, 10A b00101, 20A b00101, 30A b00101, 40A b00101, 50A b00101, 60A b00102");
-	expect("小節をまたぐ F9・F8", { { { { { 0xf9 }, mark(1, 10), { 0xfd }, mark(2, 10), { 0xf8, 2 }, { 0xfd }, { 0xf9 }, { JUMP, 0, 3 }, { 0xf8, 2 }, mark(3, 0) } } } },
+	expect("小節をまたぐ F9・F8", { { { { { 0xf9 }, mark(1, 10), { 0xfd }, mark(2, 10), { 0xf8, 2 }, { 0xfd }, { 0xf9 }, { JUMP, 0, 1 }, { 0xf8, 2 }, mark(3, 0) } } } },
 	       "0A b00101, 10A b00102, 20A b00101, 30A b00102, 40A b00102, 50A b00102, 60A b00103");
+
+	expect("くり返した小節の F9 を次の小節で閉じる", { { { { mark(1, 10), { 0xf9 }, mark(2, 10), { 0xfd }, mark(3, 10), { 0xf8, 2 }, { 0xfd }, { JUMP, 0, 0 },
+	                                                          mark(4, 10), { 0xf8, 2 }, mark(5, 0) } } } },
+	       "0A b00101, 10A b00102, 20A b00103, 30A b00102, 40A b00103, 50A b00101, 60A b00102, 70A b00104, 80A b00102, 90A b00104, 100A b00105");
+	expect("6 段目の F9", { { { { { 0xf9 }, { 0xf9 }, { 0xf9 }, { 0xf9 }, { 0xf9 }, { 0xf9 }, mark(1, 10), { 0xf8, 2 }, { 0xf8, 1 }, { 0xf8, 1 }, { 0xf8, 1 },
+	                              { 0xf8, 1 }, { 0xf8, 3 }, mark(2, 0) } } } }, "0A b00101, 10A b00101, 20A b00102");
+	expect("行き先の無い FC", { { { { { JUMP, 0, 0 }, { JUMP, 0, 2 }, { JUMP, 0, 1 }, { JUMP, 0, 5 }, mark(1, 0) } } } }, "0A b00101");
+	{
+		// 0 番の小節と、1 つ前の FC を指す FC が 11 個。11 個目は 10 回でたどりきれない
+		track t{ { mark(1, 10), { 0xfd } } };
+		std::string want;
+		for (int i = 0; i <= 10; i++) {
+			t.items.push_back({ JUMP, 0, i });
+			want += std::to_string(i * 10) + "A b00101, ";
+		}
+		t.items.push_back(mark(2, 0));
+		expect("FC をたどる回数", { { t } }, want + "110A b00102");
+		t.items.assign(299, { 0xfd });
+		t.items.insert(t.items.end(), { mark(1, 10), { 0xfd }, { JUMP, 0, 299 }, mark(2, 0) });
+		expect("256 番より後ろの小節", { { t } }, "0A b00101, 10A b00101, 20A b00102");
+	}
+	expect("1 番かっこ・2 番かっこ", { { { { order(1), mark(1, 10), { 0xfd }, order(2), mark(2, 10), { 0xfd }, order(2), mark(3, 10), { 0xfd }, order(2), mark(4, 0) } } } },
+	       "0A b00101, 10A b00102, 20A b00101, 30A b00103, 40A b00101, 50A b00104");
+	expect("効かない F4", { { { { order(2), order(2), order(3), order(4), order(6), order(1), { 0xf9 }, mark(1, 10), order(2), order(2), { 0xf8, 1 }, mark(2, 0) } } } },
+	       "0A b00101, 10A b00102");
+	expect("セーニョとコーダ", { { { { mark(1, 10), order(5), mark(2, 10), { 0xfd }, order(3), mark(3, 10), { 0xfd }, order(4), mark(4, 10), order(3), order(4), mark(5, 0) } } } },
+	       "0A b00101, 10A b00102, 20A b00103, 30A b00102, 40A b00104, 50A b00105");
+	expect("くり返した小節の F4", { { { { mark(1, 10), order(5), mark(2, 10), { 0xfd }, mark(3, 10), { 0xfd }, { JUMP, 0, 0 }, order(4), mark(4, 0) } } } },
+	       "0A b00101, 10A b00102, 20A b00103, 30A b00101, 40A b00102, 50A b00102, 60A b00104");
 
 	// ---- トラックの切り分け
 	expect("当てにならない長さ", { { { { mark(1, 0) }, 0, 0, 0, 0, 0xfe, true }, { { mark(2, 0) }, 1, 0, 0, 0, 0xff, true } } }, "0A b00101, 0A b10102");
@@ -420,16 +505,14 @@ static void check_rcp()
 	refuse("分解能 0", { { { {} } }, 0 });
 	refuse("37 トラック", { std::vector<track>(37) });
 	refuse("終わりのないトラック", { { { { mark(1, 0) }, 0, 0, 0, 0, 0 } } });
-	refuse("自分を指す FC", { { { { { JUMP, 0, 0 } } } } });
-	refuse("輪になった FC", { { { { mark(1, 0), { JUMP, 0, 2 }, { JUMP, 0, 1 } } } } });
-	refuse("トラックの外を指す FC", { { { { { JUMP, 0, 2 } } } } });
-	refuse("トラックの頭を指す FC", { { { { { 0xfc, 0, 0x20, 0 } } } } });
 	{
 		track t;
 		t.items.assign(8, { 0xf9 });
 		t.items.push_back(note(60, 1, 1));
 		t.items.insert(t.items.end(), 8, { 0xf8, 255 });
 		refuse("大きな入れ子", { { t } });
+		t.items = { { 0xf9 }, { 0xf9 }, { 0xe7, 255, 0x20, 1 }, { 0xe7, 255, 0x80, 1 }, { 0xf8, 255 }, { 0xf8, 255 } };
+		refuse("多すぎるテンポの変化", { { t }, 24 });
 	}
 	const u8 junk[4] = { 'M', 'T', 'h', 'd' };
 	refuse_bytes("無いファイル", false, nullptr, 0);
