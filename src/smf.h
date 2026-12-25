@@ -47,6 +47,10 @@ inline int mu_port(u8 port, bool fold, bool usb = false, bool board = false)
 // 「A」1 文字だけのものや「B3 Organ」は曲名・楽器名と紛れるので読まない
 int port_from_track_name(const std::string &name);
 
+// 曲名を UTF-8 に。UTF-8 として読めればそのまま。読めなければ Windows は Shift_JIS（日本の曲に多い）から直し、
+// ほかは空にする（画面は UTF-8 しか出せない。空ならファイル名を出す）
+std::string title_text(const std::string &raw);
+
 // 曲の見出しと、時間の目盛り（プレイヤーの表示と頭出し用）
 struct tempo_point { double time; u64 tick; double bpm; };   // この時刻・tick から、この速さ
 struct sig_point { u64 tick; int num, den; };                // この tick から、この拍子
@@ -60,6 +64,9 @@ struct song_meta {
 	// その時刻の小節（1 から）・拍（1 から）・テンポ
 	void bar_beat(double sec, int &bar, int &beat, double &bpm) const;
 };
+
+// ファイルを丸ごと読む（path は UTF-8）。だめなら false で、err に理由
+bool read_file(const std::string &path, std::vector<u8> &d, std::string &err);
 
 // format 0/1 に対応。テンポ変化は追う。SMPTE 単位には未対応。meta を渡せば曲名と目盛りも返す
 bool load(const std::string &path, std::vector<event> &out, std::string &err, song_meta *meta = nullptr);

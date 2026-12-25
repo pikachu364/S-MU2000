@@ -68,9 +68,8 @@ int port_from_track_name(const std::string &raw)
 namespace {
 u32 be32(const u8 *p) { return (u32(p[0]) << 24) | (p[1] << 16) | (p[2] << 8) | p[3]; }
 u16 be16(const u8 *p) { return u16((p[0] << 8) | p[1]); }
+} // namespace
 
-// 曲名を UTF-8 に。UTF-8 として読めればそのまま。読めなければ Windows は Shift_JIS（日本の曲に多い）から直し、
-// ほかは空にする（画面は UTF-8 しか出せない。空ならファイル名を出す）
 std::string title_text(const std::string &raw)
 {
 	bool utf8 = true;
@@ -103,7 +102,6 @@ std::string title_text(const std::string &raw)
 #endif
 	return std::string();
 }
-} // namespace
 
 void song_meta::bar_beat(double sec, int &bar, int &beat, double &bpm) const
 {
@@ -334,8 +332,7 @@ bool load_from_memory(const u8 *data, size_t size, std::vector<event> &out, std:
 	return true;
 }
 
-// ファイルから読んで load_from_memory に渡す（既存の呼び出し側用）
-bool load(const std::string &path, std::vector<event> &out, std::string &err, song_meta *meta)
+bool read_file(const std::string &path, std::vector<u8> &d, std::string &err)
 {
 #ifdef _WIN32
 	std::FILE *f = nullptr;
@@ -355,13 +352,20 @@ bool load(const std::string &path, std::vector<event> &out, std::string &err, so
 		return false;
 	}
 	std::fseek(f, 0, SEEK_END);
-	std::vector<u8> d(size_t(std::ftell(f)));
+	d.resize(size_t(std::ftell(f)));
 	std::fseek(f, 0, SEEK_SET);
 	if (std::fread(d.data(), 1, d.size(), f) != d.size()) {
 		std::fclose(f); err = CLI_T("Cannot read the MIDI file", "MIDI ファイルを読めない"); return false;
 	}
 	std::fclose(f);
-	return load_from_memory(d.data(), d.size(), out, err, meta);
+	return true;
+}
+
+// ファイルから読んで load_from_memory に渡す（既存の呼び出し側用）
+bool load(const std::string &path, std::vector<event> &out, std::string &err, song_meta *meta)
+{
+	std::vector<u8> d;
+	return read_file(path, d, err) && load_from_memory(d.data(), d.size(), out, err, meta);
 }
 
 

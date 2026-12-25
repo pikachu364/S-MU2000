@@ -2,6 +2,7 @@
 
 #include "player.h"
 #include "bend_thinner.h"
+#include "rcp.h"
 
 #include <algorithm>
 #include <chrono>
@@ -59,6 +60,23 @@ std::string file_name(const std::string &path)
 	return slash == std::string::npos ? path : path.substr(slash + 1);
 }
 
+// 曲を開く。Recomposer の曲か標準 MIDI ファイルかは、拡張子ではなく中身で見分ける
+bool open_song(const u8 *data, size_t size, std::vector<smf::event> &evs, std::string &err, smf::song_meta &meta)
+{
+	if (!rcp::is_rcp(data, size))
+		return smf::load_from_memory(data, size, evs, err, &meta);
+	if (!rcp::load_from_memory(data, size, evs, err, &meta))
+		return false;
+	meta.title = smf::title_text(meta.title);
+	return true;
+}
+
+bool open_song(const std::string &path, std::vector<smf::event> &evs, std::string &err, smf::song_meta &meta)
+{
+	std::vector<u8> d;
+	return smf::read_file(path, d, err) && open_song(d.data(), d.size(), evs, err, meta);
+}
+
 // 曲の終わりから次の曲までの間（音の尾を少し待つ）
 constexpr double GAP = 1.0;
 
@@ -111,7 +129,7 @@ bool player::add(const std::string &path, std::string &err, int *index)
 	}
 	std::vector<smf::event> evs;
 	smf::song_meta meta;
-	if (!smf::load(path, evs, err, &meta))
+	if (!open_song(path, evs, err, meta))
 		return false;
 	if (evs.empty()) {
 		err = "中身が空";
@@ -132,7 +150,7 @@ bool player::add_from_memory(const u8 *data, size_t size, const std::string &nam
 {
 	std::vector<smf::event> evs;
 	smf::song_meta meta;
-	if (!smf::load_from_memory(data, size, evs, err, &meta))
+	if (!open_song(data, size, evs, err, meta))
 		return false;
 	if (evs.empty()) {
 		err = "中身が空";
@@ -390,7 +408,7 @@ void player::run(bridge &br)
 			events = e.evs;   // ファイルでない曲（iOS の選択、wasm）は最初から入っている
 		}
 		std::string err;
-		const bool ok = (events.empty() ? smf::load(path, events, err, &meta)
+		const bool ok = (events.empty() ? open_song(path, events, err, meta)
 		                                : true) && !events.empty();
 		int ports = 1;
 		for (const smf::event &e : events)
