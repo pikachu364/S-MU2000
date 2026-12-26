@@ -100,6 +100,7 @@ constexpr u32 VEL_CURVE  = 0x1E5E5E;   // 強さの曲線（128 バイトの行�
 // パートの目盛り（0-128）に足す。中身は 3 × 索引
 constexpr u32 AMP_ASSIGN_TAB = 0x1E6899;
 
+constexpr u32 ELEM_DELAY_TAB = 0x1E69F0;   // 要素の遅れ（16bit × 16。0.5ms 単位。索引は記録の byte72）
 constexpr u32 LEVEL_TAB  = 0x1E6798;   // 0-127 → 減衰（128 バイトの行が並ぶ。行 1 が 0x1E6818）
 constexpr u32 SLOT_TABLE = 0x1F4F58;   // スロット番号 → レジスタの先頭（4 バイト × 64）
 constexpr u32 CUTOFF_TAB = 0x1E5B58;   // フィルタの切る高さ（16bit。索引は記録の byte37）
@@ -222,8 +223,10 @@ inline int key_pivot(const u8 *elem) { return elem[20]; }
 
 // 要素を**遅らせて鳴らす**段（byte72）。
 //
-//   遅れ = 441 * 2^(n-1) - 82   サンプル
+//   遅れ = 表[n] * 0.5ms - 82   サンプル
 //
+// 表は ROM にある（`ELEM_DELAY_TAB`。6.241）。前は 441 * 2^(n-1) の式で、
+// 合っていたのは n が 4 まで。n = 10 の FeedbkG2 は倍遅れていた（issue #278）。
 // **実機の 1 つ目の押鍵から 2 つ目の押鍵まで**を測り直した（6.176）。
 // MusicBox（n=3）が 1682、SynStrings 1/2 と FrenchHorn（n=2）が 800 で、
 // 鍵 48・60・72 のどれでも同じ。前の `- 130` は 48 サンプル短かった。
@@ -231,12 +234,22 @@ inline int key_pivot(const u8 *elem) { return elem[20]; }
 // **48 サンプルでも聞こえる**。FrenchHorn は 2 つの要素が 9 目盛りだけ
 // ずれていて、そのうなりで音ができている。片方が 48 サンプルずれると
 // うなりの位相が 0.2 秒ずれて、波形が丸ごと合わなくなる
-inline u32 elem_delay(const u8 *elem)
+inline u32 elem_delay(const u8 *rom, const u8 *elem)
 {
 	const int n = elem[72] & 0x7f;
 	if (n <= 0)
 		return 0;
-	return u32(441 * (1 << (n < 8 ? n - 1 : 7)) - 82);
+	return u32(rd16(rom, ELEM_DELAY_TAB + u32(n < 15 ? n : 15) * 2)) * 441 / 20 - 82;
+}
+
+// 同じ遅れを firmware の数え方で（2.5ms の刻みの数）。上の決まった遅れは
+// 刻みの位相がまだ分からないときだけ使う（native_driver の pend_delayed。6.245）
+inline u32 elem_delay_ticks(const u8 *rom, const u8 *elem)
+{
+	const int n = elem[72] & 0x7f;
+	if (n <= 0)
+		return 0;
+	return (u32(rd16(rom, ELEM_DELAY_TAB + u32(n < 15 ? n : 15) * 2)) + 4) / 5;
 }
 
 // **波形を選ぶときの鍵**。実機は「その要素が実際に出す高さ」で選ぶので、
@@ -423,7 +436,7 @@ inline int pan_att(const u8 *rom, int x)
 // 実測（`nativeplay --ccfilter`）は **16 × (値 - 64)** でまっすぐ動き、1984 で頭打ち
 constexpr int CUTOFF_MAX = 1984;
 inline int bright_shift(int cc) { return 16 * (cc - 64); }
-// **GS モードのドラムの明るさは曲がった線**（6.243）。差 d = 値 - 64 が
+// **GS モードの明るさは、旋律もドラムも曲がった線**（6.243・6.244）。差 d = 値 - 64 が
 // ±18 までは 8 × d、その先は (|d| - 12) × 64 / 3（4 捨 5 入）。
 // firmware で鍵 36 を CC74 0-127 の 128 段すべて打って合わせた。
 // 18 と 19 の境は大きいほうを取るのではなく、切り替わる（45 は -149、46 は -144）
@@ -821,6 +834,8 @@ inline int peg_level_of(const u8 *elem, int stage)
 inline int peg_rate_idx_of(const u8 *elem, int raw, int note, int vel, int part_rate = 64,
                            int cc_atk = 64)
 {
+	if (cc_atk < 0)
+		cc_atk = 64;                    // -1 は「まだ触っていない」＝中央（6.246）
 	int r = raw + (int(s8(u8(64 - part_rate))) >> 2)
 	            + (int(s8(u8(64 - cc_atk))) >> 2);
 	if (s8(u8(r)) > 63) r = 63;
@@ -1676,7 +1691,7 @@ inline int fenv_atk_rate(const u8 *rom, const u8 *elem, int cc_atk = 64)
 	const int base = int(elem[50]);
 	if (!rom)
 		return base;
-	int cc = cc_atk & 0x7f;
+	int cc = cc_atk < 0 ? 64 : cc_atk & 0x7f;   // -1 は「まだ触っていない」＝中央（6.246）
 	if (cc < 64 && int(elem[55]) < int(elem[54]))
 		cc = 64;                        // 下がる包絡線には効かない
 	return fenv_rate_cc(rom, base, cc);
@@ -1759,22 +1774,33 @@ inline bool cut_exact()
 	return on;
 }
 
+// **切る高さの足し算の途中**（0x800 の下駄を履いたまま。`0x12ACC4`-`0x127E22`）。
+// 明るさ（CC74）を足す前の値で、下駄より下（負も）のまま返す。
+// ここで閉じ切りの 1 に丸めると、明るさで持ち上げたときに実機より明るくなる（6.244）
+inline int cutoff_sum(const u8 *rom, const u8 *elem, int note, int facc)
+{
+	int cut = int(rd16(rom, CUTOFF_TAB + u32(elem[37]) * 2))
+	        + cutoff_key_curve(rom, elem, note);
+	cut = cut < 0 ? 0 : (cut > 0xfff ? 0xfff : cut);
+	cut += facc >> 2;
+	return cut > 0xfff ? 0xfff : cut;
+}
+
+// 足し終えた値 → レジスタの下 11bit。**0x800 は下駄**。実機（`0x127E88`）は
+// 「0x800 以下なら 1」＝閉じ切りにしてから 0xFFF で頭打ちにし、下 11bit を取る。
+// SynBrass1 は表 0x6d4 に鍵の追従 +96、包絡線 -224 で 0x654 ＝ 下駄より下なので、実機は 1 を書く
+inline int cutoff_close(int cut)
+{
+	return cut <= 0x800 ? 1 : ((cut > 0xfff ? 0xfff : cut) & 0x7ff);
+}
+
 // `cap` を false にすると、**共振が浅いときの頭打ち（0x7C0）を掛けない**
 // 値を返す。明るさのつまみ（CC74）は**頭打ちの前**に効くので、
 // つまみを下げる曲では素の値から引かないと 7 ずれる（6.167）
 inline u16 cutoff_of(const u8 *rom, const u8 *elem, int note, int vel, int facc,
                      bool cap = true)
 {
-	int cut = int(rd16(rom, CUTOFF_TAB + u32(elem[37]) * 2))
-	        + cutoff_key_curve(rom, elem, note);
-	cut = cut < 0 ? 0 : (cut > 0xfff ? 0xfff : cut);
-	cut += facc >> 2;
-	// **0x800 は下駄**。実機（`0x127E84`）は「0x800 以下なら 1」＝閉じ切りに
-	// してから 0xFFF で頭打ちにし、下 11bit を取る。SynBrass1 は表 0x6d4 に
-	// 鍵の追従 +96、包絡線 -224 で 0x654 ＝ 下駄より下なので、実機は 1 を書く
-	if (cut <= 0x800) cut = 1;
-	if (cut > 0xfff) cut = 0xfff;
-	cut &= 0x7ff;
+	int cut = cutoff_close(cutoff_sum(rom, elem, note, facc));
 	// そのうえで `0x12E79C` が「**共振が 4 未満なら 0x7C0 で頭打ち**」を掛ける
 	// （EPiano1 は強さ 100 で共振 0 → 0x7C0、強さ 127 で共振 4 → 0x7FF）
 	if (cap && reso_level(elem, vel) < 4 && cut > CUTOFF_MAX)

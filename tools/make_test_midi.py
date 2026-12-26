@@ -1150,6 +1150,99 @@ def case_retrig():
     return [track(seq(ev))], 9.0
 
 
+def case_relwait():
+    """**鍵は離したのに音が待たされている間に、同じ鍵をもう一度弾く**（6.241、
+    issue #278）。native の口は、次の離しでも前の押しを選び続けて、
+    あとから押した音が鳴りっぱなしになっていた。
+
+    * FeedbkG2（2 つ目の要素が 0.64 秒遅れる）を短く 4 回 → 2 つ目は鳴らずに止まる
+    * 同じ音色を長く 1 回 → 2 つ目が 0.64 秒後に鳴る（前は 1.28 秒後）
+    * ダンパー: 踏んでいる間に弾き直し、押したままペダルを上げる → 音は残る
+    * ソステヌート: 残した鍵を弾き直して離す → ペダルを上げれば両方止まる"""
+    ev = head()
+    ev += [(1.0, bytes([0xb0, 0x00, 0])), (1.0, bytes([0xb0, 0x20, 41])),
+           (1.0, bytes([0xc0, 30]))]                  # FeedbkG2
+    for i in range(4):
+        ev += note(0, 60, 100, 1.2 + i * 0.15, 0.1)
+    ev += note(0, 55, 100, 3.2, 1.6)
+    ev += [(5.4, bytes([0xb0, 0x20, 0])), (5.4, bytes([0xc0, 48]))]   # Strings1
+    ev += [(5.6, DAMPER_ON)]
+    ev += note(0, 60, 100, 5.7, 0.2)
+    ev += note(0, 60, 100, 6.2, 1.8)                  # ペダルの後まで押している
+    ev += [(6.7, DAMPER_OFF)]
+    ev += [(8.8, bytes([0x90, 64, 100])), (9.1, SOST_ON), (9.2, bytes([0x80, 64, 0x40]))]
+    ev += note(0, 64, 100, 9.5, 0.3)
+    ev += [(10.3, SOST_OFF)]
+    return [track(seq(ev))], 12.5
+
+
+def case_delaygrid():
+    """**遅れて鳴る要素は 2.5ms の刻みの上で鳴る**（6.245）。2 つ目の層の遅れが
+    弾いた時刻によって 2.5ms の幅で変わる。native は決まった遅れで鳴らしていて、
+    層の重なり方が 1 打ごとに違うところが出ていなかった。
+
+    * Slap Bass 2（37）と Synth Strings 1（50）を、刻みに対して少しずつ
+      ずらした時刻で 14 回ずつ。firmware はマスタのスロットを使い切ると
+      スレーブで鳴らし、そこは時刻の決まりが違うので、合わせて 64 声までにする"""
+    ev = head()
+    t = 2.0
+    for prog in (37, 50):
+        ev.append((t, bytes([0xc0, prog])))
+        t += 0.1
+        for _ in range(14):
+            ev += note(0, 60, 100, t, 0.3)
+            t += 0.4021
+        t += 0.4
+    return [track(seq(ev))], t + 1.0
+
+
+def case_resetnote():
+    """**リセットのすぐあとに始まる音と、鳴っている間のエフェクト替え**（6.246）。
+    どちらも、離しても native の音が止まらなかった。
+
+    * GM・GS・XG のリセットを順に送り、それぞれ 60ms あとに音を始めて 1 秒で離す。
+      GS のあとは 30dB ほど小さくもなっていた
+    * 最後に、伸ばしている音の途中でバリエーションの種類を替える"""
+    ev = head()
+    t = 2.0
+    for rs in (sysex([0x7e, 0x7f, 0x09, 0x01, 0xf7]),                                     # GM
+               sysex([0x41, 0x10, 0x42, 0x12, 0x40, 0x00, 0x7f, 0x00, 0x41, 0xf7]),       # GS
+               XG_RESET):
+        ev += [(t, rs), (t + 0.06, bytes([0xc0, 48]))]
+        ev += note(0, 60, 100, t + 0.06, 1.0)
+        t += 3.0
+    ev.append((t, bytes([0xc0, 48])))
+    ev += note(0, 64, 100, t + 0.1, 1.5)
+    ev.append((t + 0.7, sysex([0x43, 0x10, 0x4c, 0x02, 0x01, 0x40, 0x05, 0x00, 0xf7])))   # DELAY L,C,R
+    return [track(seq(ev))], t + 3.5
+
+
+def case_slotqueue():
+    """**声の番号の選び方**（6.247）。firmware は空いた声を空いた順に並べて前から取り、
+    64 声ぶん打つとスレーブへ回る。どちらで鳴るかで時刻と大きさが変わり、番号によって
+    包絡線を動かす刻みも違う。
+
+    * 伸ばした Strings の和音の上で Piano を速く弾く（1 周して 2 周目に入る）
+    * 続けて Tweet（123）を、1 要素の音を挟みながら鳴らす。乱数の音程を引く順番が、
+      声の番号の偶奇で入れ替わる"""
+    ev = head()
+    t = 1.0
+    ev += [(t - 0.3, bytes([0xc0, 48])), (t - 0.3, bytes([0xc1, 0])), (t - 0.3, bytes([0xc3, 16]))]
+    for j in range(6):
+        for k in (48, 52, 55, 60):
+            ev += note(0, k + j % 5, 90, t + 1.5 * j, 1.4)
+    for i in range(100):
+        ev += note(1, 60 + i % 24, 90, t + 0.0901 * i, 0.15)
+    t += 11.0
+    ev.append((t - 0.5, bytes([0xc2, 123])))
+    for i in range(6):
+        if i in (1, 2, 4):
+            ev += note(3, 60, 1, t, 0.05)
+        ev += note(2, 60 + i % 5, 100, t + 0.1, 0.4)
+        t += 0.8 + 0.0073 * i
+    return [track(seq(ev))], t + 1.0
+
+
 def case_gsbank():
     """**GS モードのバンク 127・126 は MT-32・CM-64 の音色**（issue #231）。XG では
     キットのバンクだが、GS（TG300B）モードでは firmware は音色の組として引き、キットは
@@ -1250,6 +1343,54 @@ def case_drumcc():
             t += 0.3
     return [track(seq(ev))], t + 1.5
 
+
+def case_gsbright():
+    """**GS モードの明るさ（CC74）は旋律も曲がった線**（6.244）。
+    native は旋律だけ XG の直線（16 × 差）を使っていて、中央の近くで 2 倍効いていた。
+
+    * GS: SynBrass1 を共振を深くして（CC71 110）1 秒ずつ押さえる。直す前の
+      native はここの波形の相関が 69% まで落ちる（下限は 80%）
+    * GS: ピアノ・ノコギリ波・ベースを CC74 の 8 段で。直線と曲線の差が
+      大きい 46・82 の両側と、端を入れる
+    * GS: 押さえたまま CC74 を振る
+    * SynBrass1（62）: 要素の切る高さが 0x800 の下駄より下にある。明るさを
+      足してから丸めるので、上げても閉じたままの所がある。XG でも同じ"""
+    ev = head()
+    t = 2.0
+    for gs in (True, False):
+        if gs:
+            ev.append((t, sysex([0x41, 0x10, 0x42, 0x12, 0x40, 0x00, 0x7f, 0x00, 0x41, 0xf7])))
+        else:
+            ev.append((t, sysex([0x43, 0x10, 0x4c, 0x00, 0x00, 0x7e, 0x00, 0xf7])))
+        t += 0.6
+        if gs:
+            ev += [(t, bytes([0xc0, 62])), (t, bytes([0xb0, 71, 110]))]
+            t += 0.1
+            for bri in (46, 20, 82, 46, 20):
+                ev.append((t, bytes([0xb0, 74, bri])))
+                ev += note(0, 40, 100, t + 0.03, 0.95)
+                t += 1.15
+            ev += [(t, bytes([0xb0, 71, 64])), (t, bytes([0xb0, 74, 64]))]
+            t += 0.1
+        for prog in ((0, 81, 38, 62) if gs else (62,)):
+            ev.append((t, bytes([0xc0, prog])))
+            t += 0.1
+            for bri in (0, 30, 45, 46, 56, 72, 83, 127):
+                ev.append((t, bytes([0xb0, 74, bri])))
+                ev += note(0, 60, 100, t + 0.03, 0.1)
+                t += 0.2
+            ev.append((t, bytes([0xb0, 74, 64])))
+            t += 0.1
+        if gs:
+            ev.append((t, bytes([0xc0, 81])))
+            t += 0.1
+            ev += note(0, 48, 100, t, 1.0)
+            for i in range(9):
+                ev.append((t + 0.1 + i * 0.1, bytes([0xb0, 74, 64 + (i if i < 5 else i - 9) * 12])))
+            t += 1.4
+            ev.append((t, bytes([0xb0, 74, 64])))
+            t += 0.1
+    return [track(seq(ev))], t + 1.0
 
 
 def case_pedretrig():
@@ -1968,9 +2109,14 @@ CASES = {
     "drumnrpn": case_drumnrpn,
     "retrig":  case_retrig,
     "pedretrig": case_pedretrig,
+    "relwait": case_relwait,
+    "delaygrid": case_delaygrid,
+    "resetnote": case_resetnote,
+    "slotqueue": case_slotqueue,
     "gsbank": case_gsbank,
     "gsdrum": case_gsdrum,
     "drumcc": case_drumcc,
+    "gsbright": case_gsbright,
     "edges":   case_edges,
     "fxchange": case_fxchange,
     "dialloop": case_dialloop,

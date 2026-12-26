@@ -128,6 +128,10 @@ public:
 		// 鳴らなかった（離した印の付いたスロットへ遅れて鍵が押されていた）
 		bool keyed = false;
 		bool off_wait = false;
+		// **鍵はもう離した**（音はダンパー・ソステヌート・押鍵待ちで残っている）。
+		// 次の離しはこの押しを数えない。数えると同じ押しばかり選んで、
+		// あとから押した音が止まらない（6.241、issue #278）
+		bool lifted = false;
 		u32 tpos = 0;                   // フィルタの包絡線の、つぎに書く段
 		u64 tstart = 0;                 // 鳴らし始めた時刻
 		bool held = false;              // ダンパーで離しを待たせている
@@ -289,9 +293,13 @@ public:
 		m_traj_next = 0;
 		m_pend.clear();
 		m_busy = 0;
+		m_burst = 0;
+		m_busy_prev = 0;
 		m_bend_due.fill(0);
 		m_bend_next = ~u64(0);
 		m_age = 0;
+		m_taken_cost = m_first_cost = m_last_total = 0;
+		m_queue_ready = false;           // つぎの打鍵で firmware の列を写す（6.247）
 	}
 
 	// **リセット（XG システムオン・GM システムオン・GS リセット）**（6.136）。
@@ -309,6 +317,7 @@ public:
 		// 書いた切る高さが消えるのを firmware で確かめた。2026-09-28）
 		clear_drum_setup(-1);
 		m_pend.clear();
+		queue_reset();                   // 空いた声の列も 0 からに戻る（6.247）
 		m_bend_due.fill(0);
 		m_bend_next = ~u64(0);
 	}
@@ -454,6 +463,16 @@ public:
 		}
 	}
 	static constexpr u16 EG_PHASE_MIN = 16;
+	// **刻みの偶奇を学ぶ**（6.247）。10ms の印は 0/1 で裏返り、firmware はその値と
+	// 声の番号の偶奇が合うものだけ、20ms ごとの仕事（サンプル＆ホールド）をする
+	void set_eg_parity(u64 sample, u8 mark)
+	{
+		if (m_eg_par >= 0 || !m_eg_have || mark > 1)
+			return;
+		const u64 k = sample + FENV_TICK - m_eg_phase;
+		if (k % FENV_TICK == 0)
+			m_eg_par = int((k / FENV_TICK + mark) & 1);
+	}
 	// **フィルタの包絡線も 10ms 格子**（6.133）。6.121 のときは
 	// keylevel が 100% → 99% と落ちたので切っていたが、そのあとの直し
 	// （6.123 の鍵の追従の二重掛け・6.124 の写し取りの上書き）で前提が
@@ -487,10 +506,123 @@ public:
 		return on;
 	}
 	// x 以降でいちばん早い格子の目
-	u64 eg_after(u64 x) const
+	u64 eg_after(u64 x) const { return eg_after_at(x, m_eg_phase); }
+	static u64 eg_after_at(u64 x, u64 phase)
 	{
-		const u64 base = x - (x % FENV_TICK) + m_eg_phase;
-		return base >= x ? base : base + FENV_TICK;
+		const u64 base = x - (x % FENV_TICK) + phase;
+		return base >= x + FENV_TICK ? base - FENV_TICK : base >= x ? base : base + FENV_TICK;
+	}
+
+	// **声の見回りは 32 声ずつ 4 組、2.5ms ずつずれる**（6.247。実機 0x129842）。
+	// 128 声をいちどに見ず、2.5ms の刻みごとに 1 組ずつ回るので、声の番号で
+	// 格子の位相が 110 サンプルずつ違う。包絡線・音程・滑りはぜんぶこの中
+	static u32 eg_group(int slot)
+	{
+		return queue_on() ? u32(slot / 32) * u32(FENV_TICK) / 4 : 0;
+	}
+	u64 eg_after_slot(u64 x, int slot) const { return eg_after_at(x, m_eg_phase + eg_group(slot)); }
+	int slot_of(const slot_use &s) const { return int(&s - m_slot.data()); }
+
+	// t（その声の格子の目）を、声の番号と偶奇の合う目まで進める
+	u64 sh_align(u64 t, int slot) const
+	{
+		if (m_eg_par < 0)
+			return t;
+		const u64 k = (t + FENV_TICK - m_eg_phase - eg_group(slot)) / FENV_TICK;
+		return ((k + u64(m_eg_par)) & 1) != u64(slot & 1) ? t : t + FENV_TICK;
+	}
+
+	// ---- 遅れて鳴る要素（byte72。doc/native-engine.md の 6.245）
+	//
+	// firmware は要素のレジスタを書き始める前に数（ROM の表の値）を置き、
+	// 2.5ms の刻みごとに 5 ずつ引いて、0 になった刻みで押す（0x12C598）。
+	// だから遅れは、弾いた時刻によって 2.5ms の幅で変わる。
+	// **刻みを見るのは続けて届いた音を全部組み終えてから**で、組んでいる間に
+	// 何回来ても 1 回ぶんしか数えない（和音の要素が同じ時刻にそろう）。
+	// 刻みは 10ms の印と同じ所で回る（0x12C99C）ので、位相は 10ms の格子から分かる
+	static constexpr s64 DELAY_STEP = 441 * 64 / 4;   // 110.25 サンプル（1/64 単位）
+
+	// 遅らせて鳴らす要素（byte72）。時が来たら key_on する
+	// left が 0 より大きいものは、時刻でなく 2.5ms の刻みの回数で待つ
+	// （at は見込み、set は数を置いた時刻で 1/64 サンプル単位）
+	struct pending_key { slot_bits mask; u64 at; int left = 0; int slot = 0; u64 set = 0; };
+
+	// t より後の最初の刻み（どちらも 1/64 サンプル単位）
+	u64 delay_tick_after(u64 t) const
+	{
+		const s64 org = s64(m_eg_phase) * 64 - 441 * 64;
+		return u64(org + ((s64(t) - org) / DELAY_STEP + 1) * DELAY_STEP);
+	}
+
+	// 要素を鳴らすのを、刻み n 回ぶん待たせる。`set` は数を置いた時刻。
+	// `fixed_at` は決まった遅れで見込んだ時刻で、包絡線の始まりはこれを基に置いてある
+	void pend_delayed(int slot, int n, u64 set, u64 fixed_at)
+	{
+		bool run = false;
+		for (const pending_key &p : m_pend)
+			run |= p.left > 0;
+		if (!run) {
+			m_delay_next = delay_tick_after(m_burst);
+			m_delay_due = false;
+		}
+		const u64 at = (delay_tick_after(m_burst) + u64(n - 1) * u64(DELAY_STEP) + 32) / 64;
+		shift_env(m_slot[slot], fixed_at, at);
+		m_pend.push_back({ slot_bits::of(slot), at, n, slot, set });
+	}
+
+	// 待っている要素の数を刻みごとに減らす。1 サンプルに 1 回。
+	// こちらが音を受け取るのは「1 要素を書き終えた時刻」なので、いまの時点では
+	// つぎの音をもう組み始めているかが分からない。**数えるのは 1 要素ぶん
+	// 遅れて**行い（そこまで戻れば組んでいる区間が全部分かる）、
+	// 最後の 1 回（鳴らす番）だけをいまの時刻で見る
+	void count_delayed(u64 clock)
+	{
+		bool run = false;
+		for (const pending_key &p : m_pend)
+			run |= p.left > 0;
+		if (!run)
+			return;
+		const u64 now = clock * 64 + 32;
+		const u64 past = now > elem_cost64() ? now - elem_cost64() : 0;
+		while (past >= m_delay_next) {
+			m_delay_due = true;
+			m_delay_next += u64(DELAY_STEP);
+		}
+		if (m_delay_due && (past >= m_busy || (past < m_burst && past >= m_busy_prev))) {
+			m_delay_due = false;
+			for (pending_key &p : m_pend)
+				if (p.left > 0 && p.set <= past && --p.left == 0)
+					fire_delayed(p, clock);
+		}
+		if (now < m_busy || (!m_delay_due && now < m_delay_next))
+			return;
+		for (pending_key &p : m_pend)
+			if (p.left == 1) {
+				p.left = 0;
+				fire_delayed(p, clock);
+			}
+	}
+
+	void fire_delayed(pending_key &p, u64 clock)
+	{
+		// 見込みと違ったぶん、包絡線の始まりもずらす
+		if (p.mask.test(p.slot))
+			shift_env(m_slot[p.slot], p.at, clock);
+		p.at = clock;
+	}
+
+	// 要素が鳴る時刻を from から to へ動かしたぶん、10ms の刻みで動くものをずらす
+	void shift_env(slot_use &s, u64 from, u64 to)
+	{
+		if (!eg_grid())
+			return;
+		const int slot = slot_of(s);
+		const u64 d = eg_after_slot(u64(s64(to) + EG_LAG), slot) - eg_after_slot(u64(s64(from) + EG_LAG), slot);
+		s.fnext += d;
+		if (s.vnext != ~u64(0))
+			s.vnext += d;
+		if (s.sh_next != ~u64(0))
+			s.sh_next = sh_align(s.sh_next + d, slot);
 	}
 
 	// そのスロットを firmware がまだ使っていそうか
@@ -555,13 +687,16 @@ public:
 	void tick(u64 clock)
 	{
 		m_clock = clock;
+		queue_sweep();
 		if (!m_pend.empty()) {
+			if (m_eg_have)
+				count_delayed(clock);
 			// **同じ時刻のものは 1 回で押す**。実機も要素をまとめて
 			// 押すので、要素ごとに分けると合図が 2 回になってしまう
 			size_t w = 0;
 			slot_bits now;
 			for (size_t i = 0; i < m_pend.size(); i++) {
-				if (m_pend[i].at <= clock)
+				if (m_pend[i].left <= 0 && m_pend[i].at <= clock)
 					now |= m_pend[i].mask;
 				else
 					m_pend[w++] = m_pend[i];
@@ -707,14 +842,25 @@ public:
 			live++;
 			// **音程の包絡線の段**。チップが行き先に着いていたら次の段を張る
 			if (s.pstage < 3 && s.elem && m_peg_peek) {
-				while (clock >= s.pnext) {
+				// **鍵を押すまでは進めない**（6.247）。実機は声を書き終えてから見回るので、
+				// 書いている間に来た目は押したあとに 1 回だけ効く。押す前に進めると、
+				// 段が 1 つ早く終わって音程が最後までずれる。遅れて鳴る要素（byte72）は、
+				// 待っている間の目を数えない
+				if (!s.keyed) {
+					const bool late = nv::elem_delay(m_rom, s.elem) != 0;
+					while (clock >= s.pnext + (late ? 0 : FENV_TICK))
+						s.pnext += FENV_TICK;
+					if (clock >= s.pnext)
+						next = clock + 1;
+				}
+				while (s.keyed && clock >= s.pnext) {
 					if (m_peg_peek(i))
 						peg_advance(i);
 					s.pnext += FENV_TICK;
 					if (s.pstage >= 3)
 						break;
 				}
-				if (s.pstage < 3 && s.pnext < next)
+				if (s.pstage < 3 && s.pnext > clock && s.pnext < next)
 					next = s.pnext;
 			}
 			// **フィルタの包絡線を式で動かす**（録画の代わり）
@@ -924,6 +1070,10 @@ public:
 	{
 		if (part < 0 || part >= PARTS)
 			return;
+		// 「DRUM」にしたパートは firmware が鳴らす。ワーク RAM に入る前から
+		// 声の列を分け合う（6.247）
+		if (addr == 0x07 && dd == 1)
+			m_fw_played = true;
 		part_cc &p = m_cc[part];
 		// **m_seen は触らない**。ワーク RAM はまだ firmware が書き替えて
 		// いないので、ここで「見た」ことにすると、次の同期で古い値を
@@ -1166,10 +1316,13 @@ public:
 	int bri_knob(int part) const
 	{ return m_cc[part].bri >= 0 ? m_cc[part].bri
 	       : (m_ram ? int(m_ram[ram::part_base(part) + 0x18]) : 64); }
+	// 明るさのつまみ → 切る高さのずれ。**GS モードは旋律もドラムも曲がった線**（6.243・6.244）
+	int bri_shift(int cc) const
+	{ return gs_voices() ? nv::gs_bright_shift(cc) : nv::bright_shift(cc); }
 	// **ドラムの打の切る高さ・共振にも、パートの明るさと共振が効く**（6.243）。
 	// firmware と鳴らし比べた式（Standard Kit）:
 	//
-	//   切る高さ = clamp(表[rec[11] ずらし] + 16 × (明るさ - 64), 0, 0x7ff)（GS は別の線）
+	//   切る高さ = clamp(表[rec[11] ずらし] + 16 × (明るさ - 64), 1, 0x7ff)（GS は別の線）
 	//   共振     = 上げたとき max(打の共振, (共振 - 64) / 2)
 	//              下げたとき max(0, 打の共振 + (共振 - 64) / 2)
 	//
@@ -1184,11 +1337,8 @@ public:
 		lv = r > 64 ? std::max(lv, k) : std::max(0, lv + k);
 		int c0 = int(nv::rd16(m_rom, nv::CUTOFF_TAB
 		                      + u32(nv::drum_cut_idx(rec, drum_live(part, note, 0x0b))) * 2) & 0x7ff);
-		// GS は線が違い、下は 1 で止まる（鍵 36 を 0x7d まで下げて CC74 0 で 1）
-		if (gs_voices())
-			c0 = std::clamp(c0 + nv::gs_bright_shift(bri_knob(part)), 1, 0x7ff);
-		else
-			c0 = std::clamp(c0 + nv::bright_shift(bri_knob(part)), 0, 0x7ff);
+		// 下は 1 で止まる（GS の鍵 36 を 0x7d まで下げて CC74 0 で 1。旋律と同じ止め方）
+		c0 = nv::cutoff_close(0x800 + c0 + bri_shift(bri_knob(part)));
 		if (lv < 4 && c0 > nv::CUTOFF_MAX)
 			c0 = nv::CUTOFF_MAX;
 		cut = u16(0x1000 | u16(c0));
@@ -1902,9 +2052,9 @@ private:
 		//（6.189）。レジスタは要素をまとめて先に書くが、実機の
 		// 10ms 刻みは**その要素が実際に打たれてから**始まる。
 		// 書いた時刻から数えると、1 目ぶん早く進んでいた
-		const u64 dly = s.elem ? nv::elem_delay(s.elem) : 0;
+		const u64 dly = s.elem ? nv::elem_delay(m_rom, s.elem) : 0;
 		s.fnext = (m_eg_have && eg_grid())
-		        ? eg_after(u64(s64(s.tstart + dly) + EG_LAG)) + skip
+		        ? eg_after_slot(u64(s64(s.tstart + dly) + EG_LAG), slot_of(s)) + skip
 		        : u64(s64(s.tstart + dly + at0 + skip) + EG_LAG);
 	}
 
@@ -1994,38 +2144,30 @@ private:
 		const int add = s.lcut + assign_cut(s.part, s.keynote);
 		if (s.cal && !nv::cut_exact())
 			return cutoff_reg(base, *s.cal, s.part, s.elem, s.keynote, add);
-		return cut_plain(base, s.part, s.elem, s.fvel, add);
+		// 式の道では、包絡線の今の値から**下駄より下も丸めずに**足し直す（6.244）
+		if (nv::cut_exact() && fenv_on())
+			return cut_plain(nv::cutoff_sum(m_rom, s.elem, s.keynote, s.facc),
+			                 s.part, s.elem, s.fvel, add);
+		return cut_plain(0x800 + int(base & 0x7ff), s.part, s.elem, s.fvel, add);
 	}
 
 	// 式で出した `0x00` に、明るさ（CC71）だけを足す
 	// **明るさのつまみは頭打ちの前に効く**（6.167）。`base` は頭打ちを
-	// 掛けていない値を渡すこと
-	u16 cut_plain(u16 base, int part, const u8 *elem, int vel,
+	// 掛けていない値（`nv::cutoff_sum`。0x800 の下駄つき）を渡すこと
+	u16 cut_plain(int base, int part, const u8 *elem, int vel,
 	              int lfo = 0) const
 	{
 		const int now = m_cc[part].bri;
-		int v = int(base & 0xfff);
+		int v = base;
 		if (now >= 0 && now != 64)
-			v += nv::bright_shift(now);
-		// **頭は 0x7ff**（6.212）。実機は0x800 の下騄を履いたまま
-		// 0xfff で止めるので、こちらでは0x7ff で止めるのと同じ。
-		// 0xfff で止めていたので、明るさを上げて共振も深いと（`cutoff_cap` が
-		// 通らない）`0xa3f` のような 12 ビットの値を書いて、音が丸ごと壊れていた
-		v = v < 0 ? 0 : (v > 0x7ff ? 0x7ff : v);
-		// **LFO の揺れはここ**（6.189）。実機（0x127E82）も
-		// 鍵の追従を足して頭打ちしたあと、頭打ちの前に足す。
-		//
-		// **頭は 0x7ff**。実機は 0x800 の下駄を履いたまま
-		// 0xfff で止めてから `& 0x7ff` で面だけ取るので、
-		// こちらでは 0x7ff で止めるのと同じ。これをしないと
-		// TubulBel（もう 0x7ff）で 0x802 を書いてしまい、
-		// 上の面が変わって音が丸ごと壊れた。
-		// 下は 1（実機は 0x800 以下になると 1 にする）
-		if (lfo) {
-			v += lfo;
-			v = v <= 0 ? 1 : (v > 0x7ff ? 0x7ff : v);
-		}
-		return nv::cutoff_cap(u16((base & 0xf000) | u16(v)), elem, vel,
+			v += bri_shift(now);
+		// 実機（0x127E76-0x127EA0）の順のとおり。明るさを足して 0xfff で止め、
+		// **LFO の揺れ**（6.189）を足し、0x800 以下なら 1、0xfff で頭打ちにして
+		// 下 11bit を取る。下駄を先に外すと TubulBel（もう 0x7ff）で 0x802 を書いて
+		// 音が丸ごと壊れる（6.212）。下駄より下は LFO を足し終えるまで丸めない（6.244）
+		v = v > 0xfff ? 0xfff : v;
+		v = nv::cutoff_close(v + lfo);
+		return nv::cutoff_cap(u16(0x1000 | u16(v)), elem, vel,
 		                      res_knob(part));
 	}
 
@@ -2227,8 +2369,10 @@ private:
 		for (int i = 0; i < SLOTS; i++) {
 			slot_use &s = m_slot[i];
 			if (s.on && s.held && s.part == part) {
+				// **待たせていたスロットだけ**離す。同じ鍵を全部離すと、
+				// 踏んでいる間に弾き直してまだ押している音まで切れる（6.241）
 				s.held = false;
-				note_off(part, s.keynote, true);
+				let_go(i);
 			} else if (s.caught && s.part == part && !s.on && s.rel && s.elem) {
 				// **ペダルで拾っていた音を離し直す**（6.164）
 				s.caught = false;
@@ -2244,8 +2388,9 @@ private:
 			slot_use &s = m_slot[i];
 			if (s.sost && s.part == part) {
 				s.sost = false;
-				if (s.on)
-					note_off(part, s.keynote);
+				// 鍵をまだ押している音は、踏むのをやめても鳴り続ける（6.241）
+				if (s.on && s.lifted)
+					let_go(i);
 			}
 		}
 	}
@@ -2294,7 +2439,7 @@ private:
 			return base;
 		int v = int(base & 0xfff) + d + lfo;
 		if (now >= 0)
-			v += nv::bright_shift(now) - nv::bright_shift(c.cal_bri);
+			v += bri_shift(now) - bri_shift(c.cal_bri);
 		v = v < 0 ? 0 : (v > nv::CUTOFF_MAX ? nv::CUTOFF_MAX : v);
 		return u16((base & 0xf000) | u16(v));
 	}
@@ -3146,7 +3291,7 @@ public:
 		u32 taken = 0;                   // もう使った写し取りの印
 		int used = 0;
 		int nwrote = 0;                  // レジスタを書いた要素の数
-		std::vector<std::pair<slot_bits, u32>> pend;   // スロット → byte72 の遅れ
+		std::vector<std::pair<int, u32>> pend;   // スロットの番号 → byte72 の遅れ
 		// **滑る音は、押した鍵と滑り出す鍵の「高いほう」で波形を選ぶ**（6.168）。
 		// 多段サンプルは鍵の上限で選ぶので、滑る範囲のいちばん高い所を
 		// 通せる記録でないと足りない。CC84 で 48 から 72 へ滑るときは 72、
@@ -3218,6 +3363,12 @@ public:
 				if (el && nv::sh_lfo(el)) {
 					su.sh_cnt  = 4;
 					su.sh_next = su.fnext + FENV_TICK;
+					// 数え始めは、要素を**書き始めて**から最初の目のつぎ。そこから
+					// 声の番号と偶奇の合う目だけを数える（6.247）
+					if (m_eg_have && m_eg_par >= 0 && eg_grid() && queue_on())
+						su.sh_next = sh_align(
+						    eg_after_slot(m_clock + nv::elem_delay(m_rom, el) - slot_cost64(slot) / 64,
+						                  slot) + FENV_TICK, slot);
 				}
 				// **LFO の初めの位相も乱数**（byte10 が 0 の要素だけ）。
 				// 引く回数を実機に合わせるので、位相を使わなくても引く
@@ -3263,7 +3414,7 @@ public:
 					// **滑りだけ実機の 10ms 格子に乗せてみる道**（6.118）。
 					// `SMU2000_PORTA_GRID=1` で試せる。包絡線の格子は触らない
 					su.glide_next = (m_eg_have && porta_grid())
-					              ? eg_after(u64(s64(m_clock) + EG_LAG))
+					              ? eg_after_slot(u64(s64(m_clock) + EG_LAG), slot)
 					              : (su.fnext > nv::PORTA_TICK
 					                 ? su.fnext - nv::PORTA_TICK
 					                 : (m_clock / nv::PORTA_TICK + 1) * nv::PORTA_TICK);
@@ -3359,7 +3510,7 @@ public:
 			// **音程の包絡線の段も実機の 10ms 格子**（6.132）。
 			// `SMU2000_PEG_GRID=0` で前の道（録画から取った目）に戻せる
 			su.pnext = (m_eg_have && peg_grid())
-			         ? eg_after(u64(s64(m_clock) + EG_LAG))
+			         ? eg_after_slot(u64(s64(m_clock) + EG_LAG), slot)
 			         : (su.fnext > FENV_TICK ? su.fnext - FENV_TICK
 			                                 : (m_clock / FENV_TICK + 1) * FENV_TICK);
 			// **打のパンが 0（Rnd）なら打つたびにでたらめ**（6.236。SFX の打も）
@@ -3388,9 +3539,9 @@ public:
 				// 明るさ（CC71）だけを、写し取りとの差ではなくそのまま足す
 				sr.set(0x00, nv::cut_exact()
 				             // **鍵の曲線は押した鍵で**（6.172）
-				             ? cut_plain(nv::cutoff_keyon(m_rom, el, knote, pvel, false,
-				                                          m_cc[part].atk,
-				                                          nv::soft_vel(pvel, pc.soft)),
+				             ? cut_plain(nv::cutoff_sum(m_rom, el, knote,
+				                                        nv::fenv_init(m_rom, el, nv::soft_vel(pvel, pc.soft),
+				                                                      m_cc[part].atk, knote)),
 				                         part, el, pvel,
 				                         assign_cut(part, note))
 				             : cutoff_reg(su.cut, *c, part, el, knote,
@@ -3429,7 +3580,7 @@ public:
 				             part, note, vel, pc.vol, c ? c->cal_vol : -9, pc.expr, c ? c->cal_expr : -9,
 				             pc.pan, c ? c->cal_pan : -9, su.att, note_att(su, part));
 			// byte72 が 0 でなければ、その要素は遅れて鳴る
-			pend.push_back({ slot_bits::of(slot), nv::elem_delay(el) });
+			pend.push_back({ slot, nv::elem_delay(m_rom, el) });
 			nwrote++;
 			any = true;
 		}
@@ -3441,11 +3592,18 @@ public:
 		// さらに sfx_proc() ぶん遅れる（6.234）
 		const s64 at0 = s64(write_done(nwrote)) + (fixed_note >= 0 ? sfx_proc() : 0);
 		const u64 at = at0 < 0 ? 0 : u64(at0);
+		const u64 set = m_busy - m_last_total;   // 書き始めた時刻
 		for (const auto &p : pend) {
-			if (p.second || at > m_clock)
-				m_pend.push_back({ p.first, at + p.second });
-			else
-				keymask |= p.first;
+			const slot_bits bit = slot_bits::of(p.first);
+			if (p.second && m_eg_have) {
+				slot_use &s = m_slot[p.first];
+				pend_delayed(p.first, int(nv::elem_delay_ticks(m_rom, s.elem)), set,
+				             s.tstart + p.second);
+			} else if (p.second || at > m_clock) {
+				m_pend.push_back({ bit, at + p.second });
+			} else {
+				keymask |= bit;
+			}
 		}
 		if (!keymask)
 			return any;                  // 遅らせた要素だけの音もある
@@ -3459,6 +3617,7 @@ public:
 	{
 		if (part < 0 || part >= PARTS)
 			return;
+		m_fw_played = true;              // 声の列を firmware と分け合う（6.247）
 		m_cc[part].last = note;
 		m_cc[part].porta_src = -1;
 		// **firmware が鳴らす打でも、同じオルタネートグループの
@@ -3486,7 +3645,7 @@ public:
 			// いちばん古い押しの番号を探す
 			for (int i = 0; i < SLOTS; i++) {
 				const slot_use &s = m_slot[i];
-				if (s.on && s.part == part && s.keynote == note &&
+				if (s.on && !s.lifted && s.part == part && s.keynote == note &&
 				    (!want || s.inst < want))
 					want = s.inst;
 			}
@@ -3502,16 +3661,59 @@ public:
 			if (debug_on())
 				std::fprintf(stderr, "off part=%d note=%d slot=%d clock=%llu%s\n", part, note, i,
 				             (unsigned long long)m_clock, s.keyed ? "" : "（押す前。押してから離す）");
-			// **まだ鍵を押していない音の離しは、押した直後まで待たせる**（key_on）
-			if (!s.keyed) {
-				s.off_wait = true;
-				any = true;
-				continue;
-			}
-			release_slot(i);
+			s.lifted = true;
+			let_go(i);
 			any = true;
 		}
 		return any;
+	}
+
+	// 鍵を離したスロット 1 つを止めにかかる。ペダルが残していれば release_slot が待たせる
+	void let_go(int i)
+	{
+		slot_use &s = m_slot[i];
+		if (s.keyed) {
+			release_slot(i);
+			return;
+		}
+		// **遅れて鳴る要素は、鳴る前に離したら鳴らさない**（6.241）。
+		// 実機はキーオンを出さない。ペダルが残しているときは鳴らす
+		if (s.elem && nv::elem_delay(m_rom, s.elem) &&
+		    (!s.sfx || drum_rcv_note_off(s.part, s.keynote))) {
+			if (m_cc[s.part].damper && !s.hard) {
+				s.held = true;
+			} else if (!sost_keeps(i)) {
+				unpend(i);
+				s.on = false;
+			}
+			return;
+		}
+		// **まだ鍵を押していない音の離しは、押した直後まで待たせる**（key_on）
+		s.off_wait = true;
+	}
+
+	// ソステヌートが残す音か。**残しているのは鍵**で、踏んだまま同じ鍵を
+	// 弾き直して離すと、実機はその音もペダルを上げるまで残す（6.241）
+	bool sost_keeps(int i)
+	{
+		slot_use &s = m_slot[i];
+		if (s.sost || s.hard || !m_cc[s.part].sost_on)
+			return s.sost;
+		for (const slot_use &o : m_slot)
+			if (o.on && o.sost && o.part == s.part && o.keynote == s.keynote) {
+				s.sost = true;
+				break;
+			}
+		return s.sost;
+	}
+
+	// 鍵を押す予定を取り消す
+	void unpend(int i)
+	{
+		const slot_bits b = slot_bits::of(i);
+		for (pending_key &p : m_pend)
+			for (int w = 0; w < 2; w++)
+				p.mask.w[w] &= ~b.w[w];
 	}
 
 	// スロット 1 つを離す（note_off の中身。鍵を押す前に届いた離しは key_on から）
@@ -3521,11 +3723,12 @@ public:
 		const int part = s.part;
 		const int note = s.keynote;
 		{
-			if (m_cc[part].damper) {       // ダンパーを踏んでいる間は切らない
+			// ダンパーを踏んでいる間は切らない。**CC120 は踏んでいても切る**（6.241）
+			if (m_cc[part].damper && !s.hard) {
 				s.held = true;
 				return;
 			}
-			if (s.sost)                    // ソステヌートで待たせている音
+			if (sost_keeps(i))             // ソステヌートで待たせている音
 				return;
 			// 減衰は**いまのつまみで**出す。s.att は鳴らし始めたときの値なので、
 			// 途中で音量を絞られた音を離すと、絞る前の大きさで鳴り終わってしまう
@@ -3578,6 +3781,8 @@ public:
 		}
 		m_pend.clear();
 		m_busy = 0;
+		m_burst = 0;
+		m_busy_prev = 0;
 		m_bend_due.fill(0);
 		m_bend_next = ~u64(0);
 		m_traj = false;
@@ -3889,10 +4094,186 @@ private:
 	// firmware が鳴らす場合でも `fw_recent` が動的に遠ざける
 	int fw_slots() const { return nocal_mode() ? 0 : FW_SLOTS; }
 
+	// ---- 空いた声の列（6.247）
+	//
+	// 実機は空いた声を**空いた順に並べた列**で持ち、前から取る。起動とリセットの
+	// あとは 0-127 の順なので、64 声ぶん打つとスレーブ（64-127）へ回り、
+	// そのあとも両方のチップを行き来する。スレーブは書き込みが速く、出口の音量も
+	// 違うので、どちらで鳴るかで音の時刻と大きさが変わる。
+	// 声が空くのは、チップの包絡線が落ち切ったとき（`m_slot_held`）。
+	//
+	// 写し取りの道（`--cal`）では使わない。firmware が同じ番号から鳴らすので、
+	// 上から取る前のやり方でないとぶつかる。`SMU2000_NO_QUEUE=1` でも前のやり方に戻る
+	static bool queue_on()
+	{
+		static const bool off = std::getenv("SMU2000_NO_QUEUE") != nullptr;
+		return !off && nocal_mode();
+	}
+
+	void queue_reset()
+	{
+		for (int i = 0; i < SLOTS; i++) {
+			m_freeq[size_t(i)] = u8(i);
+			m_isfree.set(i);
+		}
+		m_nfree = SLOTS;
+		m_sweep_next = 0;
+		m_queue_ready = true;
+		m_fw_played = false;
+	}
+
+	u32 ram16(u32 a) const { return u32(m_ram[a]) << 8 | m_ram[a + 1]; }
+
+	// native の口が始まったとき（曲の途中で切り替えることもある）は、firmware の列を
+	// そのまま引き継ぐ。firmware がまだ鳴らしている声は列に居ないので、鳴り終わってから
+	// `queue_sweep` が足す。列が読めなければ 0-127 の順
+	void queue_start()
+	{
+		if (m_queue_ready)
+			return;
+		queue_reset();
+		if (!m_ram)
+			return;
+		const u32 take = ram16(ram::FREE_TAKE), put = ram16(ram::FREE_PUT);
+		if (take >= ram::FREE_RING_N || put >= ram::FREE_RING_N || take == put)
+			return;
+		slot_bits seen;
+		std::array<u8, SLOTS> q = {};
+		int n = 0;
+		for (u32 i = take; i != put; i = (i + 1) % ram::FREE_RING_N) {
+			const u32 v = ram16(ram::FREE_RING + 2 * i);
+			if (v >= u32(SLOTS) || seen.test(int(v)))
+				return;
+			seen.set(int(v));
+			q[size_t(n++)] = u8(v);
+		}
+		m_freeq = q;
+		m_nfree = n;
+		m_isfree = seen;
+	}
+
+	// 鳴り終わった声を列の後ろへ足す。実機もおよそ 40 サンプルおきに見て回る
+	void queue_sweep()
+	{
+		if (!m_queue_ready || m_nfree == SLOTS || m_clock < m_sweep_next || m_clock * 64 < m_busy)
+			return;
+		m_sweep_next = m_clock + 40;
+		for (int i = 0; i < SLOTS; i++) {
+			if (m_isfree.test(i))
+				continue;
+			if (m_slot_held && m_slot_held(i))
+				continue;
+			if (std::any_of(m_pend.begin(), m_pend.end(),
+			                [i](const pending_key &p) { return p.mask.test(i); }))
+				continue;                // これから鳴る
+			m_isfree.set(i);
+			m_freeq[size_t(m_nfree++)] = u8(i);
+		}
+	}
+
+	// **firmware が鳴らすパートがあるか**。あるときは、firmware も自分の列の前から
+	// 取っていくので、つぎに取られる番号を避ける
+	bool fw_sharing() const
+	{
+		if (m_fw_played)
+			return true;
+		for (int p = 0; p < PARTS; p++)
+			if (m_cc[p].unknown ||
+			    (p != 41 && p != 57 && m_ram && m_ram[ram::part_base(p) + 0x07] == 1))
+				return true;             // C10・D10 は初めから DRUM なので、鳴るまでは数えない
+		return false;
+	}
+
+	slot_bits fw_next() const
+	{
+		slot_bits b;
+		if (!m_ram)
+			return b;
+		const u32 take = ram16(ram::FREE_TAKE);
+		for (u32 i = 0; i < FW_AHEAD; i++) {
+			const u32 v = ram16(ram::FREE_RING + 2 * ((take + i) % ram::FREE_RING_N));
+			if (v < u32(SLOTS))
+				b.set(int(v));
+		}
+		return b;
+	}
+
+	// つぎに取る声が列の何番目か。空きが無ければ -1
+	int queue_pick() const
+	{
+		if (!m_nfree)
+			return -1;
+		if (!fw_sharing())
+			return 0;
+		// firmware がつぎに取る声も、最近触った声も避ける。リセットのあとは
+		// firmware が全部の声に触っているので、空きが無ければ前のほうだけ避ける
+		const slot_bits next = fw_next();
+		int spare = -1;
+		for (int k = 0; k < m_nfree; k++) {
+			const int i = m_freeq[size_t(k)];
+			if (next.test(i))
+				continue;
+			if (!fw_recent(i))
+				return k;
+			if (spare < 0)
+				spare = k;
+		}
+		return spare < 0 ? 0 : spare;    // 音が出ないより、稀にぶつかる方がまし
+	}
+
+	int queue_take()
+	{
+		queue_start();
+		const int k = queue_pick();
+		if (k < 0)
+			return -1;
+		const int i = m_freeq[size_t(k)];
+		std::copy(m_freeq.begin() + k + 1, m_freeq.begin() + m_nfree, m_freeq.begin() + k);
+		m_nfree--;
+		m_isfree.w[i >> 6] &= ~(u64(1) << (i & 63));
+		return i;
+	}
+
+	// 要素 1 つを書く時間。スレーブは待たされないので 30 サンプルが 7 で済む
+	u64 slot_cost64(int slot) const
+	{
+		return queue_on() && slot >= CHIP_SLOTS ? u64(SLAVE_COST) * 64 : elem_cost64();
+	}
+
+	// 声を取ったときの控え。`write_done` がこの打の書き込み時間に使う
+	int took(int i, int part, int note)
+	{
+		unpend(i);
+		m_slot[i] = fresh(part, note);
+		if (!m_first_cost)
+			m_first_cost = slot_cost64(i);
+		m_taken_cost += slot_cost64(i);
+		return i;
+	}
+
+public:
+	// つぎの声がスレーブなら、打鍵を何サンプル早く取り出すか。打鍵の時刻は
+	// 「マスタの 1 要素を書き終えた時刻」で届くので、その差を戻す
+	static constexpr u64 LEAD_MAX = 30;
+	u32 slot_lead() const
+	{
+		if (!queue_on() || !m_queue_ready)
+			return 0;
+		const int k = queue_pick();
+		return k >= 0 && m_freeq[size_t(k)] >= CHIP_SLOTS
+		     ? u32((elem_cost64() - SLAVE_COST * 64) / 64) : 0;
+	}
+
+private:
 	// 空きスロットを取る。無ければ一番古い声を止めて使う。
-	// **上から**取る（firmware は下から使うため）
+	// ふだんは空いた声の列から。写し取りの道では**上から**取る（firmware は下から使うため）
 	int take_slot(int part, int note)
 	{
+		if (queue_on()) {
+			const int i = queue_take();
+			if (i >= 0)
+				return took(i, part, note);
+		}
 		// **firmware が最近触ったスロットは避ける**。下 8 個を空けるだけでは
 		// 足りなかった（声が増えると firmware は上の方も使う）。
 		// 窓やプラグインのように MIDI がブロック単位で届くと、同時に鳴る音が
@@ -3920,8 +4301,7 @@ private:
 				const slot_use &u = m_slot[i];
 				const bool ringing = u.rel && m_clock - u.rel_at <= REL_FOLLOW;
 				if (!u.on && !ringing) {
-					m_slot[i] = fresh(part, note);
-					return i;
+					return took(i, part, note);
 				}
 				if (!u.on) {
 					if (u.age < oldest_rel_age) {
@@ -3935,14 +4315,13 @@ private:
 			}
 			// 離しの古いものを先に取る（まだ押されている音は最後まで残す）
 			if (oldest_rel >= 0) {
-				m_slot[oldest_rel] = fresh(part, note);
-				return oldest_rel;
+				return took(oldest_rel, part, note);
 			}
 			// 避けた結果どこも空いていなければ、2 周目で避けずに探す
 			// （音が出ないより、稀にぶつかる方がまし）
 			if (oldest >= 0) {
-				m_slot[oldest] = fresh(part, note);
-				return oldest;
+				// まだ鳴る前の要素なら、前の音の押鍵が残っている（最長 3.5 秒）
+				return took(oldest, part, note);
 			}
 		}
 		return -1;
@@ -4062,18 +4441,29 @@ private:
 		const u64 now = m_clock * 64;
 		const u64 t0 = now > cost ? now - cost : 0;
 		const u64 start = t0 > m_busy ? t0 : m_busy;
+		if (t0 > m_busy) {
+			m_busy_prev = m_busy;
+			m_burst = t0;
+		}
 		m_busy = start + u64(n) * reg_cost64();
 	}
 
 	u64 write_done(int nwrote)
 	{
-		const u64 cost = elem_cost64();
+		// 声ごとに書く時間が違うので、取ったときの控えを使う（6.247）
+		const u64 cost = m_first_cost ? m_first_cost : elem_cost64();
+		m_last_total = m_taken_cost ? m_taken_cost : u64(nwrote < 1 ? 1 : nwrote) * cost;
+		m_taken_cost = m_first_cost = 0;
 		const u64 now = m_clock * 64;
 		// こちらが呼ばれる時刻は「1 要素を書き終えた時刻」なので、
 		// 書き始めはその 1 要素ぶん手前
 		const u64 t0 = now > cost ? now - cost : 0;
 		const u64 start = t0 > m_busy ? t0 : m_busy;
-		m_busy = start + u64(nwrote < 1 ? 1 : nwrote) * cost;
+		if (t0 > m_busy) {
+			m_busy_prev = m_busy;
+			m_burst = t0;
+		}
+		m_busy = start + m_last_total;
 		return (m_busy + 32) / 64;
 	}
 
@@ -4192,6 +4582,7 @@ private:
 	static constexpr u64 FENV_TICK = 441;
 	u32 m_eg_phase = 0;
 	bool m_eg_have = false;
+	int m_eg_par = -1;                       // 刻みの番号に足すと 10ms の印になる値
 	u16 m_eg_best = 0;
 	std::array<u16, FENV_TICK> m_eg_hits{};
 	std::array<u32, PARTS> m_recsel{};
@@ -4199,15 +4590,26 @@ private:
 	u64 m_clock = 0;
 	u64 m_alt_kill_next = ~u64(0);  // つぎに止めを刺す時刻（6.151）
 	int m_peak = 0;
+	// 空いた声の列（6.247）
+	static constexpr u32 SLAVE_COST = 7;     // スレーブの 1 要素を書くサンプル数
+	static constexpr u32 FW_AHEAD = 16;      // firmware がつぎに取る声をいくつ避けるか
+	std::array<u8, SLOTS> m_freeq = {};
+	int m_nfree = 0;
+	bool m_queue_ready = false, m_fw_played = false;
+	slot_bits m_isfree;
+	u64 m_sweep_next = 0;
+	u64 m_taken_cost = 0, m_first_cost = 0, m_last_total = 0;   // 1/64 サンプル
 	u32 m_cal_missing = 0;
 	bool m_traj = false;
 	bool m_rec = false;            // 写し取りの最中（段が後から増える）
 	u64 m_traj_next = 0;           // つぎに段を書く時刻
-	// 遅らせて鳴らす要素（byte72）。時が来たら key_on する
-	struct pending_key { slot_bits mask; u64 at; };
 	std::vector<pending_key> m_pend;
 	// firmware がレジスタを書き終える時刻（1/64 サンプル単位）
 	u64 m_busy = 0;
+	u64 m_busy_prev = 0;           // その前のひとまとまりを書き終えた時刻
+	u64 m_burst = 0;               // 続けて書いているひとまとまりの書き始め（1/64 サンプル）
+	u64 m_delay_next = 0;          // つぎの 2.5ms の刻み（1/64 サンプル）
+	bool m_delay_due = false;      // 刻みが来たのに、まだ数えていない
 	u32 m_inst = 0;                 // 押した回数（同じ鍵を重ねたとき用）
 	// 格子に乗せたベンドの、パートごとの流す時刻（0 は無し）
 	std::array<u64, PARTS> m_bend_due{};
