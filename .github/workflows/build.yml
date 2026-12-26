@@ -1,4 +1,5 @@
-# Build every target on every platform, on each commit.
+# Build every target on every platform, for each pull request and each
+# commit on main.
 #
 # ROMs are local-only and never committed, so the audio tests skip
 # themselves here (run_tests.py says so out loud); what CI does check on
@@ -11,7 +12,14 @@ name: build
 permissions:
   contents: read
 
-on: [push, pull_request]
+# A branch with an open pull request would otherwise build twice, once for the
+# push and once for the pull request. Start it by hand (workflow_dispatch) to
+# check a branch that has no pull request yet.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
 
 jobs:
   macos:
@@ -29,6 +37,7 @@ jobs:
       - run: make check-audio-input
       - run: make check-fx
       - run: make check-settings
+      - run: make check-lcdfont-table
       - run: python3 tools/check_texts.py
       - run: make test
 
@@ -70,11 +79,13 @@ jobs:
           export LD_LIBRARY_PATH="$HOME/sdl3/lib:$HOME/sdl3/lib/x86_64-linux-gnu"
           make -j$(nproc) all
       - run: make check-settings
+      - run: make check-lcdfont-table
       - run: python3 tools/check_texts.py
       - run: |
           export PKG_CONFIG_PATH="$HOME/sdl3/lib/pkgconfig:$HOME/sdl3/lib/x86_64-linux-gnu/pkgconfig"
           export LD_LIBRARY_PATH="$HOME/sdl3/lib:$HOME/sdl3/lib/x86_64-linux-gnu"
           SDL_VIDEODRIVER=dummy make test
+      # Linux hosts skip a VST3 that does not export these (issue #247)
       - run: |
           so=build-linux/S-MU2000.vst3/Contents/x86_64-linux/S-MU2000.so
           for f in GetPluginFactory ModuleEntry ModuleExit; do
@@ -108,6 +119,7 @@ jobs:
           build/vst3probe.exe build/S-MU2000.vst3/Contents/x86_64-win/S-MU2000.vst3 --load
           build/clapprobe.exe build/S-MU2000.clap --load
       - run: make check-settings
+      - run: make check-lcdfont-table
       - run: python3 tools/check_texts.py
       - run: make test
 

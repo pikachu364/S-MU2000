@@ -1,7 +1,7 @@
 # Rolling "continuous" binaries (see doc/release-builds.md).
 #
 # Publishes ONE prerelease on tag `continuous`, overwritten twice daily
-# + manual dispatch. Per-push validation stays in build.yml; this workflow
+# + manual dispatch. Per-change validation stays in build.yml; this workflow
 # only publishes. AUv3 is excluded (needs baked ROMs).
 # Linux ships a tarball (bin/ + plugins/) plus a gui AppImage.
 #
@@ -10,6 +10,8 @@
 #   continuous build (manual dispatches always build).
 # - every pkg job runs `make test` first; `publish` needs all three, so
 #   a broken main never overwrites the downloads.
+# - a job that never got a runner (macOS queue) is re-run by
+#   release-retry.yml; real failures are not.
 # - `publish` force-moves the `continuous` tag to the built commit BEFORE
 #   uploading: softprops/action-gh-release replaces assets in place but does
 #   not move the tag itself (see src/github.ts: update path calls
@@ -201,7 +203,7 @@ jobs:
           Unofficial project, not affiliated with Yamaha.
 
           WARNING: unsigned, work-in-progress snapshot. It may be broken;
-          it is rebuilt from main once daily whether or not anyone
+          it is rebuilt from main twice daily whether or not anyone
           has looked at it. For something stable, wait for a versioned release.
 
           ROMs are NOT included and never will be. Extract them from your own

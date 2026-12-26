@@ -5,6 +5,7 @@
 #include "compat/cli_text.h"
 #include "mu2000.h"
 #include "lcdfont.h"
+#include "lcdfont_table.h"
 #include "roms_dir.h"
 
 #if defined(__SSE2__) || defined(_M_X64) || defined(__x86_64__)
@@ -69,6 +70,9 @@ static std::atomic<int> g_live_instances{0};
 
 mu2000::mu2000()
 {
+	// Legacy opt-in for hosts without a command line. plugin.ini overrides it.
+	if (const char *v = std::getenv("S_MU2000_CH10_DRUMS"))
+		set_ch10_drums(std::strcmp(v, "1") == 0);
 	g_live_instances++;
 	// CPU。MAME は 7MHz の水晶を PLL で 4 倍していた
 	m_cpu = &m_config.make<sh7043a_device>(m_cpu_finder, 7000000u * 4);
@@ -394,7 +398,7 @@ bool mu2000::load_program(const std::string &path)
 {
 	std::vector<u8> raw;
 	if (!read_file(path, raw, 0x400000)) {
-		m_error = CLI_T("Cannot read the program ROM (not 4MB, or not found): ", "プログラム ROM を読めない（4MB でないか、見つからない）: ") + path;
+		m_error = CLI_T("Cannot read the program ROM (not 4MB, or not found): ", "プログラム ROM を読めない（4MB でないか、見つからない）: ") + smu2000::ansi_to_utf8(path);
 		return false;
 	}
 	return load_program_data(raw.data(), raw.size());
@@ -448,7 +452,7 @@ bool mu2000::load_wave(const std::string &dir)
 	for (int i = 0; i < 4; i++) {
 		const std::string path = dir + "/" + WAVE_ROM_NAMES[i];
 		if (!read_file(path, parts[i], 0x800000)) {
-			m_error = CLI_T("Cannot read the wave ROM (not 8MB, or not found): ", "波形 ROM を読めない（8MB でないか、見つからない）: ") + path;
+			m_error = CLI_T("Cannot read the wave ROM (not 8MB, or not found): ", "波形 ROM を読めない（8MB でないか、見つからない）: ") + smu2000::ansi_to_utf8(path);
 			return false;
 		}
 	}
@@ -488,7 +492,7 @@ bool mu2000::load_sintab(const std::string &path)
 {
 	std::vector<u8> raw;
 	if (!read_file(path, raw, 0x10000)) {
-		m_error = CLI_T("Cannot read the sine table (not 64KB, or not found): ", "sin 表を読めない（64KB でないか、見つからない）: ") + path;
+		m_error = CLI_T("Cannot read the sine table (not 64KB, or not found): ", "sin 表を読めない（64KB でないか、見つからない）: ") + smu2000::ansi_to_utf8(path);
 		return false;
 	}
 	return load_sintab_data(raw.data(), raw.size());
@@ -616,11 +620,27 @@ void mu2000::led_blink(u64 at)
 }
 
 
+// 字形 ROM が見つからないときの代わり。空の 4KB に、`art/lcdfont.txt` の手描きの字
+// （src/lcdfont_table.h に埋め込んである。0x10-0x7f）を置いて使う。これが無いと LCD が
+// 真っ白のまま鳴り続ける。set_lcd_font() を通るので、レベルメータなど足りない字は
+// fill_missing_glyphs() が足し、ディスクに `art/lcdfont.txt` があればそちらが上から被さる
+void mu2000::use_builtin_lcd_font()
+{
+	auto rom = std::make_shared<std::vector<u8>>(0x1000, u8(0));
+	for (const auto &g : smu2000::lcdfont::BUILTIN_GLYPHS)
+		for (int y = 0; y < 8; y++)
+			(*rom)[size_t(g.code) * 16 + size_t(y)] = g.row[y];
+	set_lcd_font(std::move(rom));
+}
+
 bool mu2000::load_lcd_font(const std::string &path)
 {
 	auto rom = std::make_shared<std::vector<u8>>();
 	if (!read_file(path, *rom, 0x1000)) {
-		m_error = CLI_T("Cannot read the LCD font (not 4KB, or not found): ", "LCD の字を読めない（4KB でないか、見つからない）: ") + path;
+		m_error = CLI_T("Cannot read the LCD font (not 4KB, or not found): ", "LCD の字を読めない（4KB でないか、見つからない）: ") + smu2000::ansi_to_utf8(path);
+		// 先に読めた字形があればそれを残し、無いときだけ内蔵の字にする
+		if (!m_lcd_font)
+			use_builtin_lcd_font();
 		return false;
 	}
 	set_lcd_font(std::move(rom));
@@ -1100,6 +1120,7 @@ void mu2000::start_devices()
 
 void mu2000::reset()
 {
+	ch10_rearm();
 	std::memset(m_cc_last, 0xff, sizeof(m_cc_last));
 	// ボードとのやり取りは起動のたびにやり直す
 	for (auto &q : m_plg_rx)
@@ -1515,6 +1536,11 @@ void mu2000::note_fw_swp(bool master, u32 reg, u16 value)
 	const u32 rr = reg % 64;
 	// MEG の戻りのミキサは毎サンプル書き替わるので数えない
 	if (rr == 0x0e || rr == 0x0f || (rr >= 0x38 && rr <= 0x3f))
+		return;
+	// **MEG の定数（0x21-0x2b の奇数）と番地のずれ（0x30・0x31）も数えない**（6.246）。
+	// 並びの上ではスロットの中にあるが、声とは関係が無い。数えると、リセットや
+	// エフェクトの種類替えのたびに、鳴っている音を全部手放して止められなくなる
+	if ((rr >= 0x21 && rr <= 0x2b && (rr & 1)) || rr == 0x30 || rr == 0x31)
 		return;
 	const u32 slot = base + reg / 64;
 	if (m_ndrv.slot_mask().test(int(slot))) {
@@ -2601,6 +2627,10 @@ void mu2000::hold_after_reset(u64 fire)
 	if (reset_debug())
 		std::fprintf(stderr, "[reset] 待たせ始め fire=%llu ne_clock=%llu 並び=%zu\n",
 		             (unsigned long long)fire, (unsigned long long)m_ne_clock, m_nq.size());
+	// **「こちらが鳴らしている」印はここで外す**（6.246）。並べたリセットを実行するときに
+	// 外すと、待たせている間に受けた打鍵の印まで消えて、離しが firmware へ行ってしまい、
+	// 音が止まらなくなる
+	std::memset(m_nown, 0, sizeof(m_nown));
 	m_ne_reset_hold = true;
 	m_ne_reset_free = m_nq.size();
 	const u64 now = fire > m_ne_clock ? fire : m_ne_clock;
@@ -2679,7 +2709,15 @@ void mu2000::native_sysex(u64 fire)
 // 待っている native の出来事を、時が来たものから実行する
 void mu2000::native_pump()
 {
-	while (!m_nq.empty() && m_nq.front().at <= m_ne_clock) {
+	// **スレーブの声は書き終わるのが早い**ので、打鍵はそのぶん早く取り出す（6.247）
+	const auto due = [this] {
+		const nev &e = m_nq.front();
+		if (e.at <= m_ne_clock)
+			return true;
+		return e.kind == 1 && e.at <= m_ne_clock + xg::native_driver::LEAD_MAX &&
+		       e.at <= m_ne_clock + m_ndrv.slot_lead();
+	};
+	while (!m_nq.empty() && due()) {
 		// リセットが効き終わるまでは、そのあとに並んだものを止めておく
 		if (m_ne_reset_hold) {
 			if (m_ne_reset_free == 0)
@@ -2740,7 +2778,6 @@ void mu2000::native_pump()
 				m_part_mode[p] = -1;
 				m_prog_seen[p][0] = m_prog_seen[p][1] = m_prog_seen[p][2] = 0xff;
 			}
-			std::memset(m_nown, 0, sizeof(m_nown));
 			std::memset(m_cc_last, 0xff, sizeof(m_cc_last));   // CC の控えも忘れる
 			m_ndrv.reset_parts();
 			// **音色の記録も引き直す**。m_prog_sel を戻すだけでは、
@@ -4258,6 +4295,7 @@ void mu2000::run_sample(s32 &left, s32 &right)
 			if (tk != m_tick_seen) {
 				m_tick_seen = tk;
 				m_ndrv.set_eg_phase(u32(m_ne_clock));
+				m_ndrv.set_eg_parity(m_ne_clock, tk);
 			}
 		}
 		m_ne_clock++;
@@ -4570,6 +4608,7 @@ bool mu2000::load_state(const u8 *p, size_t n, std::string &err)
 		err = s.error();
 		return false;
 	}
+	ch10_rearm();
 	// MIDI OUT の途中の枠と溜めは保存していない。空から始める
 	m_tx_r = m_tx_w = 0;
 	m_tx_bit = -1;

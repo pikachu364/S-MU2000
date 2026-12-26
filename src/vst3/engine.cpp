@@ -292,7 +292,10 @@ void engine::boot()
 		m_state.store(status::failed, std::memory_order_release);
 		return;
 	}
-	logf("ROM: %s", dir.c_str());
+	// Paths are code-page bytes on Windows (they go to fopen); log.txt and the
+	// on-screen message are UTF-8, so a non-ASCII folder name came out garbled
+	const std::string dir_shown = smu2000::ansi_to_utf8(dir);
+	logf("ROM: %s", dir_shown.c_str());
 	ui::driver::publish_message(m_bridge, "ROM 読み込み中");
 
 	std::unique_ptr<mu2000> mu = std::make_unique<mu2000>();
@@ -364,6 +367,7 @@ void engine::boot()
 	// 写し取りをファイルに残す（voicecache.h）。経路の印が付いているので
 	// 別の曲の写しが混ざっても安全。plugin.ini の voicecache=0 で切る
 	int voicecache = 0;
+	int ch10_drums = -1;  // absent: keep the environment default
 	// 実物の直列速度（DIN 31250bps / USB の実機相当）で firmware に届けるか。
 	// **既定は実物と同じ速さ** — 実機の間隔をそのまま出すのがこの project の
 	// 狙いなので、速い方は選んで入れるもの。plugin.ini に fast_midi=1 と
@@ -398,6 +402,8 @@ void engine::boot()
 					voicecache = std::atoi(line + 11);
 				if (!std::strncmp(line, "fast_midi=", 10))
 					fast_midi = std::atoi(line + 10);
+				if (!std::strncmp(line, "ch10_drums=", 11))
+					ch10_drums = std::atoi(line + 11);
 				m_voicecache = voicecache != 0;
 			}
 			std::fclose(f);
@@ -415,6 +421,8 @@ void engine::boot()
 	mu->set_usb_host(usb);
 	logf(usb ? "MIDI は USB の口（A-D の 64 パート）" : "plugin.ini: usb=0（DIN の口 A・B だけ）");
 	mu->set_fast_midi(fast_midi != 0);
+	if (ch10_drums >= 0)
+		mu->set_ch10_drums(ch10_drums == 1);
 	if (fast_midi)
 		logf("plugin.ini: fast_midi=1（実物より速く直列に流す。実機と同じ間隔ではなくなる）");
 	mu->set_threaded(threaded);
@@ -438,7 +446,7 @@ void engine::boot()
 	// 変えたものは DAW のプロジェクトに残るし、何枚も挿されたときに
 	// 同じファイルを取り合わずに済む
 	if (nvram::load(*mu))
-		logf("設定: %s", nvram::path(*mu).c_str());
+		logf("設定: %s", smu2000::ansi_to_utf8(nvram::path(*mu)).c_str());
 
 	// 鍵は起動に使うワーク RAM も混ぜるので、reset() の前に作る
 	const u64 boot_key = bootcache::key(*mu);
@@ -449,7 +457,7 @@ void engine::boot()
 	// そのたびに黙ることが無くなる。
 	// **reset() のあとで読むこと**（タイマが揃っていないと形が合わない）
 	if (bootcache::load(*mu, boot_key)) {
-		logf("起動: 前の写しから（%s）", bootcache::path(boot_key).c_str());
+		logf("起動: 前の写しから（%s）", smu2000::ansi_to_utf8(bootcache::path(boot_key)).c_str());
 		if (native_engine) {
 			mu->set_native_engine(native_engine);
 			m_native_engine.store(native_engine);
@@ -466,8 +474,8 @@ void engine::boot()
 			logf("plugin.ini: cal=1（写し取りの道に戻す）");
 		}
 		m_mu = std::move(mu);
-		m_message = warn.empty() ? std::string("ROM: ") + dir
-		                         : std::string("ROM: ") + dir + "\n警告: " + warn;
+		m_message = warn.empty() ? std::string("ROM: ") + dir_shown
+		                         : std::string("ROM: ") + dir_shown + "\n警告: " + warn;
 		m_state.store(status::ready, std::memory_order_release);
 		ui::driver::publish_now(*m_mu, m_bridge, true, nullptr);
 		return;
@@ -513,7 +521,7 @@ void engine::boot()
 	logf("起動: 音 %.2f 秒ぶん / 実時間 %.2f 秒", double(i) / NATIVE_RATE, wall);
 	// 次からはここまでを飛ばせるように残す
 	if (bootcache::save(*mu, boot_key))
-		logf("起動の写しを残した: %s", bootcache::path(boot_key).c_str());
+		logf("起動の写しを残した: %s", smu2000::ansi_to_utf8(bootcache::path(boot_key)).c_str());
 
 	if (native_engine) {
 		mu->set_native_engine(native_engine);
@@ -524,8 +532,8 @@ void engine::boot()
 			logf("写し取り: %d 音色を前の写しから", int(mu->native_cal_count()));
 	}
 	m_mu = std::move(mu);
-	m_message = warn.empty() ? std::string("ROM: ") + dir
-	                         : std::string("ROM: ") + dir + "\n警告: " + warn;
+	m_message = warn.empty() ? std::string("ROM: ") + dir_shown
+	                         : std::string("ROM: ") + dir_shown + "\n警告: " + warn;
 	// A restore that arrived before the machine came up is kept in
 	// m_deferred_state and applied by the first fill() (apply_deferred_state),
 	// which is also where the m_machine lock is already held
@@ -751,8 +759,9 @@ void engine::fill(float *left, float *right, int n, const float *in_l, const flo
 		log_line("エフェクトとして挿された: A/D パート 1・2 の音量を 100、パンを左右にした");
 	}
 	// **口の入切はここで**（gui.exe の ui/engine.h と同じ場所）
+	// boot() が起動前の頼みをもう効かせていたら、同じ値で切り替え直さない
+	// （set_native_engine は鳴っている音を離し、native の覚えを捨てる）
 	if (const int want = m_want_native.exchange(-1); want >= 0) {
-		// boot() may already have applied a pre-boot request; avoid resetting the engine
 		if (want != m_mu->native_engine()) {
 			m_mu->set_native_engine(want);
 			logf(want ? "engine: native (SH-2 runs only when needed)" : "engine: firmware");
@@ -1055,6 +1064,10 @@ std::vector<uint8_t> engine::with_settings(std::vector<uint8_t> blob)
 	if (blob.empty())
 		return blob;
 	std::string text = std::string("analog=") + (analog() ? "1" : "0") + "\na_to_e=" + (a_to_e() ? "1" : "0") + "\n";
+	// Only once the view has said (or a state did): an instance that never had its
+	// window open keeps following plugin.ini
+	if (const int l = m_list_on_open.load(std::memory_order_relaxed); l >= 0)
+		text += std::string("list_on_open=") + (l ? "1" : "0") + "\n";
 	// Not before boot: the ini value isn't known yet
 	if (state() == status::ready || m_want_nfx.load(std::memory_order_acquire) >= 0)
 		text += "native_fx=" + std::to_string(native_fx()) + "\n";
@@ -1093,6 +1106,8 @@ std::string engine::take_settings(const uint8_t *&p, size_t &n)
 			set_analog(line.back() == '1');
 		else if (line == "a_to_e=1" || line == "a_to_e=0")
 			set_a_to_e(line.back() == '1');
+		else if (line == "list_on_open=1" || line == "list_on_open=0")
+			set_list_on_open(line.back() == '1');
 		else if (line == "native_fx=0" || line == "native_fx=1" || line == "native_fx=2")
 			request_native_fx(line.back() - '0');
 		else if (line == "native_engine=0" || line == "native_engine=1")
@@ -1102,6 +1117,23 @@ std::string engine::take_settings(const uint8_t *&p, size_t &n)
 	}
 	// ボードの行が 1 つも無くても「ボード無し」として外させる（空のままだと前のボードが残る）
 	return boards.empty() ? std::string("none\n") : boards;
+}
+
+// plugin.ini の list_on_open=1（issue #293）。窓を開くときに 1 度読むだけなので、boot の読み方とは別に持つ
+bool engine::list_on_open_default()
+{
+	const std::string ini_dir = smu2000::config_dir();
+	if (ini_dir.empty())
+		return false;
+	bool on = false;
+	if (std::FILE *f = std::fopen(smu2000::join(ini_dir, "plugin.ini").c_str(), "rb")) {
+		char line[256];
+		while (std::fgets(line, sizeof(line), f))
+			if (!std::strncmp(line, "list_on_open=", 13))
+				on = line[13] == '1';
+		std::fclose(f);
+	}
+	return on;
 }
 
 std::vector<uint8_t> engine::save_xg_setup()
