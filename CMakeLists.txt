@@ -277,7 +277,8 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
   # the app/window wrappers on the side, plugins embed pc_window.cpp itself)
   set(IMGUI_WIN_BACKENDS
     third_party/imgui/backends/imgui_impl_win32.cpp
-    third_party/imgui/backends/imgui_impl_dx11.cpp)
+    third_party/imgui/backends/imgui_impl_dx11.cpp
+    third_party/imgui/backends/imgui_impl_dx12.cpp)
   set(PC_WIN_SRCS
     src/ui/pc_editor.cpp src/ui/pc_window.cpp src/ui/xg_ui.cpp src/ui/overview.cpp
     src/ui/fx_editor.cpp src/ui/fx_help.cpp src/ui/part_shapes.cpp src/ui/master_editor.cpp

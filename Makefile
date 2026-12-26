@@ -466,7 +466,8 @@ ifeq ($(PLATFORM),windows)
 IMGUI_FLAGS += -DIMGUI_IMPL_WIN32_DISABLE_GAMEPAD
 IMGUI_SRCS := $(IMGUI_CORE) \
               $(IMGUI_DIR)/backends/imgui_impl_win32.cpp \
-              $(IMGUI_DIR)/backends/imgui_impl_dx11.cpp
+              $(IMGUI_DIR)/backends/imgui_impl_dx11.cpp \
+              $(IMGUI_DIR)/backends/imgui_impl_dx12.cpp
 PC_SRCS    := src/ui/pc_editor.cpp src/ui/pc_window.cpp src/ui/xg_ui.cpp src/ui/overview.cpp src/ui/fx_editor.cpp src/ui/fx_help.cpp src/ui/part_shapes.cpp src/ui/master_editor.cpp src/ui/sampling_editor.cpp src/ui/sampling_romwave.cpp src/ui/sampling_presets.cpp src/ui/sampling_library.cpp src/ui/fx_icons.cpp
 PC_OBJS    := $(IMGUI_SRCS:%.cpp=$(BUILD)/imgui/%.o) $(PC_SRCS:%.cpp=$(BUILD)/imgui/%.o)
 
