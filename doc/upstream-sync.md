@@ -51,6 +51,7 @@
 | `.github/workflows/build.yml` | `macos-15` に固定 | ビルド環境を変えないため |
 | `.github/workflows/release.yml` | 1 日 2 回、`macos-15` と `ubuntu-24.04` に固定、説明文 | 自分用の公開設定 |
 | `doc/release-builds.md` | 公開の時刻の説明 | 上の設定に合わせる |
+| `NOTICE.txt`、`doc/porting-linux-gui.md` | Dear ImGui の版の表記を 1.93.1 に直した | 作者側に入るまでの一時的な違い。入ったらこの行を消す |
 | `doc/upstream-sync.md` | このファイル | 自分用の記録 |
 
 ## 次に取り込むときの手順
