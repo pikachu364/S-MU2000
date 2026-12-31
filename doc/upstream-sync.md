@@ -53,6 +53,7 @@
 | `.github/workflows/release.yml` | 1 日 2 回、`macos-15` と `ubuntu-24.04` に固定、説明文 | 自分用の公開設定 |
 | `doc/release-builds.md` | 公開の時刻の説明 | 上の設定に合わせる |
 | `NOTICE.txt`、`doc/porting-linux-gui.md` | Dear ImGui の版の表記を 1.93.1 に直した | 作者側に入るまでの一時的な違い。入ったらこの行を消す |
+| `web/package-lock.json` | `minimatch` 11.0.31、`nonrecursive-glob-match` 1.1.14、`typescript-eslint` 8.79.0、`tsx` 4.23.18、`prettier` 3.10.3 に上げた（作者側は 11.0.23、1.1.11、8.77.0、4.23.16、3.9.9） | 前の 2 つはセキュリティ修正、残りは定期の更新を先に入れるため。作者側が同じ版以上になったらこの行を消す |
 | `doc/upstream-sync.md` | このファイル | 自分用の記録 |
 
 ## 次に取り込むときの手順
