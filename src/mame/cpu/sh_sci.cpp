@@ -809,7 +809,8 @@ void sh_sci_device::state(state_io &s)
 
 	// S-MU2000: m_divider は割る数（clock_start）。device_reset が必ず入れるので、0 の状態は壊れている
 	if(!s.writing() && m_divider == 0) {
-		m_divider = (2 << (2*(m_smr & SMR_CKS))) * (m_brr+1);
+		m_divider = 2 << (2*(m_smr & SMR_CKS));      // clock_update と同じ計算
+		m_divider *= m_brr+1;
 		s.reject("sci");
 	}
 }
