@@ -55,6 +55,11 @@
 | `NOTICE.txt`、`doc/porting-linux-gui.md` | Dear ImGui の版の表記を 1.93.1 に直した | 作者側に入るまでの一時的な違い。入ったらこの行を消す |
 | `web/package-lock.json` | `minimatch` 11.0.31、`nonrecursive-glob-match` 1.1.14、`typescript-eslint` 8.79.0、`tsx` 4.23.18、`prettier` 3.10.3 に上げた（作者側は 11.0.23、1.1.11、8.77.0、4.23.16、3.9.9） | 前の 2 つはセキュリティ修正、残りは定期の更新を先に入れるため。作者側が同じ版以上になったらこの行を消す |
 | `web/public/index.html` | 「View source on GitHub」のリンク先を自分のリポジトリにした | 自分の公開ページなので、そのソースを見せるため |
+| `src/state.h`、`src/mu2000.cpp`、`src/smartmedia.cpp`、`src/compat/mamecompat.h`、`src/mame/cpu/sh_adc.cpp`、`src/mame/cpu/sh_mtu.cpp`、`src/mame/cpu/sh_sci.cpp`、`src/mame/machine/sci4.cpp`、`src/mame/sound/swp30.cpp`、`src/mame/video/hd44780.cpp` | 保存した状態を読み戻すとき、番号や大きさが範囲の中かを確かめる | 壊れた状態や細工された状態で、メモリの範囲外を読み書きしたり、落ちたり固まったりするのを防ぐため。作者側で同じ問題が直ったら見直す |
+| `src/smf.cpp`、`src/wav_in.h`、`src/m2a.cpp`、`src/vboard_dls.h` | 長さの計算と、ファイルの終わりの確かめを直した。分解能 0 の MIDI は断り、8・16 ビット以外の M2A の波形は空にする | 壊れた MIDI・WAV・M2A・DLS で、落ちたり固まったりするのを防ぐため。作者側で同じ問題が直ったら見直す |
+| `src/card_folder.cpp`、`src/card_fs.cpp` | カードの中の危ない名前（`..` など）を書き戻さない。輪になった目次を何度もたどらない | 選んだフォルダーの外へ書いたり、固まったりするのを防ぐため。作者側で同じ問題が直ったら見直す |
+| `src/ui/svg.h`、`src/ui/tex.h`、`src/ui/imgui_shell.h`、`src/ui/imgui_shell_sdl.h`、`src/ui/pc_window.cpp`、`src/ui/pc_window_mac.mm`、`src/ui/shot_mac.mm` | パネルの絵のテクスチャの手放し方と、窓を閉じるときの片付けの順番 | 絵が GPU に残り続けるのと、解放したデータを読むのを防ぐため。作者側で同じ問題が直ったら見直す |
+| `src/verify.cpp`、`tests/verify.txt`、`tools/test_textures.cpp`、`Makefile` | 上の 4 行の直しを確かめるテストを足した（`make check-textures` など） | 同じ問題が戻ったときに気づくため。上の直しと一緒に見直す |
 | `doc/upstream-sync.md` | このファイル | 自分用の記録 |
 
 ## 次に取り込むときの手順
