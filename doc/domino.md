@@ -28,7 +28,7 @@ loopMIDI のほうが向いている。
 ## 2. gui.exe を起動する
 
 ```bash
-build/gui.exe C:\Users\gugug\GitHub\MU2000\roms
+build/gui.exe C:\Users\YOUR_NAME\GitHub\MU2000\roms
 ```
 
 起動して 10 秒ほどで LCD に音色名が出る。
@@ -47,7 +47,7 @@ build/gui.exe C:\Users\gugug\GitHub\MU2000\roms
 最初から番号で指定したいときは
 
 ```bash
-build/gui.exe C:\Users\gugug\GitHub\MU2000\roms --midi 1
+build/gui.exe C:\Users\YOUR_NAME\GitHub\MU2000\roms --midi 1
 ```
 
 番号は `build/gui.exe --list` で分かる。

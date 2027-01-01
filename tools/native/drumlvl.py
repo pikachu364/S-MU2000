@@ -9,10 +9,10 @@ import subprocess
 import sys
 from pathlib import Path
 
-ROOT = Path(r'C:\Users\gugug\GitHub\S-MU2000')
+ROOT = Path(r'C:\Users\YOUR_NAME\GitHub\S-MU2000')
 W = Path(__file__).resolve().parent / 'dl'
 W.mkdir(parents=True, exist_ok=True)
-ROMS = r'C:\Users\gugug\GitHub\MU2000\roms'
+ROMS = r'C:\Users\YOUR_NAME\GitHub\MU2000\roms'
 BOOT = 8.0
 LINE = re.compile(r'^(N |W |R )?(00800000) ([0-9a-f]{4}) ([0-9a-f]{4}).*s=(\d+)')
 KEYON = 0x20e
