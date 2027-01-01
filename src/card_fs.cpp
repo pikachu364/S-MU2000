@@ -91,12 +91,15 @@ struct volume {
 	bool chain_end(u32 c) const { return c < 2 || c >= (fat16 ? 0xfff8u : 0xff8u); }
 
 	// クラスタの鎖を size バイトまで読む（size が 0 なら鎖の終わりまで。ディレクトリ用）。
-	// 鎖が輪になった壊れたカードでも、カードの大きさを超えては読まない
-	void read_chain(u32 c, u32 size, std::vector<u8> &out) const
+	// 鎖が輪になった壊れたカードでも、カードの大きさを超えては読まない。
+	// seen を渡すと、もう読んだクラスタに来たところで止める（ディレクトリ用）
+	void read_chain(u32 c, u32 size, std::vector<u8> &out, std::set<u32> *seen = nullptr) const
 	{
 		out.clear();
 		std::vector<u8> s;
 		for (u32 guard = 0; !chain_end(c) && guard < 65536 && out.size() < raw.size() && (!size || out.size() < size); guard++) {
+			if (seen && !seen->insert(c).second)
+				break;
 			for (u32 i = 0; i < spc; i++) {
 				sector(data_start + (c - 2) * spc + i, s);
 				out.insert(out.end(), s.begin(), s.end());
@@ -107,7 +110,8 @@ struct volume {
 			out.resize(size);
 	}
 
-	// seen は入ったことのあるディレクトリ。自分や親を指す壊れたディレクトリを何度もたどらない
+	// seen はディレクトリとして読んだことのあるクラスタ。自分や親を指すディレクトリや、輪になった鎖を
+	// 何度も読まない（1 つのクラスタが 2 つのディレクトリに入ることは無い）
 	void walk(const std::vector<u8> &dir, const std::string &prefix, std::vector<entry> &out, int depth, std::set<u32> &seen) const
 	{
 		for (size_t i = 0; i + 32 <= dir.size(); i += 32) {
@@ -126,9 +130,9 @@ struct volume {
 			const std::string full = prefix + name + (ext.empty() ? "" : "." + ext);
 			const u32 clus = rd16(e + 26);
 			if (e[11] & 0x10) {
-				if (depth < 8 && seen.insert(clus).second) {
+				if (depth < 8 && !seen.count(clus)) {
 					std::vector<u8> sub;
-					read_chain(clus, 0, sub);
+					read_chain(clus, 0, sub, &seen);
 					walk(sub, full + "/", out, depth + 1, seen);
 				}
 				continue;

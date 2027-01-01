@@ -98,6 +98,10 @@ std::vector<sp::sample> mu2000::sampling_list() const
 		s.rate = rd32(m_dram, o + 12);
 		s.start = rd32(m_dram, o + 16) & 0xffffff;
 		s.end = rd32(m_dram, o + 20) & 0xffffff;
+		// 壊れた .syx や保存した状態では、終わりが始まりより前だったり、RAM の外だったりする。
+		// 一覧に出すと、長さが一周したり、切り詰めるときに外へ書いたりするので、無いものとして扱う
+		if (s.end < s.start || s.end > sp::RAM_WORDS)
+			continue;
 		s.name = text(m_dram, o + 28, 8);
 		const u32 p = play_rec(n);
 		s.loop = !(m_dram[p + 4] & 0x40);
@@ -191,7 +195,7 @@ bool mu2000::sampling_trim(int number, u32 from, u32 to, std::string &err)
 			set_range(x, x.start - gap, x.end - gap, 0, x.frames());
 		}
 		const u32 next = rd32(m_dram, sp::NEXT_FREE - DRAM) & 0xffffff;
-		if (next >= gap) {
+		if (next >= gap && next <= sp::RAM_WORDS) {       // 次に録る位置も、壊れていると RAM の外を指す
 			std::memset(ram + size_t(next - gap) * 4, 0, size_t(gap) * 4);
 			wr32(m_dram, sp::NEXT_FREE - DRAM, (next - gap) | WORD_FLAG);
 		}

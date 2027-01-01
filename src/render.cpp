@@ -167,6 +167,8 @@ bool read_wav16(const std::string &path, std::vector<s16> &l, std::vector<s16> &
 			}
 			return true;
 		}
+		if (len > d.size() - body)
+			break;      // 残りより長い。足すと、size_t が 32bit の版では一周して、同じ所を回り続ける
 		o = body + len + (len & 1);
 	}
 	err = CLI_T("No data chunk: ", "data が無い: ") + path;
