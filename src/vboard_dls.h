@@ -545,8 +545,14 @@ public:
 			out[v.chan][1] += float(s * v.pan_r);
 			v.pos += v.inc;
 			if (v.loop) {
-				if (v.pos >= double(v.loop_end))
-					v.pos -= double(v.loop_end - v.loop_start);
+				if (v.pos >= double(v.loop_end)) {
+					const double len = double(v.loop_end - v.loop_start);
+					v.pos -= len;
+					// 1 歩がループより長い（とても短いループを高く鳴らした）ときは、1 度引いただけでは戻りきらず、
+					// 位置が波形の終わりを越えて進み続ける
+					if (v.pos >= double(v.loop_end))
+						v.pos = double(v.loop_start) + std::fmod(v.pos - double(v.loop_start), len);
+				}
 			} else if (v.pos >= double(pcm.size() - 1)) {
 				v.on = false;
 			}

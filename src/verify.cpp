@@ -13,10 +13,12 @@
 #include "mame/video/hd44780.h"
 #include "ui/font_check.h"
 #include <chrono>
+#include <cmath>
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
 #include <initializer_list>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -294,6 +296,35 @@ static void check_broken_files()
 	cut.resize(cut.size() + 20, 0);
 	const bool cut_ok = smu2000::parse_wav(cut, w, err);
 	std::printf("DLS の結線の位置が一周する: 左右 %.1f・data が切れた WAV: %d（%zu サンプル）\n", got.pan, int(cut_ok), w.frames());
+
+	// とても短いループを高く鳴らしても、波形の外を読まないこと。波形は全部同じ値なので、音の大きさも変わらないはず
+	auto bank = std::make_shared<smu2000::vboard::dls_bank>();
+	smu2000::vboard::dls_wave tone;
+	tone.pcm.assign(20, 10000);
+	bank->waves.push_back(tone);
+	smu2000::vboard::dls_region reg;
+	reg.wave = 0;
+	reg.unity = 0;
+	reg.loop = true;
+	reg.loop_start = 10;
+	reg.loop_len = 2;
+	smu2000::vboard::dls_instrument ins;
+	ins.regions.push_back(reg);
+	bank->instruments.push_back(ins);
+	smu2000::vboard::dls_synth syn;
+	syn.set_bank(bank);
+	syn.midi(0x90, 127, 127);
+	float first = 0;
+	int differ = 0;
+	for (int i = 0; i < 2000; i++) {
+		float o[smu2000::vboard::dls_synth::CHANNELS][2] = {};
+		syn.render(o);
+		if (i == 500)
+			first = o[0][0];
+		if (i > 500)
+			differ += std::abs(o[0][0] - first) > 1e-6f;
+	}
+	std::printf("DLS の短いループを高く鳴らす: 鳴った %d・違う値 %d\n", int(first > 0), differ);
 }
 
 // カードのファイル名に .. が入っていても、フォルダーの外へ書かないか。ほかのファイルは書き戻すか

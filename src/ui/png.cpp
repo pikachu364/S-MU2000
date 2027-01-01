@@ -344,7 +344,7 @@ bool read_png(const std::string &path, int &w, int &h, std::vector<u32> &out)
 	for (size_t at = 8; at + 12 <= file.size();) {
 		const u32 len = get32(&file[at]);
 		const char *type = reinterpret_cast<const char *>(&file[at + 4]);
-		if (at + 12 + len > file.size())
+		if (len > file.size() - at - 12)      // at + 12 + len と書くと、size_t が 32bit の版では一周する
 			return false;
 		const u8 *data = &file[at + 8];
 		if (!std::memcmp(type, "IHDR", 4) && len >= 13) {
