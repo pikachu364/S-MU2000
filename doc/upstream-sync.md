@@ -59,6 +59,7 @@
 | `src/smf.cpp`、`src/wav_in.h`、`src/m2a.cpp`、`src/vboard_dls.h` | 長さの計算と、ファイルの終わりの確かめを直した。分解能 0 の MIDI は断り、8・16 ビット以外の M2A の波形は空にする | 壊れた MIDI・WAV・M2A・DLS で、落ちたり固まったりするのを防ぐため。作者側で同じ問題が直ったら見直す |
 | `src/card_folder.cpp`、`src/card_fs.cpp` | カードの中の危ない名前（`..` など）を書き戻さない。輪になった目次を何度もたどらない | 選んだフォルダーの外へ書いたり、固まったりするのを防ぐため。作者側で同じ問題が直ったら見直す |
 | `src/ui/svg.h`、`src/ui/tex.h`、`src/ui/imgui_shell.h`、`src/ui/imgui_shell_sdl.h`、`src/ui/pc_window.cpp`、`src/ui/pc_window_mac.mm`、`src/ui/shot_mac.mm` | パネルの絵のテクスチャの手放し方と、窓を閉じるときの片付けの順番 | 絵が GPU に残り続けるのと、解放したデータを読むのを防ぐため。作者側で同じ問題が直ったら見直す |
+| `src/ui/imgui_shell.h`、`src/ui/pc_window.cpp`、`src/ui/pc_window.h`、`Makefile`、`CMakeLists.txt`、`NOTICE.txt`、`third_party/imgui/backends/imgui_impl_dx12.cpp`、`third_party/imgui/backends/imgui_impl_dx12.h` | Windows の窓を Direct3D 12 で描き、使えないときや途中で失敗したときは Direct3D 11 に切り替える。PC の窓も同じ共通の処理を使う | Direct3D 12 に対応するため。作者側に入ったら見直す |
 | `src/verify.cpp`、`tests/verify.txt`、`tools/test_textures.cpp`、`Makefile` | 上の 4 行の直しを確かめるテストを足した（`make check-textures` など） | 同じ問題が戻ったときに気づくため。上の直しと一緒に見直す |
 | `doc/upstream-sync.md` | このファイル | 自分用の記録 |
 

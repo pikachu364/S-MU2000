@@ -137,7 +137,7 @@ Copyright (c) 2014-2026 Omar Cornut
 https://github.com/ocornut/imgui
 
 Version 1.93.1 (commit 1ddd7ee1). The core and the Win32 / Direct3D 11
-backends are used, unmodified, for the PC editor window of gui.exe. Full
+/ Direct3D 12 backends are used, unmodified, for the windows on Windows. Full
 text in third_party/imgui/LICENSE.txt.
 
   Permission is hereby granted, free of charge, to any person obtaining a

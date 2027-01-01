@@ -1,7 +1,7 @@
 // license:BSD-3-Clause
 //
-// The window hosting an ImGui view (imgui_view) for gui: Win32 + Direct3D 11
-// on Windows (pc_window.cpp), AppKit + Metal on macOS (pc_window_mac.mm).
+// The window hosting an ImGui view (imgui_view) for gui: Win32 + Direct3D 12
+// or 11 on Windows (pc_window.cpp), AppKit + Metal on macOS (pc_window_mac.mm).
 // The contents (ui::pc_editor / ui::overview / ui::fx_editor) are the very
 // same files on both; only the window differs.
 //
@@ -33,10 +33,7 @@
 #ifdef _WIN32
 #include <windows.h>
 
-struct ID3D11Device;
-struct ID3D11DeviceContext;
-struct IDXGISwapChain;
-struct ID3D11RenderTargetView;
+namespace ui { namespace imshell { struct dx11_state; } }
 #endif
 struct ImGuiContext;
 
@@ -74,19 +71,13 @@ public:
 private:
 #ifdef _WIN32
 	bool create(HINSTANCE inst, std::string &err);
-	bool create_device(std::string &err);
-	void make_target();
-	void drop_target();
 	void destroy();
 	static LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM wp, LPARAM lp);
 
 	std::unique_ptr<imgui_view> m_view;
 	HWND m_hwnd = nullptr;
-	ID3D11Device           *m_dev = nullptr;
-	ID3D11DeviceContext    *m_ctx = nullptr;
-	IDXGISwapChain         *m_swap = nullptr;
-	ID3D11RenderTargetView *m_rtv = nullptr;
-	ImGuiContext           *m_imgui = nullptr;
+	imshell::dx11_state *m_gpu = nullptr;    // the device (ui/imgui_shell.h)
+	ImGuiContext *m_imgui = nullptr;
 	UINT m_resize_w = 0, m_resize_h = 0;     // WM_SIZE で受けて、次に描く前に直す
 	bool m_was_visible = false;              // 前のコマで見えていたか（隠れた瞬間を知る）
 	// ファイルの窓の頼み（xgui::file_ask）と書き出す中身。開くのは描画の外（WM_APP_FILE_DIALOG）。

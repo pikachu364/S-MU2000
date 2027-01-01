@@ -5,16 +5,14 @@
 #include "ui/texts.h"
 #include "ui/lang.h"
 #include "ui/font_file.h"
-#include "ui/dxgi_stay.h"
+#include "ui/imgui_shell.h"
 #include "ui/tex.h"
 
 #include "imgui.h"
-#include "backends/imgui_impl_dx11.h"
 #include "backends/imgui_impl_win32.h"
 
 #include <commdlg.h>
 #include <cstdio>
-#include <d3d11.h>
 #include <iterator>
 #include <shellapi.h>
 #include <vector>
@@ -180,11 +178,6 @@ bool pc_window::create(HINSTANCE inst, std::string &err)
 	if (s_drop)
 		DragAcceptFiles(m_hwnd, TRUE);
 
-	if (!create_device(err)) {
-		destroy();
-		return false;
-	}
-
 	IMGUI_CHECKVERSION();
 	// 窓ごとに文脈を持つ（ImGui の口は今の文脈に付く）
 	m_imgui = ImGui::CreateContext();
@@ -205,67 +198,26 @@ bool pc_window::create(HINSTANCE inst, std::string &err)
 	add_cjk_editor_font(io.Fonts);
 
 	ImGui_ImplWin32_Init(m_hwnd);
-	ImGui_ImplDX11_Init(m_dev, m_ctx);
-	return true;
-}
-
-bool pc_window::create_device(std::string &err)
-{
-	DXGI_SWAP_CHAIN_DESC sd{};
-	sd.BufferCount       = 2;
-	sd.BufferDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
-	sd.BufferUsage       = DXGI_USAGE_RENDER_TARGET_OUTPUT;
-	sd.OutputWindow      = m_hwnd;
-	sd.SampleDesc.Count  = 1;
-	sd.Windowed          = TRUE;
-	sd.SwapEffect        = DXGI_SWAP_EFFECT_DISCARD;
-
-	const D3D_FEATURE_LEVEL levels[] = { D3D_FEATURE_LEVEL_11_0, D3D_FEATURE_LEVEL_10_0 };
-	D3D_FEATURE_LEVEL got;
-	HRESULT hr = D3D11CreateDeviceAndSwapChain(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr, 0, levels, 2,
-	                                           D3D11_SDK_VERSION, &sd, &m_swap, &m_dev, &got, &m_ctx);
-	if (hr == DXGI_ERROR_UNSUPPORTED)        // GPU が無い機械。ソフトウェアで描く
-		hr = D3D11CreateDeviceAndSwapChain(nullptr, D3D_DRIVER_TYPE_WARP, nullptr, 0, levels, 2,
-		                                   D3D11_SDK_VERSION, &sd, &m_swap, &m_dev, &got, &m_ctx);
-	if (FAILED(hr)) {
+	m_gpu = new imshell::dx11_state();
+	if (!imshell::gpu_open(*m_gpu, m_hwnd)) {
 		char buf[96];
-		std::snprintf(buf, sizeof(buf), UI_TEXT(dlg_d3d_fail_fmt, "Cannot use Direct3D 11 (0x%08lx)"), (unsigned long)hr);
+		std::snprintf(buf, sizeof(buf), UI_TEXT(dlg_d3d_fail_fmt, "Cannot use Direct3D 11 (0x%08lx)"), (unsigned long)m_gpu->hr);
 		err = buf;
+		destroy();
 		return false;
 	}
-	dxgi_stay(m_swap, m_hwnd);
-	make_target();
 	return true;
-}
-
-void pc_window::make_target()
-{
-	ID3D11Texture2D *back = nullptr;
-	if (SUCCEEDED(m_swap->GetBuffer(0, __uuidof(ID3D11Texture2D), (void **)&back))) {
-		m_dev->CreateRenderTargetView(back, nullptr, &m_rtv);
-		back->Release();
-	}
-}
-
-void pc_window::drop_target()
-{
-	if (m_rtv) { m_rtv->Release(); m_rtv = nullptr; }
 }
 
 void pc_window::destroy()
 {
-	if (m_imgui) {
-		ImGui::SetCurrentContext(m_imgui);
-		ImGui_ImplDX11_Shutdown();
-		ImGui_ImplWin32_Shutdown();
-		im::drop_user_textures();      // this window's own pictures (ui/tex.h; issue #224)
-		ImGui::DestroyContext(m_imgui);
+	if (m_gpu) {
+		// GPU が終わらないときは中身が残る。まだ m_gpu を指しているので、一緒に残す
+		if (imshell::gpu_close(*m_gpu))
+			delete m_gpu;
+		m_gpu = nullptr;
 		m_imgui = nullptr;
 	}
-	drop_target();
-	if (m_swap) { m_swap->Release(); m_swap = nullptr; }
-	if (m_ctx)  { m_ctx->Release();  m_ctx = nullptr; }
-	if (m_dev)  { m_dev->Release();  m_dev = nullptr; }
 	if (m_hwnd) {
 		SetWindowLongPtrW(m_hwnd, GWLP_USERDATA, 0);
 		DestroyWindow(m_hwnd);
@@ -283,28 +235,18 @@ void pc_window::frame(xg::model &m, const xg_snapshot &ram, bridge &br)
 	m_was_visible = shown;
 	if (!shown)
 		return;
-	ImGui::SetCurrentContext(m_imgui);
-	if (m_resize_w) {
-		drop_target();
-		m_swap->ResizeBuffers(0, m_resize_w, m_resize_h, DXGI_FORMAT_UNKNOWN, 0);
+	if (m_resize_w) {              // 新しい大きさのときだけ渡す（失敗した分は m_gpu に残っている）
+		m_gpu->resize_w = m_resize_w;
+		m_gpu->resize_h = m_resize_h;
 		m_resize_w = m_resize_h = 0;
-		make_target();
 	}
-
-	ImGui_ImplDX11_NewFrame();
-	ImGui_ImplWin32_NewFrame();
-	ensure_cjk_ui_fonts(ImGui::GetIO().Fonts);
-	ImGui::NewFrame();
-	m_view->draw(m, ram, br);
-	xgui::drag_flush(br);          // マウスで動かしている値の、間引いた送信
-	ImGui::Render();
-
+	RECT cr{};
+	GetClientRect(m_hwnd, &cr);
 	const float clear[4] = { 0.10f, 0.10f, 0.11f, 1.0f };
-	m_ctx->OMSetRenderTargets(1, &m_rtv, nullptr);
-	m_ctx->ClearRenderTargetView(m_rtv, clear);
-	ImGui_ImplDX11_RenderDrawData(ImGui::GetDrawData());
-	// 待たない。gui のタイマー（30 コマ／秒）が間隔を決める
-	m_swap->Present(0, 0);
+	imshell::gpu_frame(*m_gpu, cr.right, cr.bottom, [&] {
+		m_view->draw(m, ram, br);
+		xgui::drag_flush(br);          // マウスで動かしている値の、間引いた送信
+	}, clear);
 
 	// ファイルの窓は、ここでは開かずに自分の窓へ頼む（描画の外で開く。pc_window.h の m_file_ask）
 	std::vector<u8> bytes;
