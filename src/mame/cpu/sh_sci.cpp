@@ -813,4 +813,14 @@ void sh_sci_device::state(state_io &s)
 		m_divider *= m_brr+1;
 		s.reject("sci");
 	}
+
+	// S-MU2000: 始まり・パリティ・（受信の）終わりは、残りが必ず 1。違うと assert で止まり、プラグインではホストごと落ちる
+	if(!s.writing() && m_tx_bit != 1 && (m_tx_state == ST_START || m_tx_state == ST_PARITY)) {
+		m_tx_bit = 1;
+		s.reject("sci");
+	}
+	if(!s.writing() && m_rx_bit != 1 && (m_rx_state == ST_START || m_rx_state == ST_PARITY || m_rx_state == ST_STOP)) {
+		m_rx_bit = 1;
+		s.reject("sci");
+	}
 }
