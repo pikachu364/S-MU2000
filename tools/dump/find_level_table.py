@@ -2,7 +2,7 @@ import sys
 
 import numpy as np
 
-ROM = np.frombuffer(open('C:/Users/YOUR_NAME/GitHub/MU2000/roms/mu2000_flash.bin', 'rb').read(),
+ROM = np.frombuffer(open('C:/Users/gugug/GitHub/MU2000/roms/mu2000_flash.bin', 'rb').read(),
                     dtype=np.uint8).astype(np.int32)
 
 meas = {}

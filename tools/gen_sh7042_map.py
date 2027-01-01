@@ -21,7 +21,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 MAME = Path(sys.argv[1] if len(sys.argv) > 1
-            else r"C:/Users/YOUR_NAME/GitHub/MU2000/mame-src/src/devices/cpu/sh/sh7042.cpp")
+            else r"C:/Users/gugug/GitHub/MU2000/mame-src/src/devices/cpu/sh/sh7042.cpp")
 
 WIDTH = {"u8": 1, "u16": 2, "u32": 4}
 
