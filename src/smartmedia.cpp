@@ -588,7 +588,8 @@ void smartmedia::command(u8 c)
 		m_addr_count = 0;
 		break;
 	case 0xd0:                                   // 消す
-		if (m_mode == mode::erase && !write_protected) {
+		// 無い番地は消さない。大きな番地だと、size_t が 32bit の版では base が一周して別のブロックを消す
+		if (m_mode == mode::erase && !write_protected && m_page < m_pages) {
 			const u32 block = m_page / PAGES_PER_BLOCK;
 			const size_t base = size_t(block) * PAGES_PER_BLOCK * page_bytes();
 			if (base < m_data.size())

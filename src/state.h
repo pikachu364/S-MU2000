@@ -58,7 +58,7 @@ public:
 			const u8 *b = static_cast<const u8 *>(p);
 			m_out->insert(m_out->end(), b, b + n);
 		} else {
-			if (m_at + n > m_len) {
+			if (n > m_len - m_at) {
 				fail(CLI_T("ran out of data", "足りない"));
 				return;
 			}

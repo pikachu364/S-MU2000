@@ -257,6 +257,43 @@ static void check_broken_files()
 	std::printf("壊れた WAV %d・M2A: 声 %d・ループ %d・4bit の中身 %zu・DLS のループ %d\n", int(wav_ok), int(m2a_ok),
 	            m2a_ok ? int(waves[0].loop) : -1, m2a_ok ? smu2000::m2a::pcm(m2a, waves[0]).size() : 0,
 	            int(smu2000::vboard::dls_detail::read_wsmp(smp, 0, smp.size()).loop));
+
+	// 塊の長さが一周するもの。size_t が 32bit の版だけで、位置が進まずに固まったり、外を読んだりした
+	bytes wrap = { 'j', 'u', 'n', 'k' };
+	le32(wrap, 0xfffffff8);
+	bytes inam = { 'I', 'N', 'A', 'M' };
+	le32(inam, 0xfffffff8);
+	// 読める波形の後ろ（または INFO の中）に、その塊を置く。波形はそのまま 1 つ読めるはず
+	auto waves_in = [&](const bytes &in_info, const bytes &in_wave, const bytes &in_riff) {
+		bytes info = { 'I', 'N', 'F', 'O' }, wave = { 'w', 'a', 'v', 'e' }, top = { 'D', 'L', 'S', ' ' };
+		info.insert(info.end(), in_info.begin(), in_info.end());
+		for (const bytes &c : { chunk("data", bytes(64, 0x55)), chunk("LIST", info), in_wave })
+			wave.insert(wave.end(), c.begin(), c.end());
+		for (const bytes &c : { chunk("LIST", wave), in_riff })
+			top.insert(top.end(), c.begin(), c.end());
+		std::vector<smu2000::m2a::wave> out;
+		return smu2000::m2a::parse(chunk("RIFF", top), out, err) ? int(out.size()) : -1;
+	};
+	std::printf("M2A の塊の長さが一周する: 外側 %d・波形の中 %d・INFO の中 %d・名前 %d\n",
+	            waves_in({}, {}, wrap), waves_in({}, wrap, {}), waves_in(wrap, {}, {}), waves_in(inam, {}, {}));
+
+	// 結線の表の位置が一周して手前に戻るもの。手前に置いた左右の値を読まないこと
+	bytes art = { 0, 0, 0, 0, 4, 0, 0, 0 };
+	le32(art, 500u << 16);
+	art.resize(16);
+	le32(art, 0xfffffff0); le32(art, 1);
+	smu2000::vboard::dls_art got;
+	smu2000::vboard::dls_detail::read_art(art, 16, 8, got);
+
+	// data の長さが残りより大きい WAV は、ある所まで読む
+	bytes cut = { 'R', 'I', 'F', 'F', 0, 0, 0, 0, 'W', 'A', 'V', 'E' };
+	const bytes fmt16 = chunk("fmt ", { 1, 0, 1, 0, 0x44, 0xac, 0, 0, 0x88, 0x58, 1, 0, 2, 0, 16, 0 });
+	cut.insert(cut.end(), fmt16.begin(), fmt16.end());
+	cut.insert(cut.end(), { 'd', 'a', 't', 'a' });
+	le32(cut, 0xfffffff8);
+	cut.resize(cut.size() + 20, 0);
+	const bool cut_ok = smu2000::parse_wav(cut, w, err);
+	std::printf("DLS の結線の位置が一周する: 左右 %.1f・data が切れた WAV: %d（%zu サンプル）\n", got.pan, int(cut_ok), w.frames());
 }
 
 // カードのファイル名に .. が入っていても、フォルダーの外へ書かないか。ほかのファイルは書き戻すか
