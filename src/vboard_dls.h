@@ -168,7 +168,7 @@ inline wsmp read_wsmp(const std::vector<u8> &b, size_t p, size_t n)
 	w.fine = s16(rd16(b, p + 6));
 	w.gain_db = double(s32(rd32(b, p + 8))) / 655360.0;       // 1 が 655360 分の 1 dB。負が小さくする向き
 	const u32 loops = rd32(b, p + 16);
-	if (loops && cb >= 20 && cb + 16 <= n) {
+	if (loops && cb >= 20 && n >= 16 && cb <= n - 16) {   // cb + 16 と書くと u32 が一周する
 		w.loop = true;
 		w.loop_start = rd32(b, p + cb + 8);
 		w.loop_len = rd32(b, p + cb + 12);

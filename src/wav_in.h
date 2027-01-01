@@ -48,7 +48,7 @@ inline bool parse_wav(const std::vector<u8> &b, wav_data &out, std::string &err)
 			data = o + 8;
 			data_len = std::min<size_t>(len, b.size() - data);
 		}
-		o += 8 + len + (len & 1);
+		o += size_t(8) + len + (len & 1);     // size_t で足す。u32 のままだと一周して同じ所を読み続ける
 	}
 	if (!data || !chans || !rate) {
 		err = "no audio data in the WAV file";
